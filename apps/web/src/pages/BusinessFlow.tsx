@@ -39,13 +39,13 @@ const ROLES: Role[] = [
 const COMMON: Step[] = [
   { id: 'inquiry', role: 'customer' },
   { id: 'intake', role: 'cs', qs: ['online'] },
-  { id: 'classify', role: 'cs', decision: true, qs: ['region', 'classifyWho'] },
+  { id: 'classify', role: 'cs', decision: true },
 ];
 const DIRECTOR: Step = {
   id: 'director',
   role: 'director',
   decision: true,
-  qs: ['vipCriteria', 'weekendRank'],
+  qs: ['genFlow'],
 };
 const METRO: Lane[] = [
   {
@@ -53,18 +53,26 @@ const METRO: Lane[] = [
     steps: [
       { id: 'vipPlanner', role: 'director', qs: ['plannerPick'] },
       { id: 'vipVisit', role: 'hqPlanner' },
-      { id: 'vipDeposit', role: 'customer', qs: ['vipDeposit'] },
-      { id: 'vipToss', role: 'director', qs: ['directVsBranch', 'directTeam'] },
+      { id: 'vipDeposit', role: 'customer' },
+      {
+        id: 'vipToss',
+        role: 'director',
+        qs: ['directVsBranch', 'directTeam', 'closureSoon', 'rankUnit'],
+      },
       { id: 'vipFinish', role: 'branch', qs: ['balance'] },
-      { id: 'vipFee', role: 'branch', qs: ['feeTable', 'feeDirection'] },
+      { id: 'vipFee', role: 'branch', qs: ['feeTable', 'brandFee'] },
     ],
   },
   {
     id: 'gen',
     steps: [
-      { id: 'genAssign', role: 'system', qs: ['weekendRank', 'rankTimeout', 'rankUnit'] },
+      {
+        id: 'genAssign',
+        role: 'system',
+        qs: ['genFlow', 'rankTimeout', 'rankUnit', 'closureSoon'],
+      },
       { id: 'genBranch', role: 'branch', qs: ['genDeposit'] },
-      { id: 'genFee', role: 'branch', qs: ['genReject', 'feeDirection', 'feeBilling'] },
+      { id: 'genFee', role: 'branch', qs: ['genReject', 'feeBilling'] },
     ],
   },
 ];
@@ -72,8 +80,8 @@ const OTHERS: Lane[] = [
   {
     id: 'local',
     steps: [
-      { id: 'locToss', role: 'cs', qs: ['region', 'tossFeeAmount'] },
-      { id: 'locReject', role: 'branch', decision: true, qs: ['rejectAfter', 'rejectNext'] },
+      { id: 'locToss', role: 'cs', qs: ['tossFeeAmount', 'closureSoon'] },
+      { id: 'locReject', role: 'branch', decision: true, qs: ['rejectAfter'] },
       { id: 'locVisit', role: 'branch' },
       { id: 'locMove', role: 'branch' },
       { id: 'locHappy', role: 'cs', qs: ['complaint', 'feeBilling'] },
