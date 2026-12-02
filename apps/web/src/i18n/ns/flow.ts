@@ -4,8 +4,8 @@ import { defineNs } from './define';
 export default defineNs({
   ko: {
     title: '이사 업무 흐름',
-    sub: '들은 내용을 정리한 초안이에요. 단계를 누르면 설명과 확인할 질문이 나와요.',
-    draft: '확인 전 초안',
+    sub: '대표님 확인을 반영했어요. 단계를 누르면 설명과 아직 확인할 질문이 나와요.',
+    draft: '일부 확인됨',
     roles: '역할',
     questions: '확인할 질문',
     allQuestions: '전체 보기',
@@ -27,13 +27,15 @@ export default defineNs({
       customer: '이사를 맡기는 고객',
       cs: '본사로 온 전화를 받는 콜센터 직원. 접수, 고객 민원, 요청 변경을 처리해요.',
       director:
-        '비싼 이사(VIP)를 골라 본사 플래너에게 배정하고, 계약된 VIP 건을 직영팀·가맹점으로 넘겨요.',
+        '수도권 접수를 모두 직접 보고, 출발지 주소로 비싼 이사(VIP)를 골라 본사 플래너에게 배정해요. 계약된 VIP 건은 직영팀·가맹점으로 넘겨요.',
       hqPlanner:
         '본사 소속 방문 견적 직원. 주로 비싼 이사를 맡고, 역량에 따라 이사 금액이 달라져요.',
-      branch: '본사 프랜차이즈를 낸 개인사업자. 가맹 플래너가 직접 방문 견적을 봐요.',
+      branch:
+        '본사 프랜차이즈를 낸 개인사업자. 가맹 플래너가 방문 견적을 봐요. 본사에 가맹상호이용료(지점당 100~150만 원)·토스수수료·이사수수료를 내요.',
       direct: '본사가 가진 이사팀',
       corp: '기업이사를 맡는 본사 직원',
-      system: '본부장이 없는 주말 등에 정해진 순위대로 자동 배정',
+      system:
+        '본부장이 없는 주말에 정해진 순위대로 자동 배정해요. 그 이사 날짜가 마감된 지점은 건너뛰어요.',
     },
     lane: {
       metro: '수도권',
@@ -55,17 +57,17 @@ export default defineNs({
       },
       classify: {
         t: '이사 구분',
-        d: '출발지 주소와 고객 유형(제휴·전속·기업)을 보고 어느 흐름으로 갈지 나눠요.',
+        d: '출발지 주소(서울·경기·인천이면 수도권)와 고객 유형(제휴·전속·기업)을 보고 흐름을 나눠요. 수도권·지방은 언제나 출발지 기준이에요.',
         m: '',
       },
       director: {
         t: '본부장 판단: VIP / 일반',
-        d: '주소지(고가 아파트 등)를 보고 비싼 이사로 예상되면 VIP, 아니면 일반으로 나눠요. 본부장이 출근하지 않는 주말에는 시스템이 지역별 1·2·3순위대로 자동 배정해요.',
+        d: '수도권 접수는 자동 배정하지 않고 본부장이 모두 직접 봐요. 정해진 기준 없이 출발지 주소를 보고 비싼 아파트인지 경험으로 판단해 VIP를 골라요. 주말에는 본사 플래너 1·2·3순위대로 자동 배정해요.',
         m: '',
       },
       vipPlanner: {
         t: '본사 플래너 배정',
-        d: '본부장이 실력 있는 본사 플래너에게 방문상담을 직접 배정해요.',
+        d: '본부장이 본사 플래너에게 방문상담을 직접 배정해요. 주말에는 본사 플래너 순위대로 자동 배정해요.',
         m: '',
       },
       vipVisit: {
@@ -80,7 +82,7 @@ export default defineNs({
       },
       vipToss: {
         t: '작업 토스',
-        d: '계약된 VIP 건을 본부장이 본사 직영팀 또는 가맹점으로 넘겨요.',
+        d: '계약된 VIP 건을 본사 직영팀이나 가맹점으로 넘겨요. 가맹점은 가맹점 1·2·3순위를 따르고, 그 이사 날짜가 마감된 지점은 건너뛰어요.',
         m: '',
       },
       vipFinish: {
@@ -90,12 +92,12 @@ export default defineNs({
       },
       vipFee: {
         t: '이사수수료 정산',
-        d: '나중에 이사수수료를 정산해요. 총 비용을 물량(CBM)으로 나눈 값을 기준으로 10~25% 정도로 정해요.',
-        m: '이사수수료 10~25%',
+        d: '가맹점이 본사에 이사수수료를 내요. 전체 이사비(계약금 포함)의 10~25%이고, 본사가 미리 받은 계약금은 빼고 받아요. 비율 기준표는 따로 받을 예정이에요.',
+        m: '이사수수료 10~25% (계약금 빼고)',
       },
       genAssign: {
-        t: '지역 가맹점 자동 배정',
-        d: 'VIP가 아닌 수도권 건은 지역별 1·2·3순위 가맹점에 자동으로 배정해요.',
+        t: '지역 가맹점 배정',
+        d: 'VIP가 아닌 수도권 건은 가맹점에 넘겨요. 자동 배정할 때 그 이사 날짜가 마감된 지점은 건너뛰어요.',
         m: '',
       },
       genBranch: {
@@ -105,17 +107,17 @@ export default defineNs({
       },
       genFee: {
         t: '토스수수료만',
-        d: '지방이사와 같이 본사는 토스수수료만 받아요.',
-        m: '토스수수료',
+        d: '본사는 토스수수료만 받아요. 가맹점별로 모아 정산서를 보내면 가맹점이 입금해요.',
+        m: '토스수수료 (가맹점 → 본사)',
       },
       locToss: {
         t: '지역 가맹점에 바로 상담 토스',
-        d: '서울·경기·인천이 아닌 곳은 주소지 담당 가맹점으로 상담·견적을 바로 넘겨요.',
+        d: '서울·경기·인천 밖(출발지 기준)이면 상담 단계부터 출발지 담당 가맹점으로 바로 넘겨요. 그날 마감된 지점은 건너뛰어요.',
         m: '토스수수료 3~5만 원',
       },
       locReject: {
         t: '12시간 안에 반려 가능',
-        d: '가맹점은 견적 상담 전에 그 날짜가 마감됐다는 등의 이유로 12시간 안에 반려할 수 있어요. 반려하면 토스수수료를 내지 않아요.',
+        d: '가맹점은 그 날짜가 마감됐다는 등의 이유로 12시간 안에 반려할 수 있어요. 반려하면 토스수수료를 내지 않고, 본사가 가장 가까운 다른 가맹점에 다시 넘겨요.',
         m: '',
       },
       locVisit: {
@@ -126,7 +128,7 @@ export default defineNs({
       locMove: { t: '이사 진행', d: '가맹점이 이사를 진행해요.', m: '' },
       locHappy: {
         t: '본사 해피콜',
-        d: '작업이 끝나면 본사는 해피콜로만 관리해요. 본사는 토스수수료 말고는 받는 돈이 없어요.',
+        d: '작업이 끝나면 본사는 해피콜로만 관리해요. 토스수수료는 가맹점별로 모아 정산서로 청구해요.',
         m: '',
       },
       alCond: { t: '제휴 조건 적용', d: '제휴업체 조건에 따른 할인과 추가 상품이 있어요.', m: '' },
@@ -141,25 +143,20 @@ export default defineNs({
     q: {
       online:
         '전화 말고 홈페이지·앱·제휴사로 들어온 접수도 같은 흐름인가요? 그때도 상담원이 먼저 확인하나요?',
-      region:
-        '수도권/지방은 출발지 기준인가요, 도착지 기준인가요? 수도권↔지방 이사는 어느 쪽으로 보나요?',
-      classifyWho: 'VIP·일반 구분을 상담원이 먼저 표시하나요, 본부장님만 하나요?',
-      vipCriteria:
-        'VIP 기준이 무엇인가요? (특정 아파트·지역, 평수, 예상 금액 등) 기준이 정해져 있으면 시스템이 VIP 후보를 자동으로 표시할 수 있어요.',
-      weekendRank:
-        '주말 자동 배정의 1·2·3순위는 본사 플래너 순위인가요, 가맹점 순위인가요? 주말엔 VIP 판단 없이 모두 순위대로 가나요?',
+      genFlow:
+        '수도권 일반 건은 본부장이 본 뒤 상담 단계부터 가맹점에 넘기나요? 그때도 가맹점 1·2·3순위를 따르나요?',
       plannerPick:
-        '본사 플래너를 고르는 기준(지역·실력·일정)이 있나요? 플래너 일정이 꽉 차면 어떻게 하나요?',
-      vipDeposit:
-        'VIP 건 계약금은 본사가 가진 채 가맹점에 넘기나요? 가맹점과 계약금은 어떻게 정산하나요? (잔금에서 빼기 등)',
-      directVsBranch:
-        '계약된 VIP 건을 직영팀에 줄지 가맹점에 줄지 기준이 있나요? 가맹점은 지역 순위대로 고르나요?',
+        '주말 본사 플래너 순위는 지역별로 따로 있나요? 1순위 플래너 일정이 차 있으면 2순위로 넘기면 되나요?',
+      directVsBranch: '계약된 VIP 건을 직영팀과 가맹점 중 어디에 줄지 기준이 있나요?',
       directTeam:
         '본사 직영팀(직영점)은 지점처럼 따로 관리하나요? 직영팀이 한 이사도 수수료를 계산하나요?',
       balance: '잔금은 가맹점이 고객에게 직접 받나요?',
-      feeTable: '이사수수료 10~25%의 구간표(총 비용 ÷ CBM 값에 따른 비율)를 받을 수 있을까요?',
-      feeDirection:
-        '수수료는 누가 누구에게 내나요? (가맹점 → 본사 또는 본사 → 가맹점) 정산은 언제 하나요? (건별, 월말)',
+      feeTable:
+        '이사수수료 10~25%의 비율은 무엇으로 정하나요? 구간표(총 비용 ÷ CBM 등)를 받을 수 있을까요?',
+      brandFee:
+        '가맹상호이용료 100~150만 원은 매달 내나요? 토스수수료·이사수수료와 같은 정산서에 넣나요?',
+      closureSoon:
+        '자동 배정 때 “마감 예정” 지점도 건너뛰나요? 순위 안의 지점이 모두 마감이면 어떻게 하나요?',
       rankTimeout:
         '1순위 가맹점이 안 받으면 몇 시간 뒤 2순위로 넘어가나요? 순위표는 누가 관리하나요?',
       rankUnit: '순위는 어떤 지역 단위로 정하나요? (시·군·구, 동, 직접 정한 권역)',
@@ -168,8 +165,7 @@ export default defineNs({
       tossFeeAmount: '토스수수료 3만 원과 5만 원은 무엇으로 갈리나요? (지역, 이사 규모, 금액 등)',
       rejectAfter:
         '12시간이 지나면 반려할 수 없나요? 방문 견적 뒤 계약이 안 되면 토스수수료는 내나요?',
-      rejectNext: '반려된 건은 본사가 다음 순위 가맹점에 다시 넘기나요?',
-      feeBilling: '토스수수료는 언제, 어떻게 받나요? (월말 합산 청구, 건별 입금 등)',
+      feeBilling: '정산서는 얼마마다 보내나요? (월 1회 등) 입금 기한이 있나요?',
       complaint: '지방 건에 고객 민원이 들어오면 본사 상담원이 처리하나요, 가맹점에 넘기나요?',
       allianceRegion:
         '제휴·전속 고객이 지방이면 본사 플래너가 지방까지 가나요, 지역 가맹점이 하나요?',
@@ -180,8 +176,8 @@ export default defineNs({
   },
   en: {
     title: 'Moving Workflow',
-    sub: 'A draft of what we were told. Click a step to see its details and open questions.',
-    draft: 'Draft — not yet confirmed',
+    sub: "Updated with the CEO's answers. Click a step to see its details and remaining questions.",
+    draft: 'Partly confirmed',
     roles: 'Roles',
     questions: 'Open questions',
     allQuestions: 'Show all',
@@ -203,13 +199,15 @@ export default defineNs({
       customer: 'The customer who books the move',
       cs: 'Call-center staff who take calls to HQ. They register leads and handle complaints and change requests.',
       director:
-        'Picks high-value (VIP) moves, assigns them to HQ planners, and hands contracted VIP jobs to the direct team or a franchise.',
+        'Reviews every metro-area lead personally, picks high-value (VIP) moves by the origin address and assigns them to HQ planners, then hands contracted VIP jobs to the direct team or a franchise.',
       hqPlanner:
         'HQ staff who visit and quote, mostly for high-value moves. The price achieved depends on their skill.',
-      branch: 'A sole proprietor running a franchise. Their planner visits and quotes directly.',
+      branch:
+        'A self-employed franchisee. Their own planner visits and quotes. Pays HQ a brand fee (₩1–1.5M per branch), referral fees and moving commissions.',
       direct: "HQ's own moving team",
       corp: 'HQ staff in charge of corporate moves',
-      system: 'Auto-assigns by preset priority when the division head is off (weekends)',
+      system:
+        'Auto-assigns by the set priority on weekends when the division head is away. Skips branches closed on that move date.',
     },
     lane: {
       metro: 'Capital area',
@@ -235,17 +233,17 @@ export default defineNs({
       },
       classify: {
         t: 'Classify the move',
-        d: 'Route the lead by origin address and customer type (partner, exclusive, corporate).',
+        d: 'Split by origin address (Seoul/Gyeonggi/Incheon = metro) and customer type (partner, exclusive, corporate). Metro vs regional is always decided by the origin.',
         m: '',
       },
       director: {
         t: 'Division head: VIP / standard',
-        d: 'Looks at the address (e.g. luxury apartments): likely expensive moves become VIP, others standard. On weekends the system auto-assigns by regional priority 1·2·3.',
+        d: 'Metro leads are not auto-assigned: the division head reviews all of them. There is no fixed rule; from experience they judge by the origin address whether it is a luxury apartment and pick VIP moves. On weekends HQ planners are auto-assigned by priority 1·2·3.',
         m: '',
       },
       vipPlanner: {
         t: 'Assign HQ planner',
-        d: 'The division head assigns a skilled HQ planner for the visit.',
+        d: 'The division head assigns the visit to an HQ planner. On weekends it follows the HQ planner priority list.',
         m: '',
       },
       vipVisit: {
@@ -260,7 +258,7 @@ export default defineNs({
       },
       vipToss: {
         t: 'Hand off the job',
-        d: 'The division head hands the contracted VIP job to the direct team or a franchise.',
+        d: 'The contracted VIP job goes to the HQ direct team or a franchise. Franchises follow the franchise priority 1·2·3, skipping branches closed on that move date.',
         m: '',
       },
       vipFinish: {
@@ -269,13 +267,13 @@ export default defineNs({
         m: '',
       },
       vipFee: {
-        t: 'Moving fee settlement',
-        d: 'The moving fee is settled later: about 10–25%, based on total cost divided by volume (CBM).',
-        m: 'Moving fee 10–25%',
+        t: 'Settle the commission',
+        d: 'The franchise pays HQ a commission of 10–25% of the total moving price (deposit included), minus the deposit HQ already received. The rate table will come separately.',
+        m: 'Commission 10–25% (minus deposit)',
       },
       genAssign: {
-        t: 'Auto-assign regional franchise',
-        d: 'Non-VIP capital-area leads go to franchises by regional priority 1·2·3.',
+        t: 'Assign local franchise',
+        d: 'Non-VIP metro leads go to a franchise. Auto-assignment skips branches closed on that move date.',
         m: '',
       },
       genBranch: {
@@ -285,17 +283,17 @@ export default defineNs({
       },
       genFee: {
         t: 'Referral fee only',
-        d: 'As with regional moves, HQ only takes the referral fee.',
-        m: 'Referral fee',
+        d: 'HQ only takes the referral fee, collected per franchise on a settlement statement that the franchise then pays.',
+        m: 'Referral fee (franchise → HQ)',
       },
       locToss: {
         t: 'Refer to local franchise',
-        d: 'Outside Seoul/Gyeonggi/Incheon, the lead goes straight to the franchise covering the address.',
+        d: 'Outside Seoul/Gyeonggi/Incheon (by origin), the lead goes straight to the franchise covering the origin from the consultation stage. Branches closed that day are skipped.',
         m: 'Referral fee ₩30–50k',
       },
       locReject: {
-        t: 'Can reject within 12 h',
-        d: 'Before quoting, the franchise can reject within 12 hours (e.g. that date is full). No referral fee when rejected.',
+        t: 'Can reject within 12 hours',
+        d: 'The franchise may reject within 12 hours (e.g. the date is full). No referral fee is charged, and HQ re-assigns it to the nearest other franchise.',
         m: '',
       },
       locVisit: {
@@ -305,8 +303,8 @@ export default defineNs({
       },
       locMove: { t: 'Move', d: 'The franchise carries out the move.', m: '' },
       locHappy: {
-        t: 'HQ follow-up call',
-        d: 'After the job HQ only makes a follow-up call. HQ earns nothing but the referral fee.',
+        t: 'HQ happy call',
+        d: 'After the job HQ only follows up with a happy call. Referral fees are billed per franchise on a settlement statement.',
         m: '',
       },
       alCond: {
@@ -336,53 +334,48 @@ export default defineNs({
     },
     q: {
       online:
-        'Do leads from the website, app or partners follow the same flow? Does an agent check them first?',
-      region:
-        'Is capital/regional decided by origin or destination? How are capital↔regional moves treated?',
-      classifyWho: 'Does the agent mark VIP/standard first, or only the division head?',
-      vipCriteria:
-        'What makes a move VIP? (specific complexes/areas, size, expected price) With fixed criteria the system can flag VIP candidates.',
-      weekendRank:
-        'Is the weekend priority 1·2·3 a ranking of HQ planners or franchises? On weekends does everything follow the ranking without a VIP check?',
+        'Do web, app and partner leads follow the same flow? Does a CS agent check them first too?',
+      genFlow:
+        'After the division head reviews them, do standard metro leads go to a franchise from the consultation stage? By franchise priority 1·2·3?',
       plannerPick:
-        'How is the HQ planner chosen (area, skill, schedule)? What if their schedule is full?',
-      vipDeposit:
-        'Does HQ keep the VIP deposit when handing off? How is it settled with the franchise (e.g. deducted from the balance)?',
+        'Is the weekend HQ planner priority set per region? If the first planner is booked, do we go to the second?',
       directVsBranch:
-        'How is it decided whether a VIP job goes to the direct team or a franchise? Is the franchise chosen by regional ranking?',
+        'Is there a rule for giving a contracted VIP job to the direct team vs a franchise?',
       directTeam:
-        'Is the direct team managed like a branch? Is a fee calculated for its moves too?',
-      balance: 'Does the franchise collect the balance from the customer directly?',
-      feeTable: 'Can we get the 10–25% fee table (rate by total cost ÷ CBM)?',
-      feeDirection:
-        'Who pays whom (franchise → HQ or HQ → franchise)? When is it settled (per job, month-end)?',
+        'Is the HQ direct team managed like a branch? Are commissions calculated for its moves too?',
+      balance: 'Does the franchise collect the balance directly from the customer?',
+      feeTable:
+        'What sets the 10–25% commission rate? Can we get the table (e.g. total cost ÷ CBM)?',
+      brandFee:
+        'Is the ₩1–1.5M brand fee monthly? Is it on the same statement as referral fees and commissions?',
+      closureSoon:
+        'Should auto-assignment also skip branches marked "closing soon"? What if every ranked branch is closed?',
       rankTimeout:
-        'If the 1st-priority franchise does not accept, after how many hours does it go to the 2nd? Who maintains the ranking?',
-      rankUnit: 'What area unit is the ranking set by? (district, neighborhood, custom zones)',
-      genDeposit: 'For standard capital-area moves, does the franchise collect the deposit too?',
+        'If the first-ranked franchise does not accept, after how many hours does it go to the second? Who maintains the ranking?',
+      rankUnit: 'At what regional level is the ranking set? (district, neighbourhood, custom zone)',
+      genDeposit: 'For standard metro moves, does the franchise collect the deposit directly?',
       genReject:
-        'Do the 12-hour rejection and ₩30–50k referral fee rules also apply to standard capital-area moves?',
-      tossFeeAmount: 'What decides ₩30k vs ₩50k referral fee? (area, move size, price)',
+        'Do standard metro leads follow the same 12-hour rejection and ₩30–50k referral fee rule?',
+      tossFeeAmount: 'What decides ₩30k vs ₩50k referral fee? (region, size, price…)',
       rejectAfter:
-        'Is rejection impossible after 12 hours? Is the fee charged if the visit does not lead to a contract?',
-      rejectNext: 'Does HQ pass a rejected lead to the next-priority franchise?',
-      feeBilling: 'When and how is the referral fee collected? (monthly invoice, per job)',
-      complaint:
-        'For regional moves, does an HQ agent handle complaints or pass them to the franchise?',
+        'Is rejection impossible after 12 hours? If no contract after the visit, is the referral fee still due?',
+      feeBilling:
+        'How often are settlement statements sent (e.g. monthly)? Is there a payment deadline?',
+      complaint: 'For regional moves, does HQ CS handle complaints or pass them to the franchise?',
       allianceRegion:
-        'If a partner/exclusive customer is outside the capital area, does an HQ planner travel or the local franchise handle it?',
+        'If a partner/exclusive customer is outside the metro area, does an HQ planner travel or a local franchise visit?',
       allianceSettle:
-        'How is the franchise that did a partner move settled? (moving fee like VIP?)',
+        'How do we settle with the franchise that did a partner move? (Commission like VIP?)',
       exclusiveOverflow:
         'If the direct team is fully booked, can exclusive moves go to a franchise or subcontractor?',
       corpPick:
-        'How is it decided whether corporate work goes to the direct team or a franchise, and how is it settled?',
+        'For corporate moves, how do we choose between the direct team and a franchise, and how is it settled?',
     },
   },
   zh: {
     title: '搬家业务流程',
-    sub: '根据听到的内容整理的草案。点击步骤可查看说明和待确认问题。',
-    draft: '待确认草案',
+    sub: '已反映代表的确认。点击步骤可查看说明和仍需确认的问题。',
+    draft: '部分已确认',
     roles: '角色',
     questions: '待确认问题',
     allQuestions: '全部',
@@ -403,12 +396,14 @@ export default defineNs({
     roleDesc: {
       customer: '委托搬家的客户',
       cs: '接听总部来电的呼叫中心员工，负责登记、客户投诉和需求变更。',
-      director: '挑选高价(VIP)搬家并分配给总部规划师，再把已签约的VIP单交给直营队或加盟店。',
+      director:
+        '亲自查看所有首都圈接单，根据出发地地址挑出高价(VIP)搬家分配给总部规划师，再把已签约的VIP单交给直营队或加盟店。',
       hqPlanner: '总部上门报价员工，主要负责高价搬家，金额取决于其能力。',
-      branch: '开设总部加盟店的个体经营者，由加盟规划师直接上门报价。',
+      branch:
+        '开设总部加盟店的个体经营者，由加盟规划师上门报价。向总部缴纳加盟商号使用费(每店100~150万韩元)、转单费和搬家佣金。',
       direct: '总部自有搬家队',
       corp: '负责企业搬迁的总部员工',
-      system: '本部长不在(周末)时按既定顺位自动分配',
+      system: '本部长不在的周末按既定顺位自动分配，跳过当天已截止的门店。',
     },
     lane: {
       metro: '首都圈',
@@ -428,41 +423,53 @@ export default defineNs({
         d: '呼叫中心客服接听并在系统中登记。客户投诉和需求变更也由客服处理。',
         m: '',
       },
-      classify: { t: '搬家分类', d: '根据出发地址和客户类型(合作·专属·企业)决定流程。', m: '' },
+      classify: {
+        t: '搬家分类',
+        d: '按出发地地址(首尔·京畿·仁川为首都圈)和客户类型(合作·专属·企业)分流。首都圈/地方一律以出发地为准。',
+        m: '',
+      },
       director: {
-        t: '本部长判断：VIP / 一般',
-        d: '根据地址(如高档公寓)预计高价的列为VIP，其余为一般。本部长周末不上班，系统按地区第1·2·3顺位自动分配。',
+        t: '本部长判断：VIP / 普通',
+        d: '首都圈接单不自动分配，由本部长全部亲自查看。没有固定标准，凭经验根据出发地地址判断是否高价公寓并挑出VIP。周末按总部规划师1·2·3顺位自动分配。',
         m: '',
       },
       vipPlanner: {
         t: '分配总部规划师',
-        d: '本部长直接把上门咨询分配给有实力的总部规划师。',
+        d: '本部长直接把上门咨询分配给总部规划师。周末按总部规划师顺位自动分配。',
         m: '',
       },
       vipVisit: { t: '上门报价·签约', d: '总部规划师上门报价，能力越强可收取的金额越高。', m: '' },
       vipDeposit: { t: '支付定金', d: '客户把定金汇入总部账户。', m: '定金 → 总部' },
-      vipToss: { t: '转交作业', d: '本部长把已签约的VIP单交给总部直营队或加盟店。', m: '' },
+      vipToss: {
+        t: '转交作业',
+        d: '已签约的VIP单交给总部直营队或加盟店。加盟店按1·2·3顺位，跳过该搬家日期已截止的门店。',
+        m: '',
+      },
       vipFinish: { t: '加盟店收尾', d: '接单的加盟店完成搬家及后续工作。', m: '' },
       vipFee: {
-        t: '搬家佣金结算',
-        d: '之后结算搬家佣金，以总费用除以体积(CBM)为基准，约10~25%。',
-        m: '搬家佣金 10~25%',
+        t: '结算搬家佣金',
+        d: '加盟店向总部支付佣金，为搬家总费用(含订金)的10~25%，扣除总部已收的订金。比例标准表另行提供。',
+        m: '搬家佣金10~25%(扣除订金)',
       },
       genAssign: {
-        t: '自动分配地区加盟店',
-        d: '非VIP的首都圈单按地区第1·2·3顺位自动分配给加盟店。',
+        t: '分配地区加盟店',
+        d: '非VIP的首都圈单交给加盟店。自动分配时跳过该搬家日期已截止的门店。',
         m: '',
       },
       genBranch: { t: '加盟店全程负责', d: '上门咨询、报价、签约、搬家都由加盟店负责。', m: '' },
-      genFee: { t: '只收转介费', d: '与地方搬家相同，总部只收转介费。', m: '转介费' },
+      genFee: {
+        t: '只收转单费',
+        d: '总部只收转单费，按加盟店汇总发结算单，由加盟店汇款。',
+        m: '转单费(加盟店 → 总部)',
+      },
       locToss: {
         t: '直接转给当地加盟店',
-        d: '首尔·京畿·仁川以外的地区直接转给负责该地址的加盟店。',
-        m: '转介费 3~5万韩元',
+        d: '首都圈以外(以出发地为准)从咨询阶段起直接转给负责出发地的加盟店，跳过当天已截止的门店。',
+        m: '转单费3~5万韩元',
       },
       locReject: {
         t: '12小时内可退回',
-        d: '加盟店在报价前可因当天已满等原因在12小时内退回，退回则不收转介费。',
+        d: '加盟店可因当天已满等原因在12小时内退回，不收转单费，由总部重新转给最近的其他加盟店。',
         m: '',
       },
       locVisit: {
@@ -471,7 +478,11 @@ export default defineNs({
         m: '定金 → 加盟店',
       },
       locMove: { t: '执行搬家', d: '加盟店执行搬家。', m: '' },
-      locHappy: { t: '总部回访', d: '作业完成后总部只做回访。总部除转介费外不收其他费用。', m: '' },
+      locHappy: {
+        t: '总部回访',
+        d: '作业结束后总部只做回访。转单费按加盟店汇总以结算单收取。',
+        m: '',
+      },
       alCond: { t: '适用合作条件', d: '按合作企业条件提供折扣和附加商品。', m: '' },
       alVisit: { t: '总部规划师上门', d: '上门咨询由总部规划师负责。', m: '' },
       alMove: { t: '加盟店搬家', d: '搬家由加盟店执行。', m: '' },
@@ -482,33 +493,27 @@ export default defineNs({
       coMove: { t: '直营队或加盟店作业', d: '作业由总部直营队或加盟店执行。', m: '' },
     },
     q: {
-      online: '网站、应用、合作方进来的单也走同样流程吗？也由客服先确认吗？',
-      region: '首都圈/地方按出发地还是目的地判断？首都圈↔地方的搬家怎么算？',
-      classifyWho: 'VIP/一般由客服先标记，还是只由本部长判断？',
-      vipCriteria:
-        'VIP的标准是什么？(特定小区·地区、面积、预计金额等) 有固定标准时系统可自动标记VIP候选。',
-      weekendRank:
-        '周末自动分配的第1·2·3顺位是总部规划师还是加盟店的顺位？周末是否不判断VIP全部按顺位？',
-      plannerPick: '选择总部规划师的标准(地区·能力·日程)是什么？日程满了怎么办？',
-      vipDeposit: 'VIP单的定金由总部保留后转交吗？与加盟店如何结算定金(从尾款扣除等)？',
-      directVsBranch: '已签约的VIP单交给直营队还是加盟店的标准是什么？加盟店按地区顺位选吗？',
-      directTeam: '总部直营队像分店一样单独管理吗？直营队的搬家也计算佣金吗？',
+      online: '官网·App·合作方的接单也走同样流程吗？也是客服先确认吗？',
+      genFlow: '首都圈普通单由本部长查看后，是否从咨询阶段起交给加盟店？也按加盟店1·2·3顺位吗？',
+      plannerPick: '周末总部规划师顺位是按地区分别设定吗？第1顺位规划师日程已满时转给第2顺位吗？',
+      directVsBranch: '已签约VIP单交给直营队还是加盟店，有标准吗？',
+      directTeam: '总部直营队是否像门店一样单独管理？直营队的搬家也计算佣金吗？',
       balance: '尾款由加盟店直接向客户收取吗？',
-      feeTable: '能否提供10~25%佣金的区间表(按总费用÷CBM的比例)？',
-      feeDirection: '佣金由谁付给谁(加盟店→总部 或 总部→加盟店)？何时结算(逐单、月末)？',
-      rankTimeout: '第1顺位加盟店不接单时，几小时后转给第2顺位？顺位表由谁管理？',
-      rankUnit: '顺位按什么地区单位设定？(市郡区、洞、自定义区域)',
-      genDeposit: '首都圈一般单的定金也由加盟店直接收取吗？',
-      genReject: '首都圈一般单也适用12小时退回、转介费3~5万韩元的规则吗？',
-      tossFeeAmount: '转介费3万和5万韩元按什么区分？(地区、规模、金额等)',
-      rejectAfter: '超过12小时就不能退回吗？上门报价后未签约也收转介费吗？',
-      rejectNext: '被退回的单由总部转给下一顺位加盟店吗？',
-      feeBilling: '转介费何时、如何收取？(月末汇总、逐单汇款等)',
+      feeTable: '10~25%的佣金比例由什么决定？能否提供区间表(总费用÷CBM等)？',
+      brandFee: '100~150万韩元的加盟商号使用费是每月缴纳吗？和转单费·佣金放在同一张结算单吗？',
+      closureSoon: '自动分配时"即将截止"的门店也跳过吗？顺位内门店全部截止时怎么办？',
+      rankTimeout: '第1顺位加盟店不接时，几小时后转给第2顺位？顺位表由谁管理？',
+      rankUnit: '顺位按什么地区单位设定？(市·郡·区、洞、自定义区域)',
+      genDeposit: '首都圈普通单的订金也由加盟店直接收取吗？',
+      genReject: '首都圈普通单也适用12小时退回、3~5万韩元转单费规则吗？',
+      tossFeeAmount: '转单费3万和5万韩元按什么区分？(地区、规模、金额等)',
+      rejectAfter: '超过12小时就不能退回吗？上门报价后未签约也要付转单费吗？',
+      feeBilling: '结算单多久发一次(如每月一次)？有付款期限吗？',
       complaint: '地方单的客户投诉由总部客服处理还是转给加盟店？',
-      allianceRegion: '合作·专属客户在地方时，总部规划师会去地方吗，还是由当地加盟店负责？',
-      allianceSettle: '与执行合作搬家的加盟店如何结算？(像VIP一样收搬家佣金？)',
-      exclusiveOverflow: '直营队日程满时，专属搬家可以交给加盟店或外包吗？',
-      corpPick: '企业搬迁作业交给直营队还是加盟店的标准及结算方式是什么？',
+      allianceRegion: '合作·专属客户在地方时，是总部规划师去还是当地加盟店？',
+      allianceSettle: '与做合作搬家的加盟店如何结算？(像VIP一样收佣金？)',
+      exclusiveOverflow: '直营队日程已满时，专属搬家能交给加盟店或外包吗？',
+      corpPick: '企业搬迁作业交给直营队还是加盟店的标准和结算方式？',
     },
   },
 });
