@@ -1,0 +1,365 @@
+/* 이사 업무 흐름 — 왼쪽 흐름도(안에서만 스크롤) + 오른쪽 설명·질문 */
+.body {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 16px;
+  flex: 1;
+  min-height: 0;
+}
+.chartWrap {
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--ark-color-border);
+  border-radius: 12px;
+  background: var(--ark-color-bg-subtle);
+}
+.chart {
+  position: relative;
+  min-width: 1080px;
+  padding: 20px 20px 28px;
+}
+.draft {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ark-color-warning-700);
+  background: color-mix(in srgb, var(--ark-color-warning-500) 16%, transparent);
+}
+
+/* ── 역할 색 ── */
+.customer {
+  --c: #64748b;
+}
+.cs {
+  --c: #2563eb;
+}
+.director {
+  --c: #dc2626;
+}
+.hqPlanner {
+  --c: #9333ea;
+}
+.branch {
+  --c: #16a34a;
+}
+.direct {
+  --c: #ea580c;
+}
+.corp {
+  --c: #0891b2;
+}
+.system {
+  --c: #ca8a04;
+}
+
+/* ── 단계 ── */
+.common {
+  display: flex;
+  justify-content: center;
+}
+.common .col {
+  width: 260px;
+}
+.col {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.cell {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.arrow {
+  position: relative;
+  align-self: center;
+  width: 2px;
+  height: 18px;
+  background: var(--ark-color-border-strong);
+}
+.arrow::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: -4px;
+  border: 5px solid transparent;
+  border-top-color: var(--ark-color-border-strong);
+  border-bottom: 0;
+}
+.node {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  padding: 9px 11px;
+  text-align: left;
+  border: 1px solid var(--ark-color-border);
+  border-left: 4px solid var(--c);
+  border-radius: 9px;
+  background: var(--ark-color-bg);
+  color: var(--ark-color-text);
+  cursor: pointer;
+  transition:
+    box-shadow 0.12s,
+    border-color 0.12s;
+}
+.node:hover {
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
+}
+.node.on {
+  border-color: var(--c);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 35%, transparent);
+}
+.decision {
+  border-style: dashed;
+  border-left-style: solid;
+  background: color-mix(in srgb, var(--c) 6%, var(--ark-color-bg));
+}
+.roleTag {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 13%, transparent);
+}
+.nodeTitle {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.money {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ark-color-success-600);
+  background: color-mix(in srgb, var(--ark-color-success-500) 13%, transparent);
+}
+.q {
+  padding: 1px 5px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ark-color-warning-700);
+  background: color-mix(in srgb, var(--ark-color-warning-500) 18%, transparent);
+}
+
+/* ── 갈래(가로줄 + 세로 이음) ── */
+.lanes {
+  --gap: 14px;
+  display: grid;
+  grid-template-columns: 2.15fr 1fr 1fr 1fr 1fr;
+  column-gap: var(--gap);
+  margin-top: 34px;
+}
+.lanes.sub {
+  grid-template-columns: 1fr 1fr;
+  margin-top: 30px;
+}
+.lane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+/* 위 단계에서 내려오는 줄 */
+.lane::before {
+  content: '';
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  width: 2px;
+  height: 16px;
+  background: var(--ark-color-border-strong);
+}
+/* 갈래끼리 잇는 가로줄 — 첫 칸은 가운데부터, 끝 칸은 가운데까지 */
+.lane::after {
+  content: '';
+  position: absolute;
+  top: -16px;
+  left: 0;
+  right: calc(var(--gap) * -1);
+  height: 2px;
+  background: var(--ark-color-border-strong);
+}
+.lanes > .lane:first-child::after {
+  left: 50%;
+}
+.lanes > .lane:last-child::after {
+  right: 50%;
+}
+/* 공통 단계 → 가로줄 */
+.lanes:not(.sub)::before {
+  content: '';
+  position: absolute;
+}
+.common + .lanes {
+  position: relative;
+}
+.common + .lanes::before {
+  top: -34px;
+  left: 50%;
+  width: 2px;
+  height: 18px;
+  background: var(--ark-color-border-strong);
+}
+.metro {
+  padding: 10px 10px 12px;
+  border: 1px dashed var(--ark-color-border-strong);
+  border-radius: 12px;
+}
+.metro::before {
+  top: -16px;
+}
+.metro > .col {
+  width: 300px;
+  align-self: center;
+}
+.laneHead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 8px;
+  text-align: center;
+}
+.laneHead b {
+  font-size: 13.5px;
+}
+.laneHead span {
+  font-size: 11.5px;
+  color: var(--ark-color-text-tertiary);
+}
+
+/* ── 오른쪽 ── */
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px;
+  border: 1px solid var(--ark-color-border);
+  border-radius: 12px;
+  background: var(--ark-color-bg);
+}
+.muted {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ark-color-text-tertiary);
+}
+.qList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.qList li,
+.qList li button {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: left;
+  color: var(--ark-color-text);
+}
+.qList li button {
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+.qList li button:hover {
+  background: var(--ark-color-bg-muted);
+}
+.qNo {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 30px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ark-color-warning-700);
+  background: color-mix(in srgb, var(--ark-color-warning-500) 18%, transparent);
+}
+.roleList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.roleList li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.roleChip {
+  align-self: flex-start;
+}
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.detail h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.detail h4 {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--ark-color-text-secondary);
+}
+.detail p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.moneyLine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--ark-color-success-600);
+}
+.back {
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 12.5px;
+  color: var(--ark-color-primary-600);
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .body {
+    grid-template-columns: 1fr;
+  }
+}
