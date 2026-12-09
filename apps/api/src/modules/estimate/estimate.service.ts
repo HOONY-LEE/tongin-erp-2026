@@ -340,7 +340,8 @@ export class EstimateService implements OnModuleInit {
         customerId: lead.customerId,
         orgUnitId: lead.orgUnitId,
         productId: product.id,
-        estimatorEmpId: lead.ownerEmpId ?? undefined,
+        // 견적사원 — 본사 플래너가 정해져 있으면 그 사람, 아니면 접수 담당자
+        estimatorEmpId: lead.plannerEmpId ?? lead.ownerEmpId ?? undefined,
         fromZipcode: lead.fromZipcode ?? undefined,
         fromAddr: lead.fromAddr ?? undefined,
         fromAddrDetail: lead.fromAddrDetail ?? undefined,

@@ -26,6 +26,10 @@ class TossLeadDto {
   @IsUUID() orgUnitId!: string;
 }
 
+class AssignPlannerDto {
+  @IsUUID() employeeId!: string;
+}
+
 @Controller('leads')
 export class LeadController {
   constructor(
@@ -153,6 +157,17 @@ export class LeadController {
     @Body() dto: TossLeadDto,
   ) {
     return this.toss.toss(id, dto.orgUnitId, user);
+  }
+
+  /** 본사 플래너에게 상담 배정 — 본사 플래너 순위표에 있는 사람만 */
+  @Post(':id/assign-planner')
+  @RequirePermissions('LEAD.TOSS')
+  assignPlanner(
+    @CurrentUser() user: AuthPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AssignPlannerDto,
+  ) {
+    return this.toss.assignPlanner(id, dto.employeeId, user);
   }
 
   /** 접수 취소 — 형태·사유 */

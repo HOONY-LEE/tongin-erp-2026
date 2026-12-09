@@ -1,7 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { api, ApiError } from '../../lib/api';
-import { Button, Modal, SearchInput, Spinner, useToast } from '../ui';
+import { Button, Modal, SearchInput, SegmentedControl, Spinner, useToast } from '../ui';
+import { TossRankEditor, type RankKind } from './TossRankEditor';
 import styles from './BranchTossModal.module.css';
 
 interface Suggestion {
@@ -12,20 +15,42 @@ interface Suggestion {
   closed: boolean;
   territory: boolean;
   rejected: boolean;
+  rank: number | null;
+  lat: number | null;
+  lng: number | null;
+}
+interface Planner {
+  employeeId: string;
+  name: string;
+  position: string | null;
+  rank: number;
 }
 interface Suggestions {
   moveDate: string | null;
   hasOrigin: boolean;
+  from: { lat: number; lng: number } | null;
   allClosed: boolean;
   branches: Suggestion[];
+  ownerEmpId: string | null;
+  planners: Planner[];
 }
+type Tab = 'near' | 'rank' | 'planner';
 
 /** 추천 표시를 붙일 개수(마감 아닌 가까운 지점) */
 const PICKS = 3;
 
+const COLOR = {
+  from: '#dc2626',
+  picked: '#f97316',
+  pick: '#16a34a',
+  closed: '#a1a1aa',
+  normal: '#2563eb',
+};
+
 /**
- * 지점에 넘기기 — 본사 접수(새 접수·반려 건)를 사람이 골라 가맹점에 넘긴다.
- * 출발지에서 가까운 순(담당 지역 지점 먼저)으로 보여 주고, 이사 날짜에 마감한 지점은 고를 수 없다.
+ * 지점에 넘기기 — 본사 접수(새 접수·반려 건)를 사람이 골라 가맹점(또는 본사 플래너)에 넘긴다.
+ * 탭: 가까운 순 / 가맹점 순위 / 본사 플래너 순위. 지점 탭은 오른쪽 지도에 출발지와 지점을 찍는다.
+ * 이사 날짜에 마감한 지점은 고를 수 없다.
  */
 export function BranchTossModal({
   leadId,
@@ -42,20 +67,29 @@ export function BranchTossModal({
   const toast = useToast();
   const [data, setData] = useState<Suggestions | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>('near');
   const [q, setQ] = useState('');
   const [picked, setPicked] = useState<string | null>(null);
+  const [planner, setPlanner] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [editKind, setEditKind] = useState<RankKind | null>(null);
 
-  useEffect(() => {
-    if (!open) return;
+  const load = useCallback(() => {
     setData(null);
     setError(null);
-    setPicked(null);
-    setQ('');
     api<Suggestions>(`/leads/${leadId}/branch-suggestions`)
       .then(setData)
       .catch((e: unknown) => setError(e instanceof ApiError ? e.message : String(e)));
-  }, [open, leadId]);
+  }, [leadId]);
+
+  useEffect(() => {
+    if (!open) return;
+    setPicked(null);
+    setPlanner(null);
+    setQ('');
+    setTab('near');
+    load();
+  }, [open, load]);
 
   const recommended = useMemo(
     () =>
@@ -67,20 +101,40 @@ export function BranchTossModal({
       ),
     [data],
   );
-  const shown = (data?.branches ?? []).filter(
-    (b) => !q.trim() || b.name.includes(q.trim()) || (b.addr ?? '').includes(q.trim()),
+  const ordered = useMemo(() => {
+    const list = data?.branches ?? [];
+    if (tab !== 'rank') return list;
+    return list.filter((b) => b.rank != null).sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0));
+  }, [data, tab]);
+  const term = q.trim();
+  const shown = ordered.filter(
+    (b) => !term || b.name.includes(term) || (b.addr ?? '').includes(term),
+  );
+  const plannersShown = (data?.planners ?? []).filter(
+    (p) => !term || p.name.includes(term) || (p.position ?? '').includes(term),
   );
   const target = data?.branches.find((b) => b.orgUnitId === picked);
+  const targetPlanner = data?.planners.find((p) => p.employeeId === planner);
+  const isPlanner = tab === 'planner';
 
   const submit = async () => {
-    if (!picked) return;
     setBusy(true);
     try {
-      await api(`/leads/${leadId}/toss`, {
-        method: 'POST',
-        body: JSON.stringify({ orgUnitId: picked }),
-      });
-      toast({ type: 'success', title: t('toss.done', { v0: target?.name ?? '' }) });
+      if (isPlanner) {
+        if (!planner) return;
+        await api(`/leads/${leadId}/assign-planner`, {
+          method: 'POST',
+          body: JSON.stringify({ employeeId: planner }),
+        });
+        toast({ type: 'success', title: t('toss.assignedTo', { v0: targetPlanner?.name ?? '' }) });
+      } else {
+        if (!picked) return;
+        await api(`/leads/${leadId}/toss`, {
+          method: 'POST',
+          body: JSON.stringify({ orgUnitId: picked }),
+        });
+        toast({ type: 'success', title: t('toss.done', { v0: target?.name ?? '' }) });
+      }
       onClose();
       await onDone();
     } catch (e) {
@@ -90,50 +144,136 @@ export function BranchTossModal({
     }
   };
 
+  const hint = isPlanner
+    ? t('toss.hintPlanner')
+    : tab === 'rank'
+      ? t('toss.hintRank')
+      : data?.moveDate
+        ? t('toss.hintDate', { v0: data.moveDate })
+        : t('toss.hintNoDate');
+
   return (
-    <Modal open={open} onOpenChange={(o) => !o && onClose()} title={t('toss.title')} size="md">
+    <Modal open={open} onOpenChange={(o) => !o && onClose()} title={t('toss.title')} size="lg">
       <div className={styles.body}>
-        <p className={styles.hint}>
-          {data?.moveDate ? t('toss.hintDate', { v0: data.moveDate }) : t('toss.hintNoDate')}
-          {data && !data.hasOrigin && ` ${t('toss.noOrigin')}`}
-        </p>
-        {data?.allClosed && <p className={styles.warn}>{t('toss.allClosed')}</p>}
-        <SearchInput value={q} onChange={setQ} placeholder={t('toss.find')} />
-        <div className={styles.list}>
-          {error ? (
-            <p className={styles.center}>{error}</p>
-          ) : !data ? (
-            <div className={styles.center}>
-              <Spinner />
-            </div>
-          ) : !shown.length ? (
-            <p className={styles.center}>{t('ui.noMatch')}</p>
-          ) : (
-            shown.map((b) => (
-              <button
-                key={b.orgUnitId}
-                type="button"
-                disabled={b.closed}
-                className={`${styles.row} ${picked === b.orgUnitId ? styles.on : ''}`}
-                onClick={() => setPicked(b.orgUnitId)}
-              >
-                <span className={styles.main}>
-                  <b>{b.name}</b>
-                  {recommended.has(b.orgUnitId) && (
-                    <i className={styles.tagPick}>{t('toss.recommended')}</i>
-                  )}
-                  {b.territory && <i className={styles.tagArea}>{t('toss.territory')}</i>}
-                  {b.closed && <i className={styles.tagClosed}>{t('toss.closed')}</i>}
-                  {b.rejected && <i className={styles.tagRejected}>{t('toss.rejected')}</i>}
-                </span>
-                <span className={styles.km}>
-                  {b.distanceKm != null ? t('toss.km', { v0: b.distanceKm }) : ''}
-                </span>
-                {b.addr && <span className={styles.addr}>{b.addr}</span>}
-              </button>
-            ))
+        <div className={styles.bar}>
+          <SegmentedControl
+            value={tab}
+            onChange={(v) => setTab(v as Tab)}
+            options={[
+              { value: 'near', label: t('toss.tabNear') },
+              { value: 'rank', label: t('toss.tabRank') },
+              { value: 'planner', label: t('toss.tabPlanner') },
+            ]}
+          />
+          {tab !== 'near' && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setEditKind(isPlanner ? 'PLANNER' : 'BRANCH')}
+            >
+              {t('toss.editRank')}
+            </Button>
           )}
         </div>
+        <p className={styles.hint}>
+          {hint}
+          {!isPlanner && data && !data.hasOrigin && ` ${t('toss.noOrigin')}`}
+        </p>
+        {!isPlanner && data?.allClosed && <p className={styles.warn}>{t('toss.allClosed')}</p>}
+        <div className={isPlanner ? styles.single : styles.split}>
+          <div className={styles.left}>
+            <SearchInput
+              value={q}
+              onChange={setQ}
+              placeholder={isPlanner ? t('toss.findPlanner') : t('toss.find')}
+            />
+            <div className={styles.list}>
+              {error ? (
+                <p className={styles.center}>{error}</p>
+              ) : !data ? (
+                <div className={styles.center}>
+                  <Spinner />
+                </div>
+              ) : isPlanner ? (
+                !plannersShown.length ? (
+                  <p className={styles.center}>
+                    {data.planners.length ? t('ui.noMatch') : t('toss.noPlannerRank')}
+                  </p>
+                ) : (
+                  plannersShown.map((p) => (
+                    <button
+                      key={p.employeeId}
+                      type="button"
+                      disabled={data.ownerEmpId === p.employeeId}
+                      className={`${styles.row} ${planner === p.employeeId ? styles.on : ''}`}
+                      onClick={() => setPlanner(p.employeeId)}
+                    >
+                      <span className={styles.main}>
+                        <em className={styles.rankNo}>{t('toss.rankN', { v0: p.rank })}</em>
+                        <b>{p.name}</b>
+                        {data.ownerEmpId === p.employeeId && (
+                          <i className={styles.tagArea}>{t('toss.current')}</i>
+                        )}
+                      </span>
+                      <span className={styles.km}>{p.position ?? ''}</span>
+                    </button>
+                  ))
+                )
+              ) : !shown.length ? (
+                <p className={styles.center}>
+                  {tab === 'rank' && !ordered.length ? t('toss.noBranchRank') : t('ui.noMatch')}
+                </p>
+              ) : (
+                shown.map((b) => (
+                  <button
+                    key={b.orgUnitId}
+                    type="button"
+                    disabled={b.closed}
+                    className={`${styles.row} ${picked === b.orgUnitId ? styles.on : ''}`}
+                    onClick={() => setPicked(b.orgUnitId)}
+                  >
+                    <span className={styles.main}>
+                      {b.rank != null && (
+                        <em className={styles.rankNo}>{t('toss.rankN', { v0: b.rank })}</em>
+                      )}
+                      <b>{b.name}</b>
+                      {recommended.has(b.orgUnitId) && (
+                        <i className={styles.tagPick}>{t('toss.recommended')}</i>
+                      )}
+                      {b.territory && <i className={styles.tagArea}>{t('toss.territory')}</i>}
+                      {b.closed && <i className={styles.tagClosed}>{t('toss.closed')}</i>}
+                      {b.rejected && <i className={styles.tagRejected}>{t('toss.rejected')}</i>}
+                    </span>
+                    <span className={styles.km}>
+                      {b.distanceKm != null ? t('toss.km', { v0: b.distanceKm }) : ''}
+                    </span>
+                    {b.addr && <span className={styles.addr}>{b.addr}</span>}
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+          {!isPlanner && (
+            <TossMap
+              from={data?.from ?? null}
+              branches={shown}
+              picked={picked}
+              recommended={recommended}
+              onPick={setPicked}
+              fromLabel={t('toss.origin')}
+              kmLabel={(v) => t('toss.km', { v0: v })}
+            />
+          )}
+        </div>
+        {!isPlanner && (
+          <div className={styles.legend}>
+            <span style={{ ['--c' as string]: COLOR.from }}>{t('toss.origin')}</span>
+            <span style={{ ['--c' as string]: COLOR.pick }}>{t('toss.recommended')}</span>
+            <span style={{ ['--c' as string]: COLOR.normal }}>{t('toss.branch')}</span>
+            <span style={{ ['--c' as string]: COLOR.closed }}>{t('toss.closed')}</span>
+            <span style={{ ['--c' as string]: COLOR.picked }}>{t('toss.selected')}</span>
+          </div>
+        )}
         <div className={styles.foot}>
           <Button variant="ghost" size="sm" onClick={onClose}>
             {t('common.cancel')}
@@ -141,14 +281,140 @@ export function BranchTossModal({
           <Button
             variant="primary"
             size="sm"
-            disabled={!picked}
+            disabled={isPlanner ? !planner : !picked}
             loading={busy}
             onClick={() => void submit()}
           >
-            {target ? t('toss.submitTo', { v0: target.name }) : t('toss.submit')}
+            {isPlanner
+              ? targetPlanner
+                ? t('toss.assignTo', { v0: targetPlanner.name })
+                : t('toss.assign')
+              : target
+                ? t('toss.submitTo', { v0: target.name })
+                : t('toss.submit')}
           </Button>
         </div>
       </div>
+      {editKind && (
+        <TossRankEditor kind={editKind} open onClose={() => setEditKind(null)} onSaved={load} />
+      )}
     </Modal>
   );
+}
+
+/** 넘기기 지도 — 출발지(빨강)와 지점(추천 초록·마감 회색·고른 지점 주황). 점을 누르면 그 지점을 고른다 */
+function TossMap({
+  from,
+  branches,
+  picked,
+  recommended,
+  onPick,
+  fromLabel,
+  kmLabel,
+}: {
+  from: { lat: number; lng: number } | null;
+  branches: Suggestion[];
+  picked: string | null;
+  recommended: Set<string>;
+  onPick: (id: string) => void;
+  fromLabel: string;
+  kmLabel: (v: number) => string;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const layer = useRef<L.LayerGroup | null>(null);
+  const fitted = useRef('');
+
+  useEffect(() => {
+    if (!box.current || mapRef.current) return;
+    const map = L.map(box.current, { zoomControl: true, attributionControl: true, minZoom: 6 });
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 13,
+      opacity: 0.7,
+      attribution: '&copy; OpenStreetMap',
+    }).addTo(map);
+    map.setView([36.4, 127.8], 7);
+    layer.current = L.layerGroup().addTo(map);
+    mapRef.current = map;
+    const ro = new ResizeObserver(() => map.invalidateSize());
+    ro.observe(box.current);
+    return () => {
+      ro.disconnect();
+      map.remove();
+      mapRef.current = null;
+      layer.current = null;
+      fitted.current = '';
+    };
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const g = layer.current;
+    if (!map || !g) return;
+    g.clearLayers();
+    const pts: L.LatLngExpression[] = [];
+    const sel = branches.find((b) => b.orgUnitId === picked);
+    if (from && sel?.lat != null && sel.lng != null)
+      L.polyline(
+        [
+          [from.lat, from.lng],
+          [sel.lat, sel.lng],
+        ],
+        { color: COLOR.picked, weight: 2, dashArray: '4 4' },
+      ).addTo(g);
+    // 가까운(위쪽) 지점이 위에 그려지도록 거꾸로
+    for (const b of [...branches].reverse()) {
+      if (b.lat == null || b.lng == null) continue;
+      const on = b.orgUnitId === picked;
+      const color = on
+        ? COLOR.picked
+        : b.closed
+          ? COLOR.closed
+          : recommended.has(b.orgUnitId)
+            ? COLOR.pick
+            : COLOR.normal;
+      const m = L.circleMarker([b.lat, b.lng], {
+        radius: on ? 9 : 6,
+        color: '#fff',
+        weight: 1.5,
+        fillColor: color,
+        fillOpacity: 0.95,
+      });
+      const label = [
+        b.rank != null ? `${b.rank}.` : '',
+        b.name,
+        b.distanceKm != null ? `· ${kmLabel(b.distanceKm)}` : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+      m.bindTooltip(label, { direction: 'top', offset: [0, -6], permanent: on });
+      if (!b.closed) m.on('click', () => onPick(b.orgUnitId));
+      m.addTo(g);
+      pts.push([b.lat, b.lng]);
+    }
+    if (from) {
+      L.circleMarker([from.lat, from.lng], {
+        radius: 8,
+        color: '#fff',
+        weight: 2,
+        fillColor: COLOR.from,
+        fillOpacity: 1,
+      })
+        .bindTooltip(fromLabel, { direction: 'top', offset: [0, -6], permanent: true })
+        .addTo(g);
+    }
+    // 처음(또는 목록이 바뀔 때)만 맞춘다 — 출발지와 가까운 지점 몇 곳이 보이게
+    const key = `${from?.lat},${from?.lng}|${branches.map((b) => b.orgUnitId).join(',')}`;
+    if (fitted.current === key) return;
+    fitted.current = key;
+    // 출발지와 가까운(목록 위쪽) 지점 5곳이 보이게 — 출발지를 모르면 전체
+    const near = branches
+      .filter((b) => b.lat != null && b.lng != null)
+      .slice(0, from ? 5 : undefined)
+      .map((b) => [b.lat!, b.lng!] as L.LatLngExpression);
+    const focus: L.LatLngExpression[] = from ? [[from.lat, from.lng], ...near] : near;
+    if (focus.length) map.fitBounds(L.latLngBounds(focus), { padding: [28, 28], maxZoom: 11 });
+  }, [from, branches, picked, recommended, onPick, fromLabel, kmLabel]);
+
+  return <div ref={box} className={styles.map} />;
 }

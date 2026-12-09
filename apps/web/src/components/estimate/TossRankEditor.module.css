@@ -1,0 +1,122 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ark-color-text-secondary);
+}
+.center {
+  display: flex;
+  justify-content: center;
+  padding: 40px 0;
+}
+.cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.head {
+  font-size: 13px;
+  line-height: 36px;
+}
+.scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 360px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.empty {
+  margin: auto;
+  font-size: 13px;
+  color: var(--ark-color-text-tertiary);
+}
+.item {
+  display: grid;
+  grid-template-columns: 24px 1fr auto auto auto;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--ark-color-border);
+  border-radius: 8px;
+}
+.item button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--ark-color-text-secondary);
+  cursor: pointer;
+}
+.item button:hover:not(:disabled) {
+  background: var(--ark-color-bg-subtle, #f4f4f5);
+}
+.item button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.no {
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--ark-color-primary, #f97316);
+}
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  min-width: 0;
+  font-size: 13px;
+}
+.name i {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--ark-color-danger, #dc2626);
+}
+.name small,
+.cand small {
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--ark-color-text-tertiary);
+}
+.cand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 10px;
+  border: 1px dashed var(--ark-color-border);
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.cand:hover {
+  border-color: var(--ark-color-primary, #f97316);
+}
+.foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
