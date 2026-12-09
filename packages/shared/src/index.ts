@@ -656,7 +656,16 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     ],
     hint: "내 상담·내가 보낸 문자는 권한 없이 봅니다. 이 권한은 상담 콜 목록·문자 내역에서 '전체'를 열고, 상담 메모 프리셋을 고칩니다",
   },
-  { key: 'LEAD', label: '접수', group: '운영', actions: ALL_CRUD },
+  {
+    key: 'LEAD',
+    label: '접수',
+    group: '운영',
+    actions: ALL_CRUD,
+    specials: [
+      { action: 'CLOSURE', label: '이사일 마감 걸기·풀기(지점은 자기 지점만)' },
+      { action: 'TOSS', label: '지점에 넘기기 — 본사 접수·반려 건을 가맹점에 배정' },
+    ],
+  },
   { key: 'ESTIMATE', label: '견적', group: '운영', actions: ALL_CRUD },
   {
     key: 'CONTRACT',
@@ -852,6 +861,10 @@ export function permissionLabel(code: string): string {
 export const PERMISSION_WILDCARD = '*';
 /** 상담 콘솔 — 모든 상담원의 상담·문자 내역 보기 */
 export const PERM_CS_ALL = 'CS_CALL.ALL';
+/** 이사일 마감 걸기·풀기 — 본부장·지점장 */
+export const PERM_CLOSURE = 'LEAD.CLOSURE';
+/** 본사 접수를 지점(가맹점)에 넘기기 */
+export const PERM_TOSS = 'LEAD.TOSS';
 
 // 기본 역할 코드 (시드)
 export const ROLE_SUPER_ADMIN = 'SUPER_ADMIN';

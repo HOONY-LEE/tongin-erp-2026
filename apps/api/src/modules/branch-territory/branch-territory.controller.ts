@@ -1,4 +1,7 @@
-import { Body, Controller, Get, Put, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Put, Query } from '@nestjs/common';
+import type { AuthPrincipal } from '@tongin/shared';
+import { CurrentUser } from '../../auth/decorators/current-user.decorator';
+import { ScopeService } from '../../scope/scope.service';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -32,7 +35,10 @@ class ResolveQuery {
 /** 지점 담당 영역 — 지점 관리 > 담당 영역(지도) */
 @Controller('branch-territories')
 export class BranchTerritoryController {
-  constructor(private readonly service: BranchTerritoryService) {}
+  constructor(
+    private readonly service: BranchTerritoryService,
+    private readonly scope: ScopeService,
+  ) {}
 
   @Get()
   @RequirePermissions('ORG_UNIT.READ')
@@ -54,5 +60,15 @@ export class BranchTerritoryController {
   async resolve(@Query() q: ResolveQuery) {
     // 못 찾으면 빈 값(본문 없는 응답 대신)
     return (await this.service.resolve(q.sido, q.sigungu)) ?? { orgUnitId: null, orgName: null };
+  }
+
+  /** 전화한 고객의 최근 출발지(없으면 고객 주소) → 담당 지점(상담 콘솔 마감 달력) */
+  @Get('for-customer/:customerId')
+  @RequirePermissions('LEAD.READ')
+  async forCustomer(
+    @CurrentUser() user: AuthPrincipal,
+    @Param('customerId', ParseUUIDPipe) customerId: string,
+  ) {
+    return this.service.forCustomer(customerId, await this.scope.orgScopeIds(user));
   }
 }

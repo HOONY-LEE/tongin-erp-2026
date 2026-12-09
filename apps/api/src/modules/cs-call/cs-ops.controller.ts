@@ -16,12 +16,11 @@ class ClosureDto {
   @Matches(DAY) date!: string;
   @IsOptional() @IsUUID() orgUnitId?: string | null;
   @IsOptional() @IsString() @MaxLength(300) memo?: string;
-  @IsOptional() @IsIn(['CLOSED', 'SOON']) kind?: 'CLOSED' | 'SOON';
 }
 class ClosureStatusDto {
   @Matches(DAY) date!: string;
   @IsOptional() @IsUUID() orgUnitId?: string | null;
-  @IsIn(['CLOSED', 'SOON', 'OPEN']) status!: 'CLOSED' | 'SOON' | 'OPEN';
+  @IsIn(['CLOSED', 'OPEN']) status!: 'CLOSED' | 'OPEN';
 }
 class FollowupQuery {
   @IsIn(['CONFIRM', 'HAPPY']) kind!: FollowupKind;
@@ -36,7 +35,7 @@ class FollowupDto {
   @IsOptional() @IsString() @MaxLength(1000) memo?: string;
 }
 
-/** 이사일 마감 — 지점별 그날 더 받을 수 없음 표시(상담 콘솔 달력·마감 캘린더) */
+/** 이사일 마감 — 지점별 그날 더 받을 수 없음 표시(상담 콘솔 달력·마감 캘린더). 걸기·풀기는 본부장·지점장(LEAD.CLOSURE) */
 @Controller('move-closures')
 export class MoveClosureController {
   constructor(private readonly ops: CsOpsService) {}
@@ -49,20 +48,20 @@ export class MoveClosureController {
   }
 
   @Post()
-  @RequirePermissions('LEAD.UPDATE')
+  @RequirePermissions('LEAD.CLOSURE')
   add(@CurrentUser() user: AuthPrincipal, @Body() dto: ClosureDto) {
     return this.ops.addClosure(user, dto);
   }
 
-  /** 날짜 상태 — 마감 / 마감 예정 / 여유 */
+  /** 날짜 상태 — 마감 / 여유 */
   @Post('status')
-  @RequirePermissions('LEAD.UPDATE')
+  @RequirePermissions('LEAD.CLOSURE')
   setStatus(@CurrentUser() user: AuthPrincipal, @Body() dto: ClosureStatusDto) {
     return this.ops.setClosureStatus(user, dto);
   }
 
   @Delete(':id')
-  @RequirePermissions('LEAD.UPDATE')
+  @RequirePermissions('LEAD.CLOSURE')
   remove(@CurrentUser() user: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
     return this.ops.removeClosure(user, id);
   }

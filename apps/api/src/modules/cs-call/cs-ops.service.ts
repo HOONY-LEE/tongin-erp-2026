@@ -79,7 +79,7 @@ export class CsOpsService {
   /** 마감 걸기 — 지점은 자기 범위만, 전체(지점 비움)는 범위 제한 없는 사람(본사)만 */
   async addClosure(
     p: AuthPrincipal,
-    input: { date: string; orgUnitId?: string | null; memo?: string; kind?: string },
+    input: { date: string; orgUnitId?: string | null; memo?: string },
   ) {
     const ids = await this.scope.orgScopeIds(p);
     const orgUnitId = input.orgUnitId || null;
@@ -93,7 +93,7 @@ export class CsOpsService {
       data: {
         date: asDate(input.date),
         orgUnitId,
-        kind: input.kind === 'SOON' ? 'SOON' : 'CLOSED',
+        kind: 'CLOSED',
         memo: input.memo?.trim() || null,
         createdBy: p.employeeId ?? null,
       },
@@ -101,12 +101,12 @@ export class CsOpsService {
   }
 
   /**
-   * 날짜 상태 바꾸기 — 마감(CLOSED)·마감 예정(SOON)·여유(OPEN = 지운다).
+   * 날짜 상태 바꾸기 — 마감(CLOSED)·여유(OPEN = 지운다). 마감 예정은 없다(마감이거나 아니거나).
    * 지점을 비우면 전체(본사만). 같은 날·같은 지점은 하나만 둔다.
    */
   async setClosureStatus(
     p: AuthPrincipal,
-    input: { date: string; orgUnitId?: string | null; status: 'CLOSED' | 'SOON' | 'OPEN' },
+    input: { date: string; orgUnitId?: string | null; status: 'CLOSED' | 'OPEN' },
   ) {
     const ids = await this.scope.orgScopeIds(p);
     const orgUnitId = input.orgUnitId || null;
@@ -118,13 +118,9 @@ export class CsOpsService {
       return { ok: true };
     }
     const cur = await this.prisma.moveClosure.findFirst({ where });
-    if (cur)
-      return this.prisma.moveClosure.update({
-        where: { id: cur.id },
-        data: { kind: input.status },
-      });
+    if (cur) return cur;
     return this.prisma.moveClosure.create({
-      data: { ...where, kind: input.status, createdBy: p.employeeId ?? null },
+      data: { ...where, kind: 'CLOSED', createdBy: p.employeeId ?? null },
     });
   }
 

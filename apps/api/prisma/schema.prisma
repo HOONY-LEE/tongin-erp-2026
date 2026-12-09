@@ -12,31 +12,31 @@ datasource db {
 }
 
 model OrgUnit {
-  id              String     @id @default(uuid()) @db.Uuid
-  parentId        String?    @map("parent_id") @db.Uuid
-  parent          OrgUnit?   @relation("OrgUnitParent", fields: [parentId], references: [id])
-  children        OrgUnit[]  @relation("OrgUnitParent")
+  id              String            @id @default(uuid()) @db.Uuid
+  parentId        String?           @map("parent_id") @db.Uuid
+  parent          OrgUnit?          @relation("OrgUnitParent", fields: [parentId], references: [id])
+  children        OrgUnit[]         @relation("OrgUnitParent")
   type            String // GROUP | COMPANY | DEPT | TF | BRANCH | PARTNER — TF는 여러 부서 사람이 겸직으로 모이는 팀
-  code            String     @unique
+  code            String            @unique
   name            String
   // 위치 — 지점은 대시보드 지도에 점으로 찍힌다. 주소 검색(카카오)으로 좌표까지 채운다
   zipcode         String?
   addr            String?
-  addrDetail      String?    @map("addr_detail")
+  addrDetail      String?           @map("addr_detail")
   sido            String?
   sigungu         String?
   lat             Float?
   lng             Float?
-  isActive        Boolean    @default(true) @map("is_active")
+  isActive        Boolean           @default(true) @map("is_active")
   // 업무 분장 — 이 조직이 맡는 역할(한두 문장)
   mission         String?
-  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
   employees       Employee[]
   duties          Duty[]
   customers       Customer[]
-  userRoleScopes  UserRole[] @relation("UserRoleOrgScope")
+  userRoleScopes  UserRole[]        @relation("UserRoleOrgScope")
   territories     BranchTerritory[]
-  brandedProducts Product[]  @relation("ProductBrand")
+  brandedProducts Product[]         @relation("ProductBrand")
   leads           Lead[]
 
   estimates         Estimate[]
@@ -2127,22 +2127,25 @@ model TeamTaskEvent {
 
 /// 가맹점(지점) 계약 정보 — 지점 하나에 한 줄. 재계약 대상·가맹비/보증금 입금 확인의 근거
 model FranchiseInfo {
-  orgUnitId       String    @id @map("org_unit_id") @db.Uuid
-  orgUnit         OrgUnit   @relation(fields: [orgUnitId], references: [id], onDelete: Cascade)
-  status          String    @default("OPERATING") // OPERATING | PREPARING | SUSPENDED | TERMINATED
-  ownerName       String?   @map("owner_name") // 가맹주(대표)
-  ownerPhone      String?   @map("owner_phone") // 숫자만
-  bizNo           String?   @map("biz_no") // 사업자등록번호
-  contractStart   DateTime? @map("contract_start") @db.Date
-  contractEnd     DateTime? @map("contract_end") @db.Date
-  franchiseFee    Decimal?  @map("franchise_fee") @db.Decimal(14, 0) // 가맹비
-  feePaidAt       DateTime? @map("fee_paid_at") @db.Date
-  deposit         Decimal?  @db.Decimal(14, 0) // 보증금
-  depositPaidAt   DateTime? @map("deposit_paid_at") @db.Date
-  royalty         Decimal?  @db.Decimal(14, 0) // 월 상호사용료(CMS)
+  orgUnitId       String       @id @map("org_unit_id") @db.Uuid
+  orgUnit         OrgUnit      @relation(fields: [orgUnitId], references: [id], onDelete: Cascade)
+  status          String       @default("OPERATING") // OPERATING | PREPARING | SUSPENDED | TERMINATED
+  ownerName       String?      @map("owner_name") // 가맹주(대표)
+  ownerPhone      String?      @map("owner_phone") // 숫자만
+  bizNo           String?      @map("biz_no") // 사업자등록번호
+  contractStart   DateTime?    @map("contract_start") @db.Date
+  contractEnd     DateTime?    @map("contract_end") @db.Date
+  franchiseFee    Decimal?     @map("franchise_fee") @db.Decimal(14, 0) // 가맹비
+  feePaidAt       DateTime?    @map("fee_paid_at") @db.Date
+  deposit         Decimal?     @db.Decimal(14, 0) // 보증금
+  depositPaidAt   DateTime?    @map("deposit_paid_at") @db.Date
+  royalty         Decimal?     @db.Decimal(14, 0) // 월 상호사용료(CMS) — 옵션을 안 고르면 이 금액
+  /// 가맹상호이용료 옵션 — 고르면 옵션 금액을 쓴다(옵션 금액을 바꾸면 그 옵션 지점이 모두 바뀐다)
+  royaltyPlanId   String?      @map("royalty_plan_id") @db.Uuid
+  royaltyPlan     RoyaltyPlan? @relation(fields: [royaltyPlanId], references: [id], onDelete: SetNull)
   memo            String?
-  updatedByUserId String?   @map("updated_by_user_id") @db.Uuid
-  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedByUserId String?      @map("updated_by_user_id") @db.Uuid
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@map("franchise_info")
 }
@@ -2486,4 +2489,17 @@ model BranchTerritory {
   @@unique([sido, sigungu])
   @@index([orgUnitId])
   @@map("branch_territory")
+}
+
+/// 가맹상호이용료 옵션 — 지역 대신 옵션 몇 가지를 두고 지점마다 고른다(지방 80만 · 수도권 100만 · 강남·서초 150만 등)
+model RoyaltyPlan {
+  id        String          @id @default(uuid()) @db.Uuid
+  name      String
+  /// 월 금액(원)
+  amount    Decimal         @db.Decimal(14, 0)
+  sortOrder Int             @default(100) @map("sort_order")
+  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  branches  FranchiseInfo[]
+
+  @@map("royalty_plan")
 }

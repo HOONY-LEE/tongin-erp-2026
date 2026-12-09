@@ -86,6 +86,8 @@ export class AuthSeederService implements OnModuleInit {
       // 지점장이 자기 지점 접수·견적을 직접 등록·작성한다(현장 견적사원 업무).
       // 쓰기도 서비스에서 소속 조직(+하위)만 허용하므로 다른 지점 건은 건드릴 수 없다.
       ...crud('LEAD'),
+      // 지점장은 자기 지점 이사일 마감을 건다
+      'LEAD.CLOSURE',
       'ESTIMATE.READ',
       ...crud('ESTIMATE'),
       'CONTRACT.READ',

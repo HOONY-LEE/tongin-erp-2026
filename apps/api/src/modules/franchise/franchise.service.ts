@@ -5,6 +5,7 @@ import {
   type AuthPrincipal,
   type FranchiseBranchRow,
   type FranchiseStatus,
+  type RoyaltyPlan,
 } from '@tongin/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -20,7 +21,16 @@ export interface FranchiseInfoInput {
   deposit?: number | null;
   depositPaidAt?: string | null;
   royalty?: number | null;
+  /** 상호이용료 옵션(null = 직접 입력) */
+  royaltyPlanId?: string | null;
   memo?: string | null;
+}
+
+export interface RoyaltyPlanInput {
+  /** 있으면 고치고, 없으면 새로 */
+  id?: string;
+  name: string;
+  amount: number;
 }
 
 const ymd = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 10) : null);
@@ -51,7 +61,9 @@ export class FranchiseService {
         addr: true,
         isActive: true,
         parent: { select: { name: true } },
-        franchiseInfo: true,
+        franchiseInfo: {
+          include: { royaltyPlan: { select: { id: true, name: true, amount: true } } },
+        },
         _count: { select: { employees: { where: { isActive: true } } } },
       },
       orderBy: { name: 'asc' },
@@ -83,7 +95,9 @@ export class FranchiseService {
         feePaidAt: ymd(f?.feePaidAt),
         deposit,
         depositPaidAt: ymd(f?.depositPaidAt),
-        royalty: num(f?.royalty ?? null),
+        royalty: f?.royaltyPlan ? Number(f.royaltyPlan.amount) : num(f?.royalty ?? null),
+        royaltyPlanId: f?.royaltyPlan?.id ?? null,
+        royaltyPlanName: f?.royaltyPlan?.name ?? null,
         unpaid:
           status !== 'TERMINATED' && ((!!fee && !f?.feePaidAt) || (!!deposit && !f?.depositPaidAt)),
         memo: f?.memo ?? null,
@@ -138,14 +152,65 @@ export class FranchiseService {
       deposit: input.deposit,
       depositPaidAt: day(input.depositPaidAt),
       royalty: input.royalty,
+      royaltyPlanId: input.royaltyPlanId,
       memo: text(input.memo),
       updatedByUserId: p.userId,
     };
+    if (input.royaltyPlanId) {
+      const plan = await this.prisma.royaltyPlan.findUnique({ where: { id: input.royaltyPlanId } });
+      if (!plan) throw new BadRequestException('상호이용료 옵션을 찾을 수 없습니다.');
+    }
     await this.prisma.franchiseInfo.upsert({
       where: { orgUnitId },
       create: { orgUnitId, ...data },
       update: data,
     });
     return { ok: true };
+  }
+
+  // ── 가맹상호이용료 옵션 ──
+
+  async royaltyPlans(): Promise<RoyaltyPlan[]> {
+    const rows = await this.prisma.royaltyPlan.findMany({
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+      include: { _count: { select: { branches: true } } },
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      amount: Number(r.amount),
+      branchCount: r._count.branches,
+    }));
+  }
+
+  /**
+   * 옵션 목록을 통째로 저장 — 목록에 없는 옵션은 지운다.
+   * 지운 옵션을 쓰던 지점은 그 금액을 '직접 입력'으로 옮겨 금액이 사라지지 않게 한다.
+   */
+  async saveRoyaltyPlans(items: RoyaltyPlanInput[]) {
+    const names = items.map((x) => x.name.trim());
+    if (names.some((n) => !n)) throw new BadRequestException('옵션 이름을 넣어 주세요.');
+    if (new Set(names).size !== names.length)
+      throw new BadRequestException('같은 이름의 옵션이 있습니다.');
+    const keep = items.map((x) => x.id).filter((x): x is string => !!x);
+    await this.prisma.$transaction(async (tx) => {
+      const gone = await tx.royaltyPlan.findMany({
+        where: keep.length ? { id: { notIn: keep } } : {},
+        select: { id: true, amount: true },
+      });
+      for (const g of gone)
+        await tx.franchiseInfo.updateMany({
+          where: { royaltyPlanId: g.id },
+          data: { royalty: g.amount, royaltyPlanId: null },
+        });
+      if (gone.length)
+        await tx.royaltyPlan.deleteMany({ where: { id: { in: gone.map((g) => g.id) } } });
+      for (const [i, x] of items.entries()) {
+        const data = { name: x.name.trim(), amount: x.amount, sortOrder: (i + 1) * 10 };
+        if (x.id) await tx.royaltyPlan.update({ where: { id: x.id }, data });
+        else await tx.royaltyPlan.create({ data });
+      }
+    });
+    return this.royaltyPlans();
   }
 }

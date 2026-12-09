@@ -48,6 +48,36 @@ export class BranchTerritoryService {
   }
 
   /**
+   * 전화한 고객의 주소로 담당 지점 찾기 — 최근 접수의 출발지, 없으면 고객 주소.
+   * 상담 콘솔 마감 달력이 전화가 오자마자 그 지역 지점으로 바뀐다.
+   */
+  async forCustomer(customerId: string, orgIds: string[] | null) {
+    const lead = await this.prisma.lead.findFirst({
+      where: {
+        customerId,
+        fromSido: { not: null },
+        fromSigungu: { not: null },
+        ...(orgIds !== null && { orgUnitId: { in: orgIds } }),
+      },
+      orderBy: { createdAt: 'desc' },
+      select: { fromSido: true, fromSigungu: true },
+    });
+    let sido = lead?.fromSido ?? null;
+    let sigungu = lead?.fromSigungu ?? null;
+    if (!sido || !sigungu) {
+      const c = await this.prisma.customer.findUnique({
+        where: { id: customerId },
+        select: { sido: true, sigungu: true },
+      });
+      sido = c?.sido ?? null;
+      sigungu = c?.sigungu ?? null;
+    }
+    if (!sido || !sigungu) return null;
+    const hit = await this.resolve(sido, sigungu);
+    return hit ? { ...hit, sido, sigungu } : null;
+  }
+
+  /**
    * 주소로 담당 지점 찾기 — 같은 구역, 바뀐 구역 이름, 시 단위 순으로.
    * '수원시'처럼 구가 없는 주소는 그 시의 구들 중 가장 많이 맡은 지점.
    */

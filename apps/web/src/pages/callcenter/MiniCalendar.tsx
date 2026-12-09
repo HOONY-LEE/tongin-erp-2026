@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
 import { useEffect, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, ExternalLink, MapPin } from 'lucide-react';
 import { api, ApiError } from '../../lib/api';
 import { useAuth } from '../../auth/AuthContext';
 import { useOrgScope } from '../../lib/useOrgScope';
@@ -41,29 +41,46 @@ export function MiniCalendar() {
     .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
   // 볼 지점 — 본사는 고르거나 출발지 주소로 자동, 지점은 자기 지점 고정(비우면 전체)
   const [picked, setPicked] = useState<string | null>(null);
-  const [auto, setAuto] = useState(false);
+  /** 주소로 자동으로 고른 지역(시·군·구) — 사람이 고르면 비운다 */
+  const [auto, setAuto] = useState<string | null>(null);
   const target = unrestricted ? picked : ownOrgId || null;
   const { data, reload } = useClosures(ym, target);
   const [menu, setMenu] = useState<{ date: string; x: number; y: number } | null>(null);
   const todayKey = today();
   const [y, m] = ym.split('-').map(Number);
-  const editable = can('LEAD.UPDATE');
-  // 상담 화면에서 출발지를 넣으면 그 주소의 담당 지점 달력으로(지점 관리 > 담당 영역)
+  // 마감 걸기·풀기는 본부장(배정·마감 관리)·지점장만
+  const editable = can('LEAD.CLOSURE');
+  // 상담 화면이 알려 주는 지역으로 담당 지점 달력을 연다(지점 관리 > 담당 영역)
+  //  · 출발지를 넣으면 { sido, sigungu } → 서버에서 담당 지점을 찾는다
+  //  · 전화한 고객의 주소를 알면 { orgUnitId, sido, sigungu } → 바로
+  //  · 새 콜인데 주소를 모르면 {} → 자동으로 골랐던 것만 전체로 되돌린다
   useEffect(() => {
     if (!unrestricted) return;
     let seq = 0;
     const on = (e: Event) => {
-      const { sido, sigungu } =
-        (e as CustomEvent<{ sido?: string; sigungu?: string }>).detail ?? {};
-      if (!sido || !sigungu) return;
+      const d =
+        (e as CustomEvent<{ sido?: string; sigungu?: string; orgUnitId?: string }>).detail ?? {};
       const my = ++seq;
+      if (!d.sido || !d.sigungu) {
+        setAuto((was) => {
+          if (was) setPicked(null);
+          return null;
+        });
+        return;
+      }
+      const region = `${d.sido} ${d.sigungu}`;
+      if (d.orgUnitId) {
+        setPicked(d.orgUnitId);
+        setAuto(region);
+        return;
+      }
       void api<{ orgUnitId: string } | null>(
-        `/branch-territories/resolve?sido=${encodeURIComponent(sido)}&sigungu=${encodeURIComponent(sigungu)}`,
+        `/branch-territories/resolve?sido=${encodeURIComponent(d.sido)}&sigungu=${encodeURIComponent(d.sigungu)}`,
       )
         .then((r) => {
           if (my !== seq || !r?.orgUnitId) return;
           setPicked(r.orgUnitId);
-          setAuto(true);
+          setAuto(region);
         })
         .catch(() => undefined);
     };
@@ -138,12 +155,13 @@ export function MiniCalendar() {
         </button>
       </div>
       <div className={styles.miniBranch}>
+        <MapPin size={13} className={styles.miniBranchIcon} />
         {unrestricted ? (
           <Combobox
             value={picked}
             onChange={(v) => {
               setPicked(v ?? null);
-              setAuto(false);
+              setAuto(null);
             }}
             options={branches.map((b) => ({ value: b.id, label: b.name }))}
             placeholder={t('terr.calAll')}
@@ -154,8 +172,12 @@ export function MiniCalendar() {
         ) : (
           <span>{branches.find((b) => b.id === target)?.name ?? t('terr.calAll')}</span>
         )}
-        {auto && picked && <em>{t('terr.calAuto')}</em>}
       </div>
+      {auto && picked && (
+        <div className={styles.miniAuto} title={auto}>
+          {t('terr.calAutoAt', { v0: auto })}
+        </div>
+      )}
       <div className={styles.miniGrid}>
         {[
           t('cc.dow.0'),

@@ -223,6 +223,30 @@ export function IntakePanel({
       }),
     );
   }, [v.fromSido, v.fromSigungu]);
+  // 전화가 오면 — 주소를 아는 고객(최근 접수의 출발지·고객 주소)이면 그 지역 담당 지점 달력으로,
+  // 모르면 자동으로 골랐던 지점을 전체로 되돌린다. 상담원이 먼저 출발지를 넣었으면 그쪽이 이긴다.
+  const typedRegion = useRef(false);
+  typedRegion.current = !!(v.fromSido && v.fromSigungu);
+  useEffect(() => {
+    const send = (detail: { sido?: string; sigungu?: string; orgUnitId?: string }) =>
+      window.dispatchEvent(new CustomEvent('tongin:intake-region', { detail }));
+    if (!call.customerId) {
+      send({});
+      return;
+    }
+    let live = true;
+    void api<{ orgUnitId: string; sido: string; sigungu: string } | null>(
+      `/branch-territories/for-customer/${call.customerId}`,
+    )
+      .then((r) => {
+        if (!live || typedRegion.current) return;
+        send(r ? { orgUnitId: r.orgUnitId, sido: r.sido, sigungu: r.sigungu } : {});
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [call.phone, call.customerId]);
   useEffect(() => {
     dirty.current = false;
     setV(initial);
