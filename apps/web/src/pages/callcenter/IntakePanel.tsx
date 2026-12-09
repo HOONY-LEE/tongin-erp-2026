@@ -675,7 +675,12 @@ export function IntakePanel({
         </div>
         <label className={styles.field}>
           <span>{t('cc.serviceDate')}</span>
-          <DatePicker value={v.moveDate} onChange={(v) => setField('moveDate', v)} />
+          <DatePicker
+            value={v.moveDate}
+            onChange={(v) => setField('moveDate', v)}
+            months={3}
+            sonEomneun
+          />
         </label>
         {/* 주소 — 출발지 왼쪽, 도착지 오른쪽 */}
         <div className={styles.field}>

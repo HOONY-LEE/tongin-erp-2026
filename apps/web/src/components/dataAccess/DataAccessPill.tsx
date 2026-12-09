@@ -16,8 +16,9 @@ interface Me {
 }
 
 /**
- * 화면 아래 작은 안내 — 목록이 최근 1년만 보여 줄 때 '이전 데이터 열람 요청',
- * 승인받아 다 보여 줄 때 '열람 중 · 몇 시까지'. 화면 높이를 차지하지 않게 떠 있다.
+ * 1년 지난 데이터 열람 — 늘 떠 있지 않는다.
+ *  · 필터·날짜를 1년보다 옛날로 바꿔 볼 때 → 요청 창(모달)을 띄운다
+ *  · 요청을 보내 기다리는 중 / 승인받아 열람 중일 때만 작은 안내가 떠 있다
  */
 export function DataAccessPill({ path }: { path: string }) {
   const { t } = useTranslation();
@@ -38,6 +39,16 @@ export function DataAccessPill({ path }: { path: string }) {
   useEffect(() => {
     if (show) load();
   }, [show, load]);
+  // 옛날 날짜로 거르면 — 아직 요청이 없을 때만 요청 창을 연다
+  useEffect(() => {
+    if (!notice.oldAsked || !notice.cutoff) return;
+    void api<Me>('/data-access/me')
+      .then((m) => {
+        setMe(m);
+        if (!m.exempt && !m.pending && !m.grantUntil) setOpen(true);
+      })
+      .catch(() => undefined);
+  }, [notice.oldAsked, notice.cutoff]);
   // 기다리는 동안은 30초마다 확인 — 승인되면 '다시 불러오기'
   useEffect(() => {
     if (!me?.pending) return;
@@ -81,42 +92,46 @@ export function DataAccessPill({ path }: { path: string }) {
 
   // 승인됐는데 화면은 아직 1년치 — 다시 불러오면 다 보인다
   const grantedNow = !!me?.grantUntil && !!notice.cutoff;
+  // 그냥 1년치만 보는 중이면 안내를 띄우지 않는다(옛날로 거를 때 창이 뜬다)
+  const pill = !!notice.grant || grantedNow || !!me?.pending;
 
   return (
     <>
-      <div className={styles.pill} role="status">
-        {notice.grant && !notice.cutoff ? (
-          <>
-            <Clock size={14} />
-            <span>{t('dacc.pillGrant', { v0: fmtDateTime(notice.grant) })}</span>
-          </>
-        ) : grantedNow ? (
-          <>
-            <Clock size={14} />
-            <span>{t('dacc.pillGranted')}</span>
-            <Button size="sm" onClick={reload}>
-              {t('dacc.reload')}
-            </Button>
-          </>
-        ) : (
-          <>
-            <History size={14} />
-            <span>{t('dacc.pillCutoff', { v0: notice.cutoff!.slice(0, 10) })}</span>
-            {me?.pending ? (
-              <>
-                <b className={styles.pending}>{t('dacc.pillPending')}</b>
-                <Button size="sm" variant="ghost" onClick={cancel}>
-                  {t('dacc.pillCancel')}
-                </Button>
-              </>
-            ) : (
-              <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
-                {t('dacc.pillAsk')}
+      {pill && (
+        <div className={styles.pill} role="status">
+          {notice.grant && !notice.cutoff ? (
+            <>
+              <Clock size={14} />
+              <span>{t('dacc.pillGrant', { v0: fmtDateTime(notice.grant) })}</span>
+            </>
+          ) : grantedNow ? (
+            <>
+              <Clock size={14} />
+              <span>{t('dacc.pillGranted')}</span>
+              <Button size="sm" onClick={reload}>
+                {t('dacc.reload')}
               </Button>
-            )}
-          </>
-        )}
-      </div>
+            </>
+          ) : (
+            <>
+              <History size={14} />
+              <span>{t('dacc.pillCutoff', { v0: notice.cutoff!.slice(0, 10) })}</span>
+              {me?.pending ? (
+                <>
+                  <b className={styles.pending}>{t('dacc.pillPending')}</b>
+                  <Button size="sm" variant="ghost" onClick={cancel}>
+                    {t('dacc.pillCancel')}
+                  </Button>
+                </>
+              ) : (
+                <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
+                  {t('dacc.pillAsk')}
+                </Button>
+              )}
+            </>
+          )}
+        </div>
+      )}
       <Modal
         open={open}
         onOpenChange={setOpen}
@@ -134,6 +149,11 @@ export function DataAccessPill({ path }: { path: string }) {
         }
       >
         <div className={styles.form}>
+          {notice.cutoff && (
+            <p className={styles.hint}>
+              <History size={13} /> {t('dacc.pillCutoff', { v0: notice.cutoff.slice(0, 10) })}
+            </p>
+          )}
           <p className={styles.hint}>{t('dacc.reqHint')}</p>
           <label className={styles.label}>{t('dacc.reason')}</label>
           <Textarea

@@ -12,6 +12,7 @@ import {
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
+import { isSonEomneunNal } from '../../lib/sonEomneunNal';
 import styles from './DatePicker.module.css';
 
 /**
@@ -38,6 +39,10 @@ export interface DatePickerProps {
   id?: string;
   'aria-label'?: string;
   autoFocus?: boolean;
+  /** 한 번에 보여 줄 달 수(날짜 모드) — 2 이상이면 오늘이 있는 달부터 나란히 */
+  months?: number;
+  /** 손 없는 날 표시(음력 끝자리 9·0) */
+  sonEomneun?: boolean;
 }
 
 const p2 = (n: number) => String(n).padStart(2, '0');
@@ -64,7 +69,10 @@ export function DatePicker({
   id,
   'aria-label': ariaLabel,
   autoFocus,
+  months: monthsProp = 1,
+  sonEomneun = false,
 }: DatePickerProps) {
+  const months = mode === 'date' ? Math.max(1, monthsProp) : 1;
   const { t, i18n } = useTranslation();
   // 월 고르기는 보통 필터라 비우지 않는다(날짜는 지우기 가능)
   const clearable = clearableProp ?? mode === 'date';
@@ -88,7 +96,17 @@ export function DatePicker({
   const openPicker = () => {
     if (disabled) return;
     const c = parse(value);
-    setView({ y: c?.y ?? today.getFullYear(), m: c?.m ?? today.getMonth() });
+    if (months > 1) {
+      // 오늘이 있는 달부터 — 고른 날이 그 범위 밖이면 고른 달부터
+      const idx = (y: number, m: number) => y * 12 + m;
+      const t0 = idx(today.getFullYear(), today.getMonth());
+      const cv = c ? idx(c.y, c.m) : t0;
+      setView(
+        cv >= t0 && cv < t0 + months
+          ? { y: today.getFullYear(), m: today.getMonth() }
+          : { y: c!.y, m: c!.m },
+      );
+    } else setView({ y: c?.y ?? today.getFullYear(), m: c?.m ?? today.getMonth() });
     setFocusDay(mode === 'date' ? value || ymd(today) : null);
     setOpen(true);
   };
@@ -157,15 +175,26 @@ export function DatePicker({
     return Array.from({ length: 12 }, (_, i) => f.format(new Date(2024, i, 1)));
   }, [lang]);
 
-  // 6주(42칸) — 앞뒤 달의 날은 흐리게
-  const days = useMemo(() => {
-    const first = new Date(view.y, view.m, 1);
-    const start = new Date(view.y, view.m, 1 - first.getDay());
-    return Array.from({ length: 42 }, (_, i) => {
-      const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
-      return { d, v: ymd(d), out: d.getMonth() !== view.m };
-    });
-  }, [view.y, view.m]);
+  // 달마다 6주(42칸) — 앞뒤 달의 날은 흐리게(여러 달이면 비운다)
+  const panels = useMemo(
+    () =>
+      Array.from({ length: months }, (_, k) => {
+        const first = new Date(view.y, view.m + k, 1);
+        const y = first.getFullYear();
+        const m = first.getMonth();
+        const start = new Date(y, m, 1 - first.getDay());
+        return {
+          y,
+          m,
+          title: new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'long' }).format(first),
+          days: Array.from({ length: 42 }, (_, i) => {
+            const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+            return { d, v: ymd(d), out: d.getMonth() !== m };
+          }),
+        };
+      }),
+    [view.y, view.m, months, lang],
+  );
 
   const shift = (n: number) =>
     setView((x) => {
@@ -196,7 +225,8 @@ export function DatePicker({
           ? new Date(f.y, f.m + (e.key === 'PageUp' ? -1 : 1), f.d)
           : new Date(f.y, f.m, f.d + move[e.key]);
       setFocusDay(ymd(d));
-      setView({ y: d.getFullYear(), m: d.getMonth() });
+      const off = (d.getFullYear() - view.y) * 12 + d.getMonth() - view.m;
+      if (off < 0 || off >= months) setView({ y: d.getFullYear(), m: d.getMonth() });
     } else if (e.key === 'Enter') {
       e.preventDefault();
       pick(focusDay);
@@ -255,69 +285,125 @@ export function DatePicker({
             onKeyDown={onKey}
             style={pos ? { top: pos.top, left: pos.left } : { visibility: 'hidden' }}
           >
-            <div className={styles.head}>
-              <b>{title}</b>
-              <span className={styles.nav}>
-                <button type="button" aria-label={t('picker.prev')} onClick={() => shift(-1)}>
-                  <ChevronLeft size={16} />
-                </button>
-                <button type="button" aria-label={t('picker.next')} onClick={() => shift(1)}>
-                  <ChevronRight size={16} />
-                </button>
-              </span>
-            </div>
             {mode === 'month' ? (
-              <div className={styles.months}>
-                {monthNames.map((name, i) => {
-                  const v = ym(view.y, i);
-                  return (
-                    <button
-                      key={v}
-                      type="button"
-                      disabled={!inRange(v)}
-                      className={[
-                        styles.month,
-                        v === shown ? styles.selected : '',
-                        v === todayV ? styles.today : '',
-                      ].join(' ')}
-                      onClick={() => pick(v)}
-                    >
-                      {name}
+              <>
+                <div className={styles.head}>
+                  <b>{title}</b>
+                  <span className={styles.nav}>
+                    <button type="button" aria-label={t('picker.prev')} onClick={() => shift(-1)}>
+                      <ChevronLeft size={16} />
                     </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className={styles.grid} role="grid">
-                {weekdays.map((w, i) => (
-                  <span
-                    key={i}
-                    className={`${styles.dow} ${i === 0 ? styles.sun : i === 6 ? styles.sat : ''}`}
-                  >
-                    {w}
+                    <button type="button" aria-label={t('picker.next')} onClick={() => shift(1)}>
+                      <ChevronRight size={16} />
+                    </button>
                   </span>
-                ))}
-                {days.map(({ d, v, out }) => (
-                  <button
-                    key={v}
-                    type="button"
-                    role="gridcell"
-                    tabIndex={-1}
-                    disabled={!inRange(v)}
-                    aria-selected={v === shown}
-                    className={[
-                      styles.day,
-                      out ? styles.out : '',
-                      d.getDay() === 0 ? styles.sun : d.getDay() === 6 ? styles.sat : '',
-                      v === todayV ? styles.today : '',
-                      v === shown ? styles.selected : '',
-                      v === focusDay ? styles.focused : '',
-                    ].join(' ')}
-                    onClick={() => pick(v)}
-                    onMouseEnter={() => setFocusDay(v)}
-                  >
-                    {d.getDate()}
-                  </button>
+                </div>
+                <div className={styles.months}>
+                  {monthNames.map((name, i) => {
+                    const v = ym(view.y, i);
+                    return (
+                      <button
+                        key={v}
+                        type="button"
+                        disabled={!inRange(v)}
+                        className={[
+                          styles.month,
+                          v === shown ? styles.selected : '',
+                          v === todayV ? styles.today : '',
+                        ].join(' ')}
+                        onClick={() => pick(v)}
+                      >
+                        {name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            ) : (
+              <div className={months > 1 ? styles.multi : undefined}>
+                {panels.map((pn, k) => (
+                  <div key={`${pn.y}-${pn.m}`} className={styles.panel}>
+                    <div className={styles.head}>
+                      {months > 1 && k === 0 && (
+                        <button
+                          type="button"
+                          className={styles.navBtn}
+                          aria-label={t('picker.prev')}
+                          onClick={() => shift(-1)}
+                        >
+                          <ChevronLeft size={16} />
+                        </button>
+                      )}
+                      <b>{pn.title}</b>
+                      {months === 1 ? (
+                        <span className={styles.nav}>
+                          <button
+                            type="button"
+                            aria-label={t('picker.prev')}
+                            onClick={() => shift(-1)}
+                          >
+                            <ChevronLeft size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={t('picker.next')}
+                            onClick={() => shift(1)}
+                          >
+                            <ChevronRight size={16} />
+                          </button>
+                        </span>
+                      ) : (
+                        k === months - 1 && (
+                          <button
+                            type="button"
+                            className={styles.navBtn}
+                            aria-label={t('picker.next')}
+                            onClick={() => shift(1)}
+                          >
+                            <ChevronRight size={16} />
+                          </button>
+                        )
+                      )}
+                    </div>
+                    <div className={styles.grid} role="grid">
+                      {weekdays.map((w, i) => (
+                        <span
+                          key={i}
+                          className={`${styles.dow} ${i === 0 ? styles.sun : i === 6 ? styles.sat : ''}`}
+                        >
+                          {w}
+                        </span>
+                      ))}
+                      {pn.days.map(({ d, v, out }) =>
+                        out && months > 1 ? (
+                          <span key={v} className={styles.blank} />
+                        ) : (
+                          <button
+                            key={v}
+                            type="button"
+                            role="gridcell"
+                            tabIndex={-1}
+                            disabled={!inRange(v)}
+                            aria-selected={v === shown}
+                            title={sonEomneun && isSonEomneunNal(d) ? t('picker.son') : undefined}
+                            className={[
+                              styles.day,
+                              out ? styles.out : '',
+                              d.getDay() === 0 ? styles.sun : d.getDay() === 6 ? styles.sat : '',
+                              v === todayV ? styles.today : '',
+                              v === shown ? styles.selected : '',
+                              v === focusDay ? styles.focused : '',
+                              sonEomneun && isSonEomneunNal(d) ? styles.son : '',
+                            ].join(' ')}
+                            onClick={() => pick(v)}
+                            onMouseEnter={() => setFocusDay(v)}
+                          >
+                            {d.getDate()}
+                          </button>
+                        ),
+                      )}
+                    </div>
+                  </div>
                 ))}
               </div>
             )}
@@ -325,6 +411,11 @@ export function DatePicker({
               <button type="button" className={styles.footBtn} onClick={() => pick(todayV)}>
                 {mode === 'month' ? t('picker.thisMonth') : t('picker.today')}
               </button>
+              {sonEomneun && mode === 'date' && (
+                <span className={styles.sonKey}>
+                  <i /> {t('picker.son')}
+                </span>
+              )}
               {clearable && (
                 <button
                   type="button"

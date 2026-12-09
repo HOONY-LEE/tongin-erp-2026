@@ -231,3 +231,75 @@
   color: var(--ark-color-text-secondary);
   font-weight: 500;
 }
+
+/* 여러 달 나란히(상담 콘솔 이사일 — 이번 달부터 3달) */
+.pop:has(.multi) {
+  width: auto;
+  max-width: calc(100vw - 16px);
+}
+.multi {
+  display: flex;
+  gap: 18px;
+}
+.multi .panel {
+  width: 250px;
+}
+.multi .head {
+  justify-content: center;
+  position: relative;
+  padding-left: 2px;
+}
+.multi .navBtn {
+  position: absolute;
+  top: -2px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ark-color-text);
+  cursor: pointer;
+}
+.multi .navBtn:first-child {
+  left: 0;
+}
+.multi .navBtn:last-child {
+  right: 0;
+}
+.multi .navBtn:hover {
+  background: var(--ark-color-bg-muted, #f2f2f7);
+}
+.multi .day {
+  height: 32px;
+}
+.blank {
+  height: 32px;
+}
+/* 손 없는 날 — 아래 작은 주황 점 */
+.day.son::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--ark-color-warning-600, #ea580c);
+}
+.sonKey {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: auto;
+  margin-left: 14px;
+  font-size: 12px;
+  color: var(--ark-color-text-secondary);
+}
+.sonKey i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ark-color-warning-600, #ea580c);
+}
