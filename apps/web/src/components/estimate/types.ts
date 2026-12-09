@@ -103,6 +103,8 @@ export interface EstimateDetailData {
     rejectKind?: string | null;
     rejectReason?: string | null;
     rejectedAt?: string | null;
+    tossedAt?: string | null;
+    tossedByEmp?: { id: string; name: string } | null;
     rejectedFromOrgId?: string | null;
     /** 접수 취소 형태·사유 */
     cancelKind?: string | null;

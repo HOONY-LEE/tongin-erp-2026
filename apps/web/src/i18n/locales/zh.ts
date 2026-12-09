@@ -57,6 +57,7 @@ export default {
     spaces: '空间预约',
     duties: '职责分工',
     knowledge: '知识库',
+    ceoApprovals: '代表审批',
     businessFlow: '业务流程',
     franchise: '加盟店现况',
     franchiseLeads: '加盟招商',

@@ -9,6 +9,7 @@ import type { AuthPrincipal } from '@tongin/shared';
 import { LIST_LIMIT, listWhere, type ListFilterRules } from '../../common/list-filter';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ScopeService } from '../../scope/scope.service';
+import { DataAccessService } from '../data-access/data-access.service';
 import { ContractService } from '../contract/contract.service';
 
 /** 입금확인 상태: 입금전(미계약) → 계약금완료 → 완료 */
@@ -119,6 +120,7 @@ export class PaymentConfirmationService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly scope: ScopeService,
+    private readonly dataAccess: DataAccessService,
     private readonly contractService: ContractService,
   ) {}
 
@@ -137,6 +139,8 @@ export class PaymentConfirmationService {
       where: {
         status: 'QUOTED',
         ...(ids === null ? {} : { orgUnitId: { in: ids } }),
+        // 1년 지난 데이터는 대표 승인 뒤에(전화번호·문서번호로 한 건 찾기는 그대로)
+        ...(await this.dataAccess.where(principal, q)),
         AND: listWhere(
           LIST_RULES,
           f,

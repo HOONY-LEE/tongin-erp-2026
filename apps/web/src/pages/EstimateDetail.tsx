@@ -394,6 +394,19 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
           {data.lead.rejectReason && <p>{data.lead.rejectReason}</p>}
         </div>
       )}
+      {/* 지점에 넘긴(토스) 기록 — 누가 언제 어느 지점에 넘겼는지 */}
+      {data.lead?.tossedAt && (
+        <div className={estStyles.cancelNote}>
+          <b>{t('toss.recordTitle')}</b>
+          <span>
+            {t('toss.recordLine', {
+              v0: data.lead.tossedByEmp?.name ?? t('toss.unknownWho'),
+              v1: fmtDateTime(data.lead.tossedAt),
+              v2: orgName(data.lead.orgUnitId) || '-',
+            })}
+          </span>
+        </div>
+      )}
       {/* 중복 접수 — 서로 이어진 접수(번호를 누르면 그 접수로) */}
       {(data.lead?.dupOf || !!data.lead?.dupLeads?.length) && (
         <div className={estStyles.cancelNote}>

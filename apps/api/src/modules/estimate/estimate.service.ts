@@ -24,6 +24,7 @@ import { LIST_LIMIT, listWhere, type ListFilterRules } from '../../common/list-f
 import { PrismaService } from '../../prisma/prisma.service';
 import { EventBusService } from '../../events/event-bus.service';
 import { ScopeService } from '../../scope/scope.service';
+import { DataAccessService } from '../data-access/data-access.service';
 import { LeadService } from '../lead/lead.service';
 import { MoveCatalogService } from '../move-catalog/move-catalog.service';
 import { CreateEstimateDto } from './dto/create-estimate.dto';
@@ -75,6 +76,7 @@ export class EstimateService implements OnModuleInit {
     private readonly docNo: DocNoService,
     private readonly eventBus: EventBusService,
     private readonly scope: ScopeService,
+    private readonly dataAccess: DataAccessService,
     private readonly leadService: LeadService,
     private readonly moveCatalog: MoveCatalogService,
     private readonly geo: GeoService,
@@ -88,6 +90,8 @@ export class EstimateService implements OnModuleInit {
       where: {
         ...(leadId ? { leadId } : {}),
         ...(ids === null ? {} : { orgUnitId: { in: ids } }),
+        // 1년 지난 데이터는 대표 승인 뒤에(전화번호·문서번호로 한 건 찾기는 그대로)
+        ...(await this.dataAccess.where(principal, q)),
         AND: listWhere(LIST_RULES, f, q, ['estimateNo', 'customer.name']),
       },
       orderBy: { createdAt: 'desc' },
@@ -141,6 +145,8 @@ export class EstimateService implements OnModuleInit {
           rejectReason: true,
           rejectedAt: true,
           rejectedFromOrgId: true,
+          tossedAt: true,
+          tossedByEmp: { select: { id: true, name: true } },
           cancelKind: true,
           cancelReason: true,
           // 중복 접수 — 이 접수가 대체한 먼저 건 / 이 접수를 대체한 새 건

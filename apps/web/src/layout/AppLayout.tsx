@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { DataAccessPill } from '../components/dataAccess/DataAccessPill';
 import { useLocation, useNavigate, useOutlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { LucideIcon } from 'lucide-react';
@@ -64,6 +65,8 @@ const INBOX_TYPE: Record<string, NotificationBellItem['type']> = {
   TASK_ASSIGNED: 'warning',
   LEAD_ASSIGNED: 'warning',
   WORK_ASSIGNED: 'warning',
+  DATA_ACCESS_REQUEST: 'warning',
+  DATA_ACCESS_RESULT: 'success',
 };
 
 export default function AppLayout() {
@@ -292,6 +295,8 @@ export default function AppLayout() {
           />
         </div>
         <div className={styles.headerRight}>
+          {/* 목록이 최근 1년만 보여 줄 때 — 이전 데이터 열람 요청(대표 승인) */}
+          <DataAccessPill path={pathname} />
           {aiBusy && (
             <button
               type="button"

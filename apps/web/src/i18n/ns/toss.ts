@@ -3,6 +3,11 @@ import { defineNs } from './define';
 
 export default defineNs({
   ko: {
+    recordTitle: '토스',
+    recordLine: '{{v0}} · {{v1}} → {{v2}}',
+    unknownWho: '(기록 없음)',
+    colBy: '토스한 사람',
+    colAt: '토스 일시',
     open: '지점에 넘기기',
     title: '지점에 넘기기',
     hintDate: '출발지에서 가까운 순이에요. {{v0}} 이사 날짜에 마감한 지점은 고를 수 없어요.',
@@ -21,6 +26,11 @@ export default defineNs({
     failed: '넘기지 못했어요',
   },
   en: {
+    recordTitle: 'Handed off',
+    recordLine: '{{v0}} · {{v1}} → {{v2}}',
+    unknownWho: '(not recorded)',
+    colBy: 'Handed off by',
+    colAt: 'Handed off at',
     open: 'Hand off to branch',
     title: 'Hand off to a branch',
     hintDate: 'Sorted by distance from the origin. Branches closed on {{v0}} cannot be picked.',
@@ -39,6 +49,11 @@ export default defineNs({
     failed: 'Could not hand off',
   },
   zh: {
+    recordTitle: '转交',
+    recordLine: '{{v0}} · {{v1}} → {{v2}}',
+    unknownWho: '(无记录)',
+    colBy: '转交人',
+    colAt: '转交时间',
     open: '转给门店',
     title: '转给门店',
     hintDate: '按距出发地远近排序。{{v0}} 已截止的门店不能选择。',

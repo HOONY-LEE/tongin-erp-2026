@@ -101,6 +101,16 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     desc: '회사 문서·지침·원칙 — AI가 일할 때 근거로 읽는다',
   },
   {
+    key: 'ceo-approvals',
+    path: '/ceo-approvals',
+    label: '대표 승인',
+    i18n: 'ceoApprovals',
+    icon: 'ShieldCheck',
+    perm: 'DATA_ACCESS.APPROVE',
+    category: '관리',
+    desc: '1년 지난 데이터 열람 요청 승인 · 토스 권한 줄 사람 정하기',
+  },
+  {
     key: 'business-flow',
     path: '/business-flow',
     label: '업무 흐름',
@@ -552,6 +562,7 @@ export const DEFAULT_MENU_LAYOUT: MenuLayout = {
         'dashboard-admin',
         'system-logs',
         'access-logs',
+        'ceo-approvals',
       ],
     },
     {

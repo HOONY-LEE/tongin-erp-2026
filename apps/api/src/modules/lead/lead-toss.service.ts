@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
-import { territoryCandidates, type AuthPrincipal } from '@tongin/shared';
+import { ROLE_TOSS, territoryCandidates, type AuthPrincipal } from '@tongin/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EventBusService } from '../../events/event-bus.service';
 import { ScopeService } from '../../scope/scope.service';
@@ -191,7 +191,13 @@ export class LeadTossService {
     const updated = await this.prisma.$transaction(async (tx) => {
       const u = await tx.lead.update({
         where: { id },
-        data: { orgUnitId, ownerEmpId: null, status: 'CONSULT_TOSS' },
+        data: {
+          orgUnitId,
+          ownerEmpId: null,
+          status: 'CONSULT_TOSS',
+          tossedAt: new Date(),
+          tossedByEmpId: p.employeeId ?? null,
+        },
       });
       await tx.estimate.updateMany({ where: { leadId: id }, data: { orgUnitId } });
       return u;
@@ -222,5 +228,117 @@ export class LeadTossService {
         },
       });
     return updated;
+  }
+}
+
+/** 토스 권한 — 대표가 '토스 권한' 그룹에 사람을 넣고 뺀다 */
+@Injectable()
+export class TossHolderService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly eventBus: EventBusService,
+  ) {}
+
+  private async role() {
+    const r = await this.prisma.role.findUnique({ where: { code: ROLE_TOSS } });
+    if (!r) throw new BadRequestException('토스 권한 그룹이 없어요.');
+    return r;
+  }
+
+  /** 지금 토스 권한을 가진 사람 */
+  async list() {
+    const role = await this.role();
+    const rows = await this.prisma.userRole.findMany({
+      where: { roleId: role.id, user: { isActive: true } },
+      select: {
+        user: {
+          select: {
+            id: true,
+            loginId: true,
+            employee: {
+              select: {
+                id: true,
+                name: true,
+                position: { select: { name: true } },
+                orgUnit: { select: { name: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+    return rows
+      .map((r) => ({
+        userId: r.user.id,
+        employeeId: r.user.employee?.id ?? null,
+        name: r.user.employee?.name ?? r.user.loginId,
+        position: r.user.employee?.position?.name ?? null,
+        orgName: r.user.employee?.orgUnit?.name ?? null,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  }
+
+  /** 고를 수 있는 사람 — 로그인 계정이 있는 재직 중인 본사 직원(지점 소속 제외) */
+  async candidates() {
+    const emps = await this.prisma.employee.findMany({
+      where: {
+        resignDate: null,
+        appUsers: { some: { isActive: true } },
+        orgUnit: { type: { not: 'BRANCH' } },
+      },
+      select: {
+        id: true,
+        name: true,
+        position: { select: { name: true } },
+        orgUnit: { select: { name: true } },
+      },
+      orderBy: { name: 'asc' },
+      take: 1000,
+    });
+    return emps.map((e) => ({
+      employeeId: e.id,
+      name: e.name,
+      position: e.position?.name ?? null,
+      orgName: e.orgUnit?.name ?? null,
+    }));
+  }
+
+  /** 토스 권한을 줄 사람(직원)을 정한다 — 계정이 있는 직원만 */
+  async set(p: AuthPrincipal, employeeIds: string[]) {
+    const role = await this.role();
+    const users = await this.prisma.appUser.findMany({
+      where: { employeeId: { in: employeeIds }, isActive: true },
+      select: { id: true, employeeId: true },
+    });
+    const missing = employeeIds.filter((id) => !users.some((u) => u.employeeId === id));
+    if (missing.length) throw new BadRequestException('로그인 계정이 없는 직원이 있어요.');
+    const keep = new Set(users.map((u) => u.id));
+    const current = await this.prisma.userRole.findMany({
+      where: { roleId: role.id },
+      select: { id: true, userId: true },
+    });
+    const removed = current.filter((c) => !keep.has(c.userId));
+    const added = [...keep].filter((u) => !current.some((c) => c.userId === u));
+    await this.prisma.$transaction([
+      this.prisma.userRole.deleteMany({ where: { id: { in: removed.map((r) => r.id) } } }),
+      ...added.map((userId) =>
+        this.prisma.userRole.create({
+          data: { userId, roleId: role.id, dataScope: 'ALL', orgScopeId: null },
+        }),
+      ),
+    ]);
+    if (added.length || removed.length)
+      await this.eventBus.record({
+        aggregateType: 'role',
+        aggregateId: role.id,
+        eventType: 'role.members_changed',
+        payload: {
+          role: ROLE_TOSS,
+          added,
+          removed: removed.map((r) => r.userId),
+          by: p.employeeId ?? null,
+        },
+      });
+    return this.list();
   }
 }

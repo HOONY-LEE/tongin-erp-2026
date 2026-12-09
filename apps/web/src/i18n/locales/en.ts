@@ -57,6 +57,7 @@ export default {
     spaces: 'Space Booking',
     duties: 'Duties',
     knowledge: 'Knowledge Base',
+    ceoApprovals: 'CEO Approvals',
     businessFlow: 'Workflow Map',
     franchise: 'Franchisees',
     franchiseLeads: 'Franchise Sales',
