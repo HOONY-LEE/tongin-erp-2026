@@ -45,7 +45,6 @@ const DIRECTOR: Step = {
   id: 'director',
   role: 'director',
   decision: true,
-  qs: ['genFlow'],
 };
 const METRO: Lane[] = [
   {
@@ -57,10 +56,10 @@ const METRO: Lane[] = [
       {
         id: 'vipToss',
         role: 'director',
-        qs: ['directVsBranch', 'directTeam', 'closureSoon', 'rankUnit'],
+        qs: ['directVsBranch', 'directTeam', 'rankUnit'],
       },
       { id: 'vipFinish', role: 'branch', qs: ['balance'] },
-      { id: 'vipFee', role: 'branch', qs: ['feeTable', 'brandFee'] },
+      { id: 'vipFee', role: 'branch', qs: ['feeTable'] },
     ],
   },
   {
@@ -68,11 +67,11 @@ const METRO: Lane[] = [
     steps: [
       {
         id: 'genAssign',
-        role: 'system',
-        qs: ['genFlow', 'rankTimeout', 'rankUnit', 'closureSoon'],
+        role: 'director',
+        qs: ['rankTimeout', 'rankUnit'],
       },
       { id: 'genBranch', role: 'branch', qs: ['genDeposit'] },
-      { id: 'genFee', role: 'branch', qs: ['genReject', 'feeBilling'] },
+      { id: 'genFee', role: 'branch', qs: ['genReject'] },
     ],
   },
 ];
@@ -80,11 +79,11 @@ const OTHERS: Lane[] = [
   {
     id: 'local',
     steps: [
-      { id: 'locToss', role: 'cs', qs: ['tossFeeAmount', 'closureSoon'] },
+      { id: 'locToss', role: 'cs', qs: ['tossFeeAmount'] },
       { id: 'locReject', role: 'branch', decision: true, qs: ['rejectAfter'] },
       { id: 'locVisit', role: 'branch' },
       { id: 'locMove', role: 'branch' },
-      { id: 'locHappy', role: 'cs', qs: ['complaint', 'feeBilling'] },
+      { id: 'locHappy', role: 'cs', qs: ['complaint'] },
     ],
   },
   {

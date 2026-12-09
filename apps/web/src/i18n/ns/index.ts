@@ -15,6 +15,8 @@ import asx from './asx';
 import devt from './devt';
 import terr from './terr';
 import flow from './flow';
+import toss from './toss';
+import royalty from './royalty';
 import studio from './studio';
 import employees from './employees';
 import customers from './customers';
@@ -56,6 +58,8 @@ import cc from './cc';
 export const NAMESPACES = {
   devt,
   flow,
+  toss,
+  royalty,
   terr,
   studio,
   cc,

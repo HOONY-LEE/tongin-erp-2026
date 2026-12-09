@@ -1,0 +1,63 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: min(520px, 90vw);
+}
+.hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ark-color-text-secondary);
+}
+.head,
+.row {
+  display: grid;
+  grid-template-columns: 1fr 140px 64px 28px;
+  gap: 8px;
+  align-items: center;
+}
+.head {
+  font-size: 12px;
+  color: var(--ark-color-text-tertiary);
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.count {
+  font-size: 12px;
+  color: var(--ark-color-text-secondary);
+  text-align: right;
+}
+.del {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ark-color-text-tertiary);
+  cursor: pointer;
+}
+.del:hover {
+  background: var(--ark-color-danger-subtle, #fef2f2);
+  color: var(--ark-color-danger, #dc2626);
+}
+.empty {
+  margin: 12px 0;
+  font-size: 13px;
+  text-align: center;
+  color: var(--ark-color-text-tertiary);
+}
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.grow {
+  flex: 1;
+}

@@ -2492,13 +2492,24 @@ textarea.memoBox {
   padding: 0 10px 6px;
   font-size: 12px;
 }
-.miniBranch > :first-child {
+.miniBranch > :nth-child(2) {
   flex: 1;
   min-width: 0;
+  font-weight: 600;
 }
-.miniBranch em {
+.miniBranchIcon {
   flex: none;
-  font-style: normal;
+  color: var(--ark-color-primary, #f97316);
+}
+/* 주소로 자동으로 고른 지역 — 어느 지역 달력인지 한눈에 */
+.miniAuto {
+  margin: -2px 10px 6px;
+  padding: 3px 8px;
+  border-radius: 6px;
   font-size: 11px;
-  color: var(--ark-color-text-tertiary);
+  background: var(--ark-color-primary-subtle, #fff4ec);
+  color: var(--ark-color-primary, #f97316);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

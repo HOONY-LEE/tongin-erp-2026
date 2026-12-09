@@ -31,7 +31,8 @@ export function ClosureDayModal({
   const [orgId, setOrgId] = useState('ALL');
   const [memo, setMemo] = useState('');
   const [busy, setBusy] = useState(false);
-  const editable = can('LEAD.UPDATE');
+  // 마감 걸기·풀기는 본부장(배정·마감 관리)·지점장만
+  const editable = can('LEAD.CLOSURE');
 
   useEffect(() => {
     if (!date) return;

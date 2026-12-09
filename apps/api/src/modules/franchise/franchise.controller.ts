@@ -1,6 +1,11 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Put } from '@nestjs/common';
+import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsIn,
+  IsUUID,
+  ValidateNested,
   IsISO8601,
   IsNumber,
   IsOptional,
@@ -81,9 +86,27 @@ class FranchiseInfoDto {
 
   @IsOptional()
   @nullable()
+  @IsUUID()
+  royaltyPlanId?: string | null;
+
+  @IsOptional()
+  @nullable()
   @IsString()
   @MaxLength(2000)
   memo?: string | null;
+}
+
+class RoyaltyPlanDto {
+  @IsOptional() @IsUUID() id?: string;
+  @IsString() @MaxLength(40) name!: string;
+  @IsNumber() @Min(0) amount!: number;
+}
+class RoyaltyPlansDto {
+  @IsArray()
+  @ArrayMaxSize(30)
+  @ValidateNested({ each: true })
+  @Type(() => RoyaltyPlanDto)
+  items!: RoyaltyPlanDto[];
 }
 
 /** 가맹 — 가맹점 현황 · 가맹 영업 CRM */
@@ -95,6 +118,19 @@ export class FranchiseController {
   @RequirePermissions('FRANCHISE.READ')
   branches() {
     return this.svc.branches();
+  }
+
+  /** 가맹상호이용료 옵션 */
+  @Get('royalty-plans')
+  @RequirePermissions('FRANCHISE.READ')
+  royaltyPlans() {
+    return this.svc.royaltyPlans();
+  }
+
+  @Put('royalty-plans')
+  @RequirePermissions('FRANCHISE.UPDATE')
+  saveRoyaltyPlans(@Body() dto: RoyaltyPlansDto) {
+    return this.svc.saveRoyaltyPlans(dto.items);
   }
 
   @Put('branches/:orgUnitId')

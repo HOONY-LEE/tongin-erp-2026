@@ -10,7 +10,9 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { IsUUID } from 'class-validator';
 import { LeadService, type LeadSearch } from './lead.service';
+import { LeadTossService } from './lead-toss.service';
 import { CancelLeadDto, RejectLeadDto } from './dto/reject-lead.dto';
 import { CreateLeadDto } from './dto/create-lead.dto';
 import { UpdateLeadDto } from './dto/update-lead.dto';
@@ -20,9 +22,16 @@ import { CurrentUser } from '../../auth/decorators/current-user.decorator';
 import type { AuthPrincipal } from '@tongin/shared';
 import { AccessLog } from '../../audit/access-log';
 
+class TossLeadDto {
+  @IsUUID() orgUnitId!: string;
+}
+
 @Controller('leads')
 export class LeadController {
-  constructor(private readonly leadService: LeadService) {}
+  constructor(
+    private readonly leadService: LeadService,
+    private readonly toss: LeadTossService,
+  ) {}
 
   @AccessLog('lead', 'LIST')
   @Get()
@@ -126,6 +135,24 @@ export class LeadController {
     @Body() dto: RejectLeadDto,
   ) {
     return this.leadService.reject(id, dto, user);
+  }
+
+  /** 지점에 넘기기 — 출발지에서 가까운 지점 추천(이사 날짜 마감·반려했던 지점 표시) */
+  @Get(':id/branch-suggestions')
+  @RequirePermissions('LEAD.TOSS')
+  branchSuggestions(@CurrentUser() user: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.toss.suggestions(id, user);
+  }
+
+  /** 지점에 넘기기 — 본사 접수(새 접수·반려 건)를 고른 지점으로. 마감한 지점은 안 된다 */
+  @Post(':id/toss')
+  @RequirePermissions('LEAD.TOSS')
+  tossToBranch(
+    @CurrentUser() user: AuthPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: TossLeadDto,
+  ) {
+    return this.toss.toss(id, dto.orgUnitId, user);
   }
 
   /** 접수 취소 — 형태·사유 */

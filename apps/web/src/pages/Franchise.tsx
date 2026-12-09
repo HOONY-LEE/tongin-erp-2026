@@ -7,7 +7,9 @@ import {
   FRANCHISE_STATUSES,
   type FranchiseBranchRow,
   type FranchiseStatus,
+  type RoyaltyPlan,
 } from '@tongin/shared';
+import { RoyaltyPlansModal } from '../components/franchise/RoyaltyPlansModal';
 import { api, ApiError } from '../lib/api';
 import { useAuth } from '../auth/AuthContext';
 import { useDetailParam, useTabParam } from '../lib/useDetailParam';
@@ -105,6 +107,14 @@ export default function Franchise() {
   useEffect(() => {
     void load();
   }, [load]);
+  // 가맹상호이용료 옵션 — 지점마다 하나를 고른다
+  const [plans, setPlans] = useState<RoyaltyPlan[]>([]);
+  const [plansOpen, setPlansOpen] = useState(false);
+  useEffect(() => {
+    api<RoyaltyPlan[]>('/franchise/royalty-plans')
+      .then(setPlans)
+      .catch(() => setPlans([]));
+  }, []);
 
   const rows = data?.rows ?? [];
   const s = data?.summary ?? {};
@@ -190,7 +200,23 @@ export default function Franchise() {
       pairWithNext: true,
     },
     { name: 'depositPaidAt', label: t('fran.depositPaidAt'), type: 'date', alwaysShow: true },
-    { name: 'royalty', label: t('fran.royaltyWon'), type: 'number', pairWithNext: true },
+    {
+      name: 'royaltyPlanId',
+      label: t('royalty.field'),
+      type: 'select',
+      alwaysShow: true,
+      options: [
+        ...plans.map((p) => ({ value: p.id, label: `${p.name} · ${won(p.amount)}` })),
+        { value: 'CUSTOM', label: t('royalty.custom') },
+      ],
+    },
+    {
+      name: 'royalty',
+      label: t('fran.royaltyWon'),
+      type: 'number',
+      alwaysShow: true,
+      showWhen: { field: 'royaltyPlanId', in: ['CUSTOM'] },
+    },
     { name: 'bizNo', label: t('fran.bizNo') },
     { name: 'memo', label: t('fran.memo'), type: 'textarea' },
   ];
@@ -212,7 +238,9 @@ export default function Franchise() {
           feePaidAt: str('feePaidAt'),
           deposit: n('deposit'),
           depositPaidAt: str('depositPaidAt'),
-          royalty: n('royalty'),
+          ...(v.royaltyPlanId && v.royaltyPlanId !== 'CUSTOM'
+            ? { royaltyPlanId: String(v.royaltyPlanId) }
+            : { royaltyPlanId: null, royalty: n('royalty') }),
           memo: str('memo'),
         }),
       });
@@ -237,7 +265,8 @@ export default function Franchise() {
         feePaidAt: r.feePaidAt,
         deposit: r.deposit,
         depositPaidAt: r.depositPaidAt,
-        royalty: r.royalty,
+        royaltyPlanId: r.royaltyPlanId ?? 'CUSTOM',
+        royalty: r.royaltyPlanId ? null : r.royalty,
         memo: r.memo,
       })
         .filter(([, x]) => x !== null && x !== undefined)
@@ -314,7 +343,12 @@ export default function Franchise() {
                         value: <Paid amount={r.deposit} at={r.depositPaidAt} />,
                       },
                       { label: t('fran.depositPaidAt'), value: r.depositPaidAt },
-                      { label: t('fran.royalty'), value: r.royalty ? won(r.royalty) : null },
+                      {
+                        label: t('fran.royalty'),
+                        value: r.royalty
+                          ? `${won(r.royalty)}${r.royaltyPlanName ? ` · ${r.royaltyPlanName}` : ''}`
+                          : null,
+                      },
                       { label: t('fran.memo'), value: r.memo, wide: true },
                     ],
                   },
@@ -396,7 +430,14 @@ export default function Franchise() {
       title: t('fran.royaltyShort'),
       width: 110,
       numeric: true,
-      render: (r) => (r.royalty ? won(r.royalty as number) : '—'),
+      render: (r) =>
+        r.royalty ? (
+          <span title={(r.royaltyPlanName as string | null) ?? t('royalty.custom')}>
+            {won(r.royalty as number)}
+          </span>
+        ) : (
+          '—'
+        ),
     },
   ];
 
@@ -419,6 +460,20 @@ export default function Franchise() {
         subtitle={t('fran.subtitle', { v0: FRANCHISE_RENEWAL_DAYS })}
         onRefresh={load}
         updatedAt={updatedAt}
+        actions={
+          <Button variant="outline" size="sm" onClick={() => setPlansOpen(true)}>
+            {t('royalty.open')}
+          </Button>
+        }
+      />
+      <RoyaltyPlansModal
+        open={plansOpen}
+        editable={can('FRANCHISE.UPDATE')}
+        onClose={() => setPlansOpen(false)}
+        onSaved={async (ps) => {
+          setPlans(ps);
+          await load();
+        }}
       />
       <div className={styles.tiles}>
         {tile(t('fran.stat.active'), s.total, 'all')}

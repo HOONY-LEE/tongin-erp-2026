@@ -18,6 +18,7 @@ import {
   useToast,
 } from '../components/ui';
 import { SendEstimateModal } from '../components/estimate/SendEstimate';
+import { BranchTossModal } from '../components/estimate/BranchTossModal';
 import { LEAD_STATUS } from '../lib/leadCodes';
 import { formatPhone } from '../lib/phone';
 import { fs } from '../lib/fontScale';
@@ -109,6 +110,8 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
   const [woOpen, setWoOpen] = useState(false);
   /** 지점 반려·접수 취소 창 */
   const [rejectOpen, setRejectOpen] = useState(false);
+  /** 지점에 넘기기 창(본사 접수·반려 건) */
+  const [tossOpen, setTossOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [approveOpen, setApproveOpen] = useState(false);
   /** 조직 이름·본사 id — 반려 버튼(지점 접수만)과 반려 안내에 쓴다 */
@@ -259,6 +262,15 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
     }
   };
 
+  // 본사에 있는 상담 전 접수(새 접수·반려 건) — 사람이 골라 지점에 넘긴다
+  const canToss =
+    can('LEAD.TOSS') &&
+    !closed &&
+    !!data.lead &&
+    !!hqId &&
+    data.lead.orgUnitId === hqId &&
+    ['RECEIVED', 'CONSULT_TOSS'].includes(leadStatus ?? '');
+
   const flowActions = (
     <>
       {canEdit && !closed && data.lead && (
@@ -269,6 +281,11 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
       {canReject && (
         <Button variant="outline" size="sm" onClick={() => setRejectOpen(true)}>
           {t('est.reject')}
+        </Button>
+      )}
+      {canToss && (
+        <Button variant="primary" size="sm" onClick={() => setTossOpen(true)}>
+          {t('toss.open')}
         </Button>
       )}
       <Button variant="outline" size="sm" onClick={openDoc}>
@@ -479,6 +496,14 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
         onClose={() => setApproveOpen(false)}
         onConfirm={() => void approve()}
       />
+      {data.lead && (
+        <BranchTossModal
+          leadId={data.lead.id}
+          open={tossOpen}
+          onClose={() => setTossOpen(false)}
+          onDone={load}
+        />
+      )}
       <FormModal
         open={rejectOpen}
         onOpenChange={setRejectOpen}

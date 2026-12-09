@@ -32,11 +32,25 @@ export interface FranchiseBranchRow {
   feePaidAt: string | null;
   deposit: number | null;
   depositPaidAt: string | null;
+  /** 월 상호이용료 — 옵션을 골랐으면 그 옵션 금액, 아니면 직접 넣은 금액 */
   royalty: number | null;
+  /** 고른 상호이용료 옵션(없으면 직접 입력) */
+  royaltyPlanId: string | null;
+  royaltyPlanName: string | null;
   /** 가맹비·보증금 중 정해 두고 입금 확인이 안 된 것이 있음 */
   unpaid: boolean;
   memo: string | null;
   /** 계약 정보를 한 번도 안 넣었음 */
   empty: boolean;
   employeeCount: number;
+}
+
+/** 가맹상호이용료 옵션 — 지점마다 하나를 골라 쓴다(예: 지방 80만 · 수도권 100만 · 강남·서초 150만) */
+export interface RoyaltyPlan {
+  id: string;
+  name: string;
+  /** 월 금액(원) */
+  amount: number;
+  /** 이 옵션을 쓰는 지점 수 */
+  branchCount: number;
 }
