@@ -142,6 +142,7 @@ export default function Leads() {
           leadNoSearch: [r.leadNo, r.legacyNo].filter(Boolean).join(' '),
           ownerName: (r.ownerEmp as EmployeeBrief | null)?.name ?? '',
           tossedByName: (r.tossedByEmp as EmployeeBrief | null)?.name ?? '',
+          plannerName: (r.plannerEmp as EmployeeBrief | null)?.name ?? '',
         })),
       );
       touch();
@@ -280,6 +281,22 @@ export default function Leads() {
         );
       },
       exportValue: (r) => (r.ownerEmp as EmployeeBrief | null)?.name ?? '',
+    },
+    {
+      // 견적 담당(본사 플래너) — 상담 담당자와 따로
+      title: t('toss.colPlanner'),
+      dataIndex: 'plannerName',
+      width: 120,
+      mask: false,
+      render: (r) => {
+        const emp = r.plannerEmp as EmployeeBrief | null;
+        return emp ? (
+          <EmployeeChip emp={emp} />
+        ) : (
+          <span style={{ color: 'var(--ark-color-text-tertiary)' }}>-</span>
+        );
+      },
+      exportValue: (r) => (r.plannerEmp as EmployeeBrief | null)?.name ?? '',
     },
     {
       // 누가 지점에 넘겼는지(토스) — 넘긴 일시는 칩 아래 작게

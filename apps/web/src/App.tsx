@@ -19,6 +19,7 @@ const MenuMgmt = lazy(() => import('./pages/MenuMgmt'));
 const AiAdmin = lazy(() => import('./pages/AiAdmin'));
 const DevTools = lazy(() => import('./pages/DevTools'));
 const BranchTerritory = lazy(() => import('./pages/BranchTerritory'));
+const TossCenter = lazy(() => import('./pages/TossCenter'));
 const WidgetStudio = lazy(() => import('./pages/WidgetStudio'));
 const SystemLogs = lazy(() => import('./pages/SystemLogs'));
 const AccessLogs = lazy(() => import('./pages/AccessLogs'));
@@ -198,6 +199,7 @@ function Shell() {
         <Route path="/payments-confirm" element={page(<PaymentConfirm />)} />
         <Route path="/branches" element={page(<Branches />)} />
         <Route path="/branch-territory" element={page(<BranchTerritory />)} />
+        <Route path="/toss" element={page(<TossCenter />)} />
         <Route path="/approvals" element={page(<Approvals />)} />
         <Route path="/leave" element={page(<Leave />)} />
         <Route path="/attendance" element={page(<Attendance />)} />

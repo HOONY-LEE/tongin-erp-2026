@@ -52,6 +52,7 @@ model OrgUnit {
   franchiseInfo     FranchiseInfo?
   crmLeadsWon       CrmLead[]               @relation("CrmLeadBranch")
   concurrentMembers EmployeeConcurrentOrg[]
+  tossRanks         TossRank[]
 
   @@map("org_unit")
 }
@@ -100,7 +101,9 @@ model Employee {
   createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
   appUsers          AppUser[]
   ownedLeads        Lead[]            @relation("LeadOwner")
+  plannedLeads      Lead[]            @relation("LeadPlanner")
   tossedLeads       Lead[]            @relation("LeadTossedBy")
+  tossRanks         TossRank[]
 
   estimatorEstimates Estimate[]
   assignments        WorkAssignment[]
@@ -495,6 +498,9 @@ model Lead {
   orgUnit           OrgUnit         @relation(fields: [orgUnitId], references: [id])
   ownerEmpId        String?         @map("owner_emp_id") @db.Uuid
   ownerEmp          Employee?       @relation("LeadOwner", fields: [ownerEmpId], references: [id])
+  /// 견적 담당(본사 플래너) — 상담 담당(ownerEmp, 고객관리부)과 따로. 견적을 만들면 견적사원으로 들어간다
+  plannerEmpId      String?         @map("planner_emp_id") @db.Uuid
+  plannerEmp        Employee?       @relation("LeadPlanner", fields: [plannerEmpId], references: [id], onDelete: SetNull)
   /// 지점에 넘긴(토스) 때와 넘긴 사람 — 마지막 토스 기준
   tossedAt          DateTime?       @map("tossed_at") @db.Timestamptz(6)
   tossedByEmpId     String?         @map("tossed_by_emp_id") @db.Uuid
@@ -2359,6 +2365,24 @@ model AppSecret {
 }
 
 /// 이사일 마감 — 그날 더 받을 수 없는 지점(비우면 전체·본사). 상담 콘솔 달력·접수 때 안내
+/// 배정 순위표 — BRANCH: 가맹점 순위(작업·상담 넘길 때), PLANNER: 본사 플래너 순위(상담 배정).
+/// rank가 작을수록 먼저. 넘기기 창에서 보고, 토스 권한이 있는 사람이 고친다.
+model TossRank {
+  id         String    @id @default(uuid()) @db.Uuid
+  kind       String // BRANCH | PLANNER
+  orgUnitId  String?   @map("org_unit_id") @db.Uuid
+  orgUnit    OrgUnit?  @relation(fields: [orgUnitId], references: [id], onDelete: Cascade)
+  employeeId String?   @map("employee_id") @db.Uuid
+  employee   Employee? @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  rank       Int
+  updatedAt  DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([kind, orgUnitId])
+  @@unique([kind, employeeId])
+  @@index([kind, rank])
+  @@map("toss_rank")
+}
+
 model MoveClosure {
   id        String   @id @default(uuid()) @db.Uuid
   date      DateTime @db.Date

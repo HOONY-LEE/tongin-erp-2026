@@ -81,6 +81,7 @@ export class LeadService {
         // 담당자 칩 — 누르면 프로필 요약(이름·직책·소속·연락처)
         ownerEmp: { select: EMPLOYEE_BRIEF_SELECT },
         tossedByEmp: { select: EMPLOYEE_BRIEF_SELECT },
+        plannerEmp: { select: EMPLOYEE_BRIEF_SELECT },
       },
       orderBy: { createdAt: 'desc' },
       take: 200,
@@ -181,6 +182,7 @@ export class LeadService {
           },
           ownerEmp: { select: EMPLOYEE_BRIEF_SELECT },
           tossedByEmp: { select: EMPLOYEE_BRIEF_SELECT },
+          plannerEmp: { select: EMPLOYEE_BRIEF_SELECT },
         },
         orderBy: { createdAt: 'desc' },
         take: SEARCH_LIMIT + 1,
@@ -230,6 +232,7 @@ export class LeadService {
         customer: { select: { id: true, name: true, phonePrimary: true } },
         orgUnit: { select: { id: true, name: true } },
         ownerEmp: { select: { id: true, name: true } },
+        plannerEmp: { select: { id: true, name: true } },
         partner: { select: { id: true, name: true, type: true, benefit: true, intake: true } },
         estimates: {
           select: {

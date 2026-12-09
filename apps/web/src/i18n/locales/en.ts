@@ -58,6 +58,7 @@ export default {
     duties: 'Duties',
     knowledge: 'Knowledge Base',
     ceoApprovals: 'CEO Approvals',
+    toss: 'Hand-offs',
     businessFlow: 'Workflow Map',
     franchise: 'Franchisees',
     franchiseLeads: 'Franchise Sales',
