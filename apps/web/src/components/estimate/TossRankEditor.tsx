@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowDown, ArrowUp, X } from 'lucide-react';
 import { api, ApiError } from '../../lib/api';
@@ -34,6 +34,9 @@ export function TossRankEditor({
   const [cands, setCands] = useState<Item[]>([]);
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
+  // 부모가 다시 그려져도 목록을 다시 받지 않게
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
@@ -46,9 +49,9 @@ export function TossRankEditor({
       })
       .catch((e: unknown) => {
         toast({ type: 'error', title: e instanceof ApiError ? e.message : String(e) });
-        onClose();
+        closeRef.current();
       });
-  }, [open, kind, toast, onClose]);
+  }, [open, kind, toast]);
 
   const inList = useMemo(() => new Set((list ?? []).map((x) => x.id)), [list]);
   const shown = cands.filter(

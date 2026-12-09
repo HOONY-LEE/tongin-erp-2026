@@ -35,6 +35,27 @@ const FULL_LAYOUT: MenuLayout = mergeLayouts([
   { groups: [{ label: '기타', items: MENU_CATALOG.map((m) => m.key) }] },
 ]);
 
+/**
+ * 권한으로만 정해지는 메뉴 — 메뉴 구성에 없어도 붙인다(사이드바는 권한 없는 메뉴를 안 보여 준다).
+ * 새로 만든 메뉴를 부서별 구성마다 손으로 넣지 않아도 권한을 받은 사람에게 바로 보이게. [메뉴, 뒤에 붙일 메뉴]
+ */
+const PERM_MENUS: [string, string][] = [
+  ['toss', 'leads'],
+  ['ceo-approvals', 'access-logs'],
+];
+function withPermMenus(layout: MenuLayout): MenuLayout {
+  const have = new Set(layoutKeys(layout));
+  const missing = PERM_MENUS.filter(([k]) => !have.has(k));
+  if (!missing.length || !layout.groups.length) return layout;
+  const groups = layout.groups.map((g) => ({ ...g, items: [...g.items] }));
+  for (const [key, after] of missing) {
+    const g = groups.find((x) => x.items.includes(after));
+    if (g) g.items.splice(g.items.indexOf(after) + 1, 0, key);
+    else groups[0].items.push(key);
+  }
+  return { ...layout, groups };
+}
+
 const asLayout = (v: Prisma.JsonValue): MenuLayout => normalizeLayout(v as unknown as MenuLayout);
 
 @Injectable()
@@ -123,6 +144,7 @@ export class MenuService {
       layout = def ? asLayout(def.layout) : DEFAULT_MENU_LAYOUT;
       profiles = def ? [{ id: def.id, name: def.name }] : [];
     }
+    layout = withPermMenus(layout);
     const pool = wildcard ? MENU_CATALOG.map((m) => m.key) : layoutKeys(layout);
     return { layout, profiles, pool };
   }

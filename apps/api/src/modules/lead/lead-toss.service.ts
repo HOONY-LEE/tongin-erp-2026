@@ -270,6 +270,120 @@ export class LeadTossService {
   }
 
   /**
+   * 토스할 접수 목록 — 상담·견적 토스 메뉴.
+   * CONSULT: 본사에 있는 상담 전 접수(새 접수·반려되어 돌아온 건). 본사 플래너가 맡은 건은 뺀다.
+   * ESTIMATE: 본사(플래너)가 상담해 계약금까지 들어왔고, 아직 작업이 안 잡힌 건 — 가맹점에 넘길 차례.
+   */
+  async queue(kind: 'CONSULT' | 'ESTIMATE', p: AuthPrincipal) {
+    if ((await this.scope.orgScopeIds(p)) !== null)
+      throw new ForbiddenException('본사에서만 볼 수 있습니다.');
+    const hq = { orgUnit: { type: { not: 'BRANCH' } } };
+    const where =
+      kind === 'CONSULT'
+        ? { ...hq, status: { in: ['RECEIVED', 'CONSULT_TOSS'] }, plannerEmpId: null }
+        : {
+            ...hq,
+            status: { in: ['CONTRACT_PENDING', 'CONTRACTED'] },
+            workOrders: { none: {} },
+            contracts: {
+              some: {
+                status: { not: 'CANCELED' },
+                payments: { some: { kind: 'DEPOSIT', status: 'PAID' } },
+              },
+            },
+          };
+    const rows = await this.prisma.lead.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      take: 1000,
+      select: {
+        id: true,
+        leadNo: true,
+        status: true,
+        serviceLine: true,
+        fromAddr: true,
+        fromAddrDetail: true,
+        fromSido: true,
+        moveDate: true,
+        createdAt: true,
+        rejectedAt: true,
+        customer: { select: { name: true } },
+        plannerEmp: { select: { id: true, name: true } },
+      },
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      leadNo: r.leadNo,
+      status: r.status,
+      serviceLine: r.serviceLine,
+      customerName: r.customer?.name ?? '',
+      fromAddr: [r.fromAddr, r.fromAddrDetail].filter(Boolean).join(' '),
+      fromSido: r.fromSido,
+      moveDate: r.moveDate ? r.moveDate.toISOString().slice(0, 10) : null,
+      createdAt: r.createdAt,
+      rejected: !!r.rejectedAt,
+      plannerName: r.plannerEmp?.name ?? null,
+    }));
+  }
+
+  /**
+   * 견적 토스 — 본사가 상담·계약(계약금 입금)까지 한 건을 가맹점에 넘긴다.
+   * 접수·견적·계약의 담당 지점을 바꾸고 상태는 그대로(작업은 가맹점이 잡는다). 마감한 지점에는 못 넘긴다.
+   */
+  async estimateToss(id: string, orgUnitId: string, p: AuthPrincipal) {
+    const lead = await this.hqLead(id, p);
+    if (!['CONTRACT_PENDING', 'CONTRACTED'].includes(lead.status))
+      throw new BadRequestException('계약금이 들어온 계약 단계 접수만 견적 토스할 수 있습니다.');
+    const [from, org, paid, works] = await Promise.all([
+      this.prisma.orgUnit.findUnique({ where: { id: lead.orgUnitId }, select: { type: true } }),
+      this.prisma.orgUnit.findUnique({
+        where: { id: orgUnitId },
+        select: { type: true, isActive: true, name: true },
+      }),
+      this.prisma.payment.count({
+        where: {
+          kind: 'DEPOSIT',
+          status: 'PAID',
+          contract: { leadId: id, status: { not: 'CANCELED' } },
+        },
+      }),
+      this.prisma.workOrder.count({ where: { leadId: id } }),
+    ]);
+    if (!from || from.type === 'BRANCH')
+      throw new BadRequestException('본사에 있는 접수만 견적 토스할 수 있습니다.');
+    if (!paid) throw new BadRequestException('계약금이 들어온 뒤에 견적 토스할 수 있습니다.');
+    if (works) throw new BadRequestException('이미 작업이 잡힌 접수입니다.');
+    if (!org || org.type !== 'BRANCH' || !org.isActive)
+      throw new BadRequestException('운영 중인 지점(가맹점)에만 넘길 수 있습니다.');
+    const closed = await this.closedOn(lead.moveDate);
+    if (closed === 'ALL' || closed.has(orgUnitId))
+      throw new BadRequestException(`${org.name}은(는) 이사 날짜가 마감이라 넘길 수 없습니다.`);
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const u = await tx.lead.update({
+        where: { id },
+        data: { orgUnitId, tossedAt: new Date(), tossedByEmpId: p.employeeId ?? null },
+      });
+      await tx.estimate.updateMany({ where: { leadId: id }, data: { orgUnitId } });
+      await tx.contract.updateMany({ where: { leadId: id }, data: { orgUnitId } });
+      return u;
+    });
+    await this.eventBus.record({
+      aggregateType: 'lead',
+      aggregateId: id,
+      eventType: 'lead.org_changed',
+      payload: {
+        leadNo: lead.leadNo,
+        orgUnitId,
+        fromOrgUnitId: lead.orgUnitId,
+        toss: true,
+        tossKind: 'ESTIMATE',
+        by: p.employeeId ?? null,
+      },
+    });
+    return updated;
+  }
+
+  /**
    * 본사 플래너에게 상담 배정 — 접수는 본사에 두고 담당자만 정한다(본사 플래너 순위표에 있는 사람만).
    * 누가 언제 넘겼는지 토스 기록을 남긴다.
    */

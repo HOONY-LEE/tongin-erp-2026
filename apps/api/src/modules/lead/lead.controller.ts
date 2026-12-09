@@ -159,6 +159,17 @@ export class LeadController {
     return this.toss.toss(id, dto.orgUnitId, user);
   }
 
+  /** 견적 토스 — 계약금이 들어온 본사 건을 가맹점에 넘긴다(마감 지점 안 됨) */
+  @Post(':id/estimate-toss')
+  @RequirePermissions('LEAD.TOSS')
+  estimateToss(
+    @CurrentUser() user: AuthPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: TossLeadDto,
+  ) {
+    return this.toss.estimateToss(id, dto.orgUnitId, user);
+  }
+
   /** 본사 플래너에게 상담 배정 — 본사 플래너 순위표에 있는 사람만 */
   @Post(':id/assign-planner')
   @RequirePermissions('LEAD.TOSS')

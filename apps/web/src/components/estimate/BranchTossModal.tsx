@@ -57,8 +57,11 @@ export function BranchTossModal({
   open,
   onClose,
   onDone,
+  mode = 'consult',
 }: {
   leadId: string;
+  /** consult: 상담 토스(본사 플래너 배정 포함), estimate: 견적 토스(계약금 들어온 건을 가맹점에) */
+  mode?: 'consult' | 'estimate';
   open: boolean;
   onClose: () => void;
   onDone: () => void | Promise<void>;
@@ -129,7 +132,7 @@ export function BranchTossModal({
         toast({ type: 'success', title: t('toss.assignedTo', { v0: targetPlanner?.name ?? '' }) });
       } else {
         if (!picked) return;
-        await api(`/leads/${leadId}/toss`, {
+        await api(`/leads/${leadId}/${mode === 'estimate' ? 'estimate-toss' : 'toss'}`, {
           method: 'POST',
           body: JSON.stringify({ orgUnitId: picked }),
         });
@@ -153,7 +156,12 @@ export function BranchTossModal({
         : t('toss.hintNoDate');
 
   return (
-    <Modal open={open} onOpenChange={(o) => !o && onClose()} title={t('toss.title')} size="lg">
+    <Modal
+      open={open}
+      onOpenChange={(o) => !o && onClose()}
+      title={mode === 'estimate' ? t('toss.estimateTitle') : t('toss.title')}
+      size="lg"
+    >
       <div className={styles.body}>
         <div className={styles.bar}>
           <SegmentedControl
@@ -162,7 +170,7 @@ export function BranchTossModal({
             options={[
               { value: 'near', label: t('toss.tabNear') },
               { value: 'rank', label: t('toss.tabRank') },
-              { value: 'planner', label: t('toss.tabPlanner') },
+              ...(mode === 'consult' ? [{ value: 'planner', label: t('toss.tabPlanner') }] : []),
             ]}
           />
           {tab !== 'near' && (

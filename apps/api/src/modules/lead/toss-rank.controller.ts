@@ -3,7 +3,7 @@ import type { AuthPrincipal } from '@tongin/shared';
 import { ArrayMaxSize, IsArray, IsUUID } from 'class-validator';
 import { CurrentUser } from '../../auth/decorators/current-user.decorator';
 import { RequirePermissions } from '../../auth/decorators/require-permissions.decorator';
-import { TossRankService, type TossRankKind } from './lead-toss.service';
+import { LeadTossService, TossRankService, type TossRankKind } from './lead-toss.service';
 
 class SetRanksDto {
   @IsArray()
@@ -42,5 +42,25 @@ export class TossRankController {
     @Body() dto: SetRanksDto,
   ) {
     return this.service.set(user, kind, dto.ids);
+  }
+}
+
+enum QueueKind {
+  CONSULT = 'CONSULT',
+  ESTIMATE = 'ESTIMATE',
+}
+
+/** 상담·견적 토스 메뉴 — 넘길 차례인 본사 접수 */
+@Controller('toss-queue')
+export class TossQueueController {
+  constructor(private readonly service: LeadTossService) {}
+
+  @Get(':kind')
+  @RequirePermissions('LEAD.TOSS')
+  list(
+    @CurrentUser() user: AuthPrincipal,
+    @Param('kind', new ParseEnumPipe(QueueKind)) kind: 'CONSULT' | 'ESTIMATE',
+  ) {
+    return this.service.queue(kind, user);
   }
 }

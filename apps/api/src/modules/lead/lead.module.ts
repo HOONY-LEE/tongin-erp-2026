@@ -4,11 +4,11 @@ import { LeadController } from './lead.controller';
 import { LeadService } from './lead.service';
 import { LeadTossService, TossHolderService, TossRankService } from './lead-toss.service';
 import { TossHolderController } from './toss-holder.controller';
-import { TossRankController } from './toss-rank.controller';
+import { TossQueueController, TossRankController } from './toss-rank.controller';
 
 @Module({
   imports: [BranchTerritoryModule],
-  controllers: [LeadController, TossHolderController, TossRankController],
+  controllers: [LeadController, TossHolderController, TossRankController, TossQueueController],
   providers: [LeadService, LeadTossService, TossHolderService, TossRankService],
   exports: [LeadService], // 계약·작업 모듈이 상태 전이를 호출
 })
