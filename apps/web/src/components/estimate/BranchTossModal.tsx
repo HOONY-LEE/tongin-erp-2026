@@ -24,6 +24,8 @@ interface Planner {
   name: string;
   position: string | null;
   rank: number;
+  /** 출발지 구역을 맡은 플래너(담당 영역 지도) */
+  territory?: boolean;
 }
 interface Suggestions {
   moveDate: string | null;
@@ -219,6 +221,7 @@ export function BranchTossModal({
                       <span className={styles.main}>
                         <em className={styles.rankNo}>{t('toss.rankN', { v0: p.rank })}</em>
                         <b>{p.name}</b>
+                        {p.territory && <i className={styles.tagArea}>{t('toss.territory')}</i>}
                         {data.ownerEmpId === p.employeeId && (
                           <i className={styles.tagArea}>{t('toss.current')}</i>
                         )}

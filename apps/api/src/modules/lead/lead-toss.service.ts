@@ -4,6 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { EventBusService } from '../../events/event-bus.service';
 import { ScopeService } from '../../scope/scope.service';
 import { BranchTerritoryService } from '../branch-territory/branch-territory.service';
+import { PlannerTerritoryService } from '../branch-territory/planner-territory';
 import { SIGUNGU_CENTER } from '../branch-territory/sigungu-centers';
 import { PrincipalCache } from '../../auth/principal-cache.service';
 
@@ -67,6 +68,7 @@ export class LeadTossService {
     private readonly eventBus: EventBusService,
     private readonly scope: ScopeService,
     private readonly territory: BranchTerritoryService,
+    private readonly plannerArea: PlannerTerritoryService,
   ) {}
 
   private async hqLead(id: string, p: AuthPrincipal) {
@@ -108,7 +110,7 @@ export class LeadTossService {
 
   async suggestions(id: string, p: AuthPrincipal) {
     const lead = await this.hqLead(id, p);
-    const [branches, closed, owner, areas, ranks, planners] = await Promise.all([
+    const [branches, closed, owner, areas, ranks, planners, areaPlanner] = await Promise.all([
       this.prisma.orgUnit.findMany({
         where: {
           type: 'BRANCH',
@@ -145,6 +147,7 @@ export class LeadTossService {
           employee: { select: { id: true, name: true, position: { select: { name: true } } } },
         },
       }),
+      this.plannerArea.resolve(lead.fromSido, lead.fromSigungu),
     ]);
     const rankOf = new Map(ranks.map((r) => [r.orgUnitId, r.rank]));
     // 출발지 — 좌표가 있으면 그대로, 없으면 시·군·구 가운데
@@ -200,12 +203,16 @@ export class LeadTossService {
       allClosed: closed === 'ALL',
       branches: rows,
       plannerEmpId: lead.plannerEmpId,
-      planners: planners.map((r) => ({
-        employeeId: r.employee!.id,
-        name: r.employee!.name,
-        position: r.employee!.position?.name ?? null,
-        rank: r.rank,
-      })),
+      // 출발지 구역을 맡은 플래너를 맨 앞으로, 나머지는 순위대로
+      planners: planners
+        .map((r) => ({
+          employeeId: r.employee!.id,
+          name: r.employee!.name,
+          position: r.employee!.position?.name ?? null,
+          rank: r.rank,
+          territory: r.employee!.id === areaPlanner,
+        }))
+        .sort((a, b) => Number(b.territory) - Number(a.territory) || a.rank - b.rank),
     };
   }
 
