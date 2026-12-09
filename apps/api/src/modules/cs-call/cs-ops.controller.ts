@@ -1,5 +1,13 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
-import { IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength } from 'class-validator';
+import {
+  IsDateString,
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 import type { AuthPrincipal } from '@tongin/shared';
 import { CurrentUser } from '../../auth/decorators/current-user.decorator';
 import { RequirePermissions } from '../../auth/decorators/require-permissions.decorator';
@@ -10,6 +18,12 @@ class RangeQuery {
   @IsOptional() @Matches(DAY) from?: string;
   @IsOptional() @Matches(DAY) to?: string;
   /** 이 지점의 이사 건수만(마감은 그대로 전부) */
+  @IsOptional() @IsUUID() orgUnitId?: string;
+}
+class ClosureLogQuery {
+  @IsOptional() @IsDateString() date?: string;
+  @IsOptional() @IsDateString() from?: string;
+  @IsOptional() @IsDateString() to?: string;
   @IsOptional() @IsUUID() orgUnitId?: string;
 }
 class ClosureDto {
@@ -35,7 +49,7 @@ class FollowupDto {
   @IsOptional() @IsString() @MaxLength(1000) memo?: string;
 }
 
-/** 이사일 마감 — 지점별 그날 더 받을 수 없음 표시(상담 콘솔 달력·마감 캘린더). 걸기·풀기는 본부장·지점장(LEAD.CLOSURE) */
+/** 이사일 마감 — 지점별 그날 더 받을 수 없음 표시(상담 콘솔 달력·마감 캘린더). 걸기·풀기는 LEAD.CLOSURE(본사 직원·본부장은 모든 지점, 지점장은 자기 지점) */
 @Controller('move-closures')
 export class MoveClosureController {
   constructor(private readonly ops: CsOpsService) {}
@@ -45,6 +59,13 @@ export class MoveClosureController {
   list(@CurrentUser() user: AuthPrincipal, @Query() q: RangeQuery) {
     const from = q.from ?? `${kDay().slice(0, 8)}01`;
     return this.ops.closures(user, from, q.to ?? kDay(60), q.orgUnitId);
+  }
+
+  /** 마감 기록 — 누가 언제 마감/여유로 바꿨는지 */
+  @Get('logs')
+  @RequirePermissions('LEAD.READ')
+  logs(@Query() q: ClosureLogQuery) {
+    return this.ops.closureLogs(q);
   }
 
   @Post()

@@ -1,157 +1,211 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Banknote, HelpCircle } from 'lucide-react';
-import { ListPage, SegmentedControl } from '../components/ui';
-import flowNs from '../i18n/ns/flow';
+import {
+  Banknote,
+  ChevronLeft,
+  ChevronRight,
+  CornerDownRight,
+  Download,
+  HelpCircle,
+  Pause,
+  Play,
+  RotateCcw,
+  X,
+} from 'lucide-react';
+import { Button, ListPage, SegmentedControl, Textarea, useToast } from '../components/ui';
+import { api, ApiError } from '../lib/api';
+import { fmtDateTime } from '../lib/dateFormat';
+import {
+  PERSONAS,
+  QUESTIONS,
+  ROLES,
+  SECTIONS,
+  node,
+  qNo,
+  walk,
+  type FNode,
+  type Persona,
+  type QId,
+} from './flowGraph';
 import styles from './BusinessFlow.module.css';
 
+const SPEED = 750;
+
 /**
- * 이사 업무 흐름 — 들은 내용을 흐름도로 정리한 초안(대표님 확인용).
- * 단계를 누르면 오른쪽에 설명·돈 흐름·확인할 질문이 나온다. 글은 모두 i18n 'flow'.
+ * 이사 업무 흐름 — 알고리즘 흐름도(시작 → 갈림길 질문 → 처리 → 끝).
+ * ① 접수(경로별) → ② 이사 구분·처리. 노드를 누르면 오른쪽에 설명·돈·확인할 질문.
+ * 위의 고객 칩(페르소나)을 누르면 그 고객이 지나는 길을 차례로 밝혀 보여 준다.
  */
-type Role = 'customer' | 'cs' | 'director' | 'hqPlanner' | 'branch' | 'direct' | 'corp' | 'system';
-type StepId = keyof typeof flowNs.ko.s;
-type QId = keyof typeof flowNs.ko.q;
-type LaneId = 'vip' | 'gen' | 'local' | 'alliance' | 'exclusive' | 'corp';
-interface Step {
-  id: StepId;
-  role: Role;
-  /** 마름모처럼 갈림길 */
-  decision?: boolean;
-  qs?: QId[];
-}
-interface Lane {
-  id: LaneId;
-  steps: Step[];
-}
-
-const ROLES: Role[] = [
-  'customer',
-  'cs',
-  'director',
-  'hqPlanner',
-  'branch',
-  'direct',
-  'corp',
-  'system',
-];
-
-const COMMON: Step[] = [
-  { id: 'inquiry', role: 'customer' },
-  { id: 'intake', role: 'cs', qs: ['online'] },
-  { id: 'classify', role: 'cs', decision: true },
-];
-const DIRECTOR: Step = {
-  id: 'director',
-  role: 'director',
-  decision: true,
-};
-const METRO: Lane[] = [
-  {
-    id: 'vip',
-    steps: [
-      { id: 'vipPlanner', role: 'director', qs: ['plannerPick'] },
-      { id: 'vipVisit', role: 'hqPlanner' },
-      { id: 'vipDeposit', role: 'customer' },
-      {
-        id: 'vipToss',
-        role: 'director',
-        qs: ['directVsBranch', 'directTeam', 'rankUnit'],
-      },
-      { id: 'vipFinish', role: 'branch', qs: ['balance'] },
-      { id: 'vipFee', role: 'branch', qs: ['feeTable'] },
-    ],
-  },
-  {
-    id: 'gen',
-    steps: [
-      {
-        id: 'genAssign',
-        role: 'director',
-        qs: ['rankTimeout', 'rankUnit'],
-      },
-      { id: 'genBranch', role: 'branch', qs: ['genDeposit'] },
-      { id: 'genFee', role: 'branch', qs: ['genReject'] },
-    ],
-  },
-];
-const OTHERS: Lane[] = [
-  {
-    id: 'local',
-    steps: [
-      { id: 'locToss', role: 'cs', qs: ['tossFeeAmount'] },
-      { id: 'locReject', role: 'branch', decision: true, qs: ['rejectAfter'] },
-      { id: 'locVisit', role: 'branch' },
-      { id: 'locMove', role: 'branch' },
-      { id: 'locHappy', role: 'cs', qs: ['complaint'] },
-    ],
-  },
-  {
-    id: 'alliance',
-    steps: [
-      { id: 'alCond', role: 'cs' },
-      { id: 'alVisit', role: 'hqPlanner', qs: ['allianceRegion'] },
-      { id: 'alMove', role: 'branch', qs: ['allianceSettle'] },
-    ],
-  },
-  {
-    id: 'exclusive',
-    steps: [
-      { id: 'exCond', role: 'cs' },
-      { id: 'exVisit', role: 'hqPlanner', qs: ['allianceRegion'] },
-      { id: 'exMove', role: 'direct', qs: ['directTeam', 'exclusiveOverflow'] },
-    ],
-  },
-  {
-    id: 'corp',
-    steps: [
-      { id: 'coQuote', role: 'corp' },
-      { id: 'coMove', role: 'direct', qs: ['corpPick'] },
-    ],
-  },
-];
-
-const ALL_STEPS: Step[] = [
-  ...COMMON,
-  DIRECTOR,
-  ...METRO.flatMap((l) => l.steps),
-  ...OTHERS.flatMap((l) => l.steps),
-];
-/** 질문 번호 — 흐름도 순서대로 처음 나온 차례 */
-const QUESTIONS: QId[] = [...new Set(ALL_STEPS.flatMap((s) => s.qs ?? []))];
-const qNo = (q: QId) => QUESTIONS.indexOf(q) + 1;
-
 export default function BusinessFlow() {
   const { t } = useTranslation();
-  const [sel, setSel] = useState<StepId | null>(null);
+  // 흐름도 키는 데이터에서 만들어지므로 느슨한 t
+  const tx = t as unknown as (k: string, o?: Record<string, unknown>) => string;
+  const [sel, setSel] = useState<string | null>(null);
   const [tab, setTab] = useState<'questions' | 'roles'>('questions');
-  const step = useMemo(() => ALL_STEPS.find((s) => s.id === sel) ?? null, [sel]);
-  /** 질문 → 그 질문이 붙은 첫 단계 */
-  const stepOfQ = (q: QId) => ALL_STEPS.find((s) => s.qs?.includes(q))?.id ?? null;
+  const [persona, setPersona] = useState<Persona | null>(null);
+  const [step, setStep] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const refs = useRef(new Map<string, HTMLElement>());
+  const wrapRef = useRef<HTMLDivElement>(null);
+  // 흐름도가 넓다 — 처음에는 가운데(시작 노드)가 보이게
+  useEffect(() => {
+    const w = wrapRef.current;
+    if (w) w.scrollLeft = (w.scrollWidth - w.clientWidth) / 2;
+  }, []);
+  const toast = useToast();
+  const [answers, setAnswers] = useState<Record<string, Answer>>({});
 
-  const node = (s: Step) => {
-    const money = t(`flow.s.${s.id}.m`);
+  useEffect(() => {
+    api<Answer[]>('/flow-answers')
+      .then((rows) => setAnswers(Object.fromEntries(rows.map((r) => [r.qid, r]))))
+      .catch(() => undefined);
+  }, []);
+  const saveAnswer = useCallback(
+    async (q: QId, text: string) => {
+      try {
+        const row = await api<Answer | null>(`/flow-answers/${q}`, {
+          method: 'PUT',
+          body: JSON.stringify({ answer: text }),
+        });
+        setAnswers((prev) => {
+          const next = { ...prev };
+          if (row) next[q] = row;
+          else delete next[q];
+          return next;
+        });
+        toast({ type: 'success', title: t('flow.answerSaved') });
+      } catch (e) {
+        toast({ type: 'error', title: e instanceof ApiError ? e.message : t('common.saveFailed') });
+      }
+    },
+    [t, toast],
+  );
+  /** 답 모아 내보내기 — 클립보드에 복사하고 .txt로도 받는다 */
+  const exportAnswers = async () => {
+    const body = QUESTIONS.map((q) => {
+      const a = answers[q];
+      return `Q${qNo(q)}. ${tx(`flow.q.${q}`)}\nA: ${a?.answer ?? t('flow.noAnswer')}`;
+    }).join('\n\n');
+    const text = `${t('flow.exportHead', { v0: fmtDateTime(new Date()) })}\n\n${body}\n`;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      /* 복사가 막혀도 파일은 받는다 */
+    }
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${t('flow.title')}-${t('flow.answersFile')}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast({ type: 'success', title: t('flow.exported') });
+  };
+  const answered = QUESTIONS.filter((q) => answers[q]).length;
+  const nodeOfQ = (q: QId) => [...refs.current.keys()].find((k) => node(k).qs?.includes(q));
+
+  const path = useMemo(() => (persona ? walk(persona) : []), [persona]);
+  const shown = path.slice(0, step + 1);
+  const visited = useMemo(() => new Set(shown.map((v) => v.id)), [shown]);
+  const taken = useMemo(
+    () => new Set(shown.filter((v) => v.branch).map((v) => `${v.id}:${v.branch}`)),
+    [shown],
+  );
+  const current = persona ? path[step]?.id : null;
+
+  // 자동 재생
+  useEffect(() => {
+    if (!playing || !persona) return;
+    if (step >= path.length - 1) {
+      setPlaying(false);
+      return;
+    }
+    const h = setTimeout(() => setStep((s) => s + 1), SPEED);
+    return () => clearTimeout(h);
+  }, [playing, persona, step, path.length]);
+
+  // 지금 단계가 보이게 스크롤
+  useEffect(() => {
+    if (!current) return;
+    refs.current
+      .get(current)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+  }, [current]);
+
+  const start = (p: Persona) => {
+    setSel(null);
+    setPersona(p);
+    setStep(0);
+    setPlaying(true);
+  };
+  const stop = () => {
+    setPersona(null);
+    setPlaying(false);
+  };
+
+  const title = (id: string): string => tx(`flow.n.${id}.t`);
+
+  /** 노드 하나 */
+  const box = (n: FNode) => {
+    const on = visited.has(n.id);
+    const cls = [
+      styles.node,
+      styles[n.kind],
+      n.role ? styles[n.role] : '',
+      persona ? (on ? styles.onPath : styles.dim) : '',
+      current === n.id ? styles.current : '',
+      sel === n.id ? styles.sel : '',
+    ].join(' ');
+    const setRef = (el: HTMLElement | null) => {
+      if (el) refs.current.set(n.id, el);
+    };
+    if (n.kind === 'start' || n.kind === 'end')
+      return (
+        <div ref={setRef} className={cls}>
+          {n.kind === 'start' ? t('flow.n.start.t') : t('flow.endT')}
+        </div>
+      );
+    if (n.kind === 'goto')
+      return (
+        <button
+          ref={setRef}
+          type="button"
+          className={cls}
+          onClick={() =>
+            refs.current
+              .get(n.target)
+              ?.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' })
+          }
+        >
+          <CornerDownRight size={13} />
+          {t('flow.gotoT', { v0: title(n.target) })}
+        </button>
+      );
+    const money = tx(`flow.n.${n.id}.m`, { defaultValue: '' });
     return (
       <button
-        key={s.id}
+        ref={setRef}
         type="button"
-        className={`${styles.node} ${styles[s.role]} ${s.decision ? styles.decision : ''} ${
-          sel === s.id ? styles.on : ''
-        }`}
-        onClick={() => setSel(sel === s.id ? null : s.id)}
+        className={cls}
+        onClick={() => setSel(sel === n.id ? null : n.id)}
       >
-        <span className={styles.roleTag}>{t(`flow.role.${s.role}`)}</span>
-        <span className={styles.nodeTitle}>{t(`flow.s.${s.id}.t`)}</span>
-        {(!!money || !!s.qs?.length) && (
+        {n.kind === 'dec' ? (
+          <span className={styles.decTag}>
+            <HelpCircle size={11} /> {n.role ? tx(`flow.role.${n.role}`) : t('flow.decision')}
+          </span>
+        ) : (
+          n.role && <span className={styles.roleTag}>{tx(`flow.role.${n.role}`)}</span>
+        )}
+        <span className={styles.nodeTitle}>{title(n.id)}</span>
+        {(!!money || !!n.qs?.length) && (
           <span className={styles.badges}>
             {money && (
               <span className={styles.money}>
                 <Banknote size={11} /> {money}
               </span>
             )}
-            {s.qs?.map((q) => (
-              <span key={q} className={styles.q}>
-                ?{qNo(q)}
+            {n.qs?.map((q) => (
+              <span key={q} className={`${styles.q} ${answers[q] ? styles.qDone : ''}`}>
+                Q{qNo(q)}
               </span>
             ))}
           </span>
@@ -159,68 +213,190 @@ export default function BusinessFlow() {
       </button>
     );
   };
-  const column = (steps: Step[]) => (
-    <div className={styles.col}>
-      {steps.map((s, i) => (
-        <div key={s.id} className={styles.cell}>
-          {i > 0 && <i className={styles.arrow} />}
-          {node(s)}
-        </div>
-      ))}
-    </div>
-  );
-  const lane = (l: Lane) => (
-    <div key={l.id} className={styles.lane}>
-      <div className={styles.laneHead}>
-        <b>{t(`flow.lane.${l.id}`)}</b>
-        {l.id === 'local' && <span>{t('flow.lane.localNote')}</span>}
+
+  /** id부터 끝(또는 이어짐)까지 세로로 */
+  const seq = (id: string): React.ReactNode => {
+    const n = node(id);
+    return (
+      <div className={styles.seq}>
+        {box(n)}
+        {(n.kind === 'start' || n.kind === 'proc') && (
+          <>
+            <i
+              className={`${styles.arrow} ${visited.has(n.next) && visited.has(n.id) ? styles.arrowOn : ''}`}
+            />
+            {seq(n.next)}
+          </>
+        )}
+        {n.kind === 'dec' && (
+          <>
+            <i className={styles.stem} />
+            <div className={styles.branches}>
+              {n.branches.map((b) => {
+                const on = taken.has(`${n.id}:${b.key}`);
+                return (
+                  <div key={b.key} className={`${styles.branch} ${on ? styles.taken : ''}`}>
+                    <span className={styles.edge}>{tx(`flow.b.${b.key}`)}</span>
+                    <i className={styles.arrow} />
+                    {seq(b.to)}
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
       </div>
-      {column(l.steps)}
-    </div>
-  );
+    );
+  };
+
+  const selNode = sel ? node(sel) : null;
 
   return (
     <ListPage fit title={t('flow.title')} subtitle={t('flow.sub')}>
+      <div className={styles.personas}>
+        <span className={styles.pLabel}>{t('flow.personaLabel')}</span>
+        {PERSONAS.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            className={`${styles.pChip} ${persona?.id === p.id ? styles.pOn : ''}`}
+            onClick={() => (persona?.id === p.id ? stop() : start(p))}
+          >
+            {tx(`flow.p.${p.id}.t`)}
+          </button>
+        ))}
+      </div>
       <div className={styles.body}>
-        <div className={styles.chartWrap}>
+        <div ref={wrapRef} className={styles.chartWrap}>
           <div className={styles.chart}>
-            <span className={styles.draft}>{t('flow.draft')}</span>
-            <div className={styles.common}>{column(COMMON)}</div>
-            <div className={styles.lanes}>
-              <div className={`${styles.lane} ${styles.metro}`}>
-                <div className={styles.laneHead}>
-                  <b>{t('flow.lane.metro')}</b>
-                  <span>{t('flow.lane.metroNote')}</span>
-                </div>
-                <div className={styles.col}>{node(DIRECTOR)}</div>
-                <div className={`${styles.lanes} ${styles.sub}`}>{METRO.map(lane)}</div>
-              </div>
-              {OTHERS.map(lane)}
-            </div>
+            {SECTIONS.map((s, i) => (
+              <section key={s.id} className={styles.section}>
+                <h3 className={styles.secHead}>
+                  <span>{i + 1}</span> {tx(`flow.sec.${s.id}`)}
+                </h3>
+                {seq(s.root)}
+              </section>
+            ))}
           </div>
         </div>
 
         <aside className={styles.side}>
-          {step ? (
+          {persona ? (
             <div className={styles.detail}>
-              <span className={`${styles.roleTag} ${styles[step.role]} ${styles.roleChip}`}>
-                {t(`flow.role.${step.role}`)}
-              </span>
-              <h3>{t(`flow.s.${step.id}.t`)}</h3>
-              <p>{t(`flow.s.${step.id}.d`)}</p>
-              {t(`flow.s.${step.id}.m`) && (
+              <div className={styles.runHead}>
+                <b>{tx(`flow.p.${persona.id}.t`)}</b>
+                <button type="button" aria-label={t('flow.close')} onClick={stop}>
+                  <X size={14} />
+                </button>
+              </div>
+              <p className={styles.muted}>{tx(`flow.p.${persona.id}.d`)}</p>
+              <div className={styles.controls}>
+                <button
+                  type="button"
+                  aria-label={t('flow.prev')}
+                  disabled={step === 0}
+                  onClick={() => {
+                    setPlaying(false);
+                    setStep((s) => Math.max(0, s - 1));
+                  }}
+                >
+                  <ChevronLeft size={14} />
+                </button>
+                {playing ? (
+                  <button type="button" onClick={() => setPlaying(false)}>
+                    <Pause size={13} /> {t('flow.pause')}
+                  </button>
+                ) : step >= path.length - 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStep(0);
+                      setPlaying(true);
+                    }}
+                  >
+                    <RotateCcw size={13} /> {t('flow.replay')}
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => setPlaying(true)}>
+                    <Play size={13} /> {t('flow.play')}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  aria-label={t('flow.next')}
+                  disabled={step >= path.length - 1}
+                  onClick={() => {
+                    setPlaying(false);
+                    setStep((s) => Math.min(path.length - 1, s + 1));
+                  }}
+                >
+                  <ChevronRight size={14} />
+                </button>
+                <span className={styles.stepNo}>
+                  {step + 1} / {path.length}
+                </span>
+              </div>
+              <ol className={styles.trace}>
+                {shown.map((v, i) => {
+                  const n = node(v.id);
+                  const label =
+                    n.kind === 'start'
+                      ? t('flow.n.start.t')
+                      : n.kind === 'end'
+                        ? t('flow.endT')
+                        : n.kind === 'goto'
+                          ? t('flow.gotoT', { v0: title(n.target) })
+                          : title(n.id);
+                  return (
+                    <li key={i} className={i === step ? styles.traceOn : ''}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPlaying(false);
+                          setStep(i);
+                        }}
+                      >
+                        <span className={styles.traceNo}>{i + 1}</span>
+                        <span>
+                          {label}
+                          {v.branch && (
+                            <b className={styles.traceAns}>→ {tx(`flow.b.${v.branch}`)}</b>
+                          )}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          ) : selNode && selNode.kind !== 'goto' ? (
+            <div className={styles.detail}>
+              {selNode.role && (
+                <span className={`${styles.roleTag} ${styles[selNode.role]} ${styles.roleChip}`}>
+                  {tx(`flow.role.${selNode.role}`)}
+                </span>
+              )}
+              <h3>{title(selNode.id)}</h3>
+              <p>{tx(`flow.n.${selNode.id}.d`, { defaultValue: '' })}</p>
+              {selNode.kind === 'dec' && (
+                <ul className={styles.ansList}>
+                  {selNode.branches.map((b) => (
+                    <li key={b.key}>
+                      <b>{tx(`flow.b.${b.key}`)}</b> → {title(b.to)}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {tx(`flow.n.${selNode.id}.m`, { defaultValue: '' }) && (
                 <p className={styles.moneyLine}>
-                  <Banknote size={14} /> {t(`flow.s.${step.id}.m`)}
+                  <Banknote size={14} /> {tx(`flow.n.${selNode.id}.m`)}
                 </p>
               )}
               <h4>{t('flow.related')}</h4>
-              {step.qs?.length ? (
+              {selNode.qs?.length ? (
                 <ol className={styles.qList}>
-                  {step.qs.map((q) => (
-                    <li key={q}>
-                      <span className={styles.qNo}>?{qNo(q)}</span>
-                      <span>{t(`flow.q.${q}`)}</span>
-                    </li>
+                  {selNode.qs.map((q) => (
+                    <QItem key={q} q={q} answer={answers[q]} onSave={saveAnswer} />
                   ))}
                 </ol>
               ) : (
@@ -242,27 +418,36 @@ export default function BusinessFlow() {
               />
               <p className={styles.muted}>{t('flow.pick')}</p>
               {tab === 'questions' ? (
-                <ol className={styles.qList}>
-                  {QUESTIONS.map((q) => (
-                    <li key={q}>
-                      <button type="button" onClick={() => setSel(stepOfQ(q))}>
-                        <span className={styles.qNo}>
-                          <HelpCircle size={11} />
-                          {qNo(q)}
-                        </span>
-                        <span>{t(`flow.q.${q}`)}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ol>
+                <>
+                  <div className={styles.exportBar}>
+                    <span>{t('flow.answeredN', { v0: answered, v1: QUESTIONS.length })}</span>
+                    <Button size="sm" variant="outline" onClick={() => void exportAnswers()}>
+                      <Download size={13} /> {t('flow.export')}
+                    </Button>
+                  </div>
+                  <ol className={styles.qList}>
+                    {QUESTIONS.map((q) => (
+                      <QItem
+                        key={q}
+                        q={q}
+                        answer={answers[q]}
+                        onSave={saveAnswer}
+                        onJump={() => {
+                          const id = nodeOfQ(q);
+                          if (id) setSel(id);
+                        }}
+                      />
+                    ))}
+                  </ol>
+                </>
               ) : (
                 <ul className={styles.roleList}>
                   {ROLES.map((r) => (
                     <li key={r}>
                       <span className={`${styles.roleTag} ${styles[r]} ${styles.roleChip}`}>
-                        {t(`flow.role.${r}`)}
+                        {tx(`flow.role.${r}`)}
                       </span>
-                      <span>{t(`flow.roleDesc.${r}`)}</span>
+                      <span>{tx(`flow.roleDesc.${r}`)}</span>
                     </li>
                   ))}
                 </ul>
@@ -272,5 +457,68 @@ export default function BusinessFlow() {
         </aside>
       </div>
     </ListPage>
+  );
+}
+
+interface Answer {
+  qid: string;
+  answer: string;
+  updatedByName: string | null;
+  updatedAt: string;
+}
+
+/** 질문 하나 + 바로 적는 답(칸에서 나가면 저장) */
+function QItem({
+  q,
+  answer,
+  onSave,
+  onJump,
+}: {
+  q: QId;
+  answer?: Answer;
+  onSave: (q: QId, text: string) => Promise<void>;
+  onJump?: () => void;
+}) {
+  const { t } = useTranslation();
+  // 흐름도 키는 데이터에서 만들어지므로 느슨한 t
+  const tx = t as unknown as (k: string, o?: Record<string, unknown>) => string;
+  const [text, setText] = useState(answer?.answer ?? '');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setText(answer?.answer ?? ''), [answer?.answer]);
+  const save = async () => {
+    if (text.trim() === (answer?.answer ?? '')) return;
+    setBusy(true);
+    await onSave(q, text);
+    setBusy(false);
+  };
+  return (
+    <li className={styles.qa}>
+      <div className={styles.qaHead}>
+        {onJump ? (
+          <button type="button" className={styles.qNo} onClick={onJump}>
+            Q{qNo(q)}
+          </button>
+        ) : (
+          <span className={styles.qNo}>Q{qNo(q)}</span>
+        )}
+        <span>{tx(`flow.q.${q}`)}</span>
+      </div>
+      <Textarea
+        value={text}
+        rows={2}
+        placeholder={t('flow.answerPh')}
+        disabled={busy}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => void save()}
+      />
+      {answer && (
+        <small className={styles.qaMeta}>
+          {t('flow.answeredBy', {
+            v0: answer.updatedByName ?? '-',
+            v1: fmtDateTime(answer.updatedAt),
+          })}
+        </small>
+      )}
+    </li>
   );
 }

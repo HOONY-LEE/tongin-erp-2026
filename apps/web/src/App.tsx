@@ -151,6 +151,8 @@ function Shell() {
         <Route path="/leads" element={page(<Leads />)} />
         <Route path="/leads/:id" element={page(<LeadWorkspace />)} />
         <Route path="/calendar" element={page(<CalendarPage />)} />
+        {/* 마감 캘린더 — 캘린더를 이사일 마감만 보이게 */}
+        <Route path="/closures" element={page(<CalendarPage key="closures" />)} />
         <Route path="/estimates" element={page(<Estimates />)} />
         <Route path="/estimates/:id" element={page(<EstimateDetail />)} />
         <Route path="/contracts" element={page(<Contracts />)} />

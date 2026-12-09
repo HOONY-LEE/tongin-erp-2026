@@ -30,6 +30,66 @@ export class CsOpsService {
   ) {}
 
   // ── 이사일 마감 ──
+  /**
+   * 마감을 바꿀 수 있는 지점 — 본사 소속(지점이 아닌 조직)이면 모든 지점(null),
+   * 지점 소속이면 자기 범위 지점만.
+   */
+  private async closureScope(p: AuthPrincipal): Promise<string[] | null> {
+    const ids = await this.scope.orgScopeIds(p);
+    if (ids === null || !p.employeeOrgUnitId) return ids;
+    const own = await this.prisma.orgUnit.findUnique({
+      where: { id: p.employeeOrgUnitId },
+      select: { type: true },
+    });
+    return own && own.type !== 'BRANCH' ? null : ids;
+  }
+
+  /** 마감 기록 남기기 — 누가 언제 어느 지점·날짜를 바꿨는지 */
+  private async logClosure(
+    p: AuthPrincipal,
+    date: Date,
+    orgUnitId: string | null,
+    action: 'CLOSED' | 'OPEN',
+  ) {
+    const org = orgUnitId
+      ? await this.prisma.orgUnit.findUnique({ where: { id: orgUnitId }, select: { name: true } })
+      : null;
+    await this.prisma.moveClosureLog.create({
+      data: {
+        date,
+        orgUnitId,
+        orgName: org?.name ?? null,
+        action,
+        byEmpId: p.employeeId ?? null,
+        byName: p.employeeName ?? p.loginId,
+      },
+    });
+  }
+
+  /** 마감 기록 — 날짜·지점으로 거르거나 최근 것부터 */
+  async closureLogs(q: { date?: string; orgUnitId?: string; from?: string; to?: string }) {
+    const rows = await this.prisma.moveClosureLog.findMany({
+      where: {
+        ...(q.date && { date: asDate(q.date) }),
+        ...(!q.date &&
+          (q.from || q.to) && {
+            date: { ...(q.from && { gte: asDate(q.from) }), ...(q.to && { lte: asDate(q.to) }) },
+          }),
+        ...(q.orgUnitId && { orgUnitId: q.orgUnitId }),
+      },
+      orderBy: { at: 'desc' },
+      take: 300,
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      date: r.date.toISOString().slice(0, 10),
+      orgUnitId: r.orgUnitId,
+      orgName: r.orgName,
+      action: r.action,
+      byName: r.byName,
+      at: r.at,
+    }));
+  }
   /** 기간 안의 마감과 날짜별 이사 건수(취소 제외) */
   async closures(p: AuthPrincipal, from: string, to: string, orgUnitId?: string) {
     const scopeIds = await this.scope.orgScopeIds(p);
@@ -55,6 +115,13 @@ export class CsOpsService {
       }),
     ]);
     const orgIds = [...new Set(rows.map((r) => r.orgUnitId).filter((x): x is string => !!x))];
+    const byIds = [...new Set(rows.map((r) => r.createdBy).filter((x): x is string => !!x))];
+    const bys = byIds.length
+      ? await this.prisma.employee.findMany({
+          where: { id: { in: byIds } },
+          select: { id: true, name: true },
+        })
+      : [];
     const orgs = orgIds.length
       ? await this.prisma.orgUnit.findMany({
           where: { id: { in: orgIds } },
@@ -69,6 +136,8 @@ export class CsOpsService {
         orgName: r.orgUnitId ? (orgs.find((o) => o.id === r.orgUnitId)?.name ?? null) : null,
         kind: r.kind,
         memo: r.memo,
+        byName: r.createdBy ? (bys.find((b) => b.id === r.createdBy)?.name ?? null) : null,
+        at: r.createdAt,
       })),
       counts: counts
         .filter((c) => c.moveDate)
@@ -81,7 +150,7 @@ export class CsOpsService {
     p: AuthPrincipal,
     input: { date: string; orgUnitId?: string | null; memo?: string },
   ) {
-    const ids = await this.scope.orgScopeIds(p);
+    const ids = await this.closureScope(p);
     const orgUnitId = input.orgUnitId || null;
     if (ids !== null && (!orgUnitId || !ids.includes(orgUnitId)))
       throw new ForbiddenException('소속 지점의 날짜만 마감할 수 있습니다.');
@@ -89,6 +158,7 @@ export class CsOpsService {
       where: { date: asDate(input.date), orgUnitId },
     });
     if (dup) throw new BadRequestException('이미 마감한 날짜입니다.');
+    await this.logClosure(p, asDate(input.date), orgUnitId, 'CLOSED');
     return this.prisma.moveClosure.create({
       data: {
         date: asDate(input.date),
@@ -108,17 +178,19 @@ export class CsOpsService {
     p: AuthPrincipal,
     input: { date: string; orgUnitId?: string | null; status: 'CLOSED' | 'OPEN' },
   ) {
-    const ids = await this.scope.orgScopeIds(p);
+    const ids = await this.closureScope(p);
     const orgUnitId = input.orgUnitId || null;
     if (ids !== null && (!orgUnitId || !ids.includes(orgUnitId)))
       throw new ForbiddenException('소속 지점의 날짜만 바꿀 수 있습니다.');
     const where = { date: asDate(input.date), orgUnitId };
     if (input.status === 'OPEN') {
-      await this.prisma.moveClosure.deleteMany({ where });
+      const gone = await this.prisma.moveClosure.deleteMany({ where });
+      if (gone.count) await this.logClosure(p, where.date, orgUnitId, 'OPEN');
       return { ok: true };
     }
     const cur = await this.prisma.moveClosure.findFirst({ where });
     if (cur) return cur;
+    await this.logClosure(p, where.date, orgUnitId, 'CLOSED');
     return this.prisma.moveClosure.create({
       data: { ...where, kind: 'CLOSED', createdBy: p.employeeId ?? null },
     });
@@ -127,10 +199,11 @@ export class CsOpsService {
   async removeClosure(p: AuthPrincipal, id: string) {
     const row = await this.prisma.moveClosure.findUnique({ where: { id } });
     if (!row) throw new NotFoundException('마감을 찾을 수 없습니다.');
-    const ids = await this.scope.orgScopeIds(p);
+    const ids = await this.closureScope(p);
     if (ids !== null && (!row.orgUnitId || !ids.includes(row.orgUnitId)))
       throw new ForbiddenException('소속 지점의 마감만 풀 수 있습니다.');
     await this.prisma.moveClosure.delete({ where: { id } });
+    await this.logClosure(p, row.date, row.orgUnitId, 'OPEN');
     return { ok: true };
   }
 
