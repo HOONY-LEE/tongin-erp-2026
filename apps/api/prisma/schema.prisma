@@ -2560,3 +2560,31 @@ model DataAccessRequest {
   @@index([status, createdAt])
   @@map("data_access_request")
 }
+
+/// 업무 흐름 '확인할 것' 질문의 답 — 질문 하나에 답 하나(누가 마지막으로 고쳤는지 남긴다)
+model FlowAnswer {
+  qid           String   @id
+  answer        String
+  updatedBy     String?  @map("updated_by") @db.Uuid
+  updatedByName String?  @map("updated_by_name")
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("flow_answer")
+}
+
+/// 이사일 마감 기록 — 누가 언제 어느 지점·날짜를 마감/여유로 바꿨는지(지워도 남는다)
+model MoveClosureLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  date      DateTime @db.Date
+  orgUnitId String?  @map("org_unit_id") @db.Uuid
+  orgName   String?  @map("org_name")
+  /// CLOSED 마감 | OPEN 여유(풀기)
+  action    String
+  byEmpId   String?  @map("by_emp_id") @db.Uuid
+  byName    String?  @map("by_name")
+  at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([date])
+  @@index([at])
+  @@map("move_closure_log")
+}

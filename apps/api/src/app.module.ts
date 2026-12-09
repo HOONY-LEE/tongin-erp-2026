@@ -1,4 +1,5 @@
 import { DataAccessModule } from './modules/data-access/data-access.module';
+import { FlowAnswerModule } from './modules/flow-answer/flow-answer.module';
 import { SystemLogModule } from './system-log/system-log.module';
 import { SpaceModule } from './modules/space/space.module';
 import { PerformanceModule } from './modules/performance/performance.module';
@@ -66,6 +67,7 @@ import { BranchCaseModule } from './modules/branch-case/branch-case.module';
 @Module({
   imports: [
     DataAccessModule,
+    FlowAnswerModule,
     ConfigModule.forRoot({ isGlobal: true }),
     EventEmitterModule.forRoot({ wildcard: true }),
     PrismaModule,

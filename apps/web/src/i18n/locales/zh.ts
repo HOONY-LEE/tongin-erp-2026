@@ -59,6 +59,7 @@ export default {
     knowledge: '知识库',
     ceoApprovals: '代表审批',
     toss: '咨询·报价转交',
+    closures: '截止日历',
     businessFlow: '业务流程',
     franchise: '加盟店现况',
     franchiseLeads: '加盟招商',

@@ -53,7 +53,7 @@ export default function CalendarPage() {
   /** 표시할 캘린더(내 일정·조직 일정·작업 일정) — 기본 전체 선택 */
   // ?only=closure(상담 콘솔 마감 달력에서 새 창) — 이사일 마감만
   const [selectedSources, setSelectedSources] = useState<string[]>(() =>
-    searchParams.get('only') === 'closure'
+    searchParams.get('only') === 'closure' || window.location.pathname === '/closures'
       ? ['CLOSURE']
       : [...WORK_KINDS, ...GENERAL_KINDS, 'MINE', 'ORG'],
   );

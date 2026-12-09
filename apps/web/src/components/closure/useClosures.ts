@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../lib/api';
+import { useAuth } from '../../auth/AuthContext';
+import { useOrgScope } from '../../lib/useOrgScope';
+import { useOrgUnits } from '../../lib/orgUnits';
 
 export interface Closure {
   id: string;
@@ -9,6 +12,19 @@ export interface Closure {
   /** CLOSED 마감 | SOON 마감 예정 */
   kind: 'CLOSED' | 'SOON';
   memo: string | null;
+  /** 마감을 건 사람·때 */
+  byName?: string | null;
+  at?: string;
+}
+/** 마감 기록 — 누가 언제 마감/여유로 바꿨는지 */
+export interface ClosureLog {
+  id: string;
+  date: string;
+  orgUnitId: string | null;
+  orgName: string | null;
+  action: 'CLOSED' | 'OPEN';
+  byName: string | null;
+  at: string;
 }
 export interface ClosureData {
   closures: Closure[];
@@ -60,4 +76,25 @@ export function useClosures(ym: string, orgUnitId?: string | null) {
     void load();
   }, [load]);
   return { data, reload: load };
+}
+
+/**
+ * 마감 권한 — LEAD.CLOSURE가 있으면 본사 소속(지점이 아닌 조직)은 모든 지점·전체,
+ * 지점 소속은 자기 지점만(서버 closureScope와 같은 규칙). branches = 고를 수 있는 활성 지점.
+ */
+export function useClosureRights() {
+  const { can, user } = useAuth();
+  const scope = useOrgScope();
+  const { unrestricted } = scope;
+  // 직원 소속 조직(없으면 권한 범위의 조직)
+  const ownOrgId = user?.employeeOrgUnitId || scope.ownOrgId;
+  const { units } = useOrgUnits();
+  const own = units.find((u) => u.id === ownOrgId);
+  const hq = unrestricted || (!!own && own.type !== 'BRANCH');
+  const branches = units
+    .filter((u) => u.type === 'BRANCH' && u.isActive)
+    .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  const canEdit = (orgUnitId: string | null) =>
+    can('LEAD.CLOSURE') && (hq || (!!orgUnitId && orgUnitId === ownOrgId));
+  return { hq, ownOrgId, branches, canEdit, can: can('LEAD.CLOSURE') };
 }

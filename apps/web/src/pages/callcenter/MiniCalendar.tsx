@@ -1,18 +1,16 @@
 import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
-import { useEffect, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, ExternalLink, MapPin } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Search } from 'lucide-react';
 import { api, ApiError } from '../../lib/api';
-import { useAuth } from '../../auth/AuthContext';
-import { useOrgScope } from '../../lib/useOrgScope';
 import { useToast } from '../../components/ui';
-import { Combobox } from '@sunghoon_lee/akron-ui';
-import { useOrgUnits } from '../../lib/orgUnits';
+import { fmtDateTime } from '../../lib/dateFormat';
 import {
   monthGrid,
   shiftMonth,
   thisMonth,
   today,
+  useClosureRights,
   useClosures,
 } from '../../components/closure/useClosures';
 import styles from '../callcenter.module.css';
@@ -32,24 +30,48 @@ const LABEL: Record<Status, string> = {
 export function MiniCalendar() {
   const { t } = useTranslation();
   const toast = useToast();
-  const { can } = useAuth();
-  const { unrestricted, ownOrgId } = useOrgScope();
+  const { hq, ownOrgId, branches, canEdit } = useClosureRights();
+  const unrestricted = hq;
   const [ym, setYm] = useState(thisMonth);
-  const { units } = useOrgUnits();
-  const branches = units
-    .filter((u) => u.type === 'BRANCH' && u.isActive)
-    .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
-  // 볼 지점 — 본사는 고르거나 출발지 주소로 자동, 지점은 자기 지점 고정(비우면 전체)
-  const [picked, setPicked] = useState<string | null>(null);
+  // 볼 지점 — 위 지점 이름을 눌러 검색해 바꾼다. 본사는 출발지 주소로 자동, 지점은 처음엔 자기 지점
+  const [picked, setPicked] = useState<string | null | undefined>(undefined);
   /** 주소로 자동으로 고른 지역(시·군·구) — 사람이 고르면 비운다 */
   const [auto, setAuto] = useState<string | null>(null);
-  const target = unrestricted ? picked : ownOrgId || null;
+  const target = picked === undefined ? (hq ? null : ownOrgId || null) : picked;
   const { data, reload } = useClosures(ym, target);
+  const [pickOpen, setPickOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const pickRef = useRef<HTMLDivElement>(null);
+  const targetName = target
+    ? (branches.find((b) => b.id === target)?.name ?? '')
+    : t('terr.calAll');
   const [menu, setMenu] = useState<{ date: string; x: number; y: number } | null>(null);
   const todayKey = today();
   const [y, m] = ym.split('-').map(Number);
-  // 마감 걸기·풀기는 본부장(배정·마감 관리)·지점장만
-  const editable = can('LEAD.CLOSURE');
+  // 마감 걸기·풀기 — 본사 직원·본부장은 모든 지점, 지점장은 자기 지점(누가 했는지는 기록에 남는다)
+  const editable = canEdit(target);
+
+  // 지점 고르기 창 — 바깥을 누르거나 Esc면 닫는다
+  useEffect(() => {
+    if (!pickOpen) return;
+    const close = (e: MouseEvent) => {
+      if (!pickRef.current?.contains(e.target as Node)) setPickOpen(false);
+    };
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && setPickOpen(false);
+    window.addEventListener('mousedown', close);
+    window.addEventListener('keydown', key);
+    return () => {
+      window.removeEventListener('mousedown', close);
+      window.removeEventListener('keydown', key);
+    };
+  }, [pickOpen]);
+  const choose = (id: string | null) => {
+    setPicked(id);
+    setAuto(null);
+    setPickOpen(false);
+    setQ('');
+  };
+  const found = branches.filter((b) => !q.trim() || b.name.includes(q.trim()));
   // 상담 화면이 알려 주는 지역으로 담당 지점 달력을 연다(지점 관리 > 담당 영역)
   //  · 출발지를 넣으면 { sido, sigungu } → 서버에서 담당 지점을 찾는다
   //  · 전화한 고객의 주소를 알면 { orgUnitId, sido, sigungu } → 바로
@@ -141,37 +163,66 @@ export function MiniCalendar() {
         >
           <ChevronRight size={15} />
         </button>
-        <span className={styles.miniKeys}>
-          <i className={styles.keyClosed} /> {t('cc.cal.CLOSED')}
-        </span>
+        <div className={styles.miniPick} ref={pickRef}>
+          <button
+            type="button"
+            className={styles.miniPickBtn}
+            title={t('cc.pickBranch')}
+            onClick={() => setPickOpen((o) => !o)}
+          >
+            <span>{targetName}</span>
+            <ChevronDown size={13} />
+          </button>
+          {pickOpen && (
+            <div className={styles.miniPickPop} role="listbox">
+              <label className={styles.miniPickSearch}>
+                <Search size={13} />
+                <input
+                  autoFocus
+                  value={q}
+                  placeholder={t('terr.calPick')}
+                  onChange={(e) => setQ(e.target.value)}
+                />
+              </label>
+              <div className={styles.miniPickList}>
+                {!q.trim() && (
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={target === null}
+                    onClick={() => choose(null)}
+                  >
+                    {t('terr.calAll')}
+                    {target === null && <Check size={13} />}
+                  </button>
+                )}
+                {found.map((b) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    role="option"
+                    aria-selected={target === b.id}
+                    onClick={() => choose(b.id)}
+                  >
+                    {b.name}
+                    {b.id === ownOrgId && <small>{t('cc.myBranch')}</small>}
+                    {target === b.id && <Check size={13} />}
+                  </button>
+                ))}
+                {!found.length && <p>{t('ui.noMatch')}</p>}
+              </div>
+            </div>
+          )}
+        </div>
         <button
           type="button"
           className={styles.miniMore}
           aria-label={t('cc.openClosureAria')}
           title={t('cc.openClosure')}
-          onClick={() => window.open('/calendar?only=closure', '_blank', 'noopener')}
+          onClick={() => window.open('/closures', '_blank', 'noopener')}
         >
           <ExternalLink size={14} />
         </button>
-      </div>
-      <div className={styles.miniBranch}>
-        <MapPin size={13} className={styles.miniBranchIcon} />
-        {unrestricted ? (
-          <Combobox
-            value={picked}
-            onChange={(v) => {
-              setPicked(v ?? null);
-              setAuto(null);
-            }}
-            options={branches.map((b) => ({ value: b.id, label: b.name }))}
-            placeholder={t('terr.calAll')}
-            searchPlaceholder={t('terr.calPick')}
-            emptyMessage={t('ui.noMatch')}
-            clearable
-          />
-        ) : (
-          <span>{branches.find((b) => b.id === target)?.name ?? t('terr.calAll')}</span>
-        )}
       </div>
       {auto && picked && (
         <div className={styles.miniAuto} title={auto}>
@@ -261,6 +312,16 @@ export function MiniCalendar() {
             {t('cc.dow.0')}
             {target === null ? t('cc.allSep') : ''}
           </div>
+          {(() => {
+            const c = data?.closures.find(
+              (x) => x.date === menu.date && (x.orgUnitId ?? null) === target,
+            );
+            return c?.byName || c?.at ? (
+              <div className={styles.miniMenuWho}>
+                {t('cc.closedBy', { v0: c.byName ?? '-', v1: c.at ? fmtDateTime(c.at) : '' })}
+              </div>
+            ) : null;
+          })()}
           {(['CLOSED', 'OPEN'] as Status[]).map((s) => (
             <button
               key={s}

@@ -57,3 +57,37 @@
   gap: 8px;
   align-items: center;
 }
+
+/* 마감 기록 — 누가 언제 */
+.logHead {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--ark-color-text-secondary);
+}
+.log {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 200px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.log li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.logAt {
+  color: var(--ark-color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+.open {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: color-mix(in srgb, var(--ark-color-success-500) 14%, transparent);
+  color: var(--ark-color-success-600);
+}

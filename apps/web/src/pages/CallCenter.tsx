@@ -576,6 +576,9 @@ export default function CallCenter() {
                       <span className={styles.ocMain}>
                         <b className={styles.ocPhone}>
                           <span>{formatPhone(c.phone)}</span>
+                          {c.channel?.startsWith('AI') && (
+                            <span className={styles.aiChip}>{t('cc.aiIntake')}</span>
+                          )}
                           {ids.length > 1 && (
                             <span
                               className={styles.ocTimes}

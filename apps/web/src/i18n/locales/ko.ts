@@ -59,6 +59,7 @@ export default {
     knowledge: '지식베이스',
     ceoApprovals: '대표 승인',
     toss: '상담·견적 토스',
+    closures: '마감 캘린더',
     businessFlow: '업무 흐름',
     franchise: '가맹점 현황',
     franchiseLeads: '가맹 고객관리',
