@@ -60,7 +60,6 @@ export default function ClosureCalendar() {
   };
   useEffect(() => {
     if (day) void loadLogs(day);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [day, org]);
 
   const setStatus = async (status: 'CLOSED' | 'OPEN') => {
