@@ -1,4 +1,5 @@
 import i18n from '../i18n';
+import { reportDataNotice } from './dataNotice';
 const TOKEN_KEY = 'tongin_token';
 
 export const getToken = () => localStorage.getItem(TOKEN_KEY);
@@ -139,6 +140,8 @@ export async function api<T = unknown>(path: string, opts: RequestInit = {}): Pr
     throw new ApiError(401, i18n.t('misc2.sessionExpired'), 'UNAUTHORIZED');
   }
   if (!res.ok) throw await toApiError(res, path);
+  // 1년 지난 데이터 안내(목록 응답 머리말) — 화면 아래 안내 표시가 읽는다
+  reportDataNotice(res);
   if ((opts.method ?? 'GET').toUpperCase() !== 'GET') invalidateCache(path);
   if (res.status === 204) return undefined as T;
   try {

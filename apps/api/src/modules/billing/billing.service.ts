@@ -10,6 +10,7 @@ import { DocNoService } from '../../prisma/doc-no.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EventBusService } from '../../events/event-bus.service';
 import { ScopeService } from '../../scope/scope.service';
+import { DataAccessService } from '../data-access/data-access.service';
 import { LIST_LIMIT, listWhere, type ListFilterRules } from '../../common/list-filter';
 import { CreateInvoiceDto, CreateReceiptDto, SetOutsourceCostDto } from './dto/billing.dto';
 
@@ -39,6 +40,7 @@ export class BillingService {
     private readonly docNo: DocNoService,
     private readonly eventBus: EventBusService,
     private readonly scope: ScopeService,
+    private readonly dataAccess: DataAccessService,
   ) {}
 
   // ── 마진 (D-3) ──
@@ -80,6 +82,8 @@ export class BillingService {
         ...(to ? { lte: new Date(to) } : {}),
       };
     }
+    // 1년 지난 계약은 대표 승인 뒤에
+    Object.assign(where, await this.dataAccess.where(principal, null));
     const contracts = await this.prisma.contract.findMany({
       where,
       include: { customer: true, workOrder: true },

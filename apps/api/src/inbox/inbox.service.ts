@@ -12,7 +12,9 @@ export type InboxKind =
   | 'LEAD_ASSIGNED'
   | 'WORK_ASSIGNED'
   | 'NOTICE'
-  | 'LEAVE_SUBSTITUTE';
+  | 'LEAVE_SUBSTITUTE'
+  | 'DATA_ACCESS_REQUEST'
+  | 'DATA_ACCESS_RESULT';
 
 export interface InboxMessage {
   kind: InboxKind;

@@ -10,6 +10,7 @@ import { LIST_LIMIT, listWhere, type ListFilterRules } from '../../common/list-f
 import { PrismaService } from '../../prisma/prisma.service';
 import { EventBusService } from '../../events/event-bus.service';
 import { ScopeService } from '../../scope/scope.service';
+import { DataAccessService } from '../data-access/data-access.service';
 import { LeadService } from '../lead/lead.service';
 import { StubPaymentProvider, type IssueContext } from './payment-provider';
 import { CreateContractDto, CreatePaymentDto } from './dto/contract.dto';
@@ -35,6 +36,7 @@ export class ContractService {
     private readonly docNo: DocNoService,
     private readonly eventBus: EventBusService,
     private readonly scope: ScopeService,
+    private readonly dataAccess: DataAccessService,
     private readonly leadService: LeadService,
     private readonly payments: StubPaymentProvider,
   ) {}
@@ -44,6 +46,8 @@ export class ContractService {
     return this.prisma.contract.findMany({
       where: {
         ...(ids === null ? {} : { orgUnitId: { in: ids } }),
+        // 1년 지난 데이터는 대표 승인 뒤에(전화번호·문서번호로 한 건 찾기는 그대로)
+        ...(await this.dataAccess.where(principal, q)),
         AND: listWhere(LIST_RULES, f, q, ['contractNo', 'legacyNo', 'customer.name']),
       },
       orderBy: { createdAt: 'desc' },

@@ -10,6 +10,7 @@ import { LIST_LIMIT, listWhere, type ListFilterRules } from '../../common/list-f
 import { PrismaService } from '../../prisma/prisma.service';
 import { EventBusService } from '../../events/event-bus.service';
 import { ScopeService } from '../../scope/scope.service';
+import { DataAccessService } from '../data-access/data-access.service';
 import { LeadService } from '../lead/lead.service';
 import { CreateAssignmentDto, CreateWorkOrderDto } from './dto/work-order.dto';
 
@@ -28,6 +29,7 @@ export class WorkOrderService {
     private readonly docNo: DocNoService,
     private readonly eventBus: EventBusService,
     private readonly scope: ScopeService,
+    private readonly dataAccess: DataAccessService,
     private readonly leadService: LeadService,
   ) {}
 
@@ -48,6 +50,8 @@ export class WorkOrderService {
         ...(status ? { status } : {}),
         ...(principal?.partnerId ? { partnerId: principal.partnerId } : {}),
         ...(ids === null ? {} : { orgUnitId: { in: ids } }),
+        // 1년 지난 데이터는 대표 승인 뒤에(전화번호·문서번호로 한 건 찾기는 그대로)
+        ...(await this.dataAccess.where(principal, q)),
         AND: listWhere(LIST_RULES, f, q, [
           'workNo',
           'legacyNo',

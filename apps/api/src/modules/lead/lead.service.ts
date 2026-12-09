@@ -18,6 +18,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { EMPLOYEE_BRIEF_SELECT } from '../../common/employee-brief';
 import { EventBusService } from '../../events/event-bus.service';
 import { ScopeService } from '../../scope/scope.service';
+import { DataAccessService } from '../data-access/data-access.service';
 import { CreateLeadDto } from './dto/create-lead.dto';
 import { UpdateLeadDto } from './dto/update-lead.dto';
 
@@ -56,6 +57,7 @@ export class LeadService {
     private readonly docNo: DocNoService,
     private readonly eventBus: EventBusService,
     private readonly scope: ScopeService,
+    private readonly dataAccess: DataAccessService,
   ) {}
 
   async findAll(filter: LeadFilter, principal?: AuthPrincipal) {
@@ -65,6 +67,7 @@ export class LeadService {
         status: filter.status,
         source: filter.source,
         orgUnitId: ids === null ? filter.orgUnitId : { in: ids },
+        ...(await this.dataAccess.where(principal, null)),
       },
       include: {
         customer: { select: { id: true, name: true, phonePrimary: true } },
@@ -77,6 +80,7 @@ export class LeadService {
         },
         // 담당자 칩 — 누르면 프로필 요약(이름·직책·소속·연락처)
         ownerEmp: { select: EMPLOYEE_BRIEF_SELECT },
+        tossedByEmp: { select: EMPLOYEE_BRIEF_SELECT },
       },
       orderBy: { createdAt: 'desc' },
       take: 200,
@@ -100,6 +104,8 @@ export class LeadService {
     const and: Prisma.LeadWhereInput[] = [];
     if (ids !== null) and.push({ orgUnitId: { in: ids } });
     const q = f.q?.trim();
+    // 1년 지난 접수는 대표 승인 뒤에(전화번호·접수번호로 한 건 찾기는 그대로)
+    and.push(await this.dataAccess.where(principal, q));
     if (q) {
       const digits = q.replace(/\D/g, '');
       and.push({
@@ -174,6 +180,7 @@ export class LeadService {
             take: 1,
           },
           ownerEmp: { select: EMPLOYEE_BRIEF_SELECT },
+          tossedByEmp: { select: EMPLOYEE_BRIEF_SELECT },
         },
         orderBy: { createdAt: 'desc' },
         take: SEARCH_LIMIT + 1,

@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import type { AuthPrincipal, CustomerReceivable, MonthlyInflow } from '@tongin/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ScopeService } from '../../scope/scope.service';
+import { DataAccessService } from '../data-access/data-access.service';
 import { PaymentQueryDto } from './dto/payment-query.dto';
 
 /**
@@ -14,6 +15,7 @@ export class SettlementService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly scope: ScopeService,
+    private readonly dataAccess: DataAccessService,
   ) {}
 
   /** 입금 현황: 결제 목록(계약·고객 조인) + 필터(상태/종류/고객/기간). 소속 지점 계약만. */
@@ -64,7 +66,12 @@ export class SettlementService {
   ): Promise<CustomerReceivable[]> {
     const ids = await this.scope.orgScopeIds(principal);
     const contracts = await this.prisma.contract.findMany({
-      where: { status: 'SIGNED', ...(ids === null ? {} : { orgUnitId: { in: ids } }) },
+      where: {
+        status: 'SIGNED',
+        ...(ids === null ? {} : { orgUnitId: { in: ids } }),
+        // 1년 지난 계약은 대표 승인 뒤에
+        ...(await this.dataAccess.where(principal, null)),
+      },
       include: {
         customer: { select: { name: true, customerNo: true, phonePrimary: true } },
         payments: true,

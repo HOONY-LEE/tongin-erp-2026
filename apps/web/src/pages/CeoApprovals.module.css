@@ -1,0 +1,38 @@
+.who {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.who small {
+  color: var(--ark-color-text-tertiary);
+}
+.hint {
+  margin: 0;
+  color: var(--ark-color-text-secondary);
+  font-size: calc(13px * var(--font-scale, 1));
+}
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.detail dl {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 6px 12px;
+  margin: 0 0 4px;
+  font-size: calc(13px * var(--font-scale, 1));
+}
+.detail dt {
+  color: var(--ark-color-text-tertiary);
+}
+.detail dd {
+  margin: 0;
+}
+.reason {
+  white-space: pre-line;
+}
+.label {
+  font-weight: 600;
+  font-size: calc(13px * var(--font-scale, 1));
+}

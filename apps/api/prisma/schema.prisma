@@ -99,7 +99,8 @@ model Employee {
   photoAt           DateTime?         @map("photo_at") @db.Timestamptz(6)
   createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
   appUsers          AppUser[]
-  ownedLeads        Lead[]
+  ownedLeads        Lead[]            @relation("LeadOwner")
+  tossedLeads       Lead[]            @relation("LeadTossedBy")
 
   estimatorEstimates Estimate[]
   assignments        WorkAssignment[]
@@ -199,6 +200,8 @@ model AppUser {
   aiConversations    AiConversation[]
   aiPiiTokens        AiPiiToken[]
   workPhotos         WorkPhoto[]
+  dataAccessRequests DataAccessRequest[] @relation("DataAccessRequester")
+  dataAccessDecided  DataAccessRequest[] @relation("DataAccessDecider")
 
   @@map("app_user")
 }
@@ -491,7 +494,11 @@ model Lead {
   orgUnitId         String          @map("org_unit_id") @db.Uuid // 담당 지점
   orgUnit           OrgUnit         @relation(fields: [orgUnitId], references: [id])
   ownerEmpId        String?         @map("owner_emp_id") @db.Uuid
-  ownerEmp          Employee?       @relation(fields: [ownerEmpId], references: [id])
+  ownerEmp          Employee?       @relation("LeadOwner", fields: [ownerEmpId], references: [id])
+  /// 지점에 넘긴(토스) 때와 넘긴 사람 — 마지막 토스 기준
+  tossedAt          DateTime?       @map("tossed_at") @db.Timestamptz(6)
+  tossedByEmpId     String?         @map("tossed_by_emp_id") @db.Uuid
+  tossedByEmp       Employee?       @relation("LeadTossedBy", fields: [tossedByEmpId], references: [id], onDelete: SetNull)
   partnerId         String?         @map("partner_id") @db.Uuid // 제휴/전속 출처
   partner           Partner?        @relation(fields: [partnerId], references: [id])
   source            String? // common_code: RECEIPT_PATH
@@ -2502,4 +2509,30 @@ model RoyaltyPlan {
   branches  FranchiseInfo[]
 
   @@map("royalty_plan")
+}
+
+// 1년 지난 데이터 열람 요청 — 고객 데이터 유출을 막으려고, 목록은 기본 최근 1년만 보여 주고
+// 그보다 오래된 데이터를 보거나 내려받으려면 대표 승인(DATA_ACCESS.APPROVE)을 받는다. 승인은 정한 시간 동안만.
+model DataAccessRequest {
+  id              String    @id @default(uuid()) @db.Uuid
+  requesterUserId String    @map("requester_user_id") @db.Uuid
+  requester       AppUser   @relation("DataAccessRequester", fields: [requesterUserId], references: [id], onDelete: Cascade)
+  /// 요청한 화면 경로(예: /leads)
+  menu            String?
+  reason          String
+  /// 요청한 열람 시간(분)
+  minutes         Int
+  /// PENDING | APPROVED | REJECTED | CANCELED
+  status          String    @default("PENDING")
+  decidedByUserId String?   @map("decided_by_user_id") @db.Uuid
+  decidedBy       AppUser?  @relation("DataAccessDecider", fields: [decidedByUserId], references: [id], onDelete: SetNull)
+  decidedAt       DateTime? @map("decided_at") @db.Timestamptz(6)
+  decisionNote    String?   @map("decision_note")
+  /// 승인하면 이때까지 열람 가능
+  expiresAt       DateTime? @map("expires_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([requesterUserId, status])
+  @@index([status, createdAt])
+  @@map("data_access_request")
 }

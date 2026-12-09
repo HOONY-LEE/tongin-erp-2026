@@ -11,6 +11,7 @@ import { LIST_LIMIT, listWhere, searchWhere, type ListFilterRules } from '../../
 import { PrismaService } from '../../prisma/prisma.service';
 import { EventBusService } from '../../events/event-bus.service';
 import { ScopeService } from '../../scope/scope.service';
+import { DataAccessService } from '../data-access/data-access.service';
 import { CreateTicketDto, UpdateTicketDto } from './dto/support.dto';
 
 // 접수→처리중→해결→종료, 종료 전 어디서든 취소.
@@ -51,6 +52,7 @@ export class SupportService {
     private readonly docNo: DocNoService,
     private readonly eventBus: EventBusService,
     private readonly scope: ScopeService,
+    private readonly dataAccess: DataAccessService,
   ) {}
 
   /** 데이터 범위 — 옛 건은 담당 지점, 새 건은 관련 접수(견적건)·고객의 지점 */
@@ -167,6 +169,8 @@ export class SupportService {
       where: {
         ...(kind ? { kind } : {}),
         ...(status ? { status } : {}),
+        // 1년 지난 데이터는 대표 승인 뒤에(전화번호·문서번호로 한 건 찾기는 그대로)
+        ...(await this.dataAccess.where(principal, q)),
         AND: [
           this.scopeWhere(ids),
           ...listWhere(LIST_RULES, f),

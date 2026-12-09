@@ -19,6 +19,7 @@ import {
 } from '@tongin/shared';
 import { listWhere, type ListFilterRules } from '../../common/list-filter';
 import { PrismaService } from '../../prisma/prisma.service';
+import { DataAccessService } from '../data-access/data-access.service';
 
 export interface CrmLeadInput {
   companyName?: string;
@@ -110,7 +111,10 @@ const include = {
  */
 @Injectable()
 export class CrmService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly dataAccess: DataAccessService,
+  ) {}
 
   def(pipeline: CrmPipelineKey) {
     return CRM_PIPELINES[pipeline];
@@ -194,7 +198,8 @@ export class CrmService {
   async list(p: AuthPrincipal, pipeline: CrmPipelineKey, q: CrmListQuery = {}) {
     this.assert(p, pipeline, 'READ');
     const rows = await this.prisma.crmLead.findMany({
-      where: this.where(pipeline, q),
+      // 1년 지난 데이터는 대표 승인 뒤에(전화번호로 한 건 찾기는 그대로)
+      where: { AND: [this.where(pipeline, q), await this.dataAccess.where(p, q.q)] },
       include,
       orderBy: [{ nextActionAt: { sort: 'asc', nulls: 'last' } }, { createdAt: 'desc' }],
       take: 2000,

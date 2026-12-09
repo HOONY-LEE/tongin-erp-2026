@@ -664,6 +664,7 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     specials: [
       { action: 'CLOSURE', label: '이사일 마감 걸기·풀기(지점은 자기 지점만)' },
       { action: 'TOSS', label: '지점에 넘기기 — 본사 접수·반려 건을 가맹점에 배정' },
+      { action: 'TOSS_GRANT', label: '토스 권한 주기 — 누가 지점에 넘길 수 있는지 정함(대표)' },
     ],
   },
   { key: 'ESTIMATE', label: '견적', group: '운영', actions: ALL_CRUD },
@@ -839,6 +840,19 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     actions: ['READ'],
     hint: '서버·화면에서 난 오류와 경고를 봅니다(디버깅용)',
   },
+  {
+    key: 'DATA_ACCESS',
+    label: '오래된 데이터 열람',
+    group: '시스템',
+    actions: [],
+    specials: [
+      {
+        action: 'APPROVE',
+        label: '1년 지난 데이터 열람·내려받기 요청 승인(대표) — 본인은 승인 없이 열람',
+      },
+    ],
+    hint: '고객 데이터 유출을 막으려고, 1년 지난 데이터는 대표 승인을 받아야 보거나 내려받을 수 있습니다',
+  },
 ];
 
 /** 카탈로그에서 펼친 전체 권한 코드 */
@@ -865,6 +879,12 @@ export const PERM_CS_ALL = 'CS_CALL.ALL';
 export const PERM_CLOSURE = 'LEAD.CLOSURE';
 /** 본사 접수를 지점(가맹점)에 넘기기 */
 export const PERM_TOSS = 'LEAD.TOSS';
+/** 토스 권한(누가 LEAD.TOSS를 갖는지) 정하기 — 대표 */
+export const PERM_TOSS_GRANT = 'LEAD.TOSS_GRANT';
+/** 1년 지난 데이터 열람 요청 승인 — 대표(본인은 승인 없이 열람) */
+export const PERM_DATA_APPROVE = 'DATA_ACCESS.APPROVE';
+/** 토스 권한 그룹 — 대표가 사람을 넣고 뺀다 */
+export const ROLE_TOSS = 'TOSS_MANAGER';
 
 // 기본 역할 코드 (시드)
 export const ROLE_SUPER_ADMIN = 'SUPER_ADMIN';

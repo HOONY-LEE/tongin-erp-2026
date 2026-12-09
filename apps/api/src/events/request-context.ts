@@ -17,3 +17,9 @@ export function currentActorUserId(): string | undefined {
   const req = requestContext.getStore()?.req as { user?: { userId?: string } } | undefined;
   return req?.user?.userId;
 }
+
+/** 지금 요청의 응답(머리말을 아직 안 보냈을 때만) — 목록에 붙는 안내 머리말용 */
+export function currentResponse(): Response | undefined {
+  const res = requestContext.getStore()?.req.res;
+  return res && !res.headersSent ? res : undefined;
+}

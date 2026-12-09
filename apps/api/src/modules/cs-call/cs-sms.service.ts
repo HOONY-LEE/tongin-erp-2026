@@ -8,6 +8,7 @@ import {
   type ListFilterRules,
 } from '../../common/list-filter';
 import { PrismaService } from '../../prisma/prisma.service';
+import { DataAccessService } from '../data-access/data-access.service';
 import { StubNotificationProvider } from '../../notifications/notification.provider';
 
 /**
@@ -56,6 +57,7 @@ export class CsSmsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly sms: StubNotificationProvider,
+    private readonly dataAccess: DataAccessService,
   ) {}
 
   private me(p: AuthPrincipal) {
@@ -155,6 +157,8 @@ export class CsSmsService {
     const rows = await this.prisma.csSms.findMany({
       where: {
         AND: [
+          // 1년 지난 문자는 대표 승인 뒤에(전화번호로 찾기는 그대로)
+          await this.dataAccess.where(p, q.q, 'at'),
           ...listWhere(LIST_RULES, q.f),
           ...(senderIds ? [{ employeeId: { in: senderIds } }] : []),
           ...(text

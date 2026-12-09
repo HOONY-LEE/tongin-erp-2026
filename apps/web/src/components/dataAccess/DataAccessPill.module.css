@@ -1,0 +1,41 @@
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 30px;
+  padding: 0 4px 0 10px;
+  border: 1px solid color-mix(in srgb, #f59e0b 45%, var(--ark-color-border));
+  border-radius: 999px;
+  background: color-mix(in srgb, #f59e0b 7%, var(--ark-color-bg));
+  font-size: calc(12px * var(--font-scale, 1));
+  color: var(--ark-color-text-secondary);
+  white-space: nowrap;
+}
+.pill svg {
+  flex: none;
+}
+.pending {
+  color: #b45309;
+  font-weight: 600;
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hint {
+  margin: 0 0 4px;
+  color: var(--ark-color-text-secondary);
+  font-size: calc(13px * var(--font-scale, 1));
+}
+.label {
+  font-weight: 600;
+  font-size: calc(13px * var(--font-scale, 1));
+}
+/* 좁은 화면 — 아이콘·버튼만 */
+@media (max-width: 900px) {
+  .pill > span {
+    display: none;
+  }
+}

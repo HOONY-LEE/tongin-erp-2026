@@ -141,6 +141,7 @@ export default function Leads() {
           ...r,
           leadNoSearch: [r.leadNo, r.legacyNo].filter(Boolean).join(' '),
           ownerName: (r.ownerEmp as EmployeeBrief | null)?.name ?? '',
+          tossedByName: (r.tossedByEmp as EmployeeBrief | null)?.name ?? '',
         })),
       );
       touch();
@@ -279,6 +280,29 @@ export default function Leads() {
         );
       },
       exportValue: (r) => (r.ownerEmp as EmployeeBrief | null)?.name ?? '',
+    },
+    {
+      // 누가 지점에 넘겼는지(토스) — 넘긴 일시는 칩 아래 작게
+      title: t('toss.colBy'),
+      dataIndex: 'tossedByName',
+      width: 140,
+      mask: false,
+      render: (r) => {
+        const emp = r.tossedByEmp as EmployeeBrief | null;
+        if (!r.tossedAt) return <span style={{ color: 'var(--ark-color-text-tertiary)' }}>-</span>;
+        return (
+          <span style={{ display: 'inline-flex', flexDirection: 'column', gap: 2 }}>
+            {emp ? <EmployeeChip emp={emp} /> : t('toss.unknownWho')}
+            <small style={{ color: 'var(--ark-color-text-tertiary)' }}>
+              {fmtDateTime(r.tossedAt as string)}
+            </small>
+          </span>
+        );
+      },
+      exportValue: (r) =>
+        r.tossedAt
+          ? `${(r.tossedByEmp as EmployeeBrief | null)?.name ?? ''} ${fmtDateTime(r.tossedAt as string)}`.trim()
+          : '',
     },
     {
       title: t('leads.col.contract'),

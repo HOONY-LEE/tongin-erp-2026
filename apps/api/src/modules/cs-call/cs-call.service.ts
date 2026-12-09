@@ -13,6 +13,7 @@ import { Prisma, type CsCall } from '@prisma/client';
 import type { AuthPrincipal } from '@tongin/shared';
 import { LIST_LIMIT, listWhere, type ListFilterRules } from '../../common/list-filter';
 import { PrismaService } from '../../prisma/prisma.service';
+import { DataAccessService } from '../data-access/data-access.service';
 import { EMPLOYEE_BRIEF_SELECT } from '../../common/employee-brief';
 import { afterHoursAgentId, CtiRoutingService } from './cti-routing.service';
 import { StubNotificationProvider } from '../../notifications/notification.provider';
@@ -113,6 +114,7 @@ export class CsCallService {
     private readonly prisma: PrismaService,
     private readonly routing: CtiRoutingService,
     private readonly sms: StubNotificationProvider,
+    private readonly dataAccess: DataAccessService,
   ) {}
 
   /**
@@ -840,7 +842,11 @@ export class CsCallService {
     const d = digits(q);
     const where: Prisma.CsCallWhereInput = {
       ...(opts.scope === 'mine' && { agentEmpId: me ?? '00000000-0000-0000-0000-000000000000' }),
-      AND: listWhere(LIST_RULES, opts.f) as Prisma.CsCallWhereInput[],
+      // 1년 지난 콜은 대표 승인 뒤에(전화번호로 찾기는 그대로)
+      AND: [
+        ...(listWhere(LIST_RULES, opts.f) as Prisma.CsCallWhereInput[]),
+        await this.dataAccess.where(p, q, 'receivedAt'),
+      ],
       // 날짜 범위(한국 시간 하루 단위)
       ...((opts.from || opts.to) && {
         receivedAt: {
