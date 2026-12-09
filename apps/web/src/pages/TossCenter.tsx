@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { Map as MapIcon } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import { fmtDate } from '../lib/dateFormat';
 import { useMenuLabel } from '../lib/menu';
@@ -177,6 +178,7 @@ function RankCard({ kind }: { kind: RankKind }) {
   const toast = useToast();
   const [list, setList] = useState<RankItem[] | null>(null);
   const [edit, setEdit] = useState(false);
+  const navigate = useNavigate();
 
   const load = useCallback(() => {
     setList(null);
@@ -199,9 +201,20 @@ function RankCard({ kind }: { kind: RankKind }) {
           <b>{kind === 'BRANCH' ? t('toss.editBranchRank') : t('toss.editPlannerRank')}</b>
           <small>{kind === 'BRANCH' ? t('toss.branchRankDesc') : t('toss.plannerRankDesc')}</small>
         </div>
-        <Button size="sm" variant="outline" onClick={() => setEdit(true)}>
-          {t('toss.editRank')}
-        </Button>
+        <span className={styles.cardBtns}>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() =>
+              navigate(kind === 'BRANCH' ? '/branch-territory' : '/branch-territory?kind=planner')
+            }
+          >
+            <MapIcon size={14} /> {t('toss.areaMap')}
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setEdit(true)}>
+            {t('toss.editRank')}
+          </Button>
+        </span>
       </header>
       <div className={styles.cardBody}>
         {!list ? (

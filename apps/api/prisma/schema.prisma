@@ -125,6 +125,7 @@ model Employee {
   assetsManaged      CorpAsset[]             @relation("AssetManager")
   branchCases        BranchCase[]            @relation("BranchCaseAssignee")
   concurrentOrgs     EmployeeConcurrentOrg[]
+  plannerTerritories PlannerTerritory[]
 
   @@map("employee")
 }
@@ -2587,4 +2588,18 @@ model MoveClosureLog {
   @@index([date])
   @@index([at])
   @@map("move_closure_log")
+}
+
+/// 플래너 담당 영역(시·군·구 → 본사 플래너) — 상담 토스 때 출발지 구역의 플래너를 먼저 추천
+model PlannerTerritory {
+  id         String   @id @default(uuid()) @db.Uuid
+  sido       String
+  sigungu    String
+  employeeId String   @map("employee_id") @db.Uuid
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([sido, sigungu])
+  @@index([employeeId])
+  @@map("planner_territory")
 }

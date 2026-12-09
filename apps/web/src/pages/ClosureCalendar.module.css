@@ -1,0 +1,217 @@
+/* 마감 캘린더 — 지점 하나의 한 달(6주). 페이지는 스크롤 없이 칸이 높이를 나눠 쓴다 */
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.month {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+.nav {
+  display: inline-flex;
+  gap: 2px;
+}
+.nav button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ark-color-text-secondary);
+  cursor: pointer;
+}
+.nav button:hover {
+  background: var(--ark-color-bg-muted);
+}
+.keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+  font-size: 12.5px;
+  color: var(--ark-color-text-secondary);
+}
+.keys span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.keys b {
+  color: var(--ark-color-text-primary);
+}
+.keyClosed {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: #e4e4e8;
+}
+.keySon {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ark-color-warning-600, #ea580c);
+}
+.grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: 30px repeat(6, minmax(0, 1fr));
+  border: 1px solid var(--ark-color-border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--ark-color-bg);
+}
+.dow {
+  display: grid;
+  place-items: center;
+  border-bottom: 1px solid var(--ark-color-border);
+  background: var(--ark-color-bg-subtle);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ark-color-text-secondary);
+}
+.cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 0;
+  padding: 6px 8px;
+  border: 0;
+  border-right: 1px solid var(--ark-color-border);
+  border-bottom: 1px solid var(--ark-color-border);
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--ark-color-text-primary);
+  cursor: pointer;
+  overflow: hidden;
+}
+.cell:nth-child(7n) {
+  border-right: 0;
+}
+.cell:hover {
+  background: var(--ark-color-bg-muted);
+}
+.out {
+  opacity: 0.4;
+}
+.closed {
+  background: #f0f0f3;
+}
+.closed:hover {
+  background: #e8e8ec;
+}
+.sel {
+  box-shadow: inset 0 0 0 2px var(--ark-color-text-primary);
+}
+.top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+.num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-size: 13.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.sun {
+  color: #e5484d;
+}
+.sat {
+  color: #2563eb;
+}
+.today {
+  background: var(--ark-color-primary-500, #fc753c);
+  color: #fff;
+}
+.son {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ark-color-warning-600, #ea580c);
+}
+.closedTag,
+.openTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.closedTag {
+  background: #d9d9de;
+  color: #4a4a50;
+}
+.openTag {
+  background: color-mix(in srgb, var(--ark-color-success-500) 14%, transparent);
+  color: var(--ark-color-success-600);
+}
+.who {
+  font-size: 11px;
+  color: var(--ark-color-text-tertiary);
+}
+.leads {
+  margin-top: auto;
+  font-size: 11.5px;
+  color: var(--ark-color-text-secondary);
+}
+.dayBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dayBody h4 {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--ark-color-text-secondary);
+}
+.state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.state small {
+  font-size: 12px;
+  color: var(--ark-color-text-tertiary);
+}
+.muted {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ark-color-text-tertiary);
+}
+.log {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.log li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.logAt {
+  color: var(--ark-color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}

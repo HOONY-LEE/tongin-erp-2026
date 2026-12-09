@@ -92,3 +92,9 @@
   font-size: 11px;
   color: var(--ark-color-danger, #dc2626);
 }
+
+.cardBtns {
+  display: inline-flex;
+  gap: 6px;
+  flex: none;
+}

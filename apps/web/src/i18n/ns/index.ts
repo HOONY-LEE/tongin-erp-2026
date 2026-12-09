@@ -16,6 +16,7 @@ import devt from './devt';
 import terr from './terr';
 import flow from './flow';
 import toss from './toss';
+import clo from './clo';
 import royalty from './royalty';
 import dacc from './dacc';
 import studio from './studio';
@@ -60,6 +61,7 @@ export const NAMESPACES = {
   devt,
   flow,
   toss,
+  clo,
   royalty,
   dacc,
   terr,
