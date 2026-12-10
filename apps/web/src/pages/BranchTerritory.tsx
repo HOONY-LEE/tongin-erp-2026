@@ -21,6 +21,13 @@ import styles from './BranchTerritory.module.css';
 
 const CLEAR = '__clear';
 const UNASSIGNED = '#c7c7cc';
+/** 이 배율부터 구역마다 이름표(그 아래는 지점·플래너마다 하나) */
+const AREA_ZOOM = 10;
+const escapeHtml = (v: string) =>
+  v.replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
+  );
 
 /**
  * 지점 담당 영역 — 시·군·구를 지점에 배정하는 지도.
@@ -111,6 +118,11 @@ export default function BranchTerritory() {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layers = useRef<Map<string, L.Polygon>>(new Map());
+  /** 이름표 — 멀리서는 지점·플래너마다 하나, 가까이(구 단위)에서는 구역마다 */
+  const ownerLabels = useRef<L.LayerGroup | null>(null);
+  const areaLabels = useRef<L.LayerGroup | null>(null);
+  /** 겹치는 이름표 숨기기 — 넓은 영역(구역 많은 쪽)부터 자리를 잡는다 */
+  const cull = useRef<() => void>(() => undefined);
   // 지도 이벤트가 최신 값을 보도록
   const live = useRef({ brush, assign, editable });
   live.current = { brush, assign, editable };
@@ -143,6 +155,20 @@ export default function BranchTerritory() {
       layers.current.set(r.key, poly);
     }
     map.fitBounds(group.getBounds(), { padding: [12, 12] });
+    ownerLabels.current = L.layerGroup().addTo(map);
+    areaLabels.current = L.layerGroup();
+    const byZoom = () => {
+      const near = map.getZoom() >= AREA_ZOOM;
+      const [show, hide] = near
+        ? [areaLabels.current, ownerLabels.current]
+        : [ownerLabels.current, areaLabels.current];
+      if (hide && map.hasLayer(hide)) map.removeLayer(hide);
+      if (show && !map.hasLayer(show)) map.addLayer(show);
+    };
+    map.on('zoomend', () => {
+      byZoom();
+      cull.current();
+    });
     mapRef.current = map;
     const ro = new ResizeObserver(() => map.invalidateSize());
     ro.observe(box.current);
@@ -151,8 +177,92 @@ export default function BranchTerritory() {
       map.remove();
       mapRef.current = null;
       layers.current.clear();
+      ownerLabels.current = null;
+      areaLabels.current = null;
     };
   }, [regions]);
+
+  // 이름표 — 지점·플래너 이름을 그 영역 위에 바로 보이게
+  useEffect(() => {
+    const og = ownerLabels.current;
+    const ag = areaLabels.current;
+    if (!regions || !og || !ag) return;
+    og.clearLayers();
+    ag.clearLayers();
+    const label = (at: [number, number], text: string, color: string, small: boolean) =>
+      L.marker(at, {
+        interactive: false,
+        keyboard: false,
+        icon: L.divIcon({
+          className: '',
+          iconSize: [0, 0],
+          html: `<span class="${small ? styles.areaLabel : styles.ownerLabel}" style="--c:${color}">${escapeHtml(text)}</span>`,
+        }),
+      });
+    const own = new Map<string, SigunguRegion[]>();
+    for (const r of regions) {
+      const id = assign.get(r.key);
+      if (!id) continue;
+      if (!own.has(id)) own.set(id, []);
+      own.get(id)!.push(r);
+      label(
+        r.center,
+        `${r.name} · ${nameOf.get(id) ?? '?'}`,
+        colorOf.get(id) ?? UNASSIGNED,
+        true,
+      ).addTo(ag);
+    }
+    const marks: { m: L.Marker; n: number; w: number }[] = [];
+    for (const [id, rs] of own) {
+      // 맡은 구역들의 한가운데에서 가장 가까운 구역 위에 — 영역 밖으로 떨어지지 않게
+      const my = rs.reduce((a, r) => a + r.center[0], 0) / rs.length;
+      const mx = rs.reduce((a, r) => a + r.center[1], 0) / rs.length;
+      const at = rs.reduce((b, r) =>
+        (r.center[0] - my) ** 2 + (r.center[1] - mx) ** 2 <
+        (b.center[0] - my) ** 2 + (b.center[1] - mx) ** 2
+          ? r
+          : b,
+      ).center;
+      const text = nameOf.get(id) ?? '?';
+      const m = label(at, text, colorOf.get(id) ?? UNASSIGNED, false).addTo(og);
+      marks.push({ m, n: rs.length, w: text.length * 12 + 16 });
+    }
+    marks.sort((a, b) => b.n - a.n);
+    const run = (kind: 'owner' | 'area') => {
+      const map = mapRef.current;
+      if (!map) return;
+      const list =
+        kind === 'owner' ? marks : (ag.getLayers() as L.Marker[]).map((m) => ({ m, n: 0, w: 120 }));
+      const taken: { x: number; y: number; w: number }[] = [];
+      for (const k of list) {
+        const p = map.latLngToContainerPoint(k.m.getLatLng());
+        const hit = taken.some(
+          (t) => Math.abs(t.x - p.x) < (t.w + k.w) / 2 && Math.abs(t.y - p.y) < 20,
+        );
+        k.m.setOpacity(hit ? 0 : 1);
+        if (!hit) taken.push({ x: p.x, y: p.y, w: k.w });
+      }
+    };
+    cull.current = () => {
+      run('owner');
+      run('area');
+    };
+    cull.current();
+  }, [regions, assign, colorOf, nameOf]);
+
+  /** 목록에서 고르면 그 지점·플래너의 영역으로 지도를 옮긴다 */
+  const focusOwner = (id: string) => {
+    const map = mapRef.current;
+    if (!map || !regions) return;
+    const keys = regions.filter((r) => assign.get(r.key) === id).map((r) => r.key);
+    if (!keys.length) return;
+    const b = L.latLngBounds([]);
+    for (const k of keys) {
+      const poly = layers.current.get(k);
+      if (poly) b.extend(poly.getBounds());
+    }
+    if (b.isValid()) map.flyToBounds(b, { padding: [40, 40], maxZoom: 11, duration: 0.6 });
+  };
 
   // 색·툴팁을 배정에 맞춘다 — 붓으로 고른 지점은 진하게, 나머지는 옅게
   useEffect(() => {
@@ -274,7 +384,10 @@ export default function BranchTerritory() {
                 key={b.id}
                 type="button"
                 className={`${styles.item} ${brush === b.id ? styles.on : ''}`}
-                onClick={() => setBrush(brush === b.id ? null : b.id)}
+                onClick={() => {
+                  if (brush !== b.id) focusOwner(b.id);
+                  setBrush(brush === b.id ? null : b.id);
+                }}
               >
                 <i className={styles.dot} style={{ background: colorOf.get(b.id) }} />
                 <span className={styles.name}>{b.name}</span>

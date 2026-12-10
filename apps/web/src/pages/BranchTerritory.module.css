@@ -113,3 +113,27 @@
     max-height: 240px;
   }
 }
+
+/* 지도 위 이름표 — 지점·플래너 이름(멀리) / 구역·담당(가까이) */
+.ownerLabel,
+.areaLabel {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  pointer-events: none;
+  border-radius: 6px;
+  font-weight: 700;
+  color: #111;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1.5px solid var(--c);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+.ownerLabel {
+  padding: 2px 7px;
+  font-size: 12px;
+}
+.areaLabel {
+  padding: 1px 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+}

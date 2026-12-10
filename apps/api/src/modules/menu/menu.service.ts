@@ -43,6 +43,7 @@ const PERM_MENUS: [string, string][] = [
   ['toss', 'leads'],
   ['closures', 'toss'],
   ['chatbot', 'smsHistory'],
+  ['territory', 'closures'],
   ['ceo-approvals', 'access-logs'],
 ];
 function withPermMenus(layout: MenuLayout): MenuLayout {

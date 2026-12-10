@@ -10,6 +10,7 @@ import {
   CalendarDays,
   CalendarX2,
   ClipboardList,
+  MapPinned,
   Code2,
   DoorOpen,
   Briefcase,
@@ -100,6 +101,7 @@ const ICONS: Record<string, LucideIcon> = {
   UserRound,
   Workflow,
   Route,
+  MapPinned,
 };
 export const menuIcon = (m?: MenuDef): LucideIcon => (m && ICONS[m.icon]) || LayoutDashboard;
 

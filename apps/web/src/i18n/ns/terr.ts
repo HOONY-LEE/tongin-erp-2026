@@ -14,7 +14,7 @@ export default defineNs({
       '시·군·구마다 담당 본사 플래너를 정합니다. 상담 토스 때 출발지 구역의 플래너를 먼저 추천합니다.',
     kindBranch: '가맹지점',
     titlePlanner: '플래너 담당 영역',
-    kindPlanner: '플래너',
+    kindPlanner: '본사 플래너',
     findPlanner: '플래너 찾기',
     hintPlanner:
       '왼쪽에서 플래너를 고르고 지도에서 구역을 누르면 그 플래너 담당이 됩니다. 저장해야 반영돼요.',
@@ -50,7 +50,7 @@ export default defineNs({
       'Assign each district to an HQ planner. Hand-offs suggest the planner for the origin district first.',
     kindBranch: 'Branches',
     titlePlanner: 'Planner areas',
-    kindPlanner: 'Planners',
+    kindPlanner: 'HQ planners',
     findPlanner: 'Find planner',
     hintPlanner: 'Pick a planner on the left, then click districts on the map. Save to apply.',
     noPlanner: 'No planners in the ranking yet. Add them in Hand-offs > Ranking first.',

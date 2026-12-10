@@ -60,6 +60,7 @@ export default {
     ceoApprovals: 'CEO Approvals',
     toss: 'Hand-offs',
     closures: 'Move-date closures',
+    territory: 'Territory map',
     chatbot: 'Chatbot chats',
     businessFlow: 'Workflow Map',
     franchise: 'Franchisees',
