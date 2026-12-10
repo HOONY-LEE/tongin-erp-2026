@@ -77,7 +77,7 @@ class IntakeDto {
 }
 class ListQuery {
   @IsOptional() @IsString() @MaxLength(50) q?: string;
-  @IsOptional() @IsIn(['yes', 'no']) contact?: 'yes' | 'no';
+  @IsOptional() @IsIn(['chat', 'pending', 'done']) stage?: 'chat' | 'pending' | 'done';
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(200) limit?: number;
 }
@@ -125,22 +125,28 @@ export class ChatbotPublicController {
     @Req() req: Request,
     @Param('sessionId') sessionId: string,
     @Body() dto: SessionDto,
+    @Headers('x-dry-run') dry?: string,
   ) {
     this.service.limit(ipOf(req));
     this.service.assertKey(key);
     if (!ID.test(sessionId))
       throw new BadRequestException('sessionId는 영문·숫자·_.:- 1~80자로 보내 주세요.');
-    return this.service.upsertSession(sessionId, dto);
+    return this.service.upsertSession(sessionId, dto, dry === 'true');
   }
 
   /** 접수 — 날짜·출발지가 있으면 접수, 없으면 상담원 콜백 목록 */
   @Public()
   @Post('intakes')
   @HttpCode(200)
-  intake(@Headers('x-api-key') key: string, @Req() req: Request, @Body() dto: IntakeDto) {
+  intake(
+    @Headers('x-api-key') key: string,
+    @Req() req: Request,
+    @Body() dto: IntakeDto,
+    @Headers('x-dry-run') dry?: string,
+  ) {
     this.service.limit(`intake:${ipOf(req)}`, 30);
     this.service.assertKey(key);
-    return this.service.intake(dto);
+    return this.service.intake(dto, dry === 'true');
   }
 }
 

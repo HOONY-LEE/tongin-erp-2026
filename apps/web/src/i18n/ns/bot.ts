@@ -4,9 +4,12 @@ import { defineNs } from './define';
 export default defineNs({
   ko: {
     title: '챗봇 상담',
-    sub: '홈페이지 챗봇에서 고객과 나눈 대화예요. 줄을 누르면 대화 전체를 볼 수 있어요.',
+    sub: '홈페이지 챗봇 대화예요. 접수 전은 연락처만 남기고 접수하지 않은 고객으로, 30분 뒤 콜백 목록에도 올라가요.',
     all: '전체',
-    withContact: '연락처 남김',
+    stPending: '접수 전',
+    stDone: '접수 완료',
+    stChat: '대화만',
+    pending: '접수 전',
     noContact: '연락처 없음',
     col: {
       at: '마지막 대화',
@@ -46,7 +49,10 @@ export default defineNs({
     title: 'Chatbot chats',
     sub: 'Conversations from the website chatbot. Click a row to see the whole chat.',
     all: 'All',
-    withContact: 'Left contact',
+    stPending: 'Not submitted',
+    stDone: 'Submitted',
+    stChat: 'Chat only',
+    pending: 'Not submitted',
     noContact: 'No contact',
     col: {
       at: 'Last message',
@@ -86,7 +92,10 @@ export default defineNs({
     title: '聊天机器人咨询',
     sub: '官网聊天机器人与客户的对话。点击行查看完整对话。',
     all: '全部',
-    withContact: '留了联系方式',
+    stPending: '未受理',
+    stDone: '已受理',
+    stChat: '仅对话',
+    pending: '未受理',
     noContact: '无联系方式',
     col: {
       at: '最后对话',

@@ -13,6 +13,14 @@ import { LeadService } from '../lead/lead.service';
 export const CHATBOT_CHANNEL = '챗봇 접수(홈페이지)';
 /** 연락처를 끝내 못 받은 대화는 이 날수가 지나면 지운다(개인정보 최소 보관) */
 export const ANON_KEEP_DAYS = 90;
+/** 연락처를 남겼지만 접수하지 않은 대화는 상담 종료 후 이 기간(3년)이 지나면 지운다 — 동의 문구와 같게 */
+export const CONTACT_KEEP_DAYS = 365 * 3;
+/** 마지막 메시지 뒤 이만큼 말이 없으면 대화가 끝난 것으로 본다 */
+export const IDLE_MINUTES = 30;
+/** 연락처까지 받고 접수하지 않고 나간 대화 — 콜백 목록 경로 이름 */
+export const CHATBOT_PENDING_CHANNEL = '챗봇 접수 전(홈페이지)';
+/** 챗봇 상담 단계 — 대화만 / 접수 전(연락처 있음) / 접수 완료 */
+export type ChatStage = 'chat' | 'pending' | 'done';
 
 const digits = (s?: string | null) => (s ?? '').replace(/\D/g, '');
 const validPhone = (d: string) => d.length >= 9 && d.length <= 11;
@@ -134,7 +142,7 @@ export class ChatbotService {
 
   // ── 홈페이지 → 우리 ──
   /** 대화 저장 — 없으면 만들고, 있으면 새 메시지만 이어 붙인다(같은 메시지 id는 한 번만) */
-  async upsertSession(externalId: string, input: SessionIn) {
+  async upsertSession(externalId: string, input: SessionIn, dryRun = false) {
     const phone = input.phone ? digits(input.phone) : undefined;
     if (phone !== undefined && phone && !validPhone(phone))
       throw new BadRequestException('연락처는 숫자 9~11자리로 보내 주세요.');
@@ -149,6 +157,15 @@ export class ChatbotService {
           '연락처를 보낼 때는 개인정보 수집 동의(consent.agreed=true)가 필요합니다.',
         );
     }
+    // 시험 모드 — 검사만 하고 저장하지 않는다
+    if (dryRun)
+      return {
+        sessionId: externalId,
+        messageCount: input.messages?.length ?? 0,
+        hasContact: !!phone,
+        knownCustomer: false,
+        dryRun: true,
+      };
     const customer = phone ? await this.customerByPhone(phone) : null;
     const consent = input.consent?.agreed
       ? {
@@ -212,7 +229,7 @@ export class ChatbotService {
    * 접수 — 이사 날짜와 출발지가 있으면 접수(경로: 챗봇)를 만들고,
    * 빠졌으면 상담원 콜백 목록에 '챗봇' 칩으로 남긴다. 같은 대화로 두 번 오면 처음 결과를 돌려준다.
    */
-  async intake(input: IntakeIn) {
+  async intake(input: IntakeIn, dryRun = false) {
     if (!input.consent?.agreed)
       throw new BadRequestException('개인정보 수집 동의(consent.agreed=true)가 필요합니다.');
     const phone = digits(input.phone);
@@ -220,6 +237,15 @@ export class ChatbotService {
     const name = input.customerName?.trim();
     if (!name) throw new BadRequestException('고객 이름(customerName)이 필요합니다.');
 
+    if (dryRun) {
+      const ok = !!input.moveDate && !!input.fromAddr?.trim();
+      return {
+        result: ok ? ('LEAD' as const) : ('CALLBACK' as const),
+        leadNo: ok ? 'RC0000000000' : null,
+        duplicated: false,
+        dryRun: true,
+      };
+    }
     // 대화가 있으면 연락처·동의를 붙이고, 이미 접수했으면 그 결과를 돌려준다
     let session = input.sessionId
       ? await this.prisma.chatSession.findUnique({ where: { externalId: input.sessionId } })
@@ -241,7 +267,6 @@ export class ChatbotService {
       });
       return { result: 'LEAD' as const, leadNo: lead?.leadNo ?? null, duplicated: true };
     }
-    if (session?.csCallId) return { result: 'CALLBACK' as const, leadNo: null, duplicated: true };
     if (session)
       await this.upsertSession(session.externalId, {
         phone,
@@ -256,6 +281,9 @@ export class ChatbotService {
       .slice(0, 2000);
 
     const enough = !!input.moveDate && !!input.fromAddr?.trim();
+    // 이미 콜백 목록에 올라간 대화(접수 전 이탈 등)는 날짜·출발지가 모자라면 다시 올리지 않는다
+    if (!enough && session?.csCallId)
+      return { result: 'CALLBACK' as const, leadNo: null, duplicated: true };
     if (!enough) {
       const customer = await this.customerByPhone(phone);
       const call = await this.prisma.csCall.create({
@@ -319,14 +347,15 @@ export class ChatbotService {
 
   // ── 우리 화면 ──
   /** 챗봇 상담 목록 — 연락처 있음/없음·검색(번호·이름) */
-  async list(q: { q?: string; contact?: 'yes' | 'no'; page?: number; limit?: number }) {
+  async list(q: { q?: string; stage?: ChatStage; page?: number; limit?: number }) {
     const limit = Math.min(Math.max(q.limit ?? 50, 1), 200);
     const page = Math.max(q.page ?? 1, 1);
     const kw = q.q?.trim();
     const d = digits(kw);
     const where: Prisma.ChatSessionWhereInput = {
-      ...(q.contact === 'yes' && { phone: { not: null } }),
-      ...(q.contact === 'no' && { phone: null }),
+      ...(q.stage === 'chat' && { phone: null, leadId: null }),
+      ...(q.stage === 'pending' && { phone: { not: null }, leadId: null }),
+      ...(q.stage === 'done' && { leadId: { not: null } }),
       ...(kw && {
         OR: [
           ...(d.length >= 3 ? [{ phone: { contains: d } }] : []),
@@ -367,6 +396,7 @@ export class ChatbotService {
         leadId: r.leadId,
         leadNo: leads.find((l) => l.id === r.leadId)?.leadNo ?? null,
         callback: !!r.csCallId,
+        stage: (r.leadId ? 'done' : r.phone ? 'pending' : 'chat') as ChatStage,
         fields: r.fields,
       })),
     };
@@ -415,12 +445,87 @@ export class ChatbotService {
     }));
   }
 
-  /** 연락처 없이 끝난 오래된 대화 지우기(개인정보 최소 보관) — 하루 한 번 */
+  /**
+   * 오래된 대화 지우기(개인정보 보관 기간) — 하루 한 번.
+   * 연락처 없음: 90일 · 연락처 있고 접수 안 함: 상담 종료 후 3년 · 접수된 대화: 접수 기록을 따라 남긴다
+   */
   async purgeAnonymous() {
-    const before = new Date(Date.now() - ANON_KEEP_DAYS * 86_400_000);
-    const r = await this.prisma.chatSession.deleteMany({
-      where: { phone: null, leadId: null, createdAt: { lt: before } },
+    const day = 86_400_000;
+    const a = await this.prisma.chatSession.deleteMany({
+      where: {
+        phone: null,
+        leadId: null,
+        createdAt: { lt: new Date(Date.now() - ANON_KEEP_DAYS * day) },
+      },
     });
-    return r.count;
+    const b = await this.prisma.chatSession.deleteMany({
+      where: {
+        phone: { not: null },
+        leadId: null,
+        createdAt: { lt: new Date(Date.now() - CONTACT_KEEP_DAYS * day) },
+      },
+    });
+    return a.count + b.count;
+  }
+
+  /**
+   * 말 없이 30분 지난 대화 마무리 — 몇 분마다.
+   * 끝난 것으로 표시하고, 연락처·동의까지 받았는데 접수하지 않은 대화는 상담원 콜백 목록에 올린다.
+   */
+  async sweepIdle() {
+    const cutoff = new Date(Date.now() - IDLE_MINUTES * 60_000);
+    // 끝 표시(연락처 없는 대화 포함)
+    await this.prisma.chatSession.updateMany({
+      where: { endedAt: null, lastMessageAt: { lt: cutoff } },
+      data: { endedAt: new Date() },
+    });
+    const pending = await this.prisma.chatSession.findMany({
+      where: {
+        phone: { not: null },
+        consent: true,
+        leadId: null,
+        csCallId: null,
+        OR: [{ lastMessageAt: { lt: cutoff } }, { lastMessageAt: null, updatedAt: { lt: cutoff } }],
+      },
+      take: 50,
+    });
+    for (const s of pending) {
+      const f = (s.fields ?? {}) as Record<string, unknown>;
+      const got = ['moveDate', 'fromAddr', 'toAddr']
+        .map((k) => f[k])
+        .filter((v) => typeof v === 'string' && v)
+        .join(' · ');
+      const transcript = await this.transcriptText(s.id, 800);
+      const customer = await this.customerByPhone(s.phone!);
+      const memo = [
+        `[챗봇 접수 전] ${s.customerName ?? ''} · 연락처만 남기고 접수하지 않음`.trim(),
+        got && `받은 내용: ${got}`,
+        transcript && `[챗봇 대화]\n${transcript}`,
+      ]
+        .filter(Boolean)
+        .join('\n')
+        .slice(0, 1000);
+      // 다른 작업이 먼저 올렸으면 건너뛴다(csCallId가 비어 있을 때만 잇는다)
+      await this.prisma
+        .$transaction(async (tx) => {
+          const call = await tx.csCall.create({
+            data: {
+              phone: s.phone!,
+              status: 'OUTCALL',
+              channel: CHATBOT_PENDING_CHANNEL,
+              customerId: customer?.id ?? s.customerId ?? null,
+              memo,
+              endedAt: new Date(),
+            },
+          });
+          const r = await tx.chatSession.updateMany({
+            where: { id: s.id, csCallId: null, leadId: null },
+            data: { csCallId: call.id },
+          });
+          if (!r.count) throw new Error('skip');
+        })
+        .catch(() => undefined);
+    }
+    return pending.length;
   }
 }
