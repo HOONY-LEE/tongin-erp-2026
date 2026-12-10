@@ -60,6 +60,10 @@ export default defineNs({
         '사람 없이 시스템이 처리하는 단계(홈페이지·AI 접수 등록, 주말 자동 배정, 지방 자동 토스). 이사 날짜가 마감된 지점은 건너뛰어요.',
     },
     b: {
+      chat: '홈페이지 챗봇',
+      submit: '접수하기 누름',
+      leaveContact: '연락처만 남기고 나감',
+      leaveAnon: '연락처 없이 나감',
       web: '홈페이지',
       ai: 'AI접수',
       phone: '전화상담',
@@ -83,10 +87,36 @@ export default defineNs({
       reject: '반려',
     },
     n: {
+      chatTalk: {
+        t: '홈페이지 챗봇과 대화',
+        d: '고객이 홈페이지 챗봇에 자연어로 물어봐요. 대화는 오갈 때마다 CS Works에 바로 저장돼요. 가격·날짜를 물을 때 연락처와 개인정보 동의를 받아요.',
+      },
+      dChatDone: {
+        t: '확인 카드에서 [접수하기]를 눌렀나?',
+        d: '챗봇이 받은 내용(이름·연락처·날짜·주소)을 확인 카드로 보여 주고, 고객이 고친 뒤 [접수하기]를 눌러야 접수돼요.',
+      },
+      chatLead: {
+        t: '접수 자동 생성 (챗봇)',
+        d: '날짜·출발지가 있으면 바로 접수가 생기고 대화 내용이 접수 메모에 붙어요. 빠졌으면 콜백 목록으로 가요.',
+      },
+      gChat: { t: '이사 구분으로' },
+      chatPend: {
+        t: "30분 뒤 콜백 목록에 '챗봇' 칩으로",
+        d: '연락처·동의까지 남기고 접수하지 않은 고객은 마지막 대화 30분 뒤 상담원 콜백 목록에 자동으로 올라가요. [챗봇 상담] 메뉴의 접수 전 탭에도 보여요.',
+      },
+      chatCb: {
+        t: '상담원이 콜백 (챗봇 대화 보며)',
+        d: '상담원이 그 고객의 챗봇 대화를 보고 전화해요. 전화가 오면 콘솔 이력에도 챗봇 대화가 떠요.',
+      },
+      gChatCb: { t: '상담원 접수 등록으로' },
+      chatAnon: {
+        t: '대화 기록만 남김',
+        d: '연락처 없이 나간 대화는 [챗봇 상담] 메뉴의 대화만 탭에 남고, 90일 뒤 자동으로 지워져요.',
+      },
       start: { t: '접수 시작' },
       dSource: {
         t: '접수 경로는?',
-        d: '접수가 어디로 들어왔는지에 따라 길이 갈려요. 홈페이지와 AI접수는 상담원을 거치지 않고 바로 접수될 수 있어요.',
+        d: '접수가 어디로 들어왔는지에 따라 길이 갈려요. 홈페이지·챗봇·AI접수는 상담원을 거치지 않고 바로 접수될 수 있어요.',
       },
       webForm: {
         t: '홈페이지에서 견적 신청',
@@ -232,6 +262,30 @@ export default defineNs({
       coMove: { t: '직영팀 또는 가맹점 작업', d: '작업은 본사 직영팀이나 가맹점이 해요.' },
     },
     p: {
+      chatSubmit: {
+        t: '챗봇 · 접수하기 · 대구 출발',
+        d: '홈페이지 챗봇과 대화하고 확인 카드에서 [접수하기]를 눌러 바로 접수. 지방이라 출발지 가맹점에 상담 토스, 가맹점이 받음.',
+      },
+      chatLeave: {
+        t: '챗봇 · 연락처만 남기고 나감 · 수도권 일반',
+        d: '견적이 궁금해 연락처는 남겼지만 접수하지 않고 나감. 30분 뒤 콜백 목록에 올라 상담원이 대화를 보고 전화해 접수, 일반 건이라 가맹점으로.',
+      },
+      chatAnon: {
+        t: '챗봇 · 둘러보기만',
+        d: '연락처 없이 몇 가지만 묻고 나간 고객. 대화 기록만 남고 90일 뒤 지워져요.',
+      },
+      missedVipDirect: {
+        t: '전화 · 부재중 → 콜백 · 수도권 VIP · 직영팀',
+        d: '상담원이 모두 통화 중이라 콜백 목록에. 콜백으로 접수, 본부장이 VIP로 보고 본사 플래너 방문, 계약 뒤 직영팀이 이사.',
+      },
+      phoneGen: {
+        t: '전화 · 수도권 일반 (평일)',
+        d: '평일 전화로 접수한 수도권 이사. 본부장이 일반 건으로 보고 가맹점 순위대로 상담 토스.',
+      },
+      aiLocalReject2: {
+        t: 'AI접수 기타 → 콜백 · 지방 · 반려 2번',
+        d: 'AI가 주소를 못 받아 콜백으로 접수. 지방 가맹점이 두 번 반려해 본사가 세 번째 가맹점에 넘겨 진행.',
+      },
       webVip: {
         t: '홈페이지 · 강남 아파트 (VIP)',
         d: '홈페이지로 들어온 강남 아파트 이사. 평일이라 본부장이 VIP로 보고 본사 플래너에게 배정, 계약 뒤 가맹점에 견적 토스.',
@@ -347,6 +401,10 @@ export default defineNs({
         'Steps the system does on its own (web/AI lead creation, weekend auto-assignment, regional auto hand-off). Skips branches closed on the move date.',
     },
     b: {
+      chat: 'Website chatbot',
+      submit: 'Pressed Submit',
+      leaveContact: 'Left phone only',
+      leaveAnon: 'Left without phone',
       web: 'Website',
       ai: 'AI intake',
       phone: 'Phone',
@@ -370,6 +428,32 @@ export default defineNs({
       reject: 'Rejected',
     },
     n: {
+      chatTalk: {
+        t: 'Chat with the website chatbot',
+        d: 'The customer asks the website chatbot in plain language. Every exchange is saved to CS Works. Phone and privacy consent are asked when they ask about price or date.',
+      },
+      dChatDone: {
+        t: 'Did they press [Submit] on the confirm card?',
+        d: 'The bot shows what it collected (name, phone, date, address) on a confirm card. The lead is created only when the customer presses [Submit].',
+      },
+      chatLead: {
+        t: 'Lead created (chatbot)',
+        d: 'With a date and origin a lead is created and the chat is attached to its memo. Otherwise it goes to the callback list.',
+      },
+      gChat: { t: 'To move type' },
+      chatPend: {
+        t: "Callback list with a 'Chatbot' chip after 30 min",
+        d: 'Customers who left a phone and consent but did not submit go to the callback list 30 minutes after their last message.',
+      },
+      chatCb: {
+        t: 'Agent calls back (reading the chat)',
+        d: 'The agent reads the chatbot conversation before calling. Incoming calls also show it in the console history.',
+      },
+      gChatCb: { t: 'To agent registers lead' },
+      chatAnon: {
+        t: 'Keep chat log only',
+        d: 'Chats without a phone stay in the Chat only tab and are deleted after 90 days.',
+      },
       start: { t: 'Lead in' },
       dSource: {
         t: 'Which channel?',
@@ -498,6 +582,30 @@ export default defineNs({
       coMove: { t: 'Direct team or franchise', d: 'Done by the direct team or a franchise.' },
     },
     p: {
+      chatSubmit: {
+        t: 'Chatbot · Submit · from Daegu',
+        d: 'Chats with the website bot and presses [Submit]. Regional, so it is handed to the local franchise, which accepts.',
+      },
+      chatLeave: {
+        t: 'Chatbot · left phone only · metro standard',
+        d: 'Left a phone but did not submit. 30 minutes later it reaches the callback list; an agent reads the chat, calls and registers it; standard, so to a franchise.',
+      },
+      chatAnon: {
+        t: 'Chatbot · just browsing',
+        d: 'Asked a few things and left without a phone. Only the chat log stays, deleted after 90 days.',
+      },
+      missedVipDirect: {
+        t: 'Phone · missed → callback · metro VIP · direct team',
+        d: 'All agents busy, so it goes to the callback list. Registered on callback; the division head marks VIP, an HQ planner visits, the direct team moves.',
+      },
+      phoneGen: {
+        t: 'Phone · metro standard (weekday)',
+        d: 'Weekday phone lead in the metro area; the division head sends it to a franchise by ranking.',
+      },
+      aiLocalReject2: {
+        t: 'AI other → callback · regional · rejected twice',
+        d: 'AI could not get the address, so it is registered on callback. Two regional franchises reject; HQ hands it to a third.',
+      },
       webVip: {
         t: 'Website · Gangnam apartment (VIP)',
         d: 'Web lead, weekday: the division head marks it VIP, an HQ planner signs, then an estimate hand-off to a franchise.',
@@ -614,6 +722,10 @@ export default defineNs({
         '系统自动处理的步骤(官网·AI受理登记、周末自动分配、地方自动转交)。跳过当天已截止的门店。',
     },
     b: {
+      chat: '官网聊天机器人',
+      submit: '点了受理',
+      leaveContact: '只留联系方式离开',
+      leaveAnon: '无联系方式离开',
       web: '官网',
       ai: 'AI受理',
       phone: '电话咨询',
@@ -637,6 +749,32 @@ export default defineNs({
       reject: '退回',
     },
     n: {
+      chatTalk: {
+        t: '与官网聊天机器人对话',
+        d: '客户用自然语言询问官网聊天机器人，每次对话都会保存到 CS Works。询问价格或日期时收集联系方式和个人信息同意。',
+      },
+      dChatDone: {
+        t: '是否在确认卡上点了[受理]?',
+        d: '机器人把收集的内容（姓名、电话、日期、地址）显示在确认卡上，客户点[受理]后才会受理。',
+      },
+      chatLead: {
+        t: '自动生成受理（聊天机器人）',
+        d: '有日期和出发地就直接受理，对话附在受理备注里；缺少则进入回电列表。',
+      },
+      gChat: { t: '前往搬家分类' },
+      chatPend: {
+        t: "30分钟后以'聊天机器人'标签进入回电列表",
+        d: '留下联系方式和同意但未受理的客户，最后一条消息30分钟后自动进入客服回电列表。',
+      },
+      chatCb: {
+        t: '客服回电（查看聊天记录）',
+        d: '客服先查看该客户的聊天记录再打电话。来电时控制台记录里也会显示。',
+      },
+      gChatCb: { t: '前往客服登记受理' },
+      chatAnon: {
+        t: '只保留对话记录',
+        d: '没有联系方式的对话保留在"仅对话"标签，90天后自动删除。',
+      },
       start: { t: '受理开始' },
       dSource: {
         t: '受理渠道是？',
@@ -709,6 +847,30 @@ export default defineNs({
       coMove: { t: '直营队或加盟店作业', d: '由直营队或加盟店作业。' },
     },
     p: {
+      chatSubmit: {
+        t: '聊天机器人 · 受理 · 大邱出发',
+        d: '与官网机器人对话后点[受理]直接受理。属于地方，转给出发地加盟店，加盟店接受。',
+      },
+      chatLeave: {
+        t: '聊天机器人 · 只留联系方式 · 首都圈一般',
+        d: '留了电话但未受理。30分钟后进入回电列表，客服看聊天记录后回电受理，一般件转给加盟店。',
+      },
+      chatAnon: {
+        t: '聊天机器人 · 只是看看',
+        d: '问了几个问题没留电话就离开。只保留对话记录，90天后删除。',
+      },
+      missedVipDirect: {
+        t: '电话 · 未接 → 回电 · 首都圈VIP · 直营队',
+        d: '客服都在通话，进入回电列表。回电后受理，本部长判断为VIP，总部规划师上门，签约后直营队搬家。',
+      },
+      phoneGen: {
+        t: '电话 · 首都圈一般（工作日）',
+        d: '工作日电话受理的首都圈搬家，本部长按加盟店排名转交。',
+      },
+      aiLocalReject2: {
+        t: 'AI其他 → 回电 · 地方 · 拒绝两次',
+        d: 'AI没拿到地址，回电后受理。两家地方加盟店拒绝，总部转给第三家。',
+      },
       webVip: {
         t: '官网 · 江南公寓(VIP)',
         d: '官网受理，工作日本部长判为VIP，总部规划师签约后报价转交给加盟店。',
