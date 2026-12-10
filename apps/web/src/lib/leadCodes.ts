@@ -43,6 +43,7 @@ export const RECEIPT_SOURCES = [
   { value: 'SYSTEM', label: i18n.t('leads.src.SYSTEM') },
   { value: 'HOMEPAGE', label: i18n.t('leads.src.HOMEPAGE') },
   { value: 'AIBOT', label: i18n.t('leads.src.AIBOT') },
+  { value: 'CHATBOT', label: i18n.t('leads.src.CHATBOT') },
   { value: 'PHONE', label: i18n.t('leads.src.PHONE') },
   { value: 'NAVER', label: i18n.t('leads.src.NAVER') },
   { value: 'INSTAGRAM', label: i18n.t('leads.src.INSTAGRAM') },

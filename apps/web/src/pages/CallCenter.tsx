@@ -579,6 +579,9 @@ export default function CallCenter() {
                           {c.channel?.startsWith('AI') && (
                             <span className={styles.aiChip}>{t('cc.aiIntake')}</span>
                           )}
+                          {c.channel?.startsWith('챗봇') && (
+                            <span className={styles.aiChip}>{t('cc.botIntake')}</span>
+                          )}
                           {ids.length > 1 && (
                             <span
                               className={styles.ocTimes}
@@ -848,13 +851,15 @@ function CallColumn({
   call,
   children,
 }: {
-  call: { id: string; customerId: string | null };
+  call: { id: string; customerId: string | null; phone?: string | null };
   children: ReactNode;
 }) {
   return (
     <div className={styles.leftCol}>
       <section className={`${styles.card} ${styles.intakeCard}`}>{children}</section>
-      {call.id && <CallerHistory customerId={call.customerId} callId={call.id} />}
+      {call.id && (
+        <CallerHistory customerId={call.customerId} callId={call.id} phone={call.phone} />
+      )}
     </div>
   );
 }

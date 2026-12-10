@@ -57,6 +57,7 @@ export default defineNs({
     myBranch: '내 지점',
     closedBy: '마감: {{v0}} · {{v1}}',
     aiIntake: 'AI접수',
+    botIntake: '챗봇',
     finishFirst: '지금 통화를 먼저 끝내 주세요',
     callAndOpen: '이 번호로 전화하고 상담 화면을 엽니다',
     dismissTip: '콜백하지 않고 목록에서 뺍니다(잘못 들어온 콜·시험 콜)',
@@ -271,6 +272,7 @@ export default defineNs({
       '설정은 이 PC에만 저장됩니다. 장치 이름이 안 보이면 PC 전화를 한 번 켜서 마이크 권한을',
     soundNote2: '허용해 주세요. 마이크를 바꾸면 다음 통화부터 적용됩니다.',
     h: {
+      chat: '챗봇 상담',
       call: '통화',
       owner: '담당',
       estimate: '견적',
@@ -425,6 +427,7 @@ export default defineNs({
     myBranch: 'My branch',
     closedBy: 'Closed by {{v0}} · {{v1}}',
     aiIntake: 'AI intake',
+    botIntake: 'Chatbot',
     finishFirst: 'Please finish the current call first',
     callAndOpen: 'Call this number and open the consult screen',
     dismissTip: 'Remove from the list without calling back (wrong or test calls)',
@@ -645,6 +648,7 @@ export default defineNs({
       "Settings are saved only on this PC. If device names don't appear, turn on the PC phone once and",
     soundNote2: 'allow microphone access. Microphone changes apply from the next call.',
     h: {
+      chat: 'Chatbot chat',
       call: 'Call',
       owner: 'Owner',
       estimate: 'Estimate',
@@ -801,6 +805,7 @@ export default defineNs({
     myBranch: '我的门店',
     closedBy: '截止：{{v0}} · {{v1}}',
     aiIntake: 'AI受理',
+    botIntake: '聊天机器人',
     finishFirst: '请先结束当前通话',
     callAndOpen: '拨打此号码并打开咨询页面',
     dismissTip: '不回拨，从列表中移除（误拨·测试来电）',
@@ -1014,6 +1019,7 @@ export default defineNs({
     soundNote1: '设置仅保存在此电脑。如看不到设备名称，请开启一次电脑电话并',
     soundNote2: '允许麦克风权限。更换麦克风将从下次通话起生效。',
     h: {
+      chat: '聊天机器人咨询',
       call: '通话',
       owner: '负责',
       estimate: '报价',

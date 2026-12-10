@@ -2,6 +2,7 @@ import { tDyn } from '../../i18n';
 import { fmtDate } from '../../lib/dateFormat';
 import {
   Banknote,
+  Bot,
   ClipboardList,
   FileSignature,
   FileText,
@@ -27,7 +28,8 @@ export type HistoryKind =
   | 'payment'
   | 'work'
   | 'service'
-  | 'support';
+  | 'support'
+  | 'chat';
 export interface HistoryItem {
   at: string;
   kind: HistoryKind;
@@ -49,6 +51,7 @@ export const HISTORY_KIND: Record<HistoryKind, { icon: LucideIcon; tone: string 
   work: { icon: Truck, tone: 'teal' },
   service: { icon: Wrench, tone: 'teal' },
   support: { icon: LifeBuoy, tone: 'red' },
+  chat: { icon: Bot, tone: 'purple' },
 };
 
 /** 이력 종류 이름(통화·접수·견적…) */
@@ -64,6 +67,7 @@ export function historyKindLabel(kind: string): string {
     payment: 'cc.h.payment',
     work: 'cc.h.work',
     service: 'cc.h.service',
+    chat: 'cc.h.chat',
   };
   if (kind === 'support') return 'AS';
   return key[kind] ? tDyn(key[kind], kind) : kind;
