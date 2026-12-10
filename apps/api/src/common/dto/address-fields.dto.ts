@@ -43,6 +43,8 @@ export class MoveAddressDto {
   @IsOptional() @IsString() @MaxLength(200) fromAddrDetail?: string;
   @IsOptional() @IsString() @MaxLength(40) fromSido?: string;
   @IsOptional() @IsString() @MaxLength(40) fromSigungu?: string;
+  /** 출발지 법정동(주소 검색이 채운다) — 동 단위 토스 순위에 쓴다 */
+  @IsOptional() @IsString() @MaxLength(40) fromDong?: string;
   @IsOptional() @IsNumber() fromLat?: number;
   @IsOptional() @IsNumber() fromLng?: number;
 

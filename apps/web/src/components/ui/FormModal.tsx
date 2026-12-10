@@ -97,6 +97,8 @@ export function FormModal({
           if (v === undefined || v === '') continue;
           payload[key] = part === 'lat' || part === 'lng' ? Number(v) : v;
         }
+        // 출발지 법정동(주소 검색이 채운다) — 접수·견적만 받는다
+        if (f.addrPrefix === 'from' && values.fromDong) payload.fromDong = values.fromDong;
         continue;
       }
       const v = values[f.name];

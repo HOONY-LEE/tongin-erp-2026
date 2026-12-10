@@ -206,7 +206,7 @@ function RankCard({ kind }: { kind: RankKind }) {
             size="sm"
             variant="ghost"
             onClick={() =>
-              navigate(kind === 'BRANCH' ? '/branch-territory' : '/branch-territory?kind=planner')
+              navigate(kind === 'BRANCH' ? '/branch-territory' : '/branch-territory?kind=rank')
             }
           >
             <MapIcon size={14} /> {t('toss.areaMap')}

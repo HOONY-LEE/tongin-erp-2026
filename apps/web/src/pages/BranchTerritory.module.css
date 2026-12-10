@@ -137,3 +137,87 @@
   font-size: 10.5px;
   font-weight: 600;
 }
+
+/* ── 토스 순위 탭 — 왼쪽이 순위표 편집기라 조금 넓다 ── */
+.bodyWide {
+  grid-template-columns: 340px 1fr;
+}
+.rankHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 15px;
+}
+.iconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ark-color-text-secondary);
+  cursor: pointer;
+}
+.iconBtn:hover:not(:disabled) {
+  background: var(--ark-color-bg-subtle);
+  color: var(--ark-color-text);
+}
+.iconBtn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.rankGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  margin-bottom: 8px;
+  border: 1px solid var(--ark-color-border);
+  border-radius: 10px;
+}
+.rankGroup > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.rankRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 0;
+  font-size: 13px;
+}
+.rankRow > em {
+  flex: none;
+  width: 18px;
+  font-style: normal;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ark-color-primary-500, #f97316);
+  text-align: center;
+}
+.chipPlanner,
+.chipBranch {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-style: normal;
+}
+.chipPlanner {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+.chipBranch {
+  background: var(--ark-color-bg-subtle);
+  color: var(--ark-color-text-secondary);
+}
+.rankAdd {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}

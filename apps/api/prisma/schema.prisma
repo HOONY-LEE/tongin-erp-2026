@@ -36,6 +36,7 @@ model OrgUnit {
   customers       Customer[]
   userRoleScopes  UserRole[]        @relation("UserRoleOrgScope")
   territories     BranchTerritory[]
+  areaTossRanks   AreaTossRank[]
   brandedProducts Product[]         @relation("ProductBrand")
   leads           Lead[]
 
@@ -126,6 +127,7 @@ model Employee {
   branchCases        BranchCase[]            @relation("BranchCaseAssignee")
   concurrentOrgs     EmployeeConcurrentOrg[]
   plannerTerritories PlannerTerritory[]
+  areaTossRanks      AreaTossRank[]
 
   @@map("employee")
 }
@@ -516,6 +518,8 @@ model Lead {
   fromAddrDetail    String?         @map("from_addr_detail") // 상세주소
   fromSido          String?         @map("from_sido")
   fromSigungu       String?         @map("from_sigungu")
+  /// 출발지 법정동(잠실동 …) — 지역별 토스 순위가 동 단위인 곳에서 쓴다. 주소 검색이 채운다
+  fromDong          String?         @map("from_dong")
   fromLat           Float?          @map("from_lat") // 위도(카카오 Local geocode)
   fromLng           Float?          @map("from_lng") // 경도
   toZipcode         String?         @map("to_zipcode")
@@ -2602,6 +2606,27 @@ model PlannerTerritory {
   @@unique([sido, sigungu])
   @@index([employeeId])
   @@map("planner_territory")
+}
+
+/// 지역별 토스 순위 — 시·군·구(또는 그 안의 동)마다 1순위·2순위… 가맹점이나 본사 플래너.
+/// 옛 CS의 TossAreaBelong을 옮긴 것. dong이 비면 그 구 전체, 동 줄이 있으면 동이 먼저
+model AreaTossRank {
+  id         String    @id @default(uuid()) @db.Uuid
+  sido       String
+  sigungu    String
+  /// 법정동(비면 구 전체)
+  dong       String    @default("")
+  rank       Int
+  orgUnitId  String?   @map("org_unit_id") @db.Uuid
+  orgUnit    OrgUnit?  @relation(fields: [orgUnitId], references: [id], onDelete: Cascade)
+  employeeId String?   @map("employee_id") @db.Uuid
+  employee   Employee? @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([sido, sigungu, dong, rank])
+  @@index([orgUnitId])
+  @@index([employeeId])
+  @@map("area_toss_rank")
 }
 
 /// 홈페이지 챗봇 상담(대화 한 번) — 홈페이지 서버가 비밀 열쇠로 보낸다. 연락처가 오면 고객·접수와 잇는다

@@ -17,6 +17,7 @@ import {
   Spinner,
   useToast,
 } from '../components/ui';
+import { AreaRankMap } from './AreaRankMap';
 import styles from './BranchTerritory.module.css';
 
 const CLEAR = '__clear';
@@ -34,37 +35,30 @@ const escapeHtml = (v: string) =>
  * 왼쪽에서 지점(붓)을 고르고 지도에서 구역을 누르면 그 지점으로 칠한다. [지우기]로 배정을 뺀다.
  * 붓 없이 구역을 누르면 그 구역의 지점을 붓으로 고른다. 저장해야 반영된다.
  * 상담 콘솔은 출발지 주소의 구역으로 담당 지점(마감 달력)을 자동으로 고른다.
- * [플래너] 탭 — 같은 방식으로 구역을 본사 플래너(배분 순위의 플래너)에게. 상담 토스 때 그 플래너를 먼저 추천.
+ * [토스 순위] 탭(AreaRankMap) — 구·동마다 1순위·2순위…(가맹점·본사 플래너). 토스할 때 그 순서로 추천.
  */
-export default function BranchTerritory() {
+export default function BranchTerritoryPage() {
+  const [params] = useSearchParams();
+  return params.get('kind') === 'rank' ? <AreaRankMap /> : <BranchTerritory />;
+}
+
+function BranchTerritory() {
   const { t } = useTranslation();
   const toast = useToast();
   const { can } = useAuth();
-  const [params, setParams] = useSearchParams();
-  const canPlanner = can('LEAD.TOSS');
-  const kind: 'branch' | 'planner' =
-    params.get('kind') === 'planner' && canPlanner ? 'planner' : 'branch';
-  const editable = kind === 'planner' ? canPlanner : can('ORG_UNIT.UPDATE');
+  const [, setParams] = useSearchParams();
+  const editable = can('ORG_UNIT.UPDATE');
   const { units } = useOrgUnits();
-  const [planners, setPlanners] = useState<{ id: string; name: string; sub: string }[]>([]);
-  useEffect(() => {
-    if (kind !== 'planner') return;
-    api<{ id: string; name: string; sub: string; inactive: boolean }[]>('/toss-ranks/PLANNER')
-      .then((r) => setPlanners(r.filter((x) => !x.inactive)))
-      .catch(() => setPlanners([]));
-  }, [kind]);
-  /** 칠할 대상 — 지점 또는 플래너 */
+  /** 칠할 대상 — 지점 */
   const branches = useMemo(
     () =>
-      kind === 'planner'
-        ? planners
-        : units
-            .filter((u) => u.type === 'BRANCH' && u.isActive)
-            .sort((a, b) => a.name.localeCompare(b.name, 'ko')),
-    [units, kind, planners],
+      units
+        .filter((u) => u.type === 'BRANCH' && u.isActive)
+        .sort((a, b) => a.name.localeCompare(b.name, 'ko')),
+    [units],
   );
-  const base = kind === 'planner' ? '/planner-territories' : '/branch-territories';
-  const ownerKey = kind === 'planner' ? 'employeeId' : 'orgUnitId';
+  const base = '/branch-territories';
+  const ownerKey = 'orgUnitId';
   const colorOf = useMemo(
     () => new Map(branches.map((b, i) => [b.id, branchColor(i)])),
     [branches],
@@ -314,16 +308,14 @@ export default function BranchTerritory() {
   return (
     <ListPage
       fit
-      title={kind === 'planner' ? t('terr.titlePlanner') : t('terr.title')}
-      subtitle={kind === 'planner' ? t('terr.subPlanner') : t('terr.sub')}
+      title={t('terr.title')}
+      subtitle={t('terr.sub')}
       actions={
         editable ? (
           <div className={styles.actions}>
-            {kind === 'branch' && (
-              <Button variant="outline" size="sm" onClick={() => setAutoOpen(true)}>
-                <Wand2 size={14} /> {t('terr.auto')}
-              </Button>
-            )}
+            <Button variant="outline" size="sm" onClick={() => setAutoOpen(true)}>
+              <Wand2 size={14} /> {t('terr.auto')}
+            </Button>
             {changes.length > 0 && (
               <Button variant="ghost" size="sm" onClick={() => setAssign(new Map(saved))}>
                 {t('terr.revert')}
@@ -344,27 +336,22 @@ export default function BranchTerritory() {
     >
       <div className={styles.body}>
         <aside className={styles.side}>
-          {canPlanner && (
-            <SegmentedControl
-              value={kind}
-              onChange={(v) => {
-                if (changes.length) {
-                  toast({ type: 'warning', title: t('terr.leaveUnsaved') });
-                  return;
-                }
-                setParams(v === 'planner' ? { kind: 'planner' } : {});
-              }}
-              options={[
-                { value: 'branch', label: t('terr.kindBranch') },
-                { value: 'planner', label: t('terr.kindPlanner') },
-              ]}
-            />
-          )}
-          <SearchInput
-            value={q}
-            onChange={setQ}
-            placeholder={kind === 'planner' ? t('terr.findPlanner') : t('terr.findBranch')}
+          <SegmentedControl
+            value="branch"
+            onChange={(v) => {
+              if (v !== 'rank') return;
+              if (changes.length) {
+                toast({ type: 'warning', title: t('terr.leaveUnsaved') });
+                return;
+              }
+              setParams({ kind: 'rank' });
+            }}
+            options={[
+              { value: 'branch', label: t('terr.kindBranch') },
+              { value: 'rank', label: t('terr.kindRank') },
+            ]}
           />
+          <SearchInput value={q} onChange={setQ} placeholder={t('terr.findBranch')} />
           <div className={styles.summary}>
             {t('terr.summary', { v0: regions?.length ?? 0, v1: unassigned })}
           </div>
@@ -395,16 +382,7 @@ export default function BranchTerritory() {
               </button>
             ))}
           </div>
-          {kind === 'planner' && !planners.length && (
-            <p className={styles.hint}>{t('terr.noPlanner')}</p>
-          )}
-          <p className={styles.hint}>
-            {editable
-              ? kind === 'planner'
-                ? t('terr.hintPlanner')
-                : t('terr.hint')
-              : t('terr.hintRead')}
-          </p>
+          <p className={styles.hint}>{editable ? t('terr.hint') : t('terr.hintRead')}</p>
         </aside>
         <div className={styles.mapWrap}>
           {error ? (
