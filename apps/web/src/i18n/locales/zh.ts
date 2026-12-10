@@ -60,6 +60,7 @@ export default {
     ceoApprovals: '代表审批',
     toss: '咨询·报价转交',
     closures: '截止日历',
+    territory: '负责区域地图',
     chatbot: '聊天机器人咨询',
     businessFlow: '业务流程',
     franchise: '加盟店现况',

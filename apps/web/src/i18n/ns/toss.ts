@@ -1,4 +1,4 @@
-// 지점에 넘기기(상담 토스) — 본사 접수·반려 건을 가까운 지점으로
+// 상담·견적 토스 — 본사 접수·반려 건을 본사 플래너나 가맹점으로
 import { defineNs } from './define';
 
 export default defineNs({
@@ -7,7 +7,7 @@ export default defineNs({
     segConsult: '상담 토스',
     segEstimate: '견적 토스',
     segRank: '배분 순위',
-    estimateTitle: '견적 토스 — 가맹점에 넘기기',
+    estimateTitle: '견적 토스하기',
     queueConsultHint:
       '자동 배분되지 않고 본사에 있는 상담 전 접수예요. 본사 플래너에게 배정한 건은 빠져요.',
     queueEstimateHint:
@@ -59,8 +59,8 @@ export default defineNs({
     unknownWho: '(기록 없음)',
     colBy: '토스한 사람',
     colAt: '토스 일시',
-    open: '지점에 넘기기',
-    title: '지점에 넘기기',
+    open: '토스하기',
+    title: '상담 토스하기',
     hintDate: '출발지에서 가까운 순이에요. {{v0}} 이사 날짜에 마감한 지점은 고를 수 없어요.',
     hintNoDate: '출발지에서 가까운 순이에요. 이사 날짜가 없어 마감은 확인하지 않았어요.',
     noOrigin: '출발지 좌표가 없어 거리를 모르는 지점은 이름 순이에요.',
@@ -81,7 +81,7 @@ export default defineNs({
     segConsult: 'Consultation',
     segEstimate: 'Estimate',
     segRank: 'Ranking',
-    estimateTitle: 'Estimate hand-off — to a branch',
+    estimateTitle: 'Estimate hand-off',
     queueConsultHint:
       'Leads still at HQ (not auto-assigned) before consultation. Leads assigned to an HQ planner are excluded.',
     queueEstimateHint:
@@ -134,8 +134,8 @@ export default defineNs({
     unknownWho: '(not recorded)',
     colBy: 'Handed off by',
     colAt: 'Handed off at',
-    open: 'Hand off to branch',
-    title: 'Hand off to a branch',
+    open: 'Hand off',
+    title: 'Consultation hand-off',
     hintDate: 'Sorted by distance from the origin. Branches closed on {{v0}} cannot be picked.',
     hintNoDate: 'Sorted by distance from the origin. No move date, so closures were not checked.',
     noOrigin: 'The origin has no coordinates, so branches without a distance are sorted by name.',
@@ -156,7 +156,7 @@ export default defineNs({
     segConsult: '咨询转交',
     segEstimate: '报价转交',
     segRank: '分配排名',
-    estimateTitle: '报价转交 — 转给加盟店',
+    estimateTitle: '报价转交',
     queueConsultHint: '未自动分配、仍在总部的咨询前受理。已分配给总部规划师的不显示。',
     queueEstimateHint: '总部已咨询且已付定金的受理。转给加盟店后由该店安排作业。',
     col: {
@@ -206,8 +206,8 @@ export default defineNs({
     unknownWho: '(无记录)',
     colBy: '转交人',
     colAt: '转交时间',
-    open: '转给门店',
-    title: '转给门店',
+    open: '转交',
+    title: '咨询转交',
     hintDate: '按距出发地远近排序。{{v0}} 已截止的门店不能选择。',
     hintNoDate: '按距出发地远近排序。没有搬家日期，未检查截止。',
     noOrigin: '出发地没有坐标，无法计算距离的门店按名称排序。',

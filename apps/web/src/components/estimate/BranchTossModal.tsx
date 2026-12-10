@@ -50,8 +50,8 @@ const COLOR = {
 };
 
 /**
- * 지점에 넘기기 — 본사 접수(새 접수·반려 건)를 사람이 골라 가맹점(또는 본사 플래너)에 넘긴다.
- * 탭: 가까운 순 / 가맹점 순위 / 본사 플래너 순위. 지점 탭은 오른쪽 지도에 출발지와 지점을 찍는다.
+ * 상담 토스하기 / 견적 토스하기 — 본사 접수(새 접수·반려 건)를 사람이 골라 본사 플래너나 가맹점에 넘긴다.
+ * 탭(상담): 본사 플래너 → 가맹점 순위 → 가까운 순. 견적 토스는 플래너 탭 없이 가맹점 순위부터. 지점 탭은 오른쪽 지도에 출발지와 지점을 찍는다.
  * 이사 날짜에 마감한 지점은 고를 수 없다.
  */
 export function BranchTossModal({
@@ -72,7 +72,9 @@ export function BranchTossModal({
   const toast = useToast();
   const [data, setData] = useState<Suggestions | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>('near');
+  // 상담 토스: 본사 플래너 → 가맹점 순위 → 가까운 순 / 견적 토스: 가맹점 순위 → 가까운 순
+  const firstTab: Tab = mode === 'consult' ? 'planner' : 'rank';
+  const [tab, setTab] = useState<Tab>(firstTab);
   const [q, setQ] = useState('');
   const [picked, setPicked] = useState<string | null>(null);
   const [planner, setPlanner] = useState<string | null>(null);
@@ -92,9 +94,9 @@ export function BranchTossModal({
     setPicked(null);
     setPlanner(null);
     setQ('');
-    setTab('near');
+    setTab(firstTab);
     load();
-  }, [open, load]);
+  }, [open, load, firstTab]);
 
   const recommended = useMemo(
     () =>
@@ -170,9 +172,9 @@ export function BranchTossModal({
             value={tab}
             onChange={(v) => setTab(v as Tab)}
             options={[
-              { value: 'near', label: t('toss.tabNear') },
-              { value: 'rank', label: t('toss.tabRank') },
               ...(mode === 'consult' ? [{ value: 'planner', label: t('toss.tabPlanner') }] : []),
+              { value: 'rank', label: t('toss.tabRank') },
+              { value: 'near', label: t('toss.tabNear') },
             ]}
           />
           {tab !== 'near' && (
