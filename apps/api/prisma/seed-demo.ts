@@ -67,6 +67,8 @@ const HQ_DEPT_BY_CODE: Record<string, string> = {
 // hire = 입사일(시연용으로 정한 날 — 직급이 높을수록 오래 근무). 기존 전산 사번 날짜보다 앞선다
 const CHART: { name: string; org: string; position: string; hire: string; admin?: true }[] = [
   { name: '고국종', org: 'HQ', position: '대표이사', hire: '1996-03-04', admin: true },
+  // 통인에이치앤씨 대표이사 — 실제로는 자금 업무를 주로 본다
+  { name: '오경옥', org: 'CO-HNC', position: '대표이사', hire: '1996-03-04', admin: true },
   { name: '배기덕', org: 'GRP-PLAN', position: '실장', hire: '1998-03-02', admin: true },
   { name: '김완성', org: 'DEPT-MGMT', position: '본부장', hire: '1997-05-12', admin: true },
   { name: '강은숙', org: 'DEPT-MGMT', position: '차장', hire: '2008-08-18' },
