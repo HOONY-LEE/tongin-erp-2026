@@ -373,7 +373,8 @@ export function IntakePanel({
   const formInitial = (): Record<string, string> => {
     const addr: Record<string, string> = {};
     for (const [k, val] of Object.entries(v))
-      if (/^(from|to)(Zipcode|Addr|AddrDetail|Sido|Sigungu|Lat|Lng)$|^fromDong$/.test(k) && val) addr[k] = val;
+      if (/^(from|to)(Zipcode|Addr|AddrDetail|Sido|Sigungu|Lat|Lng)$|^fromDong$/.test(k) && val)
+        addr[k] = val;
     return {
       ...leadForm.defaults,
       customerName: v.customerName.trim(),
