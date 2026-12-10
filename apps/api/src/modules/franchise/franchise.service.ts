@@ -170,6 +170,50 @@ export class FranchiseService {
 
   // ── 가맹상호이용료 옵션 ──
 
+  /**
+   * 지점별 상호이용료 옵션 한꺼번에 지정 — 가맹점 정보가 없던 지점은 새로 만든다.
+   * 옵션을 빼면(null) 그 옵션 금액을 직접 입력 금액으로 남겨 금액이 갑자기 비지 않게 한다.
+   */
+  async assignRoyalty(
+    u: AuthPrincipal,
+    items: { orgUnitId: string; royaltyPlanId?: string | null }[],
+  ) {
+    const plans = await this.prisma.royaltyPlan.findMany({ select: { id: true, amount: true } });
+    const planIds = new Set(plans.map((p) => p.id));
+    if (items.some((i) => i.royaltyPlanId && !planIds.has(i.royaltyPlanId)))
+      throw new BadRequestException('없는 옵션이 있어요. 옵션 목록을 새로 불러와 주세요.');
+    const units = await this.prisma.orgUnit.findMany({
+      where: { id: { in: items.map((i) => i.orgUnitId) }, type: 'BRANCH' },
+      select: {
+        id: true,
+        franchiseInfo: { select: { royaltyPlan: { select: { amount: true } } } },
+      },
+    });
+    const ok = new Map(units.map((x) => [x.id, x]));
+    const by = u.userId ?? null;
+    await this.prisma.$transaction(
+      items
+        .filter((i) => ok.has(i.orgUnitId))
+        .map((i) => {
+          const planId = i.royaltyPlanId ?? null;
+          const prevAmount = ok.get(i.orgUnitId)?.franchiseInfo?.royaltyPlan?.amount ?? undefined;
+          const data = planId
+            ? { royaltyPlanId: planId, updatedByUserId: by }
+            : {
+                royaltyPlanId: null,
+                ...(prevAmount && { royalty: prevAmount }),
+                updatedByUserId: by,
+              };
+          return this.prisma.franchiseInfo.upsert({
+            where: { orgUnitId: i.orgUnitId },
+            create: { orgUnitId: i.orgUnitId, ...data },
+            update: data,
+          });
+        }),
+    );
+    return { updated: items.filter((i) => ok.has(i.orgUnitId)).length };
+  }
+
   async royaltyPlans(): Promise<RoyaltyPlan[]> {
     const rows = await this.prisma.royaltyPlan.findMany({
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],

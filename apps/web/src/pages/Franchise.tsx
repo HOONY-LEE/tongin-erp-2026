@@ -10,6 +10,7 @@ import {
   type RoyaltyPlan,
 } from '@tongin/shared';
 import { RoyaltyPlansModal } from '../components/franchise/RoyaltyPlansModal';
+import { RoyaltyAssignModal } from '../components/franchise/RoyaltyAssignModal';
 import { api, ApiError } from '../lib/api';
 import { useAuth } from '../auth/AuthContext';
 import { useDetailParam, useTabParam } from '../lib/useDetailParam';
@@ -110,6 +111,7 @@ export default function Franchise() {
   // 가맹상호이용료 옵션 — 지점마다 하나를 고른다
   const [plans, setPlans] = useState<RoyaltyPlan[]>([]);
   const [plansOpen, setPlansOpen] = useState(false);
+  const [assignOpen, setAssignOpen] = useState(false);
   useEffect(() => {
     api<RoyaltyPlan[]>('/franchise/royalty-plans')
       .then(setPlans)
@@ -461,9 +463,16 @@ export default function Franchise() {
         onRefresh={load}
         updatedAt={updatedAt}
         actions={
-          <Button variant="outline" size="sm" onClick={() => setPlansOpen(true)}>
-            {t('royalty.open')}
-          </Button>
+          <>
+            {can('FRANCHISE.UPDATE') && (
+              <Button variant="outline" size="sm" onClick={() => setAssignOpen(true)}>
+                {t('royalty.assignOpen')}
+              </Button>
+            )}
+            <Button variant="outline" size="sm" onClick={() => setPlansOpen(true)}>
+              {t('royalty.open')}
+            </Button>
+          </>
         }
       />
       <RoyaltyPlansModal
@@ -474,6 +483,12 @@ export default function Franchise() {
           setPlans(ps);
           await load();
         }}
+      />
+      <RoyaltyAssignModal
+        open={assignOpen}
+        rows={data?.rows ?? []}
+        onClose={() => setAssignOpen(false)}
+        onSaved={load}
       />
       <div className={styles.tiles}>
         {tile(t('fran.stat.active'), s.total, 'all')}

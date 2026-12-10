@@ -109,6 +109,18 @@ class RoyaltyPlansDto {
   items!: RoyaltyPlanDto[];
 }
 
+class RoyaltyAssignItem {
+  @IsUUID() orgUnitId!: string;
+  @IsOptional() @IsUUID() royaltyPlanId?: string | null;
+}
+class RoyaltyAssignDto {
+  @IsArray()
+  @ArrayMaxSize(500)
+  @ValidateNested({ each: true })
+  @Type(() => RoyaltyAssignItem)
+  items!: RoyaltyAssignItem[];
+}
+
 /** 가맹 — 가맹점 현황 · 가맹 영업 CRM */
 @Controller('franchise')
 export class FranchiseController {
@@ -131,6 +143,13 @@ export class FranchiseController {
   @RequirePermissions('FRANCHISE.UPDATE')
   saveRoyaltyPlans(@Body() dto: RoyaltyPlansDto) {
     return this.svc.saveRoyaltyPlans(dto.items);
+  }
+
+  /** 지점별 상호이용료 옵션 한꺼번에 지정(null = 옵션 빼기) */
+  @Put('royalty-assign')
+  @RequirePermissions('FRANCHISE.UPDATE')
+  assignRoyalty(@CurrentUser() u: AuthPrincipal, @Body() dto: RoyaltyAssignDto) {
+    return this.svc.assignRoyalty(u, dto.items);
   }
 
   @Put('branches/:orgUnitId')

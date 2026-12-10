@@ -3,6 +3,17 @@ import { defineNs } from './define';
 
 export default defineNs({
   ko: {
+    assignOpen: '지점별 상호이용료',
+    assignTitle: '지점별 상호이용료 지정',
+    assignHint:
+      '지점마다 옵션을 고르고 한 번에 저장해요. [주소로 채우기]는 빈 지점만 서울 강남·서초 → 강남·서초, 서울·경기·인천 → 수도권, 그 밖 → 지방으로 채워요.',
+    findBranch: '지점 이름·주소 찾기',
+    emptyN: '안 정한 지점 {{v0}}곳',
+    fill: '주소로 채우기',
+    filled: '{{v0}}곳을 주소로 채웠어요. 확인하고 저장해 주세요',
+    none: '안 정함',
+    changedN: '바뀐 지점 {{v0}}곳',
+    assigned: '{{v0}}곳의 상호이용료를 저장했어요',
     open: '상호이용료 옵션',
     title: '가맹상호이용료 옵션',
     hint: '옵션을 정해 두고 지점마다 하나를 골라요(가맹점 정보 수정). 금액을 바꾸면 그 옵션을 쓰는 지점이 모두 바뀌어요.',
@@ -22,6 +33,17 @@ export default defineNs({
     custom: '직접 입력',
   },
   en: {
+    assignOpen: 'Fees by branch',
+    assignTitle: 'Brand fee by branch',
+    assignHint:
+      'Pick an option for each branch and save at once. [Fill by address] fills only empty branches: Seoul Gangnam/Seocho → Gangnam·Seocho, Seoul/Gyeonggi/Incheon → Metro, others → Regional.',
+    findBranch: 'Find branch or address',
+    emptyN: '{{v0}} not set',
+    fill: 'Fill by address',
+    filled: 'Filled {{v0}} branches by address. Check and save',
+    none: 'Not set',
+    changedN: '{{v0}} changed',
+    assigned: 'Saved brand fee for {{v0}} branches',
     open: 'Brand fee options',
     title: 'Brand fee options',
     hint: 'Set up options and pick one per branch (edit franchise info). Changing an amount updates every branch on that option.',
@@ -41,6 +63,17 @@ export default defineNs({
     custom: 'Custom amount',
   },
   zh: {
+    assignOpen: '各门店使用费',
+    assignTitle: '指定各门店商号使用费',
+    assignHint:
+      '为每个门店选择选项后一次保存。[按地址填写]只填未设置的门店：首尔江南·瑞草 → 江南·瑞草，首尔·京畿·仁川 → 首都圈，其他 → 地方。',
+    findBranch: '搜索门店名称·地址',
+    emptyN: '未设置 {{v0}} 家',
+    fill: '按地址填写',
+    filled: '已按地址填写 {{v0}} 家，请确认后保存',
+    none: '未设置',
+    changedN: '已更改 {{v0}} 家',
+    assigned: '已保存 {{v0}} 家门店的使用费',
     open: '商号使用费选项',
     title: '加盟商号使用费选项',
     hint: '先设定选项，再为每个门店选择一个(修改加盟信息)。修改金额后，使用该选项的门店会全部变更。',
