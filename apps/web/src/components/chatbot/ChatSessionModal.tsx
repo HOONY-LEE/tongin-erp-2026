@@ -101,7 +101,9 @@ export function ChatSessionModal({ id, onClose }: { id: string | null; onClose: 
                   ? t('bot.lead', { v0: d.leadNo })
                   : d.csCallId
                     ? t('bot.callback')
-                    : t('bot.none')}
+                    : d.phone
+                      ? t('bot.pending')
+                      : t('bot.none')}
               </dd>
             </dl>
             {fields.length > 0 && (

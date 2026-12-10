@@ -29,14 +29,14 @@ interface ChatRow {
 }
 
 /**
- * 챗봇 상담 — 홈페이지 챗봇 대화 목록(최근 순). 연락처 남김/없음으로 나눠 보고,
+ * 챗봇 상담 — 홈페이지 챗봇 대화 목록(최근 순). 접수 전(연락처 남김)/접수 완료/대화만으로 나눠 보고,
  * 줄을 누르면 대화 전체(말풍선)와 챗봇이 받은 내용을 본다.
  */
 export default function Chatbot() {
   const { t } = useTranslation();
   const toast = useToast();
   const [sp, setSp] = useSearchParams();
-  const [contact, setContact] = useState<'all' | 'yes' | 'no'>('yes');
+  const [stage, setStage] = useState<'all' | 'pending' | 'done' | 'chat'>('pending');
   const [q, setQ] = useState('');
   const [rows, setRows] = useState<ChatRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -62,7 +62,7 @@ export default function Chatbot() {
     setLoading(true);
     try {
       const qs = new URLSearchParams({ limit: '200' });
-      if (contact !== 'all') qs.set('contact', contact);
+      if (stage !== 'all') qs.set('stage', stage);
       if (q.trim()) qs.set('q', q.trim().slice(0, 50));
       const r = await api<{ rows: ChatRow[] }>(`/chat-sessions?${qs}`);
       if (my === seq.current) setRows(r.rows);
@@ -72,7 +72,7 @@ export default function Chatbot() {
     } finally {
       if (my === seq.current) setLoading(false);
     }
-  }, [contact, q, toast, t]);
+  }, [stage, q, toast, t]);
   useEffect(() => {
     const id = window.setTimeout(() => void load(), 250);
     return () => window.clearTimeout(id);
@@ -121,6 +121,8 @@ export default function Chatbot() {
           <span className={styles.chipLead}>{t('bot.lead', { v0: r.leadNo as string })}</span>
         ) : r.callback ? (
           <span className={styles.chipCallback}>{t('bot.callback')}</span>
+        ) : r.phone ? (
+          <span className={styles.chipCallback}>{t('bot.pending')}</span>
         ) : (
           <span className={styles.chipNone}>-</span>
         ),
@@ -134,11 +136,12 @@ export default function Chatbot() {
       <DataTable
         tabs={
           <SegmentedControl
-            value={contact}
-            onChange={(x) => setContact(x as 'all' | 'yes' | 'no')}
+            value={stage}
+            onChange={(x) => setStage(x as 'all' | 'pending' | 'done' | 'chat')}
             options={[
-              { value: 'yes', label: t('bot.withContact') },
-              { value: 'no', label: t('bot.noContact') },
+              { value: 'pending', label: t('bot.stPending') },
+              { value: 'done', label: t('bot.stDone') },
+              { value: 'chat', label: t('bot.stChat') },
               { value: 'all', label: t('bot.all') },
             ]}
           />

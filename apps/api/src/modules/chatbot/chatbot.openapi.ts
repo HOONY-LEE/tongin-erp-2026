@@ -32,6 +32,8 @@ export const CHATBOT_OPENAPI = {
       '- 머리말 `X-Api-Key`에 받은 비밀 열쇠를 넣습니다.',
       '- 대화는 오갈 때마다(또는 몇 개씩 모아) 같은 `sessionId`로 보내면 이어 붙습니다. 같은 메시지 `id`는 한 번만 저장됩니다.',
       '- 요청 제한: IP당 1분에 300번(접수는 30번).',
+      '- 시험 모드: 머리말 `X-Dry-Run: true`를 붙이면 검사만 하고 저장하지 않습니다.',
+      '- 마지막 메시지 뒤 30분 동안 말이 없으면 대화가 끝난 것으로 봅니다. 연락처·동의를 받고 접수하지 않은 대화는 그때 상담원 콜백 목록에 올라갑니다.',
     ].join('\n'),
   },
   servers: [
@@ -39,6 +41,15 @@ export const CHATBOT_OPENAPI = {
     { url: 'http://localhost:3001/api', description: '개발(로컬)' },
   ],
   components: {
+    parameters: {
+      DryRun: {
+        name: 'X-Dry-Run',
+        in: 'header',
+        required: false,
+        schema: { type: 'string', enum: ['true'] },
+        description: '시험 모드 — true면 검사만 하고 아무것도 저장하지 않습니다(개발 중에 쓰세요)',
+      },
+    },
     securitySchemes: { ApiKey: { type: 'apiKey', in: 'header', name: 'X-Api-Key' } },
     schemas: {
       Consent: consent,
@@ -173,6 +184,7 @@ export const CHATBOT_OPENAPI = {
         description:
           '대화가 오갈 때마다 보내 주세요. 처음이면 만들고, 있으면 새 메시지만 붙입니다. 연락처·뽑은 값도 같이 보낼 수 있습니다.',
         parameters: [
+          { $ref: '#/components/parameters/DryRun' },
           {
             name: 'sessionId',
             in: 'path',
@@ -202,6 +214,7 @@ export const CHATBOT_OPENAPI = {
     },
     '/public/chatbot/intakes': {
       post: {
+        parameters: [{ $ref: '#/components/parameters/DryRun' }],
         summary: '접수 만들기',
         description:
           '이사 날짜(moveDate)와 출발지(fromAddr)가 있으면 접수(경로: 챗봇)를 만듭니다. 빠졌으면 상담원 콜백 목록에 "챗봇" 표시로 남겨 상담원이 다시 전화합니다. 같은 sessionId로 두 번 보내면 처음 결과를 돌려줍니다.',
