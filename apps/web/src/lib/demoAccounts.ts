@@ -42,6 +42,13 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     desc: '대표이사 · 전체 권한',
   },
   {
+    group: '대표',
+    loginId: 'kyungok_oh',
+    password: DEMO_PASSWORD,
+    name: '오경옥',
+    desc: '통인 H&C 대표이사 · 자금',
+  },
+  {
     group: '그룹 기획 관리실',
     loginId: 'kideok_bae',
     password: DEMO_PASSWORD,
