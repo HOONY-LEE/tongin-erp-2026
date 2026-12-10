@@ -4,7 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { EventBusService } from '../../events/event-bus.service';
 import { ScopeService } from '../../scope/scope.service';
 import { BranchTerritoryService } from '../branch-territory/branch-territory.service';
-import { PlannerTerritoryService } from '../branch-territory/planner-territory';
+import { AreaRankService } from '../branch-territory/area-rank';
 import { SIGUNGU_CENTER } from '../branch-territory/sigungu-centers';
 import { PrincipalCache } from '../../auth/principal-cache.service';
 
@@ -47,6 +47,8 @@ export interface BranchSuggestion {
   closed: boolean;
   /** 출발지 구역을 맡은 지점(지점 담당 영역) */
   territory: boolean;
+  /** 출발지 지역 순위표에서의 순위(없으면 null) */
+  areaRank: number | null;
   /** 이 접수를 반려했던 지점 */
   rejected: boolean;
   /** 가맹점 순위(1부터, 순위표에 없으면 null) */
@@ -68,7 +70,7 @@ export class LeadTossService {
     private readonly eventBus: EventBusService,
     private readonly scope: ScopeService,
     private readonly territory: BranchTerritoryService,
-    private readonly plannerArea: PlannerTerritoryService,
+    private readonly areaRank: AreaRankService,
   ) {}
 
   private async hqLead(id: string, p: AuthPrincipal) {
@@ -85,6 +87,9 @@ export class LeadTossService {
         moveDate: true,
         fromSido: true,
         fromSigungu: true,
+        fromDong: true,
+        fromAddr: true,
+        fromAddrDetail: true,
         fromLat: true,
         fromLng: true,
         rejectedAt: true,
@@ -110,7 +115,7 @@ export class LeadTossService {
 
   async suggestions(id: string, p: AuthPrincipal) {
     const lead = await this.hqLead(id, p);
-    const [branches, closed, owner, areas, ranks, planners, areaPlanner] = await Promise.all([
+    const [branches, closed, owner, areas, ranks, planners, area] = await Promise.all([
       this.prisma.orgUnit.findMany({
         where: {
           type: 'BRANCH',
@@ -147,9 +152,29 @@ export class LeadTossService {
           employee: { select: { id: true, name: true, position: { select: { name: true } } } },
         },
       }),
-      this.plannerArea.resolve(lead.fromSido, lead.fromSigungu),
+      this.areaRank.resolve(
+        lead.fromSido,
+        lead.fromSigungu,
+        lead.fromDong,
+        [lead.fromAddr, lead.fromAddrDetail].filter(Boolean).join(' '),
+      ),
     ]);
     const rankOf = new Map(ranks.map((r) => [r.orgUnitId, r.rank]));
+    /** 출발지 지역 순위표(동 → 구)에서의 순위 */
+    const areaRankOf = new Map(
+      (area?.items ?? []).map((i) => [i.orgUnitId ?? i.employeeId, i.rank]),
+    );
+    // 지역 순위표에만 있는(전체 순위표에는 없는) 플래너도 보여 준다
+    const ranked = new Set(planners.map((r) => r.employee!.id));
+    const extraIds = (area?.items ?? [])
+      .map((i) => i.employeeId)
+      .filter((x): x is string => !!x && !ranked.has(x));
+    const extra = extraIds.length
+      ? await this.prisma.employee.findMany({
+          where: { id: { in: extraIds }, isActive: true, resignDate: null },
+          select: { id: true, name: true, position: { select: { name: true } } },
+        })
+      : [];
     // 출발지 — 좌표가 있으면 그대로, 없으면 시·군·구 가운데
     const from: Pt | null =
       lead.fromLat != null && lead.fromLng != null
@@ -183,6 +208,7 @@ export class LeadTossService {
         distanceKm: place.km,
         closed: closed === 'ALL' || closed.has(b.id),
         territory: owner?.orgUnitId === b.id,
+        areaRank: areaRankOf.get(b.id) ?? null,
         rejected: lead.rejectedFromOrgId === b.id,
         rank: rankOf.get(b.id) ?? null,
         lat: place.at?.lat ?? null,
@@ -203,16 +229,29 @@ export class LeadTossService {
       allClosed: closed === 'ALL',
       branches: rows,
       plannerEmpId: lead.plannerEmpId,
-      // 출발지 구역을 맡은 플래너를 맨 앞으로, 나머지는 순위대로
-      planners: planners
-        .map((r) => ({
-          employeeId: r.employee!.id,
-          name: r.employee!.name,
-          position: r.employee!.position?.name ?? null,
-          rank: r.rank,
-          territory: r.employee!.id === areaPlanner,
+      /** 출발지에 맞은 지역 순위표 — 어느 동(또는 구 전체) 기준인지 */
+      area: area
+        ? { sido: area.sido, sigungu: area.sigungu, dong: area.dong, level: area.level }
+        : null,
+      // 그 지역 순위표의 플래너를 순위대로 맨 앞에, 나머지는 전체 순위대로
+      planners: [
+        ...planners.map((r) => ({ e: r.employee!, rank: r.rank as number | null })),
+        ...extra.map((e) => ({ e, rank: null as number | null })),
+      ]
+        .map(({ e, rank }) => ({
+          employeeId: e.id,
+          name: e.name,
+          position: e.position?.name ?? null,
+          rank,
+          areaRank: areaRankOf.get(e.id) ?? null,
+          territory: areaRankOf.has(e.id),
         }))
-        .sort((a, b) => Number(b.territory) - Number(a.territory) || a.rank - b.rank),
+        .sort(
+          (a, b) =>
+            (a.areaRank ?? 1e9) - (b.areaRank ?? 1e9) ||
+            (a.rank ?? 1e9) - (b.rank ?? 1e9) ||
+            a.name.localeCompare(b.name, 'ko'),
+        ),
     };
   }
 

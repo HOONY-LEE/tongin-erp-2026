@@ -724,7 +724,12 @@ export class EstimateService implements OnModuleInit {
       }),
       this.prisma.lead.update({
         where: { id: estimate.leadId },
-        data: { ...address, visitDate: dateOnly(dto.visitDate), moveDate: dateOnly(dto.moveDate) },
+        data: {
+          ...address,
+          fromDong: dto.fromDong,
+          visitDate: dateOnly(dto.visitDate),
+          moveDate: dateOnly(dto.moveDate),
+        },
       }),
     ]);
     // 주소가 바뀌었을 수 있으니 거리를 다시 잰다

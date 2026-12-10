@@ -1,11 +1,11 @@
 import { Module } from '@nestjs/common';
 import { BranchTerritoryController } from './branch-territory.controller';
 import { BranchTerritoryService } from './branch-territory.service';
-import { PlannerTerritoryController, PlannerTerritoryService } from './planner-territory';
+import { AreaRankController, AreaRankService } from './area-rank';
 
 @Module({
-  controllers: [BranchTerritoryController, PlannerTerritoryController],
-  providers: [BranchTerritoryService, PlannerTerritoryService],
-  exports: [BranchTerritoryService, PlannerTerritoryService],
+  controllers: [BranchTerritoryController, AreaRankController],
+  providers: [BranchTerritoryService, AreaRankService],
+  exports: [BranchTerritoryService, AreaRankService],
 })
 export class BranchTerritoryModule {}

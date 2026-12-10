@@ -38,6 +38,8 @@ export function AddressField({ addrPrefix, label, values, setField, required }: 
     setField(k('addr'), r.roadAddress);
     setField(k('sido'), r.sido);
     setField(k('sigungu'), r.sigungu);
+    // 출발지 법정동 — 동 단위 토스 순위(강남·송파 등)에 쓴다. 출발 주소에만 있다
+    if (addrPrefix === 'from') setField('fromDong', r.bname ?? '');
     setField(k('lat'), '');
     setField(k('lng'), '');
     setSearchOpen(false);

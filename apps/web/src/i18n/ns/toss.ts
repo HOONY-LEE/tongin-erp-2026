@@ -3,6 +3,9 @@ import { defineNs } from './define';
 
 export default defineNs({
   ko: {
+    areaRankN: '이 지역 {{v0}}순위',
+    areaOf: '{{v0}} 순위표가 먼저 나와요.',
+    areaMixed: '출발지 동을 몰라 {{v0}}의 동 순위표를 합쳐 보여요.',
     pageDesc: '본사에 있는 접수를 가맹점이나 본사 플래너에 넘겨요.',
     segConsult: '상담 토스',
     segEstimate: '견적 토스',
@@ -77,6 +80,9 @@ export default defineNs({
     failed: '넘기지 못했어요',
   },
   en: {
+    areaRankN: 'Area #{{v0}}',
+    areaOf: 'The {{v0}} ranking comes first.',
+    areaMixed: 'Origin neighborhood unknown, so the {{v0}} rankings are merged.',
     pageDesc: 'Hand off HQ leads to branches or HQ planners.',
     segConsult: 'Consultation',
     segEstimate: 'Estimate',
@@ -152,6 +158,9 @@ export default defineNs({
     failed: 'Could not hand off',
   },
   zh: {
+    areaRankN: '本地区第{{v0}}位',
+    areaOf: '优先显示{{v0}}的排名。',
+    areaMixed: '不知道出发地的洞，合并显示{{v0}}各洞的排名。',
     pageDesc: '把总部的受理转给加盟店或总部规划师。',
     segConsult: '咨询转交',
     segEstimate: '报价转交',

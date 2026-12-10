@@ -16,6 +16,8 @@ interface Suggestion {
   territory: boolean;
   rejected: boolean;
   rank: number | null;
+  /** 출발지 지역 순위표에서의 순위 */
+  areaRank: number | null;
   lat: number | null;
   lng: number | null;
 }
@@ -23,17 +25,25 @@ interface Planner {
   employeeId: string;
   name: string;
   position: string | null;
-  rank: number;
-  /** 출발지 구역을 맡은 플래너(담당 영역 지도) */
-  territory?: boolean;
+  /** 전체 순위표 순위(지역 순위표에만 있으면 null) */
+  rank: number | null;
+  /** 출발지 지역 순위표에서의 순위 */
+  areaRank: number | null;
 }
 interface Suggestions {
   moveDate: string | null;
   hasOrigin: boolean;
   from: { lat: number; lng: number } | null;
   allClosed: boolean;
+  /** 출발지에 맞은 지역 순위표 — 동 기준 / 구 전체 / 동을 몰라 합친 것 */
+  area: {
+    sido: string;
+    sigungu: string;
+    dong: string | null;
+    level: 'dong' | 'gu' | 'mixed';
+  } | null;
   branches: Suggestion[];
-  ownerEmpId: string | null;
+  plannerEmpId: string | null;
   planners: Planner[];
 }
 type Tab = 'near' | 'rank' | 'planner';
@@ -111,7 +121,12 @@ export function BranchTossModal({
   const ordered = useMemo(() => {
     const list = data?.branches ?? [];
     if (tab !== 'rank') return list;
-    return list.filter((b) => b.rank != null).sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0));
+    // 그 지역 순위표의 가맹점이 먼저(지역 순위대로), 그 뒤에 전체 순위표
+    return list
+      .filter((b) => b.areaRank != null || b.rank != null)
+      .sort(
+        (a, b) => (a.areaRank ?? 1e9) - (b.areaRank ?? 1e9) || (a.rank ?? 1e9) - (b.rank ?? 1e9),
+      );
   }, [data, tab]);
   const term = q.trim();
   const shown = ordered.filter(
@@ -151,10 +166,16 @@ export function BranchTossModal({
     }
   };
 
+  const areaName = data?.area ? [data.area.sigungu, data.area.dong].filter(Boolean).join(' ') : '';
+  const areaHint = !data?.area
+    ? ''
+    : data.area.level === 'mixed'
+      ? t('toss.areaMixed', { v0: areaName })
+      : t('toss.areaOf', { v0: areaName });
   const hint = isPlanner
-    ? t('toss.hintPlanner')
+    ? `${areaHint} ${t('toss.hintPlanner')}`.trim()
     : tab === 'rank'
-      ? t('toss.hintRank')
+      ? `${areaHint} ${t('toss.hintRank')}`.trim()
       : data?.moveDate
         ? t('toss.hintDate', { v0: data.moveDate })
         : t('toss.hintNoDate');
@@ -216,15 +237,22 @@ export function BranchTossModal({
                     <button
                       key={p.employeeId}
                       type="button"
-                      disabled={data.ownerEmpId === p.employeeId}
+                      disabled={data.plannerEmpId === p.employeeId}
                       className={`${styles.row} ${planner === p.employeeId ? styles.on : ''}`}
                       onClick={() => setPlanner(p.employeeId)}
                     >
                       <span className={styles.main}>
-                        <em className={styles.rankNo}>{t('toss.rankN', { v0: p.rank })}</em>
+                        {p.areaRank != null ? (
+                          <i className={styles.tagPick}>
+                            {t('toss.areaRankN', { v0: p.areaRank })}
+                          </i>
+                        ) : (
+                          p.rank != null && (
+                            <em className={styles.rankNo}>{t('toss.rankN', { v0: p.rank })}</em>
+                          )
+                        )}
                         <b>{p.name}</b>
-                        {p.territory && <i className={styles.tagArea}>{t('toss.territory')}</i>}
-                        {data.ownerEmpId === p.employeeId && (
+                        {data.plannerEmpId === p.employeeId && (
                           <i className={styles.tagArea}>{t('toss.current')}</i>
                         )}
                       </span>
@@ -246,11 +274,15 @@ export function BranchTossModal({
                     onClick={() => setPicked(b.orgUnitId)}
                   >
                     <span className={styles.main}>
-                      {b.rank != null && (
-                        <em className={styles.rankNo}>{t('toss.rankN', { v0: b.rank })}</em>
+                      {b.areaRank != null ? (
+                        <i className={styles.tagPick}>{t('toss.areaRankN', { v0: b.areaRank })}</i>
+                      ) : (
+                        b.rank != null && (
+                          <em className={styles.rankNo}>{t('toss.rankN', { v0: b.rank })}</em>
+                        )
                       )}
                       <b>{b.name}</b>
-                      {recommended.has(b.orgUnitId) && (
+                      {tab === 'near' && recommended.has(b.orgUnitId) && (
                         <i className={styles.tagPick}>{t('toss.recommended')}</i>
                       )}
                       {b.territory && <i className={styles.tagArea}>{t('toss.territory')}</i>}
