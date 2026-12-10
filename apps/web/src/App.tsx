@@ -21,6 +21,7 @@ const DevTools = lazy(() => import('./pages/DevTools'));
 const BranchTerritory = lazy(() => import('./pages/BranchTerritory'));
 const TossCenter = lazy(() => import('./pages/TossCenter'));
 const ClosureCalendar = lazy(() => import('./pages/ClosureCalendar'));
+const Chatbot = lazy(() => import('./pages/Chatbot'));
 const WidgetStudio = lazy(() => import('./pages/WidgetStudio'));
 const SystemLogs = lazy(() => import('./pages/SystemLogs'));
 const AccessLogs = lazy(() => import('./pages/AccessLogs'));
@@ -154,6 +155,7 @@ function Shell() {
         <Route path="/calendar" element={page(<CalendarPage />)} />
         {/* 마감 캘린더 — 캘린더를 이사일 마감만 보이게 */}
         <Route path="/closures" element={page(<ClosureCalendar />)} />
+        <Route path="/chatbot" element={page(<Chatbot />)} />
         <Route path="/estimates" element={page(<Estimates />)} />
         <Route path="/estimates/:id" element={page(<EstimateDetail />)} />
         <Route path="/contracts" element={page(<Contracts />)} />

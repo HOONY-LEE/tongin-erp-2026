@@ -2603,3 +2603,48 @@ model PlannerTerritory {
   @@index([employeeId])
   @@map("planner_territory")
 }
+
+/// 홈페이지 챗봇 상담(대화 한 번) — 홈페이지 서버가 비밀 열쇠로 보낸다. 연락처가 오면 고객·접수와 잇는다
+model ChatSession {
+  id             String        @id @default(uuid()) @db.Uuid
+  /// 홈페이지가 정한 대화 번호(같은 번호로 여러 번 보내면 이어 붙인다)
+  externalId     String        @unique @map("external_id")
+  /// 숫자만(01012345678)
+  phone          String?
+  customerName   String?       @map("customer_name")
+  consent        Boolean       @default(false)
+  consentAt      DateTime?     @map("consent_at") @db.Timestamptz(6)
+  consentVersion String?       @map("consent_version")
+  /// 챗봇이 대화에서 뽑은 값 { moveDate, fromAddr, toAddr, moveType, ... }
+  fields         Json          @default("{}")
+  customerId     String?       @map("customer_id") @db.Uuid
+  leadId         String?       @map("lead_id") @db.Uuid
+  /// 접수 대신 콜백 목록에 남긴 경우
+  csCallId       String?       @map("cs_call_id") @db.Uuid
+  messageCount   Int           @default(0) @map("message_count")
+  lastMessageAt  DateTime?     @map("last_message_at") @db.Timestamptz(6)
+  endedAt        DateTime?     @map("ended_at") @db.Timestamptz(6)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  messages       ChatMessage[]
+
+  @@index([phone])
+  @@index([lastMessageAt])
+  @@map("chat_session")
+}
+
+/// 챗봇 대화 한 줄 — 같은 메시지 번호로 다시 와도 한 번만 남긴다
+model ChatMessage {
+  id         String      @id @default(uuid()) @db.Uuid
+  sessionId  String      @map("session_id") @db.Uuid
+  session    ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  externalId String      @map("external_id")
+  /// CUSTOMER 고객 | BOT 챗봇 | AGENT 상담원
+  role       String
+  text       String
+  at         DateTime    @db.Timestamptz(6)
+
+  @@unique([sessionId, externalId])
+  @@index([sessionId, at])
+  @@map("chat_message")
+}

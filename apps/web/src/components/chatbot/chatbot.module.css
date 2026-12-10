@@ -1,0 +1,140 @@
+.skel {
+  display: grid;
+  gap: 10px;
+}
+.detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 16px;
+  height: min(62vh, 560px);
+}
+.chat {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--bg-subtle, #f6f7f9);
+}
+.msg {
+  display: flex;
+  flex-direction: column;
+  max-width: 78%;
+  align-self: flex-start;
+}
+.r_CUSTOMER {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+.who {
+  font-size: 11px;
+  color: var(--text-muted, #8a8f98);
+  margin-bottom: 3px;
+}
+.bubble {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--bg-surface, #fff);
+  border: 1px solid var(--border-subtle, #e6e8ec);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.r_CUSTOMER .bubble {
+  background: var(--primary-50, #eaf2ff);
+  border-color: var(--primary-100, #cfe0ff);
+}
+.r_AGENT .bubble {
+  background: #f3efff;
+  border-color: #e2d9ff;
+}
+.empty {
+  margin: auto;
+  color: var(--text-muted, #8a8f98);
+  font-size: 13px;
+}
+.side {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sideTitle {
+  font-size: 12px;
+  color: var(--text-secondary, #5b616e);
+  margin-top: 4px;
+}
+.info {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 6px 8px;
+  margin: 0;
+  font-size: 13px;
+}
+.info dt {
+  color: var(--text-muted, #8a8f98);
+}
+.info dd {
+  margin: 0;
+  word-break: break-word;
+}
+.pair {
+  display: contents;
+}
+.links {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+.linkBtn {
+  border: 1px solid var(--border-subtle, #e6e8ec);
+  background: var(--bg-surface, #fff);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.linkBtn:hover {
+  background: var(--bg-subtle, #f6f7f9);
+}
+.chipLead,
+.chipCallback,
+.chipNone {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.chipLead {
+  background: #e7f6ee;
+  color: #15803d;
+}
+.chipCallback {
+  background: #fff4e5;
+  color: #b45309;
+}
+.chipNone {
+  color: var(--text-muted, #8a8f98);
+}
+.fieldsCell {
+  color: var(--text-secondary, #5b616e);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 720px) {
+  .detail {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+  .chat {
+    max-height: 50vh;
+  }
+}
