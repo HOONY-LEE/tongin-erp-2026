@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Banknote,
@@ -16,6 +16,7 @@ import { Button, ListPage, SegmentedControl, Textarea, useToast } from '../compo
 import { api, ApiError } from '../lib/api';
 import { fmtDateTime } from '../lib/dateFormat';
 import {
+  LINKS,
   PERSONAS,
   QUESTIONS,
   ROLES,
@@ -47,6 +48,42 @@ export default function BusinessFlow() {
   const [playing, setPlaying] = useState(false);
   const refs = useRef(new Map<string, HTMLElement>());
   const wrapRef = useRef<HTMLDivElement>(null);
+  const chartRef = useRef<HTMLDivElement>(null);
+  /** 되돌아가는 연결선(콜백 → 상담원 접수 등록 등) — 노드 위치를 재서 그린다 */
+  const [links, setLinks] = useState<{ from: string; to: string; d: string; end: string }[]>([]);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    const chart = chartRef.current;
+    if (!chart) return;
+    const measure = () => {
+      const c = chart.getBoundingClientRect();
+      setSize({ w: chart.scrollWidth, h: chart.scrollHeight });
+      setLinks(
+        LINKS.flatMap((l) => {
+          const a = refs.current.get(l.from)?.getBoundingClientRect();
+          const b = refs.current.get(l.to)?.getBoundingClientRect();
+          if (!a || !b) return [];
+          const ay = a.top + a.height / 2 - c.top;
+          const by = b.top + b.height / 2 - c.top;
+          const left = b.left + b.width / 2 < a.left + a.width / 2;
+          const sx = (left ? a.left : a.right) - c.left;
+          const ex = (left ? b.right : b.left) - c.left;
+          const dx = Math.max(48, Math.abs(ex - sx) * 0.35);
+          const k = left ? -1 : 1;
+          const d = `M ${sx} ${ay} C ${sx + k * dx} ${ay}, ${ex - k * dx} ${by}, ${ex} ${by}`;
+          // 화살촉 — 대상 노드 옆면을 향해
+          const end = left
+            ? `${ex},${by} ${ex + 9},${by - 5} ${ex + 9},${by + 5}`
+            : `${ex},${by} ${ex - 9},${by - 5} ${ex - 9},${by + 5}`;
+          return [{ ...l, d, end }];
+        }),
+      );
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(chart);
+    return () => ro.disconnect();
+  }, []);
   // 흐름도가 넓다 — 처음에는 가운데(시작 노드)가 보이게
   useEffect(() => {
     const w = wrapRef.current;
@@ -111,6 +148,9 @@ export default function BusinessFlow() {
     [shown],
   );
   const current = persona ? path[step]?.id : null;
+  /** 지금 따라간 길에서 지난 연결선 */
+  const linkOn = (from: string, to: string) =>
+    shown.some((v, i) => v.id === from && shown[i + 1]?.id === to);
 
   // 자동 재생
   useEffect(() => {
@@ -268,7 +308,21 @@ export default function BusinessFlow() {
       </div>
       <div className={styles.body}>
         <div ref={wrapRef} className={styles.chartWrap}>
-          <div className={styles.chart}>
+          <div ref={chartRef} className={styles.chart}>
+            <svg className={styles.links} width={size.w} height={size.h} aria-hidden>
+              {links.map((l) => {
+                const on = linkOn(l.from, l.to);
+                return (
+                  <g
+                    key={l.from}
+                    className={`${styles.link} ${on ? styles.linkOn : ''} ${persona && !on ? styles.linkDim : ''}`}
+                  >
+                    <path d={l.d} />
+                    <polygon points={l.end} />
+                  </g>
+                );
+              })}
+            </svg>
             {SECTIONS.map((s, i) => (
               <section key={s.id} className={styles.section}>
                 <h3 className={styles.secHead}>

@@ -55,6 +55,7 @@ const N: FNode[] = [
     kind: 'dec',
     branches: [
       { key: 'web', to: 'webForm' },
+      { key: 'chat', to: 'chatTalk' },
       { key: 'ai', to: 'aiCall' },
       { key: 'phone', to: 'phCall' },
       { key: 'self', to: 'selfReg' },
@@ -63,6 +64,26 @@ const N: FNode[] = [
   { id: 'webForm', kind: 'proc', role: 'customer', next: 'webLead', qs: ['online'] },
   { id: 'webLead', kind: 'proc', role: 'system', next: 'gWeb' },
   { id: 'gWeb', kind: 'goto', target: 'classify' },
+
+  // 홈페이지 챗봇 — 대화는 바로 저장, 접수하기를 누르면 접수 / 연락처만 남기고 나가면 30분 뒤 콜백
+  { id: 'chatTalk', kind: 'proc', role: 'customer', next: 'dChatDone' },
+  {
+    id: 'dChatDone',
+    kind: 'dec',
+    role: 'customer',
+    branches: [
+      { key: 'submit', to: 'chatLead' },
+      { key: 'leaveContact', to: 'chatPend' },
+      { key: 'leaveAnon', to: 'chatAnon' },
+    ],
+  },
+  { id: 'chatLead', kind: 'proc', role: 'system', next: 'gChat', qs: ['online'] },
+  { id: 'gChat', kind: 'goto', target: 'classify' },
+  { id: 'chatPend', kind: 'proc', role: 'system', next: 'chatCb', qs: ['aiCallback'] },
+  { id: 'chatCb', kind: 'proc', role: 'cs', next: 'gChatCb' },
+  { id: 'gChatCb', kind: 'goto', target: 'csIntake' },
+  { id: 'chatAnon', kind: 'proc', role: 'system', next: 'endChat' },
+  { id: 'endChat', kind: 'end' },
 
   { id: 'aiCall', kind: 'proc', role: 'system', next: 'dAiInfo' },
   {
@@ -214,6 +235,27 @@ export const SECTIONS = [
   { id: 'classify', root: 'classify' },
 ] as const;
 
+/** 구역 안에서 되돌아가는 연결(콜백 → 상담원 접수 등록, 반려 → 다시 넘기기 등) — 흐름도에 선으로 그린다 */
+function reach(root: string): Set<string> {
+  const out = new Set<string>();
+  const go = (id: string) => {
+    if (out.has(id)) return;
+    out.add(id);
+    const n = node(id);
+    if (n.kind === 'start' || n.kind === 'proc') go(n.next);
+    else if (n.kind === 'dec') n.branches.forEach((b) => go(b.to));
+  };
+  go(root);
+  return out;
+}
+export const LINKS: { from: string; to: string }[] = SECTIONS.flatMap((sec) => {
+  const ids = reach(sec.root);
+  return [...ids].flatMap((id) => {
+    const n = node(id);
+    return n.kind === 'goto' && ids.has(n.target) ? [{ from: id, to: n.target }] : [];
+  });
+});
+
 /** 페르소나 — 갈림길마다 고를 답. 같은 갈림길을 두 번 지나면(반려 후 재배정) 배열 순서대로 */
 export interface Persona {
   id: string;
@@ -266,6 +308,61 @@ export const PERSONAS: Persona[] = [
   {
     id: 'busyAlliance',
     choices: { dSource: 'phone', dAgent: 'no', classify: 'alliance' },
+  },
+  {
+    id: 'chatSubmit',
+    choices: {
+      dSource: 'chat',
+      dChatDone: 'submit',
+      classify: 'personal',
+      dRegion: 'local',
+      dReject: 'accept',
+    },
+  },
+  {
+    id: 'chatLeave',
+    choices: {
+      dSource: 'chat',
+      dChatDone: 'leaveContact',
+      classify: 'personal',
+      dRegion: 'metro',
+      dWeekend: 'weekday',
+      dVip: 'gen',
+    },
+  },
+  { id: 'chatAnon', choices: { dSource: 'chat', dChatDone: 'leaveAnon' } },
+  {
+    id: 'missedVipDirect',
+    choices: {
+      dSource: 'phone',
+      dAgent: 'no',
+      classify: 'personal',
+      dRegion: 'metro',
+      dWeekend: 'weekday',
+      dVip: 'vip',
+      dWho: 'toDirect',
+    },
+  },
+  {
+    id: 'phoneGen',
+    choices: {
+      dSource: 'phone',
+      dAgent: 'yes',
+      classify: 'personal',
+      dRegion: 'metro',
+      dWeekend: 'weekday',
+      dVip: 'gen',
+    },
+  },
+  {
+    id: 'aiLocalReject2',
+    choices: {
+      dSource: 'ai',
+      dAiInfo: 'aiEtc',
+      classify: 'personal',
+      dRegion: 'local',
+      dReject: ['reject', 'reject', 'accept'],
+    },
   },
   { id: 'selfExclusive', choices: { dSource: 'self', classify: 'exclusive' } },
   { id: 'corpOffice', choices: { dSource: 'self', classify: 'corp' } },

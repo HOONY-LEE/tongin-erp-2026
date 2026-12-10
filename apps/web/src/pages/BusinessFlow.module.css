@@ -565,3 +565,39 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ── 되돌아가는 연결선(콜백 → 상담원 접수 등록 등) ── */
+.chart {
+  position: relative;
+}
+.links {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 2;
+}
+.link path {
+  fill: none;
+  stroke: var(--ark-color-primary-400, #fb923c);
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+  opacity: 0.75;
+}
+.link polygon {
+  fill: var(--ark-color-primary-400, #fb923c);
+  opacity: 0.85;
+}
+.linkOn path {
+  stroke: var(--ark-color-primary-500, #f97316);
+  stroke-width: 3;
+  stroke-dasharray: none;
+  opacity: 1;
+}
+.linkOn polygon {
+  fill: var(--ark-color-primary-500, #f97316);
+  opacity: 1;
+}
+.linkDim {
+  opacity: 0.25;
+}
