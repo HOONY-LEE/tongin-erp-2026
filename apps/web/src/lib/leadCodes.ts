@@ -49,6 +49,7 @@ export const RECEIPT_SOURCES = [
   { value: 'INSTAGRAM', label: i18n.t('leads.src.INSTAGRAM') },
   { value: 'PARTNER', label: i18n.t('leads.src.PARTNER') },
   { value: 'WALK_IN', label: i18n.t('leads.src.WALK_IN') },
+  { value: 'SITE', label: i18n.t('leads.src.SITE') },
   { value: 'ETC', label: i18n.t('leads.src.ETC') },
 ];
 

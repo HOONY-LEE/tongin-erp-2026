@@ -1,0 +1,760 @@
+/*
+ * 통인 FIELD 캘린더 — 옛 플래너 앱 캘린더와 같은 모양.
+ * 글자는 --font-scale(설정의 글자 크기)을 따른다.
+ */
+.page {
+  --cal-line: var(--ark-color-gray-200);
+  --cal-soft: var(--ark-color-bg-subtle);
+  --cal-surface: var(--ark-color-bg);
+  --cal-brand: var(--ark-color-primary-500);
+  --cal-muted: var(--ark-color-text-secondary);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.muted {
+  color: var(--cal-muted);
+}
+.sun {
+  color: #e5484d;
+}
+.sat {
+  color: #3a6ff0;
+}
+.dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+/* ── 위쪽 도구: 폰 ── */
+.barPhone {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+.iconSm {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.iconSm:active {
+  background: var(--cal-soft);
+}
+.titlePhone {
+  margin: 0;
+  white-space: nowrap;
+  font-size: calc(18px * var(--font-scale, 1));
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.titlePhone[data-small='true'] {
+  font-size: calc(15px * var(--font-scale, 1));
+}
+.todaySm {
+  height: 34px;
+  margin-left: 2px;
+  padding: 0 9px;
+  flex-shrink: 0;
+  border: 1px solid var(--ark-color-gray-300);
+  border-radius: 8px;
+  background: var(--cal-surface);
+  color: inherit;
+  font: inherit;
+  font-size: calc(12.5px * var(--font-scale, 1));
+  font-weight: 700;
+  cursor: pointer;
+}
+.barRight {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.squareBtn {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--ark-color-gray-300);
+  border-radius: 9px;
+  background: var(--cal-surface);
+  color: inherit;
+  cursor: pointer;
+}
+.squareBtn[data-active='true'] {
+  border-color: var(--ark-color-primary-300);
+  background: var(--ark-color-primary-50);
+  color: var(--cal-brand);
+}
+.searchPhone {
+  display: none;
+  margin-bottom: 8px;
+}
+
+/* 작은 메뉴 */
+.dropWrap {
+  position: relative;
+}
+.dropBtn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 38px;
+  min-width: 38px;
+  justify-content: center;
+  padding: 0 10px;
+  border: 1px solid var(--ark-color-gray-300);
+  border-radius: 9px;
+  background: var(--cal-surface);
+  color: inherit;
+  font: inherit;
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 700;
+  cursor: pointer;
+}
+.dropBtn[aria-expanded='true'] {
+  background: var(--cal-soft);
+}
+.dropMenu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 40;
+  min-width: 150px;
+  padding: 6px;
+  border: 1px solid var(--cal-line);
+  border-radius: 12px;
+  background: var(--cal-surface);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+}
+.dropChecks {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 8px;
+}
+.dropLine {
+  height: 1px;
+  background: var(--cal-line);
+}
+.dropItem {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: calc(14.5px * var(--font-scale, 1));
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.dropItem[data-on='true'] {
+  background: var(--cal-soft);
+  color: var(--cal-brand);
+}
+
+/* 체크박스 */
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.checkBox {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+  border: 2px solid var(--ark-color-gray-300);
+  border-radius: 5px;
+  background: var(--cal-surface);
+  color: #fff;
+}
+.checkBox[data-on='true'] {
+  border-color: var(--cal-brand);
+  background: var(--cal-brand);
+}
+
+/* ── 위쪽 도구: 태블릿 ── */
+.barWide {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.title {
+  margin: 0;
+  white-space: nowrap;
+  font-size: calc(20px * var(--font-scale, 1));
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.navBtns {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.iconMd {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--ark-color-gray-300);
+  border-radius: 9px;
+  background: var(--cal-surface);
+  color: inherit;
+  cursor: pointer;
+}
+.todayMd {
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--ark-color-gray-300);
+  border-radius: 9px;
+  background: var(--cal-surface);
+  color: inherit;
+  font: inherit;
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 700;
+  cursor: pointer;
+}
+.count {
+  white-space: nowrap;
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 600;
+  color: var(--cal-muted);
+}
+.barEnd {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.viewTabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--ark-color-bg-muted, var(--cal-soft));
+}
+.viewTab {
+  height: 36px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--cal-muted);
+  font: inherit;
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.viewTab[aria-selected='true'] {
+  background: var(--cal-surface);
+  color: var(--cal-brand);
+  font-weight: 800;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.searchWide {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.searchBox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0 12px 0 14px;
+  border: 1px solid var(--ark-color-gray-300);
+  border-radius: 12px;
+  background: var(--cal-surface);
+}
+.searchBox input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: calc(15px * var(--font-scale, 1));
+}
+.searchBox input::-webkit-search-cancel-button {
+  display: none;
+}
+.searchBox:focus-within {
+  border-color: var(--cal-brand);
+}
+.clearBtn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 999px;
+  background: var(--cal-soft);
+  color: var(--cal-muted);
+  cursor: pointer;
+}
+.kindChips {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.kindChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 15px;
+  flex-shrink: 0;
+  border: 1px solid var(--cal-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cal-muted);
+  font: inherit;
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+@media (max-width: 767px) {
+  .barPhone {
+    display: flex;
+  }
+  .searchPhone {
+    display: block;
+  }
+  .searchPhone .searchBox {
+    height: 44px;
+  }
+  .barWide,
+  .searchWide {
+    display: none;
+  }
+}
+
+/* ── 월간 ── */
+.month {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--cal-line);
+  border-radius: 8px;
+  background: var(--cal-surface);
+}
+.month[data-phone='true'] {
+  /* 폰 — 애플 캘린더처럼 선만 */
+  border-width: 1px 0 0;
+  border-radius: 0;
+  background: transparent;
+  margin: 0 calc(var(--pl-pad, 14px) * -1);
+}
+.monthHead {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--cal-line);
+  background: var(--cal-soft);
+}
+.month[data-phone='true'] .monthHead {
+  background: transparent;
+}
+.dow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 700;
+}
+.month[data-phone='true'] .dow {
+  font-size: calc(11px * var(--font-scale, 1));
+}
+.monthGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  flex: 1;
+  min-height: 0;
+}
+.cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  padding: 6px;
+  border-left: 1px solid var(--cal-line);
+  border-top: 1px solid var(--cal-line);
+  cursor: pointer;
+  outline: none;
+}
+.cell[data-first-col='true'] {
+  border-left: none;
+}
+.cell[data-first-row='true'] {
+  border-top: none;
+}
+.cell:hover {
+  background: var(--cal-soft);
+}
+.cell[data-out='true'] {
+  opacity: 0.4;
+}
+.cell[data-today='true'] {
+  outline: 2px solid var(--cal-brand);
+  outline-offset: -2px;
+}
+.month[data-phone='true'] .cell {
+  gap: 1px;
+  padding: 4px 2px 0;
+  border-left: none;
+}
+.num {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: calc(24px * var(--font-scale, 1));
+  height: calc(24px * var(--font-scale, 1));
+  border-radius: 999px;
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 700;
+}
+.numPhone {
+  align-self: center;
+  width: calc(22px * var(--font-scale, 1));
+  height: calc(22px * var(--font-scale, 1));
+  margin-bottom: 2px;
+  font-size: calc(12px * var(--font-scale, 1));
+}
+.numSon {
+  background: var(--cal-brand);
+  color: #fff;
+}
+.sonText {
+  color: var(--cal-brand);
+}
+.chips {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  height: calc(32px * var(--font-scale, 1));
+  padding: 0 6px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.chip:hover {
+  background: var(--cal-soft);
+}
+.chipCompact {
+  height: calc(24px * var(--font-scale, 1));
+  padding: 0 4px;
+  font-size: calc(12px * var(--font-scale, 1));
+}
+.chip[data-canceled='true'] {
+  color: var(--cal-muted);
+  opacity: 0.6;
+}
+.chipBar {
+  width: 3px;
+  height: calc(18px * var(--font-scale, 1));
+  flex-shrink: 0;
+  border-radius: 999px;
+}
+.chipCompact .chipBar {
+  height: calc(14px * var(--font-scale, 1));
+}
+.chipText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chipKind {
+  color: var(--ink);
+}
+:global([data-theme='dark']) .chipKind {
+  color: var(--ink-dark);
+}
+.more {
+  height: calc(20px * var(--font-scale, 1));
+  padding: 0 6px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--cal-muted);
+  font: inherit;
+  font-size: calc(12px * var(--font-scale, 1));
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.mini {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  height: calc(16px * var(--font-scale, 1));
+  font-size: calc(10px * var(--font-scale, 1));
+  font-weight: 600;
+  line-height: 1;
+}
+.mini[data-canceled='true'] {
+  color: var(--cal-muted);
+  opacity: 0.6;
+}
+.miniBar {
+  width: 2px;
+  height: calc(10px * var(--font-scale, 1));
+  flex-shrink: 0;
+  border-radius: 999px;
+}
+.miniText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.miniMore {
+  height: calc(16px * var(--font-scale, 1));
+  padding-left: 5px;
+  font-size: calc(10px * var(--font-scale, 1));
+  font-weight: 700;
+  color: var(--cal-muted);
+}
+
+/* ── 주간 ── */
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid var(--cal-line);
+  border-radius: 8px;
+  background: var(--cal-surface);
+}
+.week[data-fill='true'] {
+  height: 100%;
+}
+.weekCol {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-left: 1px solid var(--cal-line);
+}
+.weekCol[data-first='true'] {
+  border-left: none;
+}
+.weekCol[data-today='true'] {
+  outline: 2px solid var(--cal-brand);
+  outline-offset: -2px;
+}
+.weekHead {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding: 9px 12px;
+  flex-shrink: 0;
+  border: none;
+  background: var(--cal-soft);
+  color: inherit;
+  font: inherit;
+  font-size: calc(14px * var(--font-scale, 1));
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.weekBody {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px;
+}
+.weekNone {
+  display: none;
+  padding: 4px;
+  font-size: calc(12px * var(--font-scale, 1));
+  color: var(--cal-muted);
+}
+@media (max-width: 767px) {
+  /* 폰 주간 — 날짜별로 위아래 카드 */
+  .week {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    border: none;
+    background: transparent;
+    overflow: visible;
+  }
+  .weekCol {
+    border: 1px solid var(--cal-line);
+    border-radius: 10px;
+    background: var(--cal-surface);
+    overflow: hidden;
+  }
+  .weekHead {
+    justify-content: flex-start;
+  }
+  .weekNone {
+    display: block;
+  }
+}
+
+/* ── 일간 ── */
+.dayList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dayRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 14px 20px;
+  border: 1px solid var(--cal-line);
+  border-radius: 16px;
+  background: var(--cal-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dayRow:hover {
+  border-color: var(--ark-color-primary-200);
+  background: var(--cal-soft);
+}
+.dayRow[data-canceled='true'] {
+  opacity: 0.6;
+}
+.dayKind {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 10px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 800;
+}
+.dayMain {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.dayName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(16px * var(--font-scale, 1));
+  font-weight: 700;
+}
+.daySub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(13.5px * var(--font-scale, 1));
+  color: var(--cal-muted);
+}
+.dayStatus {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 600;
+}
+@media (max-width: 767px) {
+  .dayRow {
+    gap: 12px;
+    padding: 14px 16px;
+  }
+  .daySub {
+    font-size: calc(12px * var(--font-scale, 1));
+  }
+}
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 48px 16px;
+  border: 1px solid var(--cal-line);
+  border-radius: 16px;
+  background: var(--cal-surface);
+  text-align: center;
+}
+.emptyIcon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 4px;
+  border-radius: 999px;
+  background: var(--cal-soft);
+  color: var(--cal-muted);
+}
+.emptyTitle {
+  font-size: calc(16px * var(--font-scale, 1));
+  font-weight: 700;
+}

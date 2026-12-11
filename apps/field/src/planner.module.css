@@ -838,13 +838,45 @@
   gap: 14px;
   min-width: 0;
 }
+.estimate [role='tablist'] {
+  /* 옛 앱처럼 단계 4칸을 같은 너비의 큰 단추로 */
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  border: none;
+  padding: 0;
+  overflow: visible;
+}
 .estimate [role='tablist'] [role='tab'] {
-  min-height: var(--pl-touch);
-  font-size: calc(14.5px * var(--font-scale, 1));
+  justify-content: center;
+  min-height: calc(var(--pl-touch) + 4px);
+  margin: 0;
+  padding: 0 6px;
+  border: none;
+  border-radius: 12px;
+  background: var(--ark-color-bg-muted, var(--ark-color-gray-100));
+  color: var(--ark-color-text-secondary);
+  font-size: calc(15px * var(--font-scale, 1));
+  font-weight: 800;
+  white-space: nowrap;
 }
 .estimate [role='tablist'] [role='tab'][aria-selected='true'] {
   background: var(--pl-brand);
   color: #fff;
+  box-shadow: none;
+}
+@media (max-width: 767px) {
+  .estimate [role='tablist'] {
+    gap: 4px;
+  }
+  .estimate [role='tablist'] [role='tab'] {
+    padding: 0 2px;
+    font-size: calc(12.5px * var(--font-scale, 1));
+    border-radius: 10px;
+  }
+}
+.estimateBody {
+  min-width: 0;
 }
 .estimate input:not([type='checkbox']):not([type='radio']),
 .estimate select {
@@ -859,7 +891,7 @@
 }
 @media (max-width: 767px) {
   /* 폰 — 카드 안의 카드로 폭이 줄지 않게 바깥 여백을 줄인다 */
-  .estimate.card {
+  .estimateBody.card {
     padding: 12px 10px;
   }
 }
@@ -870,6 +902,35 @@
 }
 .docActions .btn {
   flex: 1 1 200px;
+}
+
+/* 상담(방문) 예약 한 줄 */
+.visitStrip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px 10px 16px;
+  border: 1px solid var(--ark-color-primary-200);
+  border-radius: 14px;
+  background: var(--pl-brand-soft);
+}
+.visitStripIcon {
+  color: var(--pl-brand);
+  flex-shrink: 0;
+}
+.visitStripLabel {
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 700;
+  color: var(--ark-color-text-secondary);
+}
+.visitStripWhen {
+  font-size: calc(17px * var(--font-scale, 1));
+  font-weight: 800;
+  color: var(--pl-brand);
+}
+.visitStrip .btn {
+  min-height: 44px;
 }
 
 /* ── 시트·창(방문 예약·설정) ── */
@@ -1180,4 +1241,158 @@
     display: flex;
     justify-content: center;
   }
+}
+
+/* ── 현장접수 ── */
+.intake {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.intakeMe {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--ark-color-bg-muted);
+}
+.intakeGrid2,
+.intakeGrid3 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+@media (min-width: 768px) {
+  .intakeGrid2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .intakeGrid3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.intakeAddr {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.intakeAddr input {
+  min-height: 48px;
+  font-size: calc(16px * var(--font-scale, 1));
+}
+.intakeInput {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 14px;
+  border: 1px solid var(--ark-color-gray-300);
+  border-radius: 12px;
+  background: var(--ark-color-bg);
+  color: var(--ark-color-text);
+  font: inherit;
+  font-size: calc(16.5px * var(--font-scale, 1));
+  box-sizing: border-box;
+}
+textarea.intakeInput {
+  padding: 12px 14px;
+  resize: vertical;
+}
+.intakeInput:focus {
+  outline: none;
+  border-color: var(--pl-brand);
+}
+.intakeInput:disabled {
+  background: var(--ark-color-bg-muted);
+  color: var(--ark-color-text-secondary);
+}
+.req {
+  color: var(--ark-color-error-600, #dc2626);
+}
+/* 옛 앱처럼 큰 초록 '현장접수 등록하기' */
+.intakeSubmit {
+  height: 60px;
+  border: none;
+  border-radius: 16px;
+  background: #16a34a;
+  color: #fff;
+  font: inherit;
+  font-size: calc(18px * var(--font-scale, 1));
+  font-weight: 800;
+  cursor: pointer;
+}
+.intakeSubmit:disabled {
+  background: var(--ark-color-bg-muted);
+  color: var(--ark-color-text-secondary);
+  cursor: not-allowed;
+}
+
+/* ── 작업팀 ── */
+.workTable .thead,
+.workTable .row {
+  grid-template-columns: minmax(110px, 1.1fr) minmax(110px, 0.9fr) minmax(0, 2.6fr) 70px auto;
+}
+.workRoute {
+  font-size: calc(14px * var(--font-scale, 1));
+  overflow-wrap: anywhere;
+}
+.hr {
+  height: 1px;
+  background: var(--pl-line);
+}
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-size: calc(15.5px * var(--font-scale, 1));
+}
+.lineName {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lineQty {
+  font-weight: 800;
+  flex-shrink: 0;
+}
+/* 작업 시작·완료 — 화면 아래 고정(폰은 아래 탭 바로 위) */
+.actionBar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--pl-tabbar-h);
+  z-index: 25;
+  padding: 12px max(var(--pl-pad), env(safe-area-inset-right, 0px))
+    calc(12px + env(safe-area-inset-bottom, 0px)) max(var(--pl-pad), env(safe-area-inset-left, 0px));
+  background: var(--ark-color-bg);
+  border-top: 1px solid var(--pl-line);
+}
+.actionBar .btn {
+  max-width: 720px;
+  margin: 0 auto;
+  min-height: 58px;
+  font-size: calc(18px * var(--font-scale, 1));
+  font-weight: 800;
+}
+@media (max-width: 767px) {
+  /* 폰은 아래 탭이 기기 아래 여백을 이미 맡는다 */
+  .actionBar {
+    padding-bottom: 12px;
+  }
+}
+.crewNames {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.crewName {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--ark-color-bg-muted);
+  font-size: calc(14.5px * var(--font-scale, 1));
+  font-weight: 700;
 }

@@ -13,15 +13,18 @@ const PlannerHome = lazy(() => import('./PlannerHome'));
 const PlannerLeads = lazy(() => import('./PlannerLeads'));
 const PlannerLeadDetail = lazy(() => import('./PlannerLeadDetail'));
 const PlannerCalendar = lazy(() => import('./PlannerCalendar'));
-const FieldLayout = lazy(() => import('@web/field/FieldLayout'));
-const FieldWorkOrders = lazy(() => import('@web/field/FieldWorkOrders'));
-const FieldWorkOrderDetail = lazy(() => import('@web/field/FieldWorkOrderDetail'));
+const PlannerSiteIntake = lazy(() => import('./PlannerSiteIntake'));
+const CrewLayout = lazy(() => import('./crew/CrewLayout'));
+const CrewHome = lazy(() => import('./crew/CrewHome'));
+const CrewWorks = lazy(() => import('./crew/CrewWorks'));
+const CrewWorkDetail = lazy(() => import('./crew/CrewWorkDetail'));
+const CrewCalendar = lazy(() => import('./crew/CrewCalendar'));
 
 const page = (el: ReactNode) => <Suspense fallback={<PageSkeleton />}>{el}</Suspense>;
 
 /**
  * 로그인한 사람에 따라 화면이 갈린다.
- *  - 현장 작업팀·전속업체 계정 → 작업 화면(/field)
+ *  - 현장 작업팀·전속업체 계정 → 작업팀 화면(내 작업·작업지시서·사진·시작/완료)
  *  - 그 밖의 직원(플래너 등) → 플래너 화면
  * 통인 FIELD — 플래너·현장 작업팀·제휴팀이 쓰는 앱. 계정과 서버는 CS works 것 그대로.
  */
@@ -47,11 +50,13 @@ function Shell() {
   if (isFieldUser(user)) {
     return (
       <Routes>
-        <Route path="/field" element={page(<FieldLayout />)}>
-          <Route index element={page(<FieldWorkOrders />)} />
-          <Route path="work-orders/:id" element={page(<FieldWorkOrderDetail />)} />
+        <Route path="/" element={page(<CrewLayout />)}>
+          <Route index element={page(<CrewHome />)} />
+          <Route path="works" element={page(<CrewWorks />)} />
+          <Route path="works/:id" element={page(<CrewWorkDetail />)} />
+          <Route path="calendar" element={page(<CrewCalendar />)} />
         </Route>
-        <Route path="*" element={<Navigate to="/field" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     );
   }
@@ -61,6 +66,7 @@ function Shell() {
       <Route path="/" element={page(<PlannerLayout />)}>
         <Route index element={page(<PlannerHome />)} />
         <Route path="leads" element={page(<PlannerLeads />)} />
+        <Route path="leads/new" element={page(<PlannerSiteIntake />)} />
         <Route path="leads/:id" element={page(<PlannerLeadDetail />)} />
         <Route path="calendar" element={page(<PlannerCalendar />)} />
       </Route>

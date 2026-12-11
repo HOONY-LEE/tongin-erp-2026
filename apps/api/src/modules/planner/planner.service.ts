@@ -11,6 +11,8 @@ import { FileStoreService } from '../../prisma/file-store.service';
 import { EventBusService } from '../../events/event-bus.service';
 import { ScopeService } from '../../scope/scope.service';
 import { EstimateService } from '../estimate/estimate.service';
+import { LeadService } from '../lead/lead.service';
+import type { CreateLeadDto } from '../lead/dto/create-lead.dto';
 
 /** 플래너 앱 목록 한 줄 — 태블릿·폰에서 한눈에 볼 것만 */
 export interface PlannerLeadRow {
@@ -118,6 +120,7 @@ export class PlannerService {
     private readonly store: FileStoreService,
     private readonly eventBus: EventBusService,
     private readonly estimates: EstimateService,
+    private readonly leads: LeadService,
   ) {}
 
   /**
@@ -206,6 +209,49 @@ export class PlannerService {
       cancelKind: l.cancelKind,
       cancelReason: l.cancelReason,
     };
+  }
+
+  /**
+   * 현장접수 — CS works의 접수 만들기(LeadService.create)를 그대로 쓴다(고객 찾기·만들기, 접수 번호, 범위 확인).
+   * 접수 지점은 내 소속, 접수 경로는 '현장접수'(SITE), 담당 플래너는 나.
+   */
+  async createSite(
+    input: Omit<CreateLeadDto, 'orgUnitId' | 'source'> & { visitTime?: string },
+    p: AuthPrincipal,
+  ): Promise<PlannerLeadDetail> {
+    if (!p.employeeId || !p.employeeOrgUnitId)
+      throw new ForbiddenException('직원 계정만 현장접수를 할 수 있습니다.');
+    const { visitTime, ...rest } = input;
+    const created = await this.leads.create(
+      {
+        ...rest,
+        serviceLine: rest.serviceLine ?? 'MOVING',
+        orgUnitId: p.employeeOrgUnitId,
+        source: 'SITE',
+      },
+      p,
+    );
+    await this.prisma.lead.update({
+      where: { id: created.id },
+      data: {
+        plannerEmpId: p.employeeId,
+        visitTime: rest.visitDate ? (visitTime ?? null) : null,
+      },
+    });
+    await this.eventBus.record({
+      aggregateType: 'lead',
+      aggregateId: created.id,
+      eventType: 'lead.planner_assigned',
+      payload: {
+        leadNo: created.leadNo,
+        plannerEmpId: p.employeeId,
+        fromPlannerEmpId: null,
+        orgUnitId: created.orgUnitId,
+        by: p.employeeId,
+        via: 'site',
+      },
+    });
+    return this.detail(created.id, p);
   }
 
   /** 방문 예약 — 고객과 통화해 잡은 방문 견적 날짜·시각. 날짜를 비우면 예약 취소 */

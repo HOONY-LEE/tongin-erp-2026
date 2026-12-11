@@ -207,7 +207,7 @@ export function FieldPhotos({
               variant="primary"
               size="lg"
               onClick={() => cameraRef.current?.click()}
-              style={{ flex: 2, height: 52, fontSize: fs(16), fontWeight: 700 }}
+              style={{ flex: 2, minWidth: 0, height: 52, fontSize: fs(16), fontWeight: 700 }}
             >
               <Camera size={20} style={{ marginRight: 6 }} />
               {WORK_PHOTO_KIND_LABEL[kind]} {t('misc2.takePhoto')}
@@ -216,7 +216,7 @@ export function FieldPhotos({
               variant="outline"
               size="lg"
               onClick={() => albumRef.current?.click()}
-              style={{ flex: 1, height: 52, fontSize: fs(15) }}
+              style={{ flex: 1, minWidth: 0, height: 52, fontSize: fs(15) }}
             >
               <Images size={18} style={{ marginRight: 6 }} />
               {t('misc2.album')}

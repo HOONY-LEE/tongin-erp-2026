@@ -262,6 +262,7 @@ export const LEAD_SOURCE_LABEL: Record<string, string> = {
   INSTAGRAM: '인스타그램',
   PARTNER: '제휴사',
   WALK_IN: '방문접수',
+  SITE: '현장접수',
   ETC: '기타',
 };
 

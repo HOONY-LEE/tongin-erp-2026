@@ -1,20 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import {
-  CalendarClock,
-  ChevronLeft,
-  FileText,
-  MapPin,
-  MessageSquare,
-  Phone,
-  Send,
-  X,
-} from 'lucide-react';
+import { CalendarClock, ChevronLeft, FileText, Send, X } from 'lucide-react';
 import i18n from '@web/i18n';
 import { api, ApiError, openDocument } from '@web/lib/api';
 import { useAuth } from '@web/auth/AuthContext';
-import { formatPhone } from '@web/lib/phone';
 import { PageSkeleton, useToast } from '@web/components/ui';
 import { StepTabs, type StepDef } from '@web/components/estimate/parts';
 import { BasicTab } from '@web/components/estimate/BasicTab';
@@ -26,8 +16,6 @@ import type { EstimateDetailData } from '@web/components/estimate/types';
 import { usePlanner } from './PlannerData';
 import {
   STATUS_COLOR,
-  fullAddr,
-  mapLink,
   statusKey,
   statusLabel,
   todayKey,
@@ -244,10 +232,6 @@ export default function PlannerLeadDetail() {
 
   if (!lead) return loading ? <PageSkeleton /> : null;
 
-  const phone = lead.customerPhone;
-  const digits = phone?.replace(/\D/g, '') ?? '';
-  const from = fullAddr(lead.fromAddr, lead.fromAddrDetail);
-  const to = fullAddr(lead.toAddr, lead.toAddrDetail);
   const closed = lead.status === 'DONE' || lead.status === 'CANCELED';
   const canEdit = can('ESTIMATE.UPDATE') && !closed;
   const canVisit = can('LEAD.UPDATE') && !closed;
@@ -284,126 +268,36 @@ export default function PlannerLeadDetail() {
         <span className={s.detailNo}>{lead.leadNo}</span>
       </div>
 
-      <div className={s.detailGrid}>
-        <div className={s.detailSide}>
-          <div className={s.actions}>
-            <a
-              className={`${s.btn} ${s.btnPrimary}`}
-              href={digits ? `tel:${digits}` : undefined}
-              aria-disabled={!digits}
-            >
-              <Phone size={22} />
-              {t('plan.call')}
-            </a>
-            <a
-              className={s.btn}
-              href={digits ? `sms:${digits}` : undefined}
-              aria-disabled={!digits}
-            >
-              <MessageSquare size={22} />
-              {t('plan.sms')}
-            </a>
-            <a
-              className={s.btn}
-              href={lead.fromAddr ? mapLink(lead.fromAddr) : undefined}
-              target="_blank"
-              rel="noreferrer"
-              aria-disabled={!lead.fromAddr}
-            >
-              <MapPin size={22} />
-              {t('plan.map')}
-            </a>
-          </div>
-
-          <section className={`${s.card} ${s.visitBox}`}>
-            <div className={s.sectionHead} style={{ marginBottom: 0 }}>
-              <CalendarClock size={20} />
-              <h2 className={s.sectionTitle}>{t('plan.visitTitle')}</h2>
-            </div>
-            {lead.visitDate ? (
-              <div className={s.visitWhen}>
-                {visitLabel(lead)}
-                {!lead.visitTime && (
-                  <span className={s.muted} style={{ fontSize: '0.7em', marginLeft: 8 }}>
-                    {t('plan.visitTimeNone')}
-                  </span>
-                )}
-              </div>
-            ) : (
-              <div>{t('plan.visitNone')}</div>
-            )}
-            {canVisit && (
-              <button
-                type="button"
-                className={`${s.btn} ${lead.visitDate ? '' : s.btnPrimary} ${s.btnBlock}`}
-                onClick={() => setVisitOpen(true)}
-              >
-                {lead.visitDate ? t('plan.visitChange') : t('plan.visitSet')}
-              </button>
-            )}
-          </section>
-
-          <section className={`${s.card} ${s.kv}`}>
-            <div className={s.kvItem}>
-              <span className={s.kvLabel}>{t('plan.col.phone')}</span>
-              <span className={s.kvValue}>{phone ? formatPhone(phone) : t('plan.noPhone')}</span>
-            </div>
-            <div className={s.kvItem}>
-              <span className={s.kvLabel}>{t('plan.from')}</span>
-              <span className={s.kvValue}>{from || t('plan.noAddr')}</span>
-            </div>
-            <div className={s.kvItem}>
-              <span className={s.kvLabel}>{t('plan.to')}</span>
-              <span className={s.kvValue}>{to || t('plan.noAddr')}</span>
-            </div>
-            <div className={s.kvRow}>
-              <div className={s.kvItem}>
-                <span className={s.kvLabel}>{t('plan.col.received')}</span>
-                <span className={s.kvValue}>{lead.receivedDate}</span>
-              </div>
-              <div className={s.kvItem}>
-                <span className={s.kvLabel}>{t('plan.col.move')}</span>
-                <span className={s.kvValue}>{lead.moveDate ?? '-'}</span>
-              </div>
-            </div>
-            {lead.customerRequest && (
-              <div className={s.kvItem}>
-                <span className={s.kvLabel}>{t('plan.request')}</span>
-                <span className={s.kvValue}>{lead.customerRequest}</span>
-              </div>
-            )}
-            {(lead.productNote || lead.partnerName) && (
-              <div className={s.kvItem}>
-                <span className={s.kvLabel}>{t('plan.productNote')}</span>
-                <span className={s.kvValue}>
-                  {[lead.partnerName, lead.productNote].filter(Boolean).join('\n')}
-                </span>
-              </div>
-            )}
-            {lead.owner && (
-              <div className={s.kvItem}>
-                <span className={s.kvLabel}>{t('plan.owner')}</span>
-                <span className={s.kvValue}>
-                  {lead.owner.name}
-                  {lead.owner.phone ? ` · ${formatPhone(lead.owner.phone)}` : ''}
-                </span>
-              </div>
-            )}
-            {lead.status === 'CANCELED' && (
-              <div className={s.kvItem}>
-                <span className={s.kvLabel}>{t('plan.canceledNote')}</span>
-                <span className={s.kvValue}>
-                  {[lead.cancelKind, lead.cancelReason].filter(Boolean).join(' · ')}
-                </span>
-              </div>
-            )}
-          </section>
+      {/* 상담(방문) 예약 — 옛 앱처럼 전화·문자 단추는 두지 않고, 예약 한 줄만 */}
+      <div className={s.visitStrip}>
+        <CalendarClock size={20} className={s.visitStripIcon} />
+        <span className={s.visitStripLabel}>{t('plan.visitTitle')}</span>
+        <span className={s.visitStripWhen}>
+          {lead.visitDate ? visitLabel(lead) : t('plan.visitNoneShort')}
+        </span>
+        <span className={s.spacer} />
+        {canVisit && (
+          <button
+            type="button"
+            className={`${s.btn} ${lead.visitDate ? '' : s.btnPrimary}`}
+            onClick={() => setVisitOpen(true)}
+          >
+            {lead.visitDate ? t('plan.visitChange') : t('plan.visitSet')}
+          </button>
+        )}
+      </div>
+      {lead.status === 'CANCELED' && (
+        <div className={s.offline}>
+          {t('plan.canceledNote')}:{' '}
+          {[lead.cancelKind, lead.cancelReason].filter(Boolean).join(' · ')}
         </div>
+      )}
 
-        <section className={`${s.card} ${s.estimate}`}>
-          {est ? (
-            <>
-              <StepTabs steps={STEPS} value={tab} onChange={setTab} dirty={dirty} />
+      <section className={s.estimate}>
+        {est ? (
+          <>
+            <StepTabs steps={STEPS} value={tab} onChange={setTab} dirty={dirty} />
+            <div className={s.estimateBody}>
               <div className={s.estimatePanel} hidden={tab !== 'basic'}>
                 <BasicTab {...tabProps} onDirtyChange={dirtyHandlers.basic} />
               </div>
@@ -445,24 +339,24 @@ export default function PlannerLeadDetail() {
                   )}
                 </div>
               </div>
-            </>
-          ) : estError ? (
-            <div className={s.empty}>
-              <div className={s.emptyTitle}>{t('plan.estimateOpenFailed')}</div>
-              <div className={s.muted}>{estError}</div>
-              <button
-                type="button"
-                className={`${s.btn} ${s.btnPrimary}`}
-                onClick={() => void loadEstimate()}
-              >
-                {t('plan.retry')}
-              </button>
             </div>
-          ) : (
-            <PageSkeleton />
-          )}
-        </section>
-      </div>
+          </>
+        ) : estError ? (
+          <div className={s.empty}>
+            <div className={s.emptyTitle}>{t('plan.estimateOpenFailed')}</div>
+            <div className={s.muted}>{estError}</div>
+            <button
+              type="button"
+              className={`${s.btn} ${s.btnPrimary}`}
+              onClick={() => void loadEstimate()}
+            >
+              {t('plan.retry')}
+            </button>
+          </div>
+        ) : (
+          <PageSkeleton />
+        )}
+      </section>
 
       {visitOpen && (
         <VisitSheet

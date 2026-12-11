@@ -10,7 +10,7 @@ const FONT_KEY = { sm: 'fontSm', md: 'fontMd', lg: 'fontLg', xl: 'fontXl' } as c
 const FONT_SAMPLE: Record<FontSize, number> = { sm: 14, md: 17, lg: 20, xl: 23 };
 
 /** 설정 — 화면 테마·글자 크기·언어·계정. 옛 앱의 설정 창과 같은 순서 */
-export function PlannerSettings({ onClose }: { onClose: () => void }) {
+export function AppSettings({ onClose }: { onClose: () => void }) {
   const { t, i18n } = useTranslation();
   const { mode, setMode, fontSize, setFontSize } = useTheme();
   const { user, logout, can } = useAuth();
