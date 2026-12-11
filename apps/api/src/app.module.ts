@@ -34,6 +34,7 @@ import { EstimateModule } from './modules/estimate/estimate.module';
 import { ContractModule } from './modules/contract/contract.module';
 import { WorkOrderModule } from './modules/work-order/work-order.module';
 import { FieldModule } from './modules/field/field.module';
+import { PlannerModule } from './modules/planner/planner.module';
 import { MaterialModule } from './modules/material/material.module';
 import { SettlementModule } from './modules/settlement/settlement.module';
 import { BillingModule } from './modules/billing/billing.module';
@@ -104,6 +105,7 @@ import { BranchCaseModule } from './modules/branch-case/branch-case.module';
     ContractModule,
     WorkOrderModule,
     FieldModule,
+    PlannerModule,
     MaterialModule,
     SettlementModule,
     BillingModule,

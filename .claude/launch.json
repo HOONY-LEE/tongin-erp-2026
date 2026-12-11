@@ -38,6 +38,20 @@
       ],
       "port": 3004,
       "autoPort": false
+    },
+    {
+      "name": "planner",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@tongin/planner",
+        "dev",
+        "--port",
+        "3005",
+        "--strictPort"
+      ],
+      "port": 3005,
+      "autoPort": false
     }
   ]
 }

@@ -1,3 +1,4 @@
+import { EstimateFiles } from './EstimateFiles';
 import { useTranslation } from 'react-i18next';
 import { useMemo, useState, type ReactNode } from 'react';
 import { priceRequested } from './priceRequest';
@@ -274,8 +275,9 @@ export function SummaryTab({ data, canEdit, onSaved, onDirtyChange, lockedReason
           </div>
           <div className={styles.field}>
             <span className={styles.fieldLabel}>{t('est.balance')}</span>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <div style={{ flex: 1 }}>
+            {/* 좁은 화면(폰·태블릿 세로)에서는 '총비용−계약금' 단추가 아래 줄로 내려간다 */}
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <div style={{ flex: '1 1 140px', minWidth: 0 }}>
                 <UnitField
                   value={form.balanceAmount}
                   unit="원"
@@ -306,6 +308,9 @@ export function SummaryTab({ data, canEdit, onSaved, onDirtyChange, lockedReason
           </div>
         )}
       </div>
+
+      {/* 플래너가 현장에서 올린 견적서·사진 — 플래너 앱과 CS works가 같이 본다(서명 뒤에도 올릴 수 있다) */}
+      <EstimateFiles estimateId={data.id} canEdit={canEdit || !!lockedReason} />
 
       <SaveBar
         lockedReason={lockedReason}

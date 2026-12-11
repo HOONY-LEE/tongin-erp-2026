@@ -1,0 +1,35 @@
+{
+  "name": "@tongin/planner",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "preview": "vite preview",
+    "lint": "eslint src",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@sunghoon_lee/akron-ui": "^0.1.17",
+    "@tongin/shared": "workspace:*",
+    "html-to-image": "1.11.11",
+    "i18next": "^26.3.1",
+    "jspdf": "4.2.1",
+    "korean-lunar-calendar": "0.4.0",
+    "lucide-react": "^0.511.0",
+    "pretendard": "^1.3.9",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-i18next": "^17.0.8",
+    "react-router-dom": "^7.18.0",
+    "softium-ui": "^0.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.17",
+    "@types/react-dom": "^18.3.5",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5"
+  }
+}

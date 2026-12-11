@@ -1,0 +1,120 @@
+/* ── 견적 첨부 ── */
+.fileGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 10px;
+}
+.fileTile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--ark-color-gray-200);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--ark-color-bg);
+}
+.fileThumb {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  width: 100%;
+  border: none;
+  padding: 0;
+  background: var(--ark-color-bg-muted);
+  color: var(--ark-color-text-secondary);
+  cursor: pointer;
+}
+.fileThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.fileMeta {
+  padding: 7px 9px 9px;
+  font-size: calc(12px * var(--font-scale, 1));
+  color: var(--ark-color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fileKind {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.62);
+  color: #fff;
+  font-size: calc(11.5px * var(--font-scale, 1));
+  font-weight: 700;
+}
+.fileDel {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.62);
+  color: #fff;
+  cursor: pointer;
+}
+.fileBtns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.fileBtns > * {
+  flex: 1 1 150px;
+  min-height: 44px;
+}
+.hiddenInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--ark-color-gray-200);
+  border-radius: 14px;
+  background: var(--ark-color-bg);
+}
+.title {
+  font-size: calc(16px * var(--font-scale, 1));
+  font-weight: 800;
+}
+.desc,
+.emptyText {
+  font-size: calc(13.5px * var(--font-scale, 1));
+  color: var(--ark-color-text-secondary);
+}
+.kinds {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.kind {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--ark-color-gray-200);
+  border-radius: 20px;
+  background: var(--ark-color-bg);
+  color: inherit;
+  font: inherit;
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 600;
+  cursor: pointer;
+}
+.kind[aria-pressed='true'] {
+  border-color: var(--ark-color-primary-500);
+  background: var(--ark-color-primary-500);
+  color: #fff;
+}

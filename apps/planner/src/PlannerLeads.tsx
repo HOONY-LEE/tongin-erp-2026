@@ -1,0 +1,265 @@
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Inbox, RotateCcw, Search } from 'lucide-react';
+import { useAuth } from '@web/auth/AuthContext';
+import { PageSkeleton } from '@web/components/ui';
+import { formatPhone } from '@web/lib/phone';
+import { usePlanner } from './PlannerData';
+import {
+  STAGES,
+  STATUS_COLOR,
+  stageOf,
+  statusKey,
+  statusLabel,
+  visitLabel,
+  type PlannerLead,
+  type StageKey,
+} from './plannerTypes';
+import s from './planner.module.css';
+
+function StatusBadge({ lead }: { lead: PlannerLead }) {
+  return (
+    <span className={s.badge} style={{ background: STATUS_COLOR[statusKey(lead)] ?? '#7c8ba1' }}>
+      {statusLabel(lead)}
+    </span>
+  );
+}
+
+/** 탭별 정렬 — 미견적은 방문일 빠른 순(예약 없는 건 맨 위: 먼저 전화할 것), 작업은 이사일 순 */
+function sortFor(stage: StageKey, rows: PlannerLead[]): PlannerLead[] {
+  const list = [...rows];
+  if (stage === 'todo')
+    return list.sort(
+      (a, b) =>
+        (a.visitDate ?? '').localeCompare(b.visitDate ?? '') ||
+        b.receivedDate.localeCompare(a.receivedDate),
+    );
+  if (stage === 'work' || stage === 'contracted')
+    return list.sort((a, b) => (a.moveDate ?? '9999').localeCompare(b.moveDate ?? '9999'));
+  return list;
+}
+
+/** 견적관리 — 내게 배정된 접수. 옛 앱과 같은 상태 탭(미견적·미계약·계약·작업·전체) */
+export default function PlannerLeads() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const { leads, loading, error, reload, scope, setScope } = usePlanner();
+  const [params, setParams] = useSearchParams();
+  const stage = (STAGES.find((k) => k === params.get('tab')) ?? 'todo') as StageKey;
+  const [q, setQ] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+
+  const filtered = useMemo(() => {
+    const text = q.trim().toLowerCase();
+    const digits = text.replace(/\D/g, '');
+    return (leads ?? []).filter((l) => {
+      if (from && l.receivedDate < from) return false;
+      if (to && l.receivedDate > to) return false;
+      if (!text) return true;
+      return (
+        l.customerName.toLowerCase().includes(text) ||
+        l.leadNo.toLowerCase().includes(text) ||
+        (digits.length >= 3 && (l.customerPhone ?? '').replace(/\D/g, '').includes(digits))
+      );
+    });
+  }, [leads, q, from, to]);
+
+  const counts = useMemo(() => {
+    const c: Record<StageKey, number> = { todo: 0, pending: 0, contracted: 0, work: 0, all: 0 };
+    for (const l of filtered) {
+      c.all++;
+      const st = stageOf(l.status);
+      if (st !== 'canceled') c[st]++;
+    }
+    return c;
+  }, [filtered]);
+
+  const rows = useMemo(
+    () =>
+      sortFor(
+        stage,
+        stage === 'all' ? filtered : filtered.filter((l) => stageOf(l.status) === stage),
+      ),
+    [filtered, stage],
+  );
+
+  const filtering = !!(q.trim() || from || to);
+  const open = (l: PlannerLead) => navigate(`/leads/${l.id}`);
+  const dash = (v: string | null) => v || '-';
+
+  return (
+    <>
+      <h1 className={s.pageTitle}>{t('plan.nav.leads')}</h1>
+
+      <div className={s.filters}>
+        <label className={s.searchBox}>
+          <Search size={20} />
+          <input
+            type="search"
+            inputMode="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={t('plan.search')}
+            aria-label={t('plan.search')}
+          />
+        </label>
+        <div className={s.dateRange}>
+          <input
+            type="date"
+            className={s.dateInput}
+            value={from}
+            max={to || undefined}
+            onChange={(e) => setFrom(e.target.value)}
+            aria-label={t('plan.dateFrom')}
+          />
+          <span className={s.muted}>~</span>
+          <input
+            type="date"
+            className={s.dateInput}
+            value={to}
+            min={from || undefined}
+            onChange={(e) => setTo(e.target.value)}
+            aria-label={t('plan.dateTo')}
+          />
+          <button
+            type="button"
+            className={s.iconBtn}
+            style={{ border: '1px solid var(--ark-color-gray-300)' }}
+            onClick={() => {
+              setQ('');
+              setFrom('');
+              setTo('');
+              void reload();
+            }}
+            aria-label={filtering ? t('plan.resetFilter') : t('plan.refresh')}
+          >
+            <RotateCcw size={19} />
+          </button>
+        </div>
+      </div>
+
+      <div className={s.toolbar}>
+        <div className={`${s.segs} ${s.segsWide}`} role="tablist" aria-label={t('plan.col.status')}>
+          {STAGES.map((k) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              className={s.seg}
+              aria-selected={stage === k}
+              onClick={() => setParams({ tab: k }, { replace: true })}
+            >
+              {t(`plan.tab.${k}`)}
+              <span className={s.segCount}>{counts[k]}</span>
+            </button>
+          ))}
+        </div>
+        <span className={s.spacer} />
+        {/* 직원 계정만 — '내 담당'과 '내 조직 전체'를 오간다(지점장·관리자가 지점 건을 같이 볼 때) */}
+        {user?.employeeId && (
+          <div className={s.segs} role="group" aria-label={t('plan.scope.mine')}>
+            {(['mine', 'org'] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                className={s.seg}
+                aria-pressed={scope === k}
+                onClick={() => setScope(k)}
+              >
+                {t(`plan.scope.${k}`)}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {loading && !leads ? (
+        <PageSkeleton />
+      ) : error && !leads ? (
+        <div className={`${s.card} ${s.empty}`}>
+          <div className={s.emptyTitle}>{t('plan.loadFailed')}</div>
+          <div className={s.muted}>{error}</div>
+          <button
+            type="button"
+            className={`${s.btn} ${s.btnPrimary}`}
+            onClick={() => void reload()}
+          >
+            {t('plan.retry')}
+          </button>
+        </div>
+      ) : rows.length === 0 ? (
+        <div className={`${s.card} ${s.empty}`}>
+          <span className={s.emptyIcon}>
+            <Inbox size={26} />
+          </span>
+          <div className={s.emptyTitle}>
+            {filtering ? t('plan.emptySearch') : t('plan.emptyTab', { v0: t(`plan.tab.${stage}`) })}
+          </div>
+          <div className={s.muted}>
+            {filtering ? t('plan.emptySearchHint') : t('plan.emptyTabHint')}
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className={s.table}>
+            <div className={s.thead}>
+              <span>{t('plan.col.name')}</span>
+              <span>{t('plan.col.phone')}</span>
+              <span>{t('plan.col.received')}</span>
+              <span>{t('plan.col.visit')}</span>
+              <span>{t('plan.col.move')}</span>
+              <span className={s.rowStatus}>{t('plan.col.status')}</span>
+            </div>
+            {rows.map((l) => (
+              <button key={l.id} type="button" className={s.row} onClick={() => open(l)}>
+                <span className={s.rowName}>{l.customerName || '-'}</span>
+                <span className={s.rowCell}>
+                  {dash(l.customerPhone && formatPhone(l.customerPhone))}
+                </span>
+                <span className={s.rowCell}>{l.receivedDate}</span>
+                <span className={s.rowCell}>{dash(visitLabel(l))}</span>
+                <span className={s.rowCell}>{dash(l.moveDate)}</span>
+                <span className={s.rowStatus}>
+                  <StatusBadge lead={l} />
+                </span>
+              </button>
+            ))}
+          </div>
+
+          <div className={s.cards}>
+            {rows.map((l) => (
+              <button key={l.id} type="button" className={s.leadCard} onClick={() => open(l)}>
+                <div className={s.leadCardTop}>
+                  <span className={s.leadCardName}>{l.customerName || '-'}</span>
+                  <StatusBadge lead={l} />
+                </div>
+                <div className={s.muted}>
+                  {dash(l.customerPhone && formatPhone(l.customerPhone))}
+                </div>
+                <div className={s.leadCardDates}>
+                  <div>
+                    <span>{t('plan.short.received')}</span>
+                    {l.receivedDate.slice(5)}
+                  </div>
+                  <div>
+                    <span>{t('plan.short.visit')}</span>
+                    {dash(
+                      l.visitDate && [l.visitDate.slice(5), l.visitTime].filter(Boolean).join(' '),
+                    )}
+                  </div>
+                  <div>
+                    <span>{t('plan.short.move')}</span>
+                    {dash(l.moveDate?.slice(5) ?? null)}
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </>
+  );
+}

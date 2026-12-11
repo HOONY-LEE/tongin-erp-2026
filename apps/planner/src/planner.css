@@ -1,0 +1,13 @@
+/* 플래너 앱(태블릿·폰) — 어르신도 읽기 쉽게 한 단계씩 크게 */
+html[data-app='planner'] {
+  --font-scale: 1.1;
+}
+html[data-app='planner'][data-font-size='sm'] {
+  --font-scale: 1;
+}
+html[data-app='planner'][data-font-size='lg'] {
+  --font-scale: 1.22;
+}
+html[data-app='planner'][data-font-size='xl'] {
+  --font-scale: 1.36;
+}
