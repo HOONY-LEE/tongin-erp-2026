@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import {
   FRANCHISE_RENEWAL_DAYS,
   type AuthPrincipal,
+  type BranchKind,
   type FranchiseBranchRow,
   type FranchiseStatus,
   type RoyaltyPlan,
@@ -10,6 +11,7 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 
 export interface FranchiseInfoInput {
+  branchKind?: BranchKind;
   status?: FranchiseStatus;
   ownerName?: string | null;
   ownerPhone?: string | null;
@@ -58,6 +60,7 @@ export class FranchiseService {
       select: {
         id: true,
         name: true,
+        branchKind: true,
         addr: true,
         isActive: true,
         parent: { select: { name: true } },
@@ -81,6 +84,7 @@ export class FranchiseService {
         orgUnitId: u.id,
         name: u.name,
         parentName: u.parent?.name ?? null,
+        branchKind: (u.branchKind ?? 'MOVING') as BranchKind,
         addr: u.addr,
         status,
         ownerName: f?.ownerName ?? null,
@@ -160,11 +164,21 @@ export class FranchiseService {
       const plan = await this.prisma.royaltyPlan.findUnique({ where: { id: input.royaltyPlanId } });
       if (!plan) throw new BadRequestException('상호이용료 옵션을 찾을 수 없습니다.');
     }
-    await this.prisma.franchiseInfo.upsert({
-      where: { orgUnitId },
-      create: { orgUnitId, ...data },
-      update: data,
-    });
+    await this.prisma.$transaction([
+      this.prisma.franchiseInfo.upsert({
+        where: { orgUnitId },
+        create: { orgUnitId, ...data },
+        update: data,
+      }),
+      ...(input.branchKind
+        ? [
+            this.prisma.orgUnit.update({
+              where: { id: orgUnitId },
+              data: { branchKind: input.branchKind },
+            }),
+          ]
+        : []),
+    ]);
     return { ok: true };
   }
 
