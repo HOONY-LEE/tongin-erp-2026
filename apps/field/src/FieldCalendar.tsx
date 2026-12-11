@@ -1,18 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  CalendarX,
-  Check,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  ListFilter,
-  Search,
-  X,
-} from 'lucide-react';
+import { CalendarX, ChevronLeft, ChevronRight, ListFilter, Search } from 'lucide-react';
 import { tDyn } from '@web/i18n';
 import { isSonEomneunNal } from '@web/lib/sonEomneunNal';
-import { PageSkeleton } from '@web/components/ui';
+import { Checkbox, PageSkeleton, SearchInput, SegmentedControl, Select } from '@web/components/ui';
 import c from './calendar.module.css';
 
 /**
@@ -75,7 +66,7 @@ const startOfWeek = (d: Date) => addDays(d, -d.getDay());
 const dowName = (i: number) => tDyn(`misc2.dow.${i}`, '');
 const dowClass = (i: number) => (i === 0 ? c.sun : i === 6 ? c.sat : '');
 
-/** 네모 체크박스 + 글자 */
+/** 체크박스(works 공통) + 색 점 + 글자 */
 function CheckItem({
   checked,
   onChange,
@@ -88,19 +79,11 @@ function CheckItem({
   color?: string;
 }) {
   return (
-    <button
-      type="button"
-      role="checkbox"
-      aria-checked={checked}
-      className={c.check}
-      onClick={() => onChange(!checked)}
-    >
-      <span className={c.checkBox} data-on={checked}>
-        {checked && <Check size={12} strokeWidth={3} />}
-      </span>
+    <label className={c.check}>
+      <Checkbox checked={checked} onCheckedChange={(v) => onChange(v === true)} />
       {color && <span className={c.dot} style={{ background: color }} />}
       {label}
-    </button>
+    </label>
   );
 }
 
@@ -362,41 +345,23 @@ export function FieldCalendar({
                 </div>
               )}
             </Dropdown>
-            <Dropdown
-              label={t('plan.cal.viewLabel')}
-              button={
-                <>
-                  {viewLabel(view)}
-                  <ChevronDown size={16} className={c.muted} />
-                </>
-              }
-            >
-              {(close) =>
-                VIEWS.map((v) => (
-                  <button
-                    key={v}
-                    type="button"
-                    className={c.dropItem}
-                    data-on={view === v}
-                    onClick={() => {
-                      setView(v);
-                      close();
-                    }}
-                  >
-                    {viewLabel(v)}
-                    {view === v && <Check size={16} />}
-                  </button>
-                ))
-              }
-            </Dropdown>
+            <Select
+              size="sm"
+              className={c.viewSelect}
+              value={view}
+              onValueChange={(v) => setView(v as View)}
+              options={VIEWS.map((v) => ({ value: v, label: viewLabel(v) }))}
+              aria-label={t('plan.cal.viewLabel')}
+            />
           </div>
         </div>
         {searchOpen && (
           <div className={c.searchPhone}>
-            <SearchBox
+            <SearchInput
               value={search}
               onChange={setSearch}
               placeholder={searchPlaceholder}
+              ariaLabel={searchPlaceholder}
               autoFocus
             />
           </div>
@@ -429,26 +394,24 @@ export function FieldCalendar({
           {!loading && <span className={c.count}>{t('plan.cal.countN', { v0: rangeCount })}</span>}
           <div className={c.barEnd}>
             <CheckItem checked={showSon} onChange={setShowSon} label={t('plan.cal.son')} />
-            <div role="tablist" aria-label={t('plan.cal.viewLabel')} className={c.viewTabs}>
-              {VIEWS.map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  role="tab"
-                  aria-selected={view === v}
-                  className={c.viewTab}
-                  onClick={() => setView(v)}
-                >
-                  {viewLabel(v)}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              value={view}
+              onChange={(v) => setView(v as View)}
+              options={VIEWS.map((v) => ({ value: v, label: viewLabel(v) }))}
+              aria-label={t('plan.cal.viewLabel')}
+            />
           </div>
         </div>
 
         {/* 태블릿 — 검색 + 오른쪽에 날짜 종류 */}
         <div className={c.searchWide}>
-          <SearchBox value={search} onChange={setSearch} placeholder={searchPlaceholder} />
+          <SearchInput
+            className={c.searchInput}
+            value={search}
+            onChange={setSearch}
+            placeholder={searchPlaceholder}
+            ariaLabel={searchPlaceholder}
+          />
           {kinds.length > 1 && (
             <div className={c.kindChips}>
               {kinds.map((k) => {
@@ -510,43 +473,6 @@ export function FieldCalendar({
         )}
       </div>
     </div>
-  );
-}
-
-function SearchBox({
-  value,
-  onChange,
-  placeholder,
-  autoFocus,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  placeholder: string;
-  autoFocus?: boolean;
-}) {
-  const { t } = useTranslation();
-  return (
-    <label className={c.searchBox}>
-      <Search size={19} className={c.muted} />
-      <input
-        type="search"
-        value={value}
-        autoFocus={autoFocus}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        aria-label={placeholder}
-      />
-      {value && (
-        <button
-          type="button"
-          className={c.clearBtn}
-          onClick={() => onChange('')}
-          aria-label={t('plan.cal.clear')}
-        >
-          <X size={16} />
-        </button>
-      )}
-    </label>
   );
 }
 

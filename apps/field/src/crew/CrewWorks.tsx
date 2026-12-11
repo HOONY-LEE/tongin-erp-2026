@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Inbox, RotateCcw, Search, Users } from 'lucide-react';
-import { PageSkeleton } from '@web/components/ui';
+import { Inbox, RotateCcw, Users } from 'lucide-react';
+import { PageSkeleton, SearchInput } from '@web/components/ui';
 import { formatPhone } from '@web/lib/phone';
 import type { FieldWorkOrder } from '@web/field/fieldTypes';
 import { todayKey } from '../plannerTypes';
@@ -64,17 +64,13 @@ export default function CrewWorks() {
       <h1 className={s.pageTitle}>{t('plan.crew.nav.works')}</h1>
 
       <div className={s.filters}>
-        <label className={s.searchBox}>
-          <Search size={20} />
-          <input
-            type="search"
-            inputMode="search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder={t('plan.crew.search')}
-            aria-label={t('plan.crew.search')}
-          />
-        </label>
+        <SearchInput
+          className={s.searchInput}
+          value={q}
+          onChange={setQ}
+          placeholder={t('plan.crew.search')}
+          ariaLabel={t('plan.crew.search')}
+        />
         <button
           type="button"
           className={s.iconBtn}

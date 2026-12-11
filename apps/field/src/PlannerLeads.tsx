@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Inbox, Plus, RotateCcw, Search } from 'lucide-react';
+import { Inbox, Plus, RotateCcw } from 'lucide-react';
 import { useAuth } from '@web/auth/AuthContext';
-import { PageSkeleton } from '@web/components/ui';
+import { DatePicker, PageSkeleton, SearchInput } from '@web/components/ui';
 import { formatPhone } from '@web/lib/phone';
 import { usePlanner } from './PlannerData';
 import {
@@ -95,34 +95,30 @@ export default function PlannerLeads() {
       <h1 className={s.pageTitle}>{t('plan.nav.leads')}</h1>
 
       <div className={s.filters}>
-        <label className={s.searchBox}>
-          <Search size={20} />
-          <input
-            type="search"
-            inputMode="search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder={t('plan.search')}
-            aria-label={t('plan.search')}
-          />
-        </label>
+        <SearchInput
+          className={s.searchInput}
+          value={q}
+          onChange={setQ}
+          placeholder={t('plan.search')}
+          ariaLabel={t('plan.search')}
+        />
         <div className={s.dateRange}>
-          <input
-            type="date"
+          <DatePicker
             className={s.dateInput}
             value={from}
             max={to || undefined}
-            onChange={(e) => setFrom(e.target.value)}
-            aria-label={t('plan.dateFrom')}
+            onChange={setFrom}
+            placeholder={t('plan.dateFrom')}
+            clearable
           />
           <span className={s.muted}>~</span>
-          <input
-            type="date"
+          <DatePicker
             className={s.dateInput}
             value={to}
             min={from || undefined}
-            onChange={(e) => setTo(e.target.value)}
-            aria-label={t('plan.dateTo')}
+            onChange={setTo}
+            placeholder={t('plan.dateTo')}
+            clearable
           />
           <button
             type="button"
