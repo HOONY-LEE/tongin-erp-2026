@@ -27,6 +27,34 @@ export interface AreaRankHit {
  * 지역별 토스 순위 — 시·군·구(또는 동)마다 1순위·2순위…(가맹점이나 본사 플래너).
  * 옛 CS의 지역별 순위표(TossAreaBelong)와 같은 구조. 동 줄이 있으면 동이 먼저, 그 뒤에 구 전체 순위.
  */
+/**
+ * 동 이름 쪼개기 — 순위표는 행정동('성수1가1동'·'금호1가동'·'행당1동'·'한강로동'),
+ * 주소 검색은 법정동('성수동1가'·'금호동1가'·'행당동'·'한강로2가')이라 뿌리와 '몇 가'로 맞춘다.
+ */
+function dongParts(name: string): { stem: string; ga: string | null } {
+  const ga = /([0-9])가/.exec(name)?.[1] ?? null;
+  const stem = name
+    .replace(/[0-9]가/g, '')
+    .replace(/[0-9]/g, '')
+    .replace(/동/g, '');
+  return { stem, ga };
+}
+/** 순위표의 동 중 이 동(법정동·행정동)에 해당하는 것 — 뿌리가 같고(또는 포함) '몇 가'가 맞는 쪽 먼저 */
+export function matchDong(dongs: string[], name: string): string | null {
+  const w = dongParts(name);
+  if (w.stem.length < 2) return null;
+  const same = dongs
+    .map((d) => ({ d, p: dongParts(d) }))
+    .filter(({ p }) => p.stem === w.stem || p.stem.includes(w.stem) || w.stem.includes(p.stem))
+    .sort(
+      (a, b) =>
+        Number(b.p.stem === w.stem) - Number(a.p.stem === w.stem) ||
+        Number(b.p.ga === w.ga) - Number(a.p.ga === w.ga) ||
+        a.d.localeCompare(b.d, 'ko'),
+    );
+  return same[0]?.d ?? null;
+}
+
 @Injectable()
 export class AreaRankService {
   constructor(private readonly prisma: PrismaService) {}
@@ -135,11 +163,13 @@ export class AreaRankService {
     );
     const want = (dong ?? '').trim();
     const text = (addrText ?? '').replace(/\s+/g, ' ');
-    // '성수동1가' ↔ '성수1가' 같은 표기 차이도 같은 동으로
-    const norm = (v: string) => v.replace(/동(?=\d+가$)/, '');
+    // 주소 글 속 동 이름 후보('잠실동', '성수동1가', '한강로2가' …)
+    const tokens = text.match(/[가-힣]+[0-9]*(?:동[0-9]가|로[0-9]가|가[0-9]*동|동)/g) ?? [];
     const hit =
-      dongs.find((d) => d === want || (want && norm(d) === norm(want))) ??
+      dongs.find((d) => d === want) ??
+      (want ? matchDong(dongs, want) : null) ??
       dongs.find((d) => text.includes(d)) ??
+      tokens.map((tk) => matchDong(dongs, tk)).find((d) => !!d) ??
       null;
     const number = (list: typeof rows) =>
       list.map((r, i) => ({ rank: i + 1, orgUnitId: r.orgUnitId, employeeId: r.employeeId }));
