@@ -25,7 +25,12 @@ import {
   type Row,
 } from '../components/ui';
 import { ADDRESS_PARTS, addrKey } from '../components/ui/address';
+import { EmployeeChip, type EmployeeBrief } from '../components/ui/EmployeeChip';
+import { formatPhone } from '../lib/phone';
 import Employees from './Employees';
+
+/** 직원 칸에 보일 최대 인원 — 넘치면 +n */
+const SHOW_STAFF = 3;
 
 const won = (v: unknown) => (v != null ? Number(v).toLocaleString() : '0');
 
@@ -88,6 +93,7 @@ export default function Branches() {
 
   const fields: FormField[] = [
     { name: 'name', label: t('biz.branchName'), required: true },
+    { name: 'phone', label: t('biz.branchPhone'), type: 'tel' },
     {
       name: 'parentId',
       label: t('biz.parent'),
@@ -102,7 +108,13 @@ export default function Branches() {
   const editInitial = (id: string): Record<string, string> => {
     const u = unitById.get(id);
     if (!u) return {};
-    const keys = ['name', 'parentId', 'isActive', ...ADDRESS_PARTS.map((p) => addrKey('', p))];
+    const keys = [
+      'name',
+      'phone',
+      'parentId',
+      'isActive',
+      ...ADDRESS_PARTS.map((p) => addrKey('', p)),
+    ];
     return Object.fromEntries(
       keys.filter((k) => u[k] !== null && u[k] !== undefined).map((k) => [k, String(u[k])]),
     );
@@ -145,10 +157,41 @@ export default function Branches() {
   };
 
   const columns: Column[] = [
+    { title: t('biz.branchId'), dataIndex: 'code' },
     { title: t('biz.branch'), dataIndex: 'name' },
     {
       title: t('biz.region'),
       render: (r) => [r.sido, r.sigungu].filter(Boolean).join(' ') || '-',
+    },
+    {
+      title: t('biz.branchPhone'),
+      render: (r) => (r.phone ? formatPhone(String(r.phone)) : '-'),
+      exportValue: (r) => (r.phone ? formatPhone(String(r.phone)) : ''),
+    },
+    {
+      title: t('biz.addr'),
+      render: (r) => [r.addr, r.addrDetail].filter(Boolean).join(' ') || '-',
+    },
+    {
+      title: t('biz.employees'),
+      render: (r) => {
+        const list = (r.employees as EmployeeBrief[] | undefined) ?? [];
+        if (!list.length) return '-';
+        return (
+          <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}>
+            {list.slice(0, SHOW_STAFF).map((e) => (
+              <EmployeeChip key={e.id} emp={e} />
+            ))}
+            {list.length > SHOW_STAFF && (
+              <Badge variant="subtle" color="neutral">
+                {t('biz.moreN', { v0: list.length - SHOW_STAFF })}
+              </Badge>
+            )}
+          </span>
+        );
+      },
+      exportValue: (r) =>
+        ((r.employees as EmployeeBrief[] | undefined) ?? []).map((e) => e.name).join(', '),
     },
     { title: t('biz.contracts'), numeric: true, render: (r) => String(r.contractCount ?? 0) },
     {
@@ -169,11 +212,6 @@ export default function Branches() {
         ),
     },
     { title: t('biz.workDone'), numeric: true, render: (r) => String(r.workDone ?? 0) },
-    {
-      title: t('biz.employees'),
-      numeric: true,
-      render: (r) => t('biz.peopleN', { v0: String(r.employeeCount ?? 0) }),
-    },
     {
       title: t('biz.status'),
       render: (r) => (
@@ -241,7 +279,11 @@ export default function Branches() {
                     items: [
                       { label: t('biz.branchName'), value: name },
                       { label: t('biz.parent'), value: parentName ? String(parentName) : null },
-                      { label: t('biz.code'), value: unit.code ? String(unit.code) : null },
+                      { label: t('biz.branchId'), value: unit.code ? String(unit.code) : null },
+                      {
+                        label: t('biz.branchPhone'),
+                        value: unit.phone ? formatPhone(String(unit.phone)) : null,
+                      },
                       {
                         label: t('biz.status'),
                         value: (

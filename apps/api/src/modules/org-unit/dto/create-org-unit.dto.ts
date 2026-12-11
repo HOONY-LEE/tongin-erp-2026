@@ -1,5 +1,6 @@
 import { IsBoolean, IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import { ORG_UNIT_TYPES, type OrgUnitType } from '@tongin/shared';
+import { PhoneDigits } from '../../../common/phone';
 import { SingleAddressDto } from '../../../common/dto/address-fields.dto';
 
 /**
@@ -21,4 +22,11 @@ export class CreateOrgUnitDto extends SingleAddressDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  /** 지점 대표 연락처 */
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  @PhoneDigits()
+  phone?: string | null;
 }
