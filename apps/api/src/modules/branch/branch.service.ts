@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { AuthPrincipal } from '@tongin/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ScopeService } from '../../scope/scope.service';
+import { EMPLOYEE_BRIEF_SELECT } from '../../common/employee-brief';
 
 interface BranchOverviewRow {
   orgUnitId: string;
@@ -10,12 +11,17 @@ interface BranchOverviewRow {
   isActive: boolean;
   sido: string | null;
   sigungu: string | null;
+  addr: string | null;
+  addrDetail: string | null;
+  phone: string | null; // 지점 연락처(없으면 가맹주 연락처)
   leadCount: number; // 접수 건수
   contractCount: number; // 계약(서명) 건수
   revenue: number; // 계약 매출(서명 계약 총액 합)
   workActive: number; // 진행중 작업
   workDone: number; // 완료 작업
   employeeCount: number; // 재직 직원수
+  /** 재직 직원(지점장 → 가맹주 이름 → 이름 순) — 직원 칸에 프로필 칩으로 */
+  employees: unknown[];
 }
 
 /**
@@ -52,7 +58,18 @@ export class BranchService {
         : undefined;
     const branches = await this.prisma.orgUnit.findMany({
       where: { type: 'BRANCH', ...(scopeIds === null ? {} : { id: { in: scopeIds } }) },
-      select: { id: true, name: true, code: true, isActive: true, sido: true, sigungu: true },
+      select: {
+        id: true,
+        name: true,
+        code: true,
+        isActive: true,
+        sido: true,
+        sigungu: true,
+        addr: true,
+        addrDetail: true,
+        phone: true,
+        franchiseInfo: { select: { ownerName: true, ownerPhone: true } },
+      },
       orderBy: [{ isActive: 'desc' }, { name: 'asc' }],
     });
     if (branches.length === 0) return [];
@@ -77,15 +94,16 @@ export class BranchService {
       where: { orgUnitId: { in: ids } },
       _count: { _all: true },
     });
-    // 재직 직원수
-    const emps = await this.prisma.employee.groupBy({
-      by: ['orgUnitId'],
-      where: { orgUnitId: { in: ids }, isActive: true },
-      _count: { _all: true },
+    // 재직 직원
+    const empRows = await this.prisma.employee.findMany({
+      where: { orgUnitId: { in: ids }, isActive: true, resignDate: null },
+      select: { ...EMPLOYEE_BRIEF_SELECT, orgUnitId: true },
+      orderBy: { name: 'asc' },
     });
+    const empsOf = new Map<string, typeof empRows>();
+    for (const e of empRows) empsOf.set(e.orgUnitId, [...(empsOf.get(e.orgUnitId) ?? []), e]);
 
     const contractMap = new Map(contracts.map((c) => [c.orgUnitId, c]));
-    const empMap = new Map(emps.map((e) => [e.orgUnitId, e._count._all]));
     const workActive = new Map<string, number>();
     const workDone = new Map<string, number>();
     for (const w of works) {
@@ -106,6 +124,13 @@ export class BranchService {
 
     return branches.map((b) => {
       const c = contractMap.get(b.id);
+      const owner = b.franchiseInfo?.ownerName ?? null;
+      // 지점장 먼저, 그다음 가맹주와 이름이 같은 사람, 나머지는 이름 순
+      const lead = (e: (typeof empRows)[number]) =>
+        e.position?.name === '지점장' ? 0 : owner && e.name === owner ? 1 : 2;
+      const staff = [...(empsOf.get(b.id) ?? [])]
+        .sort((x, y) => lead(x) - lead(y) || x.name.localeCompare(y.name, 'ko'))
+        .map(({ orgUnitId: _o, ...e }) => e);
       return {
         orgUnitId: b.id,
         name: b.name,
@@ -113,12 +138,16 @@ export class BranchService {
         isActive: b.isActive,
         sido: b.sido,
         sigungu: b.sigungu,
+        addr: b.addr,
+        addrDetail: b.addrDetail,
+        phone: b.phone ?? b.franchiseInfo?.ownerPhone ?? null,
         leadCount: leadMap.get(b.id) ?? 0,
         contractCount: c?._count._all ?? 0,
         revenue: c?._sum.totalAmount ? Number(c._sum.totalAmount) : 0,
         workActive: workActive.get(b.id) ?? 0,
         workDone: workDone.get(b.id) ?? 0,
-        employeeCount: empMap.get(b.id) ?? 0,
+        employeeCount: staff.length,
+        employees: staff,
       };
     });
   }
