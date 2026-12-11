@@ -46,6 +46,7 @@ export default defineNs({
       INSTAGRAM: '인스타그램',
       PARTNER: '제휴사',
       WALK_IN: '방문접수',
+      SITE: '현장접수',
       ETC: '기타',
     },
     callNotClosed: '접수는 등록했지만 콜을 끝내지 못했습니다 — 상담 콘솔에서 끝내 주세요',
@@ -111,6 +112,7 @@ export default defineNs({
       INSTAGRAM: 'Instagram',
       PARTNER: 'Partner',
       WALK_IN: 'Walk-in',
+      SITE: 'On-site intake',
       ETC: 'Other',
     },
     callNotClosed:
@@ -177,6 +179,7 @@ export default defineNs({
       INSTAGRAM: 'Instagram',
       PARTNER: '合作方',
       WALK_IN: '到店受理',
+      SITE: '现场受理',
       ETC: '其他',
     },
     callNotClosed: '已登记受理，但通话未结束 — 请在咨询控制台结束',

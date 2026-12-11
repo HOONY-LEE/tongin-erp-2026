@@ -21,7 +21,9 @@ import {
   MinLength,
   ValidateIf,
 } from 'class-validator';
-import type { AuthPrincipal } from '@tongin/shared';
+import { SERVICE_LINES, type AuthPrincipal, type ServiceLine } from '@tongin/shared';
+import { MoveAddressDto } from '../../common/dto/address-fields.dto';
+import { PhoneDigits } from '../../common/phone';
 import { RequirePermissions } from '../../auth/decorators/require-permissions.decorator';
 import { CurrentUser } from '../../auth/decorators/current-user.decorator';
 import { AccessLog } from '../../audit/access-log';
@@ -38,6 +40,41 @@ class SetVisitDto {
   @ValidateIf((o: SetVisitDto) => o.visitTime !== null)
   @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: '방문 시각을 다시 골라 주세요.' })
   visitTime?: string | null;
+}
+
+/** 현장접수 — 플래너가 현장에서 바로 받은 고객을 접수로 올린다(담당 플래너 = 본인) */
+class CreateSiteLeadDto extends MoveAddressDto {
+  @IsString()
+  @MinLength(1, { message: '고객명을 입력해 주세요.' })
+  @MaxLength(100)
+  customerName!: string;
+
+  @IsString()
+  @MaxLength(30)
+  @PhoneDigits()
+  customerPhone!: string;
+
+  @IsOptional()
+  @IsIn(SERVICE_LINES)
+  serviceLine?: ServiceLine;
+
+  /** YYYY-MM-DD */
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: '상담(방문) 날짜를 다시 골라 주세요.' })
+  visitDate?: string;
+
+  @IsOptional()
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: '방문 시각을 다시 골라 주세요.' })
+  visitTime?: string;
+
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: '이사 날짜를 다시 골라 주세요.' })
+  moveDate?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  customerRequest?: string;
 }
 
 /** 견적 첨부 올리기 — 내용은 base64(JSON 본문 한도 30MB 안에서, 한 개 최대 10MB) */
@@ -70,6 +107,13 @@ export class PlannerController {
   @RequirePermissions('LEAD.READ')
   list(@CurrentUser() user: AuthPrincipal, @Query('scope') scope?: string) {
     return this.planner.list(user, scope === 'org' ? 'org' : 'mine');
+  }
+
+  /** 현장접수 — CS works 접수와 같은 접수가 생기고, 담당 플래너는 등록한 본인 */
+  @Post('planner/leads')
+  @RequirePermissions('LEAD.CREATE')
+  createSite(@CurrentUser() user: AuthPrincipal, @Body() dto: CreateSiteLeadDto) {
+    return this.planner.createSite(dto, user);
   }
 
   @AccessLog('lead', 'VIEW')

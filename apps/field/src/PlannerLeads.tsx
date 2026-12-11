@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Inbox, RotateCcw, Search } from 'lucide-react';
+import { Inbox, Plus, RotateCcw, Search } from 'lucide-react';
 import { useAuth } from '@web/auth/AuthContext';
 import { PageSkeleton } from '@web/components/ui';
 import { formatPhone } from '@web/lib/phone';
@@ -44,8 +44,8 @@ function sortFor(stage: StageKey, rows: PlannerLead[]): PlannerLead[] {
 export default function PlannerLeads() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { user } = useAuth();
-  const { leads, loading, error, reload, scope, setScope } = usePlanner();
+  const { can } = useAuth();
+  const { leads, loading, error, reload } = usePlanner();
   const [params, setParams] = useSearchParams();
   const stage = (STAGES.find((k) => k === params.get('tab')) ?? 'todo') as StageKey;
   const [q, setQ] = useState('');
@@ -158,21 +158,16 @@ export default function PlannerLeads() {
           ))}
         </div>
         <span className={s.spacer} />
-        {/* 직원 계정만 — '내 담당'과 '내 조직 전체'를 오간다(지점장·관리자가 지점 건을 같이 볼 때) */}
-        {user?.employeeId && (
-          <div className={s.segs} role="group" aria-label={t('plan.scope.mine')}>
-            {(['mine', 'org'] as const).map((k) => (
-              <button
-                key={k}
-                type="button"
-                className={s.seg}
-                aria-pressed={scope === k}
-                onClick={() => setScope(k)}
-              >
-                {t(`plan.scope.${k}`)}
-              </button>
-            ))}
-          </div>
+        {/* 현장접수 — 현장에서 바로 받은 고객을 접수로 올린다(담당 플래너 = 나) */}
+        {can('LEAD.CREATE') && (
+          <button
+            type="button"
+            className={`${s.btn} ${s.btnPrimary}`}
+            onClick={() => navigate('/leads/new')}
+          >
+            <Plus size={20} />
+            {t('plan.site.add')}
+          </button>
         )}
       </div>
 

@@ -407,6 +407,7 @@ export default defineNs({
       INSTAGRAM: '인스타그램',
       PARTNER: '제휴사',
       WALK_IN: '방문접수',
+      SITE: '현장접수',
       ETC: '기타',
     },
     salesGroupBy: {
@@ -842,6 +843,7 @@ export default defineNs({
       INSTAGRAM: 'Instagram',
       PARTNER: 'Partner',
       WALK_IN: 'Walk-in',
+      SITE: 'On-site intake',
       ETC: 'Other',
     },
     salesGroupBy: {
@@ -1277,6 +1279,7 @@ export default defineNs({
       INSTAGRAM: 'Instagram',
       PARTNER: '合作公司',
       WALK_IN: '到店受理',
+      SITE: '现场受理',
       ETC: '其他',
     },
     salesGroupBy: {
