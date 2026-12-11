@@ -178,7 +178,15 @@ export default function Branches() {
         const list = (r.employees as EmployeeBrief[] | undefined) ?? [];
         if (!list.length) return '-';
         return (
-          <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}>
+          <span
+            style={{
+              display: 'inline-flex',
+              flexWrap: 'nowrap',
+              gap: 4,
+              alignItems: 'center',
+              whiteSpace: 'nowrap',
+            }}
+          >
             {list.slice(0, SHOW_STAFF).map((e) => (
               <EmployeeChip key={e.id} emp={e} />
             ))}
