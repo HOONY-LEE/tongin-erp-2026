@@ -42,12 +42,17 @@
   color: inherit;
   font: inherit;
 }
-.row:hover:not(:disabled) {
+.row:hover:not(:disabled):not(.rowOff) {
   border-color: var(--ark-color-primary, #f97316);
 }
-.row:disabled {
+.row:disabled,
+.rowOff {
   cursor: not-allowed;
   opacity: 0.5;
+}
+.row:focus-visible {
+  outline: 2px solid var(--ark-color-primary, #f97316);
+  outline-offset: 1px;
 }
 .on {
   border-color: var(--ark-color-primary, #f97316);

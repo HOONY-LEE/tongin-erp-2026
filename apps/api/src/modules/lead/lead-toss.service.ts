@@ -166,17 +166,45 @@ export class LeadTossService {
     const areaRankOf = new Map(
       (area?.items ?? []).map((i) => [i.orgUnitId ?? i.employeeId, i.rank]),
     );
-    // 지역 순위표에만 있는(전체 순위표에는 없는) 플래너도 보여 준다
+    // 플래너 목록 — 순위표(전체·지역)에 없어도 홈플래너 부서 사람은 모두 보여 준다(검색·직접 배정)
     const ranked = new Set(planners.map((r) => r.employee!.id));
-    const extraIds = (area?.items ?? [])
-      .map((i) => i.employeeId)
-      .filter((x): x is string => !!x && !ranked.has(x));
-    const extra = extraIds.length
-      ? await this.prisma.employee.findMany({
-          where: { id: { in: extraIds }, isActive: true, resignDate: null },
-          select: { id: true, name: true, position: { select: { name: true } } },
+    const areaIds = (area?.items ?? []).map((i) => i.employeeId).filter((x): x is string => !!x);
+    const empSelect = {
+      id: true,
+      name: true,
+      phone: true,
+      email: true,
+      photoAt: true,
+      position: { select: { name: true } },
+      orgUnit: { select: { name: true } },
+    } as const;
+    const pool = await this.prisma.employee.findMany({
+      where: {
+        isActive: true,
+        resignDate: null,
+        orgUnit: { type: { not: 'BRANCH' } },
+        OR: [
+          { id: { in: [...ranked, ...areaIds] } },
+          { orgUnit: { OR: [{ code: 'DEPT-HOME' }, { name: { contains: '플래너' } }] } },
+        ],
+      },
+      select: empSelect,
+    });
+    // 담당 지역 — 지역별 순위표에 들어 있는 시·군·구(많이 맡은 순)
+    const areaRows = pool.length
+      ? await this.prisma.areaTossRank.groupBy({
+          by: ['employeeId', 'sigungu'],
+          where: { employeeId: { in: pool.map((e) => e.id) } },
+          _count: true,
         })
       : [];
+    const areasOf = new Map<string, { sigungu: string; n: number }[]>();
+    for (const r of areaRows)
+      areasOf.set(r.employeeId!, [
+        ...(areasOf.get(r.employeeId!) ?? []),
+        { sigungu: r.sigungu, n: r._count },
+      ]);
+    const globalRankOf = new Map(planners.map((r) => [r.employee!.id, r.rank as number]));
     // 출발지 — 좌표가 있으면 그대로, 없으면 시·군·구 가운데
     const from: Pt | null =
       lead.fromLat != null && lead.fromLng != null
@@ -236,15 +264,24 @@ export class LeadTossService {
         ? { sido: area.sido, sigungu: area.sigungu, dong: area.dong, level: area.level }
         : null,
       // 그 지역 순위표의 플래너를 순위대로 맨 앞에, 나머지는 전체 순위대로
-      planners: [
-        ...planners.map((r) => ({ e: r.employee!, rank: r.rank as number | null })),
-        ...extra.map((e) => ({ e, rank: null as number | null })),
-      ]
-        .map(({ e, rank }) => ({
+      planners: pool
+        .map((e) => ({
           employeeId: e.id,
           name: e.name,
           position: e.position?.name ?? null,
-          rank,
+          employee: {
+            id: e.id,
+            name: e.name,
+            phone: e.phone,
+            email: e.email,
+            photoAt: e.photoAt?.toISOString() ?? null,
+            position: e.position,
+            orgUnit: e.orgUnit,
+          },
+          areas: (areasOf.get(e.id) ?? [])
+            .sort((x, y) => y.n - x.n || x.sigungu.localeCompare(y.sigungu, 'ko'))
+            .map((x) => x.sigungu),
+          rank: globalRankOf.get(e.id) ?? null,
           areaRank: areaRankOf.get(e.id) ?? null,
           territory: areaRankOf.has(e.id),
         }))
@@ -432,7 +469,7 @@ export class LeadTossService {
   }
 
   /**
-   * 본사 플래너에게 상담 배정 — 접수는 본사에 두고 담당자만 정한다(본사 플래너 순위표에 있는 사람만).
+   * 본사 플래너에게 상담 배정 — 접수는 본사에 두고 담당자만 정한다(순위표에 없어도 재직 중인 본사 직원이면 된다).
    * 누가 언제 넘겼는지 토스 기록을 남긴다.
    */
   async assignPlanner(id: string, employeeId: string, p: AuthPrincipal) {
@@ -445,12 +482,17 @@ export class LeadTossService {
     });
     if (!hq || hq.type === 'BRANCH')
       throw new BadRequestException('본사에 있는 접수만 본사 플래너에게 배정할 수 있습니다.');
-    const ranked = await this.prisma.tossRank.findFirst({
-      where: { kind: 'PLANNER', employeeId, employee: { isActive: true, resignDate: null } },
-      select: { employee: { select: { name: true } } },
+    // 순위표에 없어도 재직 중인 본사 직원이면 배정할 수 있다(순위는 추천 순서일 뿐)
+    const target = await this.prisma.employee.findFirst({
+      where: {
+        id: employeeId,
+        isActive: true,
+        resignDate: null,
+        orgUnit: { type: { not: 'BRANCH' } },
+      },
+      select: { name: true },
     });
-    if (!ranked)
-      throw new BadRequestException('본사 플래너 순위표에 있는 사람만 고를 수 있습니다.');
+    if (!target) throw new BadRequestException('재직 중인 본사 직원만 배정할 수 있습니다.');
     if (lead.plannerEmpId === employeeId)
       throw new BadRequestException('이미 그 플래너가 맡은 접수입니다.');
     // 상담 담당(고객관리부)은 그대로 두고 견적 담당(플래너)만 정한다. 아직 견적사원이 없는 견적에도 넣는다

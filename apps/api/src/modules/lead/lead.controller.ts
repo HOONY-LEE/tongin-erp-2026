@@ -170,7 +170,7 @@ export class LeadController {
     return this.toss.estimateToss(id, dto.orgUnitId, user);
   }
 
-  /** 본사 플래너에게 상담 배정 — 본사 플래너 순위표에 있는 사람만 */
+  /** 본사 플래너에게 상담 배정 — 재직 중인 본사 직원(순위표는 추천 순서) */
   @Post(':id/assign-planner')
   @RequirePermissions('LEAD.TOSS')
   assignPlanner(

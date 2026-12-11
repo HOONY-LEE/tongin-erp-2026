@@ -4,6 +4,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { api, ApiError } from '../../lib/api';
 import { Button, Modal, SearchInput, SegmentedControl, Spinner, useToast } from '../ui';
+import { EmployeeChip, type EmployeeBrief } from '../ui/EmployeeChip';
 import { TossRankEditor, type RankKind } from './TossRankEditor';
 import styles from './BranchTossModal.module.css';
 
@@ -25,6 +26,10 @@ interface Planner {
   employeeId: string;
   name: string;
   position: string | null;
+  /** 프로필 칩에 쓰는 직원 요약 */
+  employee: EmployeeBrief;
+  /** 담당 지역 — 지역별 순위표에 들어 있는 시·군·구(많이 맡은 순) */
+  areas: string[];
   /** 전체 순위표 순위(지역 순위표에만 있으면 null) */
   rank: number | null;
   /** 출발지 지역 순위표에서의 순위 */
@@ -133,7 +138,7 @@ export function BranchTossModal({
     (b) => !term || b.name.includes(term) || (b.addr ?? '').includes(term),
   );
   const plannersShown = (data?.planners ?? []).filter(
-    (p) => !term || p.name.includes(term) || (p.position ?? '').includes(term),
+    (p) => !term || p.name.includes(term) || p.areas.some((a) => a.includes(term)),
   );
   const target = data?.branches.find((b) => b.orgUnitId === picked);
   const targetPlanner = data?.planners.find((p) => p.employeeId === planner);
@@ -233,32 +238,45 @@ export function BranchTossModal({
                     {data.planners.length ? t('ui.noMatch') : t('toss.noPlannerRank')}
                   </p>
                 ) : (
-                  plannersShown.map((p) => (
-                    <button
-                      key={p.employeeId}
-                      type="button"
-                      disabled={data.plannerEmpId === p.employeeId}
-                      className={`${styles.row} ${planner === p.employeeId ? styles.on : ''}`}
-                      onClick={() => setPlanner(p.employeeId)}
-                    >
-                      <span className={styles.main}>
-                        {p.areaRank != null ? (
-                          <i className={styles.tagPick}>
-                            {t('toss.areaRankN', { v0: p.areaRank })}
-                          </i>
-                        ) : (
-                          p.rank != null && (
-                            <em className={styles.rankNo}>{t('toss.rankN', { v0: p.rank })}</em>
-                          )
-                        )}
-                        <b>{p.name}</b>
-                        {data.plannerEmpId === p.employeeId && (
-                          <i className={styles.tagArea}>{t('toss.current')}</i>
-                        )}
-                      </span>
-                      <span className={styles.km}>{p.position ?? ''}</span>
-                    </button>
-                  ))
+                  plannersShown.map((p) => {
+                    const off = data.plannerEmpId === p.employeeId;
+                    const pick = () => !off && setPlanner(p.employeeId);
+                    const no = p.areaRank ?? p.rank;
+                    return (
+                      // 안에 프로필 칩(버튼)이 있어 줄은 div로 — 칩을 누르면 프로필만 열린다
+                      <div
+                        key={p.employeeId}
+                        role="button"
+                        tabIndex={off ? -1 : 0}
+                        aria-disabled={off}
+                        className={`${styles.row} ${planner === p.employeeId ? styles.on : ''} ${off ? styles.rowOff : ''}`}
+                        onClick={pick}
+                        onKeyDown={(e) =>
+                          (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), pick())
+                        }
+                      >
+                        <span className={styles.main}>
+                          {no != null && (
+                            <i className={p.areaRank != null ? styles.tagPick : styles.rankNo}>
+                              {t('toss.areaRankN', { v0: no })}
+                            </i>
+                          )}
+                          <EmployeeChip emp={p.employee} />
+                          {off && <i className={styles.tagArea}>{t('toss.current')}</i>}
+                        </span>
+                        <span className={styles.km} title={p.areas.join(', ')}>
+                          {p.areas.length
+                            ? p.areas.length > 3
+                              ? t('toss.areasMore', {
+                                  v0: p.areas.slice(0, 3).join(' · '),
+                                  v1: p.areas.length - 3,
+                                })
+                              : p.areas.join(' · ')
+                            : t('toss.noAreas')}
+                        </span>
+                      </div>
+                    );
+                  })
                 )
               ) : !shown.length ? (
                 <p className={styles.center}>
