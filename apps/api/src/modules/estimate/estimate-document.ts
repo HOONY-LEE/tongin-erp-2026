@@ -75,6 +75,8 @@ export interface EstimateDocInput {
   toAccess: string;
   toAccessNote: string | null;
   volumeUnit: string;
+  /** 톤 견적의 전체 톤(합계에서 직접 적은 값) */
+  totalTon?: Num;
   moveAmount: Num;
   /** 예전 견적의 이사비용(금액 확정 전 기본가) */
   baseAmount: Num;
@@ -197,10 +199,11 @@ function sheetTable(group: SheetRoom[], unitText: string): string {
 export function renderEstimateDocument(d: EstimateDocInput): string {
   const m = d.meta;
   const unit = d.volumeUnit === 'TON' ? 'TON' : 'CBM';
-  const unitText = unit === 'TON' ? 'TON' : 'CBM';
+  // 톤 견적은 물품마다 수량을 적고 톤은 합계에서 한 번만
+  const unitText = unit === 'TON' ? '수량' : 'CBM';
   const handlingMap = new Map(d.handlings.map((h) => [h.code, h]));
   const handlingName = (code: string) => handlingMap.get(code)?.name ?? code;
-  const value = (l: DocLine) => (unit === 'TON' ? n(l.ton) : n(l.cbm));
+  const value = (l: DocLine) => (unit === 'TON' ? n(l.qty) : n(l.cbm));
   const v = summarizeVolume(d.lines, {
     unit,
     buckets: Object.fromEntries(d.handlings.map((h) => [h.code, h.bucket as HandlingBucket])),
@@ -412,7 +415,11 @@ ${svcRows.length ? `<table class="svc">${svcRows.join('')}</table>` : ''}
 <div class="mid">
 <div class="note">${esc(d.workInstructions ?? '')}</div>
 <table class="price">
-<tr><th>물량(운반/경유/폐기)</th><td>${vol(v.moving) || 0} / ${vol(v.transit) || 0} / ${vol(v.discard) || 0} <small>${unit === 'TON' ? '톤' : 'cbm'}</small></td></tr>
+${
+  unit === 'TON'
+    ? `<tr><th>물량</th><td>${vol(n(d.totalTon)) || 0} <small>톤</small> · 물품 ${vol(v.moving) || 0} / ${vol(v.transit) || 0} / ${vol(v.discard) || 0} <small>개(운반/경유/폐기)</small></td></tr>`
+    : `<tr><th>물량(운반/경유/폐기)</th><td>${vol(v.moving) || 0} / ${vol(v.transit) || 0} / ${vol(v.discard) || 0} <small>cbm</small></td></tr>`
+}
 <tr><th>이사비용</th><td>${money(moveAmount)}</td></tr>
 ${priceRows.map(([k, a]) => `<tr><th>${esc(k)}</th><td>${money(a)}</td></tr>`).join('')}
 <tr><th>부가세(VAT)</th><td>${vatIncluded ? money(d.vatAmount) : '부가세 별도'}</td></tr>

@@ -63,12 +63,12 @@ export class ItemLineInput {
   @Max(9999)
   cbm?: number;
 
-  /** 톤 견적일 때 무게 */
+  /** 톤 견적일 때 수량(CBM 견적은 1) */
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(9999)
-  ton?: number;
+  @IsInt()
+  @Min(1)
+  @Max(999)
+  qty?: number;
 
   /** 처리방법 코드(handling_method) — 서버가 있는 값인지 확인한다 */
   @IsString()
@@ -109,6 +109,13 @@ export class SaveItemsDto {
   @IsOptional()
   @IsIn(VOLUME_UNITS)
   volumeUnit?: VolumeUnit;
+
+  /** 톤 견적의 전체 톤 — 물품은 수량만 적고 톤은 합계에서 한 번 적는다 */
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(9999)
+  totalTon?: number;
 
   @IsArray()
   @ArrayMaxSize(60)

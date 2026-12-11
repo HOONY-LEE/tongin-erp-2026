@@ -16,10 +16,12 @@ interface ItemRow {
   cbmItemId: string | null;
   itemName: string;
   itemNameEng: string;
-  /** 이 견적에 넣은 물품인가 — 켜면 물품의 기본 부피·무게가 채워진다 */
+  /** 이 견적에 넣은 물품인가 */
   on: boolean;
+  /** CBM 견적 — 물품마다 견적자가 직접 적는다(미리 채우지 않음) */
   cbm: string;
-  ton: string;
+  /** 톤 견적 — 물품 수량(톤은 합계에서 한 번만 적는다) */
+  qty: string;
   handling: string;
   memo: string;
   /** 방 틀에서 온 물품이면 이름을 고정하고 삭제 대신 끈다 */
@@ -34,6 +36,8 @@ interface RoomForm {
 }
 interface ItemsForm {
   unit: VolumeUnit;
+  /** 톤 견적의 전체 톤 */
+  totalTon: string;
   rooms: RoomForm[];
 }
 
@@ -58,7 +62,7 @@ const derive = (d: EstimateDetailData): ItemsForm => {
       itemNameEng: l.itemNameEng ?? '',
       on: true,
       cbm: numText(l.cbm),
-      ton: numText(l.ton),
+      qty: numText(l.qty) || '1',
       handling: l.handling,
       memo: l.memo ?? '',
       preset,
@@ -83,7 +87,7 @@ const derive = (d: EstimateDetailData): ItemsForm => {
           itemNameEng: it.nameEng ?? '',
           on: false,
           cbm: '',
-          ton: '',
+          qty: '1',
           handling: firstHandling,
           memo: '',
           preset: true,
@@ -122,7 +126,7 @@ const derive = (d: EstimateDetailData): ItemsForm => {
       rows: loose.map((l) => fromLine(l, false)),
     });
   }
-  return { unit: d.volumeUnit ?? 'CBM', rooms };
+  return { unit: d.volumeUnit ?? 'CBM', totalTon: numText(d.totalTon), rooms };
 };
 
 let seq = 0;
@@ -147,8 +151,10 @@ export function ItemsTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
     label: h.isActive ? h.name : t('est.inactive', { v0: h.name }),
   }));
   const unit = form.unit;
-  const unitText = VOLUME_UNIT_LABEL[unit];
-  const valueKey = unit === 'TON' ? 'ton' : 'cbm';
+  const isTon = unit === 'TON';
+  // 톤 견적은 물품마다 수량(개)을 적고, 톤은 합계에서 한 번만
+  const unitText = isTon ? t('est.ea') : VOLUME_UNIT_LABEL[unit];
+  const valueKey = isTon ? 'qty' : 'cbm';
 
   // 펼침 상태는 입력값이 아니라서 따로 둔다(저장 안 됨 판정에 섞이지 않게)
   const [open, setOpen] = useState<Set<string>>(() => {
@@ -181,23 +187,17 @@ export function ItemsTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
       ),
     );
 
-  /** 켜면 비어 있는 값을 물품의 기본 부피·무게로 채운다(기본값을 안 쓰려면 지우면 된다) */
-  const switchRow = (roomUid: string, row: ItemRow, on: boolean) => {
-    const def = row.cbmItemId ? itemById.get(row.cbmItemId) : undefined;
-    patchRow(roomUid, row.uid, {
-      on,
-      ...(on && def ? { cbm: row.cbm || numText(def.cbm), ton: row.ton || numText(def.ton) } : {}),
-    });
-  };
+  /** 켜고 끈다 — CBM은 미리 채우지 않는다(견적자가 물품마다 직접 적는다) */
+  const switchRow = (roomUid: string, row: ItemRow, on: boolean) =>
+    patchRow(roomUid, row.uid, { on, qty: row.qty || '1' });
 
-  /** 직접 추가한 물품의 이름 — 사전에 있는 이름이면 그 물품으로 연결하고 기본값을 채운다 */
+  /** 직접 추가한 물품의 이름 — 사전에 있는 이름이면 그 물품으로 연결한다(CBM은 채우지 않음) */
   const renameRow = (roomUid: string, row: ItemRow, name: string) => {
     const def = itemByName.get(name.trim());
     patchRow(roomUid, row.uid, {
       itemName: name,
       cbmItemId: def?.id ?? null,
       itemNameEng: def?.nameEng ?? '',
-      ...(def ? { cbm: row.cbm || numText(def.cbm), ton: row.ton || numText(def.ton) } : {}),
     });
   };
 
@@ -217,7 +217,7 @@ export function ItemsTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
                   itemNameEng: '',
                   on: true,
                   cbm: '',
-                  ton: '',
+                  qty: '1',
                   handling: catalog.handlings[0]?.code ?? 'CARRY',
                   memo: '',
                   preset: false,
@@ -259,6 +259,7 @@ export function ItemsTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
         method: 'PUT',
         body: JSON.stringify({
           volumeUnit: unit,
+          ...(isTon ? { totalTon: toNum(form.totalTon) } : {}),
           rooms: form.rooms.map((r, i) => ({
             roomKey: r.roomKey ?? undefined,
             name: r.name,
@@ -267,8 +268,9 @@ export function ItemsTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
               cbmItemId: row.cbmItemId ?? undefined,
               itemName: row.itemName.trim(),
               itemNameEng: row.itemNameEng || undefined,
-              cbm: n(row.cbm),
-              ton: n(row.ton),
+              ...(isTon
+                ? { qty: Math.max(1, Math.round(toNum(row.qty) || 1)) }
+                : { cbm: n(row.cbm) }),
               handling: row.handling,
               memo: row.memo.trim() || undefined,
             })),
@@ -318,14 +320,31 @@ export function ItemsTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
               [t('est.vol.discard'), total.discard],
               [t('est.vol.total'), total.total],
             ] as const
-          ).map(([label, v], i) => (
-            <div key={label} className={[styles.volCard, i === 3 ? styles.volTotal : ''].join(' ')}>
-              <div className={styles.infoLabel}>{label}</div>
-              <div className={styles.volValue}>
-                {v} <span className={styles.unit}>{unitText}</span>
+          ).map(([label, v], i) =>
+            i === 3 && isTon ? (
+              // 톤 견적 — 물품 수량을 보고 전체 톤을 여기에 한 번 적는다
+              <div key={label} className={[styles.volCard, styles.volTotal].join(' ')}>
+                <div className={styles.infoLabel}>{t('est.tonTotal')}</div>
+                <UnitField
+                  value={form.totalTon}
+                  unit={VOLUME_UNIT_LABEL.TON}
+                  ariaLabel={t('est.tonTotal')}
+                  disabled={!canEdit}
+                  onChange={(v) => setForm((f) => ({ ...f, totalTon: v }))}
+                />
               </div>
-            </div>
-          ))}
+            ) : (
+              <div
+                key={label}
+                className={[styles.volCard, i === 3 ? styles.volTotal : ''].join(' ')}
+              >
+                <div className={styles.infoLabel}>{label}</div>
+                <div className={styles.volValue}>
+                  {v} <span className={styles.unit}>{unitText}</span>
+                </div>
+              </div>
+            ),
+          )}
         </div>
       </div>
 
@@ -359,14 +378,12 @@ export function ItemsTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
                   <span>{t('est.item')}</span>
                   <span>{t('est.memo')}</span>
                   <span style={{ textAlign: 'right' }}>
-                    {unit === 'TON' ? t('est.weight') : t('est.volume')}
+                    {isTon ? t('est.qty') : t('est.volume')}
                   </span>
                   <span>{t('est.handling')}</span>
                   <span />
                 </div>
                 {room.rows.map((row) => {
-                  const def = row.cbmItemId ? itemById.get(row.cbmItemId) : undefined;
-                  const fallback = numText(unit === 'TON' ? def?.ton : def?.cbm);
                   return (
                     <div
                       key={row.uid}
@@ -406,8 +423,8 @@ export function ItemsTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
                       <UnitField
                         value={row[valueKey]}
                         unit={unitText}
-                        ariaLabel={`${row.itemName || t('est.item')} ${unit === 'TON' ? t('est.w') : t('est.v')}`}
-                        placeholder={fallback || '0'}
+                        ariaLabel={`${row.itemName || t('est.item')} ${isTon ? t('est.qty') : t('est.v')}`}
+                        placeholder={isTon ? '1' : '0'}
                         disabled={!canEdit || !row.on}
                         onChange={(v) => patchRow(room.uid, row.uid, { [valueKey]: v })}
                       />
@@ -475,7 +492,7 @@ export function ItemsTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
         canSave={canSave}
         onSave={save}
         onReset={reset}
-        hint={t('est.itemsHint')}
+        hint={isTon ? t('est.itemsHintTon') : t('est.itemsHint')}
       />
     </div>
   );

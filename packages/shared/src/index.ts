@@ -153,7 +153,10 @@ export const VOLUME_UNITS = ['CBM', 'TON'] as const;
 export type VolumeUnit = (typeof VOLUME_UNITS)[number];
 export const VOLUME_UNIT_LABEL: Record<VolumeUnit, string> = { CBM: 'CBM', TON: '톤' };
 
-/** 물량 요약 — 이사물량 / 경유물량 / 폐기물량. '물량 제외' 처리방법은 넣지 않는다. */
+/**
+ * 물량 요약 — 이사물량 / 경유물량 / 폐기물량. '물량 제외' 처리방법은 넣지 않는다.
+ * CBM 견적은 물품마다 적은 CBM을 더하고, 톤 견적은 물품 '수량'을 더한다(톤은 합계에서 한 번만 적는다 — Estimate.totalTon).
+ */
 export interface VolumeSummary {
   moving: number;
   transit: number;
@@ -162,7 +165,7 @@ export interface VolumeSummary {
 }
 type Num = number | string | { toString(): string } | null | undefined;
 export function summarizeVolume(
-  lines: { cbm?: Num; ton?: Num; handling: string }[],
+  lines: { cbm?: Num; qty?: Num; handling: string }[],
   opts: { unit?: VolumeUnit; buckets?: Record<string, string> } = {},
 ): VolumeSummary {
   const buckets = opts.buckets ?? DEFAULT_HANDLING_BUCKET;
@@ -170,7 +173,7 @@ export function summarizeVolume(
   let transit = 0;
   let discard = 0;
   for (const l of lines) {
-    const v = Number(opts.unit === 'TON' ? l.ton : l.cbm) || 0;
+    const v = Number(opts.unit === 'TON' ? (l.qty ?? 1) : l.cbm) || 0;
     const b = buckets[l.handling] ?? DEFAULT_HANDLING_BUCKET[l.handling];
     if (b === 'MOVING') moving += v;
     else if (b === 'TRANSIT') transit += v;

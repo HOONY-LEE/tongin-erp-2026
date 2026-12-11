@@ -37,6 +37,7 @@ interface EstimateDetail {
   estimateNo: string;
   status: string;
   totalCbm: string | number;
+  totalTon?: string | number;
   moveAmount: string | number | null;
   vatMode: string;
   vatAmount: string | number | null;
@@ -138,12 +139,10 @@ export function EstimatePanel({ estimateId }: { estimateId: string }) {
   const lineColumns: Column[] = [
     { title: t('est.zone'), render: (r) => zoneName.get(String(r.zoneId)) ?? '-' },
     { title: t('est.itemCol'), dataIndex: 'itemName' },
-    { title: t('est.qty'), numeric: true, render: (r) => String(Number(r.qty)) },
-    {
-      title: unitText,
-      numeric: true,
-      render: (r) => String(Number((unit === 'TON' ? r.ton : r.cbm) ?? 0)),
-    },
+    // CBM 견적은 물품마다 CBM, 톤 견적은 물품마다 수량(톤은 합계에서 한 번)
+    unit === 'TON'
+      ? { title: t('est.qty'), numeric: true, render: (r) => String(Number(r.qty ?? 1)) }
+      : { title: unitText, numeric: true, render: (r) => String(Number(r.cbm ?? 0)) },
     {
       title: t('est.handlingCol'),
       render: (r) => handlingName[String(r.handling)] ?? String(r.handling),
@@ -164,7 +163,7 @@ export function EstimatePanel({ estimateId }: { estimateId: string }) {
       <Section title={t('est.vol.title')}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           <Badge variant="subtle" color="info">
-            {t('est.all')} {vol.total} {unitText}
+            {t('est.all')} {unit === 'TON' ? Number(data.totalTon ?? 0) : vol.total} {unitText}
           </Badge>
           <Badge variant="subtle">
             {t('est.moving')} {vol.moving}

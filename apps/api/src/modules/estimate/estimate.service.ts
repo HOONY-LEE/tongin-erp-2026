@@ -856,9 +856,10 @@ export class EstimateService implements OnModuleInit {
             cbmItemId: l.cbmItemId ?? null,
             itemName: l.itemName.trim(),
             itemNameEng: l.itemNameEng?.trim() || null,
-            qty: 1,
-            cbm: l.cbm ?? 0,
-            ton: l.ton ?? null,
+            // CBM 견적은 물품마다 CBM, 톤 견적은 물품마다 수량(톤은 합계에서 한 번)
+            qty: unit === 'TON' ? (l.qty ?? 1) : 1,
+            cbm: unit === 'TON' ? 0 : (l.cbm ?? 0),
+            ton: null,
             handling: l.handling,
             memo: l.memo?.trim() || null,
           })),
@@ -868,8 +869,8 @@ export class EstimateService implements OnModuleInit {
         where: { id: estimateId },
         data: {
           volumeUnit: unit,
-          totalCbm: summarizeVolume(allLines, { buckets, unit: 'CBM' }).total,
-          totalTon: summarizeVolume(allLines, { buckets, unit: 'TON' }).total,
+          totalCbm: unit === 'TON' ? 0 : summarizeVolume(allLines, { buckets, unit: 'CBM' }).total,
+          totalTon: unit === 'TON' ? (dto.totalTon ?? Number(current.totalTon ?? 0)) : 0,
         },
       });
     });
@@ -1342,15 +1343,15 @@ export class EstimateService implements OnModuleInit {
     const [lines, buckets] = await Promise.all([
       this.prisma.estimateLine.findMany({
         where: { estimateId },
-        select: { cbm: true, ton: true, handling: true },
+        select: { cbm: true, handling: true },
       }),
       this.moveCatalog.bucketMap(),
     ]);
     await this.prisma.estimate.update({
       where: { id: estimateId },
       data: {
+        // 톤은 물품에서 계산하지 않는다(합계에서 직접 적은 값 그대로)
         totalCbm: summarizeVolume(lines, { buckets, unit: 'CBM' }).total,
-        totalTon: summarizeVolume(lines, { buckets, unit: 'TON' }).total,
       },
     });
   }

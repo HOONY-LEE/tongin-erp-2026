@@ -51,7 +51,11 @@ export function SummaryTab({ data, canEdit, onSaved, onDirtyChange, lockedReason
   const [saving, setSaving] = useState(false);
 
   const unit = data.volumeUnit ?? 'CBM';
+  const isTon = unit === 'TON';
+  // 톤 견적은 물품을 '개'로 세고 전체 톤은 물품정보 합계에서 적은 값
   const unitText = VOLUME_UNIT_LABEL[unit];
+  const itemText = isTon ? t('est.ea') : unitText;
+  const tonTotal = Number(data.totalTon ?? 0);
   const volume = useMemo(
     () =>
       summarizeVolume(data.lines, {
@@ -63,7 +67,8 @@ export function SummaryTab({ data, canEdit, onSaved, onDirtyChange, lockedReason
   // 이사물량 단가(상품 구성에서 정한 CBM·톤당 단가) — 이사비용 참고값
   const volumeDef = data.optionCatalog.find((d) => d.kind === 'VOLUME' && d.role !== null);
   const unitPrice = Number(volumeDef?.bundlePrice ?? 0);
-  const suggested = Math.round(volume.total * unitPrice);
+  const basis = isTon ? tonTotal : volume.total;
+  const suggested = Math.round(basis * unitPrice);
   const distFee = distanceSurcharge(
     data.distanceKm == null ? null : Number(data.distanceKm),
     data.distanceRule,
@@ -125,13 +130,13 @@ export function SummaryTab({ data, canEdit, onSaved, onDirtyChange, lockedReason
               [t('est.vol.moving'), volume.moving],
               [t('est.vol.transit'), volume.transit],
               [t('est.vol.discard'), volume.discard],
-              [t('est.vol.total'), volume.total],
+              [isTon ? t('est.tonTotal') : t('est.vol.total'), isTon ? tonTotal : volume.total],
             ] as const
           ).map(([label, v], i) => (
             <div key={label} className={[styles.volCard, i === 3 ? styles.volTotal : ''].join(' ')}>
               <div className={styles.infoLabel}>{label}</div>
               <div className={styles.volValue} style={{ fontSize: fs(18) }}>
-                {v} <span className={styles.unit}>{unitText}</span>
+                {v} <span className={styles.unit}>{i === 3 ? unitText : itemText}</span>
               </div>
             </div>
           ))}
@@ -212,7 +217,7 @@ export function SummaryTab({ data, canEdit, onSaved, onDirtyChange, lockedReason
             </div>
             {unitPrice > 0 && (
               <span className={styles.sub}>
-                {t('est.vol.total')} {volume.total}
+                {t('est.vol.total')} {basis}
                 {unitText} × {unitText}
                 {t('est.per')} {won(unitPrice)} = {won(suggested)}
               </span>

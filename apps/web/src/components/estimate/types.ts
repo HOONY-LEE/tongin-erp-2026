@@ -22,6 +22,7 @@ export interface EstimateLine {
   itemNameEng: string | null;
   cbm: string | number;
   ton: string | number | null;
+  qty: string | number;
   handling: string;
   memo: string | null;
 }
