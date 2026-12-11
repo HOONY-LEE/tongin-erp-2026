@@ -174,6 +174,8 @@ export default function Branches() {
     },
     {
       title: t('biz.employees'),
+      // 칩 3개 + '+n'이 한 줄에 들어가게
+      minWidth: 330,
       render: (r) => {
         const list = (r.employees as EmployeeBrief[] | undefined) ?? [];
         if (!list.length) return '-';
