@@ -147,7 +147,7 @@ importers:
         specifier: ^5.7.2
         version: 5.9.3
 
-  apps/planner:
+  apps/field:
     dependencies:
       '@sunghoon_lee/akron-ui':
         specifier: ^0.1.17

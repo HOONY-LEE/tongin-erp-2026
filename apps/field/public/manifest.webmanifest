@@ -1,7 +1,7 @@
 {
-  "name": "통인 플래너",
-  "short_name": "통인 플래너",
-  "description": "통인익스프레스 플래너 앱 — 배정 접수·방문 예약·방문 견적",
+  "name": "통인 FIELD",
+  "short_name": "통인 FIELD",
+  "description": "통인익스프레스 현장 앱 — 플래너·현장 작업팀·제휴팀",
   "id": "/",
   "start_url": "/",
   "scope": "/",

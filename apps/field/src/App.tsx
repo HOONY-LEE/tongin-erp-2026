@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { ToastProvider } from '@sunghoon_lee/akron-ui';
+import { useTranslation } from 'react-i18next';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { PageSkeleton } from '@web/components/ui';
 import { ThemeProvider } from '@web/theme/ThemeProvider';
@@ -22,9 +23,10 @@ const page = (el: ReactNode) => <Suspense fallback={<PageSkeleton />}>{el}</Susp
  * 로그인한 사람에 따라 화면이 갈린다.
  *  - 현장 작업팀·전속업체 계정 → 작업 화면(/field)
  *  - 그 밖의 직원(플래너 등) → 플래너 화면
- * 계정은 CS works에 등록된 직원 계정 그대로.
+ * 통인 FIELD — 플래너·현장 작업팀·제휴팀이 쓰는 앱. 계정과 서버는 CS works 것 그대로.
  */
 function Shell() {
+  const { t } = useTranslation();
   const { user, loading } = useAuth();
   if (loading) {
     return (
@@ -33,7 +35,14 @@ function Shell() {
       </div>
     );
   }
-  if (!user) return <Login />;
+  if (!user)
+    return (
+      <Login
+        productName={t('plan.appName')}
+        lead1={t('plan.loginLead1')}
+        lead2={t('plan.loginLead2')}
+      />
+    );
 
   if (isFieldUser(user)) {
     return (

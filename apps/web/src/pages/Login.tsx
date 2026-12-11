@@ -116,7 +116,12 @@ function DemoAccountMenu({
  * 로그인 — 전자계약시스템 로그인과 같은 디자인.
  * PC·태블릿 가로 = 좌(브랜드)·우(폼) 2분할 / 태블릿 세로·모바일 = 위 배너 + 아래 폼.
  */
-export default function Login() {
+/** 다른 앱(통인 FIELD 등)이 같은 로그인 화면을 쓸 때 제품 이름·안내 문구만 바꾼다 */
+export default function Login({
+  productName = PRODUCT_NAME,
+  lead1,
+  lead2,
+}: { productName?: string; lead1?: string; lead2?: string } = {}) {
   const { login } = useAuth();
   const { t } = useTranslation();
   const toast = useToast();
@@ -167,12 +172,12 @@ export default function Login() {
         </div>
         <div className={styles.copy}>
           <div className={styles.slogan}>{t('signin.slogan')}</div>
-          <div className={styles.title}>{PRODUCT_NAME}</div>
+          <div className={styles.title}>{productName}</div>
           <div className={styles.lead}>
-            {t('signin.lead1')}
+            {lead1 ?? t('signin.lead1')}
             <br className={styles.wideBr} />
             <span className={styles.narrowSp}> </span>
-            {t('signin.lead2')}
+            {lead2 ?? t('signin.lead2')}
           </div>
         </div>
       </div>

@@ -40,11 +40,11 @@
       "autoPort": false
     },
     {
-      "name": "planner",
+      "name": "field",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": [
         "--filter",
-        "@tongin/planner",
+        "@tongin/field",
         "dev",
         "--port",
         "3005",

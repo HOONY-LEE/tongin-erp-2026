@@ -3,7 +3,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 /**
- * 플래너·현장 앱(태블릿·폰) — CS works 웹(apps/web)과 따로 빌드·배포한다.
+ * 통인 FIELD — 플래너·현장 작업팀·제휴팀 앱(태블릿·폰) — CS works 웹(apps/web)과 따로 빌드·배포한다.
  * 서버는 같은 works API 하나. 견적 화면 부품·로그인·테마·다국어는 apps/web의 것을 그대로 가져다 쓴다(@web/...).
  */
 export default defineConfig({

@@ -3,7 +3,9 @@ import { defineNs } from './define';
 
 export default defineNs({
   ko: {
-    appName: '통인 플래너',
+    appName: '통인 FIELD',
+    loginLead1: '견적 방문부터 이사 현장까지.',
+    loginLead2: 'CS works 계정으로 로그인하세요.',
     nav: { home: '홈', leads: '견적관리', calendar: '캘린더', settings: '설정', menu: '메뉴' },
     hello: '안녕하세요,',
     helloSuffix: '님',
@@ -140,7 +142,9 @@ export default defineNs({
     offline: '인터넷 연결이 끊겼습니다. 마지막으로 받은 내용을 보여 줍니다.',
   },
   en: {
-    appName: 'Tongin Planner',
+    appName: 'Tongin FIELD',
+    loginLead1: 'From estimate visits to moving day.',
+    loginLead2: 'Sign in with your CS works account.',
     nav: {
       home: 'Home',
       leads: 'Estimates',
@@ -289,7 +293,9 @@ export default defineNs({
     offline: 'You are offline. Showing the last loaded data.',
   },
   zh: {
-    appName: '通仁规划师',
+    appName: '通仁 FIELD',
+    loginLead1: '从上门估价到搬家现场。',
+    loginLead2: '请使用 CS works 账号登录。',
     nav: { home: '首页', leads: '报价管理', calendar: '日历', settings: '设置', menu: '菜单' },
     hello: '您好,',
     helloSuffix: '',
