@@ -38,6 +38,20 @@
       ],
       "port": 3004,
       "autoPort": false
+    },
+    {
+      "name": "field",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@tongin/field",
+        "dev",
+        "--port",
+        "3005",
+        "--strictPort"
+      ],
+      "port": 3005,
+      "autoPort": false
     }
   ]
 }

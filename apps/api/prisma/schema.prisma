@@ -208,6 +208,7 @@ model AppUser {
   aiConversations    AiConversation[]
   aiPiiTokens        AiPiiToken[]
   workPhotos         WorkPhoto[]
+  estimateFiles      EstimateFile[]
   dataAccessRequests DataAccessRequest[] @relation("DataAccessRequester")
   dataAccessDecided  DataAccessRequest[] @relation("DataAccessDecider")
 
@@ -533,6 +534,8 @@ model Lead {
   toLng             Float?          @map("to_lng")
   moveDate          DateTime?       @map("move_date") @db.Date
   visitDate         DateTime?       @map("visit_date") @db.Date
+  /// 방문 견적 시각(HH:mm) — 플래너 앱에서 고객과 잡은 방문 예약 시간
+  visitTime         String?         @map("visit_time")
   expectedAmount    Decimal?        @map("expected_amount") @db.Decimal(14, 2)
   /// 고객 요청사항(상담 중 받은 요청) — 상담 콘솔에서 접수할 때 함께 저장
   customerRequest   String?         @map("customer_request")
@@ -626,6 +629,7 @@ model Estimate {
   costLines        EstimateCostLine[]
   costBuildup      EstimateCostBuildup?
   contract         Contract?
+  files            EstimateFile[]
 
   @@index([leadId])
   @@map("estimate")
@@ -2674,4 +2678,24 @@ model ChatMessage {
   @@unique([sessionId, externalId])
   @@index([sessionId, at])
   @@map("chat_message")
+}
+
+/// 견적 첨부 — 플래너가 현장에서 올린 견적서(사진·PDF)와 현장 사진. CS works 견적 화면에서 함께 본다
+model EstimateFile {
+  id               String   @id @default(uuid()) @db.Uuid
+  estimateId       String   @map("estimate_id") @db.Uuid
+  estimate         Estimate @relation(fields: [estimateId], references: [id], onDelete: Cascade)
+  kind             String // SHEET(견적서) | PHOTO(현장 사진) | ETC(기타)
+  fileName         String   @map("file_name")
+  mediaType        String   @map("media_type")
+  size             Int
+  // 파일 내용 — S3를 쓰면 비우고 storageKey(S3 키, 내용 해시)로 둔다
+  bytes            Bytes?
+  storageKey       String?  @map("storage_key")
+  uploadedByUserId String   @map("uploaded_by_user_id") @db.Uuid
+  uploadedBy       AppUser  @relation(fields: [uploadedByUserId], references: [id])
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([estimateId, createdAt])
+  @@map("estimate_file")
 }

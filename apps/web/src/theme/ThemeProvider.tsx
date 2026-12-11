@@ -2,8 +2,8 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 /** 글자 크기 — 중간(md)이 기본(지금 크기). html[data-font-size]로 --font-scale을 바꾼다(base.css) */
-export type FontSize = 'sm' | 'md' | 'lg';
-export const FONT_SIZES: FontSize[] = ['sm', 'md', 'lg'];
+export type FontSize = 'sm' | 'md' | 'lg' | 'xl';
+export const FONT_SIZES: FontSize[] = ['sm', 'md', 'lg', 'xl'];
 type Resolved = 'light' | 'dark';
 
 interface ThemeCtx {
@@ -21,7 +21,7 @@ const FONT_KEY = 'tongin_font_size';
 const readFont = (): FontSize => {
   try {
     const v = localStorage.getItem(FONT_KEY);
-    return v === 'sm' || v === 'lg' ? v : 'md';
+    return v === 'sm' || v === 'lg' || v === 'xl' ? v : 'md';
   } catch {
     return 'md';
   }

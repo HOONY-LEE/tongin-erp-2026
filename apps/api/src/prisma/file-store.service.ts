@@ -24,6 +24,7 @@ const TABLES = [
   'agent_reference_file',
   'approval_attachment',
   'drive_content',
+  'estimate_file',
 ] as const;
 
 /**
