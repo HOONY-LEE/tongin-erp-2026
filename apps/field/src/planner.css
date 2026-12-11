@@ -11,3 +11,9 @@ html[data-app='planner'][data-font-size='lg'] {
 html[data-app='planner'][data-font-size='xl'] {
   --font-scale: 1.36;
 }
+
+/* works 공통 입력 부품(검색칸·날짜·드롭다운)을 손가락으로 누르기 좋게 한 단계 키운다 */
+html[data-app='planner'] .sft-toolbar__search-wrap .sft-toolbar__search {
+  height: 48px;
+  font-size: calc(15px * var(--font-scale)) !important;
+}

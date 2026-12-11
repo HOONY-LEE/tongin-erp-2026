@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import { useAuth } from '@web/auth/AuthContext';
 import { api, ApiError } from '@web/lib/api';
-import { useToast } from '@web/components/ui';
+import { DatePicker, Input, PhoneInput, Select, Textarea, useToast } from '@web/components/ui';
 import { AddressField } from '@web/components/ui/AddressField';
 import { SERVICE_LINES } from '@web/lib/leadCodes';
 import { usePlanner } from './PlannerData';
@@ -13,21 +13,6 @@ import s from './planner.module.css';
 
 /** 현장접수에서 고를 상품 구분 — 일반(GENERAL)은 상담용이라 뺀다 */
 const LINES = SERVICE_LINES.filter((l) => l.value !== 'GENERAL');
-
-/** 010-1234-5678 모양으로(입력하는 동안) */
-function formatTyping(raw: string): string {
-  const v = raw.replace(/\D/g, '').slice(0, 11);
-  if (v.startsWith('02')) {
-    if (v.length <= 2) return v;
-    if (v.length <= 5) return `${v.slice(0, 2)}-${v.slice(2)}`;
-    if (v.length <= 9) return `${v.slice(0, 2)}-${v.slice(2, 5)}-${v.slice(5)}`;
-    return `${v.slice(0, 2)}-${v.slice(2, 6)}-${v.slice(6)}`;
-  }
-  if (v.length <= 3) return v;
-  if (v.length <= 7) return `${v.slice(0, 3)}-${v.slice(3)}`;
-  if (v.length <= 10) return `${v.slice(0, 3)}-${v.slice(3, 6)}-${v.slice(6)}`;
-  return `${v.slice(0, 3)}-${v.slice(3, 7)}-${v.slice(7)}`;
-}
 
 const NUM_KEYS = ['fromLat', 'fromLng', 'toLat', 'toLng'];
 
@@ -104,8 +89,8 @@ export default function PlannerSiteIntake() {
             <span className={s.fieldLabel}>
               {t('plan.site.name')} <span className={s.req}>*</span>
             </span>
-            <input
-              className={s.intakeInput}
+            <Input
+              inputSize="lg"
               value={v.customerName ?? ''}
               onChange={(e) => set('customerName', e.target.value)}
               placeholder={t('plan.site.name')}
@@ -116,28 +101,21 @@ export default function PlannerSiteIntake() {
             <span className={s.fieldLabel}>
               {t('plan.site.phone')} <span className={s.req}>*</span>
             </span>
-            <input
-              className={s.intakeInput}
+            <PhoneInput
+              inputSize="lg"
               value={v.customerPhone ?? ''}
-              onChange={(e) => set('customerPhone', formatTyping(e.target.value))}
-              placeholder="010-0000-0000"
-              inputMode="tel"
-              autoComplete="off"
+              onChange={(digits) => set('customerPhone', digits)}
             />
           </label>
           <label className={s.field}>
             <span className={s.fieldLabel}>{t('plan.site.line')}</span>
-            <select
-              className={s.intakeInput}
+            <Select
+              size="lg"
               value={v.serviceLine}
-              onChange={(e) => set('serviceLine', e.target.value)}
-            >
-              {LINES.map((l) => (
-                <option key={l.value} value={l.value}>
-                  {l.label}
-                </option>
-              ))}
-            </select>
+              onValueChange={(val) => set('serviceLine', val)}
+              options={LINES.map((l) => ({ value: l.value, label: l.label }))}
+              aria-label={t('plan.site.line')}
+            />
           </label>
         </div>
 
@@ -155,33 +133,33 @@ export default function PlannerSiteIntake() {
         <div className={s.intakeGrid3}>
           <label className={s.field}>
             <span className={s.fieldLabel}>{t('plan.site.received')}</span>
-            <input className={s.intakeInput} type="date" value={todayKey()} readOnly disabled />
+            <DatePicker value={todayKey()} onChange={() => undefined} disabled />
           </label>
           <label className={s.field}>
             <span className={s.fieldLabel}>{t('plan.site.visit')}</span>
-            <input
-              className={s.intakeInput}
-              type="date"
-              value={v.visitDate ?? ''}
-              onChange={(e) => set('visitDate', e.target.value)}
+            <DatePicker
+              value={v.visitDate}
+              onChange={(val) => set('visitDate', val)}
+              clearable
+              sonEomneun
             />
           </label>
           <label className={s.field}>
             <span className={s.fieldLabel}>{t('plan.site.move')}</span>
-            <input
-              className={s.intakeInput}
-              type="date"
-              value={v.moveDate ?? ''}
-              onChange={(e) => set('moveDate', e.target.value)}
+            <DatePicker
+              value={v.moveDate}
+              onChange={(val) => set('moveDate', val)}
+              clearable
+              sonEomneun
             />
           </label>
         </div>
 
         <label className={s.field}>
           <span className={s.fieldLabel}>{t('plan.site.request')}</span>
-          <textarea
-            className={s.intakeInput}
-            rows={3}
+          <Textarea
+            minRows={3}
+            resize="vertical"
             value={v.customerRequest ?? ''}
             onChange={(e) => set('customerRequest', e.target.value)}
             placeholder={t('plan.site.requestPh')}

@@ -150,29 +150,6 @@
   height: 1px;
   background: var(--cal-line);
 }
-.dropItem {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 11px 12px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: calc(14.5px * var(--font-scale, 1));
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-.dropItem[data-on='true'] {
-  background: var(--cal-soft);
-  color: var(--cal-brand);
-}
-
-/* 체크박스 */
 .check {
   display: flex;
   align-items: center;
@@ -187,21 +164,6 @@
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-}
-.checkBox {
-  display: grid;
-  place-items: center;
-  width: 19px;
-  height: 19px;
-  flex-shrink: 0;
-  border: 2px solid var(--ark-color-gray-300);
-  border-radius: 5px;
-  background: var(--cal-surface);
-  color: #fff;
-}
-.checkBox[data-on='true'] {
-  border-color: var(--cal-brand);
-  background: var(--cal-brand);
 }
 
 /* ── 위쪽 도구: 태블릿 ── */
@@ -261,77 +223,25 @@
   margin-left: auto;
   flex-shrink: 0;
 }
-.viewTabs {
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 12px;
-  background: var(--ark-color-bg-muted, var(--cal-soft));
-}
-.viewTab {
-  height: 36px;
-  padding: 0 16px;
-  border: none;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--cal-muted);
-  font: inherit;
-  font-size: calc(14px * var(--font-scale, 1));
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.viewTab[aria-selected='true'] {
-  background: var(--cal-surface);
-  color: var(--cal-brand);
-  font-weight: 800;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-}
 .searchWide {
   display: flex;
   align-items: center;
   gap: 12px;
   margin-bottom: 16px;
 }
-.searchBox {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.searchInput {
   flex: 1;
   min-width: 0;
-  height: 48px;
-  padding: 0 12px 0 14px;
-  border: 1px solid var(--ark-color-gray-300);
-  border-radius: 12px;
-  background: var(--cal-surface);
 }
-.searchBox input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: calc(15px * var(--font-scale, 1));
+.viewSelect {
+  width: 66px;
+  flex-shrink: 0;
 }
-.searchBox input::-webkit-search-cancel-button {
-  display: none;
-}
-.searchBox:focus-within {
-  border-color: var(--cal-brand);
-}
-.clearBtn {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border: none;
-  border-radius: 999px;
-  background: var(--cal-soft);
-  color: var(--cal-muted);
-  cursor: pointer;
+/* 좁은 칸에 맞게 글자·화살표 사이를 줄인다 */
+.viewSelect [role='combobox'] {
+  padding-left: 8px;
+  padding-right: 6px;
+  gap: 2px;
 }
 .kindChips {
   display: flex;

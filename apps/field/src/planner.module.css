@@ -515,30 +515,9 @@
   gap: 8px;
   flex-wrap: wrap;
 }
-.searchBox {
+.searchInput {
   flex: 1 1 260px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: var(--pl-touch);
-  padding: 0 14px;
-  border: 1px solid var(--ark-color-gray-300);
-  border-radius: 12px;
-  background: var(--ark-color-bg);
-  color: var(--ark-color-text-secondary);
-}
-.searchBox input {
-  flex: 1;
   min-width: 0;
-  border: none;
-  outline: none;
-  background: transparent;
-  font: inherit;
-  font-size: calc(16px * var(--font-scale, 1));
-  color: var(--ark-color-text);
-}
-.searchBox:focus-within {
-  border-color: var(--pl-brand);
 }
 .dateRange {
   display: flex;
@@ -547,16 +526,8 @@
   flex: 0 1 auto;
 }
 .dateInput {
-  min-height: var(--pl-touch);
-  padding: 0 10px;
-  border: 1px solid var(--ark-color-gray-300);
-  border-radius: 12px;
-  background: var(--ark-color-bg);
-  color: var(--ark-color-text);
-  font: inherit;
-  font-size: calc(15px * var(--font-scale, 1));
+  width: 170px;
   min-width: 0;
-  color-scheme: inherit;
 }
 @media (max-width: 767px) {
   .dateRange {
@@ -565,7 +536,6 @@
   .dateRange .dateInput {
     flex: 1 1 0;
     width: 0;
-    padding: 0 6px;
   }
 }
 .toolbar {
