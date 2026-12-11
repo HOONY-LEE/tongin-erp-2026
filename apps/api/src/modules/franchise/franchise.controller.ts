@@ -14,7 +14,13 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator';
-import { FRANCHISE_STATUSES, type AuthPrincipal, type FranchiseStatus } from '@tongin/shared';
+import {
+  BRANCH_KINDS,
+  FRANCHISE_STATUSES,
+  type AuthPrincipal,
+  type BranchKind,
+  type FranchiseStatus,
+} from '@tongin/shared';
 import { CurrentUser } from '../../auth/decorators/current-user.decorator';
 import { RequirePermissions } from '../../auth/decorators/require-permissions.decorator';
 import { PhoneDigits } from '../../common/phone';
@@ -23,6 +29,10 @@ import { FranchiseService } from './franchise.service';
 const nullable = () => ValidateIf((_, v) => v !== null && v !== '');
 
 class FranchiseInfoDto {
+  @IsOptional()
+  @IsIn(BRANCH_KINDS)
+  branchKind?: BranchKind;
+
   @IsOptional()
   @IsIn(FRANCHISE_STATUSES)
   status?: FranchiseStatus;

@@ -19,6 +19,8 @@ model OrgUnit {
   type            String // GROUP | COMPANY | DEPT | TF | BRANCH | PARTNER — TF는 여러 부서 사람이 겸직으로 모이는 팀
   code            String            @unique
   name            String
+  // 지점 구분(BRANCH만) — MOVING 이사 가맹점 | LIVING 리빙 가맹점 | PARTNER 협력 이사업체
+  branchKind      String?           @map("branch_kind")
   // 위치 — 지점은 대시보드 지도에 점으로 찍힌다. 주소 검색(카카오)으로 좌표까지 채운다
   zipcode         String?
   addr            String?

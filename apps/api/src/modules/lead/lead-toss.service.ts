@@ -120,6 +120,8 @@ export class LeadTossService {
         where: {
           type: 'BRANCH',
           isActive: true,
+          // 이사 토스 — 리빙(정리수납·청소) 가맹점은 받지 않는다
+          AND: [{ OR: [{ branchKind: null }, { branchKind: { not: 'LIVING' } }] }],
           OR: [
             { franchiseInfo: null },
             { franchiseInfo: { status: { notIn: ['SUSPENDED', 'TERMINATED'] } } },

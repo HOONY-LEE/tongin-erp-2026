@@ -10,6 +10,9 @@ export const FRANCHISE_STATUS_LABEL: Record<FranchiseStatus, string> = {
   SUSPENDED: '휴업',
   TERMINATED: '해지',
 };
+/** 지점 구분 — 이사 가맹점 · 리빙(정리수납·청소) 가맹점 · 협력 이사업체. 이사 토스 추천에는 리빙을 넣지 않는다 */
+export const BRANCH_KINDS = ['MOVING', 'LIVING', 'PARTNER'] as const;
+export type BranchKind = (typeof BRANCH_KINDS)[number];
 /** 계약 만료가 이 날수 안이면 재계약 대상 */
 export const FRANCHISE_RENEWAL_DAYS = 90;
 
@@ -18,6 +21,8 @@ export interface FranchiseBranchRow {
   orgUnitId: string;
   name: string;
   parentName: string | null;
+  /** 지점 구분(비어 있던 지점은 MOVING) */
+  branchKind: BranchKind;
   addr: string | null;
   status: FranchiseStatus;
   ownerName: string | null;

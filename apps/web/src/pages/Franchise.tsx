@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  BRANCH_KINDS,
   FRANCHISE_RENEWAL_DAYS,
   FRANCHISE_STATUSES,
   type FranchiseBranchRow,
@@ -135,6 +136,12 @@ export default function Franchise() {
       ],
     },
     {
+      key: 'branchKind',
+      label: t('fran.flt.kind'),
+      type: 'multi',
+      options: BRANCH_KINDS.map((v) => ({ value: v, label: t(`fran.kindOpt.${v}`) })),
+    },
+    {
       key: 'status',
       label: t('fran.flt.status'),
       type: 'multi',
@@ -169,6 +176,13 @@ export default function Franchise() {
   );
 
   const fields: FormField[] = [
+    {
+      name: 'branchKind',
+      label: t('fran.kind'),
+      type: 'chips',
+      options: BRANCH_KINDS.map((v) => ({ value: v, label: t(`fran.kindOpt.${v}`) })),
+      alwaysShow: true,
+    },
     {
       name: 'status',
       label: t('fran.status'),
@@ -230,6 +244,7 @@ export default function Franchise() {
       await api(`/franchise/branches/${editing.orgUnitId}`, {
         method: 'PUT',
         body: JSON.stringify({
+          branchKind: v.branchKind || 'MOVING',
           status: v.status || 'OPERATING',
           ownerName: str('ownerName'),
           ownerPhone: str('ownerPhone'),
@@ -257,6 +272,7 @@ export default function Franchise() {
   const initial = (r: FranchiseBranchRow) =>
     Object.fromEntries(
       Object.entries({
+        branchKind: r.branchKind,
         status: r.status,
         ownerName: r.ownerName,
         ownerPhone: r.ownerPhone,
@@ -308,6 +324,7 @@ export default function Franchise() {
                   {
                     title: t('fran.franchise'),
                     items: [
+                      { label: t('fran.kind'), value: t(`fran.kindOpt.${r.branchKind}`) },
                       {
                         label: t('fran.status'),
                         value: (
@@ -373,6 +390,12 @@ export default function Franchise() {
 
   const columns: Column[] = [
     { title: t('fran.franchise'), dataIndex: 'name', minWidth: 130, flex: 1 },
+    {
+      title: t('fran.kind'),
+      width: 110,
+      render: (r) => t(`fran.kindOpt.${(r as unknown as FranchiseBranchRow).branchKind}`),
+      exportValue: (r) => t(`fran.kindOpt.${(r as unknown as FranchiseBranchRow).branchKind}`),
+    },
     {
       title: t('fran.status'),
       width: 90,
