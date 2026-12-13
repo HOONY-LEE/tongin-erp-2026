@@ -71,6 +71,7 @@ const Attendance = lazy(() => import('./pages/Attendance'));
 const Accounts = lazy(() => import('./pages/Accounts'));
 const ProductDetail = lazy(() => import('./pages/ProductDetail'));
 const PartnerMgmt = lazy(() => import('./pages/PartnerMgmt'));
+const Alliances = lazy(() => import('./pages/Alliances'));
 const CallCenter = lazy(() => import('./pages/CallCenter'));
 const SmsHistory = lazy(() => import('./pages/SmsHistory'));
 const Extensions = lazy(() => import('./pages/Extensions'));
@@ -197,10 +198,7 @@ function Shell() {
         {/* 새 메뉴 구조 (CASE: 메뉴 재편) */}
         <Route path="/product-mgmt" element={page(<ProductMgmt />)} />
         <Route path="/partner-mgmt" element={page(<PartnerMgmt />)} />
-        <Route
-          path="/alliances"
-          element={<ToHubTab path="/partner-mgmt" param="tab" value="alliance" />}
-        />
+        <Route path="/alliances" element={page(<Alliances />)} />
         <Route path="/callcenter" element={page(<CallCenter />)} />
         <Route path="/callcenter/:callId" element={page(<CallCenter />)} />
         <Route path="/sms-history" element={page(<SmsHistory />)} />
