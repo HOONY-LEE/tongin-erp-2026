@@ -20,6 +20,7 @@ import clo from './clo';
 import bot from './bot';
 import royalty from './royalty';
 import csset from './csset';
+import arule from './arule';
 import fmgmt from './fmgmt';
 import pmgmt from './pmgmt';
 import dacc from './dacc';
@@ -73,6 +74,7 @@ export const NAMESPACES = {
   bot,
   royalty,
   csset,
+  arule,
   fmgmt,
   pmgmt,
   dacc,

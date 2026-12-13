@@ -175,10 +175,10 @@ export class InboxListener {
       select: { leadNo: true, customer: { select: { name: true } } },
     });
     if (!lead) return;
-    const auto = e.payload.via === 'weekend';
+    const auto = e.payload.via === 'weekend' || e.payload.via === 'auto';
     await this.inbox.toEmployees([planner], {
       kind: 'LEAD_ASSIGNED',
-      title: `${auto ? '주말 자동 배정' : '상담 배정'} · ${lead.leadNo}`,
+      title: `${auto ? '자동 배정' : '상담 배정'} · ${lead.leadNo}`,
       body: `${lead.customer?.name ?? '고객'} 접수의 상담(견적)을 맡게 되었습니다.`,
       link: `/leads/${e.aggregateId}`,
       entityType: 'lead',

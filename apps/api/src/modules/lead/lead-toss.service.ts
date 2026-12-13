@@ -7,6 +7,21 @@ import { BranchTerritoryService } from '../branch-territory/branch-territory.ser
 import { AreaRankService } from '../branch-territory/area-rank';
 import { SIGUNGU_CENTER } from '../branch-territory/sigungu-centers';
 import { PrincipalCache } from '../../auth/principal-cache.service';
+import { assignRule } from './assign-rule.state';
+
+/** 추천을 만드는 데 필요한 접수 정보 — 자동 배정 시험은 출발지·이사 날짜만 넣은 가짜 접수를 쓴다 */
+export interface TossLead {
+  moveDate: Date | null;
+  fromSido: string | null;
+  fromSigungu: string | null;
+  fromDong: string | null;
+  fromAddr: string | null;
+  fromAddrDetail: string | null;
+  fromLat: number | null;
+  fromLng: number | null;
+  rejectedFromOrgId: string | null;
+  plannerEmpId: string | null;
+}
 
 /** 두 점 사이 거리(km) — 지구를 공으로 보고 계산 */
 function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
@@ -77,6 +92,11 @@ export class LeadTossService {
     // 넘기기는 본사(범위 제한 없음)만
     if ((await this.scope.orgScopeIds(p)) !== null)
       throw new ForbiddenException('본사에서만 지점에 넘길 수 있습니다.');
+    return this.loadLead(id);
+  }
+
+  /** 넘기기·추천에 쓰는 접수(범위 확인 없이 — 자동 배정도 쓴다) */
+  async loadLead(id: string) {
     const lead = await this.prisma.lead.findUnique({
       where: { id },
       select: {
@@ -114,7 +134,13 @@ export class LeadTossService {
   }
 
   async suggestions(id: string, p: AuthPrincipal) {
-    const lead = await this.hqLead(id, p);
+    return this.suggestionsFor(await this.hqLead(id, p));
+  }
+
+  /**
+   * 추천 목록 — 접수(또는 자동 배정 시험용 가짜 접수)의 출발지·이사 날짜로 가맹점·플래너 후보를 만든다.
+   */
+  async suggestionsFor(lead: TossLead) {
     const [branches, closed, owner, areas, ranks, planners, area] = await Promise.all([
       this.prisma.orgUnit.findMany({
         where: {
@@ -252,7 +278,10 @@ export class LeadTossService {
         (a.distanceKm ?? 1e9) - (b.distanceKm ?? 1e9) ||
         a.name.localeCompare(b.name, 'ko'),
     );
+    const rule = assignRule();
     return {
+      /** 토스 창 탭 순서(배정 관리에서 정함) */
+      tabs: { consult: rule.consultTabs, estimate: rule.estimateTabs },
       moveDate: lead.moveDate ? lead.moveDate.toISOString().slice(0, 10) : null,
       hasOrigin: !!from,
       from,
@@ -312,6 +341,20 @@ export class LeadTossService {
     const closed = await this.closedOn(lead.moveDate);
     if (closed === 'ALL' || closed.has(orgUnitId))
       throw new BadRequestException(`${org.name}은(는) 이사 날짜가 마감이라 넘길 수 없습니다.`);
+    return this.tossTo(lead, orgUnitId, p.employeeId ?? null);
+  }
+
+  /**
+   * 상담 토스 실제 처리 — 담당 지점을 바꾸고 상태를 '상담토스'로. 확인(마감·지점)은 부르는 쪽에서 한다.
+   * by가 null이면 자동 배정(via)
+   */
+  async tossTo(
+    lead: Awaited<ReturnType<LeadTossService['loadLead']>>,
+    orgUnitId: string,
+    by: string | null,
+    via?: 'auto',
+  ) {
+    const id = lead.id;
     const updated = await this.prisma.$transaction(async (tx) => {
       const u = await tx.lead.update({
         where: { id },
@@ -320,7 +363,7 @@ export class LeadTossService {
           ownerEmpId: null,
           status: 'CONSULT_TOSS',
           tossedAt: new Date(),
-          tossedByEmpId: p.employeeId ?? null,
+          tossedByEmpId: by,
         },
       });
       await tx.estimate.updateMany({ where: { leadId: id }, data: { orgUnitId } });
@@ -336,7 +379,8 @@ export class LeadTossService {
         fromOrgUnitId: lead.orgUnitId,
         toss: true,
         reassignAfterReject: !!lead.rejectedAt,
-        by: p.employeeId ?? null,
+        by,
+        ...(via && { via }),
       },
     });
     if (lead.status !== 'CONSULT_TOSS')
@@ -348,7 +392,7 @@ export class LeadTossService {
           from: lead.status,
           to: 'CONSULT_TOSS',
           leadNo: lead.leadNo,
-          by: p.employeeId ?? null,
+          by,
         },
       });
     return updated;
@@ -373,7 +417,10 @@ export class LeadTossService {
             contracts: {
               some: {
                 status: { not: 'CANCELED' },
-                payments: { some: { kind: 'DEPOSIT', status: 'PAID' } },
+                // 배정 관리에서 '계약금 입금 뒤에만'을 끄면 계약 단계면 모두
+                ...(assignRule().estimateNeedsDeposit && {
+                  payments: { some: { kind: 'DEPOSIT', status: 'PAID' } },
+                }),
               },
             },
           };
@@ -436,7 +483,8 @@ export class LeadTossService {
     ]);
     if (!from || from.type === 'BRANCH')
       throw new BadRequestException('본사에 있는 접수만 견적 토스할 수 있습니다.');
-    if (!paid) throw new BadRequestException('계약금이 들어온 뒤에 견적 토스할 수 있습니다.');
+    if (!paid && assignRule().estimateNeedsDeposit)
+      throw new BadRequestException('계약금이 들어온 뒤에 견적 토스할 수 있습니다.');
     if (works) throw new BadRequestException('이미 작업이 잡힌 접수입니다.');
     if (!org || org.type !== 'BRANCH' || !org.isActive)
       throw new BadRequestException('운영 중인 지점(가맹점)에만 넘길 수 있습니다.');

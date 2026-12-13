@@ -2344,6 +2344,16 @@ model CsCall {
 /// 상담 콘솔 대본 메모 — 상담원마다 여러 개(인사말·견적 안내·제휴 안내 등). 상담 중에 눌러서 바꿔 본다
 /// 상담 설정 — 전화 응대 방식(사람·AI)과 시간표, 안내 멘트. 한 줄(id='default')만 쓴다.
 /// AI 상담원의 지시문은 한국AI통신 에이전트에 저장된다(여기 두지 않는다)
+/// 배정 규칙 — 자동 배정 시간·순서(수도권·지방), 상담·견적 토스 규칙. 한 줄(id='default')만 쓴다
+model AssignSetting {
+  id        String   @id
+  data      Json
+  updatedBy String?  @map("updated_by") @db.Uuid
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("assign_setting")
+}
+
 model CsSetting {
   id        String   @id
   data      Json

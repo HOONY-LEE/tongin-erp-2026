@@ -59,6 +59,7 @@ export default {
     knowledge: '知识库',
     ceoApprovals: '代表审批',
     toss: '咨询·报价转交',
+    assignRules: '分配管理',
     closures: '截止日历',
     territory: '负责区域地图',
     chatbot: '聊天机器人咨询',

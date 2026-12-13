@@ -21,6 +21,7 @@ import { ScopeService } from '../../scope/scope.service';
 import { DataAccessService } from '../data-access/data-access.service';
 import { CreateLeadDto } from './dto/create-lead.dto';
 import { UpdateLeadDto } from './dto/update-lead.dto';
+import { assignRule } from './assign-rule.state';
 
 interface LeadFilter {
   status?: string;
@@ -670,6 +671,14 @@ export class LeadService {
     if (LEAD_STATUS.indexOf(from) >= LEAD_STATUS.indexOf('CONTRACT_PENDING'))
       throw new BadRequestException(
         `${LEAD_STATUS_LABEL[from]} 단계의 접수는 반려할 수 없습니다(계약 이후).`,
+      );
+    // 배정 관리의 '반려 가능 시간' — 상담 토스를 받은 뒤 그 시간이 지나면 지점에서 반려할 수 없다(본사는 된다)
+    const hours = assignRule().rejectHours;
+    const isHq =
+      principal?.permissions.includes('*') || principal?.permissions.includes('LEAD.TOSS');
+    if (hours && lead.tossedAt && !isHq && Date.now() - lead.tossedAt.getTime() > hours * 3600_000)
+      throw new BadRequestException(
+        `넘겨받은 지 ${hours}시간이 지나 반려할 수 없습니다. 본사에 연락해 주세요.`,
       );
     const reason = input.reason?.trim() || null; // 메모(선택)
     const updated = await this.prisma.lead.update({
