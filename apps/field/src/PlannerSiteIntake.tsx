@@ -61,7 +61,7 @@ export default function PlannerSiteIntake() {
       <div className={s.detailHead}>
         <button
           type="button"
-          className={s.iconBtn}
+          className={`${s.iconBtn} ${s.tabletUp}`}
           onClick={() => navigate('/leads')}
           aria-label={t('plan.back')}
         >
