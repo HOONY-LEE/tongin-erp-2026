@@ -190,6 +190,7 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'callcenter',
     icon: 'Headphones',
     perm: 'LEAD.CREATE',
+    owns: ['/cs-settings'],
     category: '운영',
     desc: '고객관리부 콜 상담 — 자동 배분·아웃콜 콜백·바로 접수',
   },

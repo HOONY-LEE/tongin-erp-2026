@@ -38,6 +38,7 @@ import { CurrentUser } from '../../auth/decorators/current-user.decorator';
 import { Public } from '../../auth/decorators/public.decorator';
 import { RequirePermissions } from '../../auth/decorators/require-permissions.decorator';
 import { CsCallService, type RingTarget } from './cs-call.service';
+import { csSetting } from './cs-setting.state';
 
 class AvailableDto {
   @IsBoolean() available!: boolean;
@@ -90,10 +91,6 @@ class InboundDto {
   @IsOptional() @IsString() @MaxLength(50) channel?: string;
 }
 
-const MSG_CALLBACK =
-  '통인익스프레스입니다. 전화 주셔서 감사합니다. 상담원이 바로 전화드리겠습니다.';
-const MSG_BUSY =
-  '통인익스프레스입니다. 지금 모든 상담원이 상담 중입니다. 순서대로 곧 다시 전화드리겠습니다.';
 const HANGUP = '<Hangup/>';
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -356,14 +353,14 @@ export class CsCallController {
       );
       if (call.status !== 'ASSIGNED') {
         void this.calls.notifyMissed(call.id).catch(() => undefined);
-        return vxml(say(MSG_BUSY), HANGUP);
+        return vxml(say(csSetting().msgBusy), HANGUP);
       }
       if (canRing(call))
         return vxml(
           say('통인익스프레스입니다. 상담원에게 연결해 드리겠습니다.'),
           dial(call, afterUrl(req, key!, call.id)),
         );
-      return vxml(say(MSG_CALLBACK), HANGUP);
+      return vxml(say(csSetting().msgCallback), HANGUP);
     } catch {
       return vxml(say('통인익스프레스입니다. 잠시 후 다시 걸어 주세요.'), HANGUP);
     }
@@ -389,11 +386,11 @@ export class CsCallController {
           say('다른 상담원에게 연결해 드리겠습니다.'),
           dial(next, afterUrl(req, key!, callId)),
         );
-      if (next.status === 'ASSIGNED') return vxml(say(MSG_CALLBACK), HANGUP);
+      if (next.status === 'ASSIGNED') return vxml(say(csSetting().msgCallback), HANGUP);
       void this.calls.notifyMissed(callId).catch(() => undefined);
-      return vxml(say(MSG_BUSY), HANGUP);
+      return vxml(say(csSetting().msgBusy), HANGUP);
     } catch {
-      return vxml(say(MSG_BUSY), HANGUP);
+      return vxml(say(csSetting().msgBusy), HANGUP);
     }
   }
 

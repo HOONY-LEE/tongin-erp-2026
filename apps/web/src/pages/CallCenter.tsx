@@ -10,6 +10,7 @@ import {
   UserRound,
   PhoneOff,
 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { api, ApiError } from '../lib/api';
 import { formatPhone } from '../lib/phone';
@@ -126,7 +127,8 @@ const STATE: Record<Console['agents'][number]['state'], { label: string; cls: st
 export default function CallCenter() {
   const { t } = useTranslation();
   const toast = useToast();
-  const { user } = useAuth();
+  const { user, can } = useAuth();
+  const navigate = useNavigate();
   const isSysAdmin = !!user?.permissions.includes('*');
   const [data, setData] = useState<Console | null>(null);
   const [now, setNow] = useState(Date.now());
@@ -428,40 +430,47 @@ export default function CallCenter() {
       }
       subtitle={listView ? t('cc.mainNumberHint') : undefined}
       actions={
-        me && !me.isAgent ? (
-          <span className={styles.agentOnly}>{t('cc.agentsOnly')}</span>
-        ) : me ? (
-          <div className={styles.actions}>
-            <PcPhone />
-            {/* 기본은 후처리. 콜이 배정되면 자동으로 '상담 중'이 되고, 통화가 끝나도 후처리를 마치고
+        <>
+          {can('CS.SETTING') && (
+            <Button variant="outline" size="sm" onClick={() => navigate('/cs-settings')}>
+              <Settings2 size={14} /> {t('csset.open')}
+            </Button>
+          )}
+          {me && !me.isAgent ? (
+            <span className={styles.agentOnly}>{t('cc.agentsOnly')}</span>
+          ) : me ? (
+            <div className={styles.actions}>
+              <PcPhone />
+              {/* 기본은 후처리. 콜이 배정되면 자동으로 '상담 중'이 되고, 통화가 끝나도 후처리를 마치고
                 직접 [상담 가능]을 눌러야 다음 전화가 온다 */}
-            {/* 상담 가능/후처리는 상담 화면과 따로 — 통화가 끝나면 상담 화면을 연 채로도 바꿀 수 있다.
+              {/* 상담 가능/후처리는 상담 화면과 따로 — 통화가 끝나면 상담 화면을 연 채로도 바꿀 수 있다.
                 전화를 받으면 자동으로 후처리(다음 전화가 오지 않게), 준비되면 직접 [상담 가능] */}
-            <SegmentedControl
-              value={me.available ? 'on' : 'off'}
-              onChange={(v) => {
-                // PC 전화가 꺼져 있으면 상담 가능을 누를 때 함께 켠다(켜짐·꺼짐 버튼은 따로 두지 않는다)
-                if (v === 'on' && (phone.status === 'off' || phone.status === 'error')) {
-                  void turnOnAndAvailable();
-                  return;
-                }
-                void setAvailable(v === 'on');
-              }}
-              options={[
-                {
-                  value: 'on',
-                  label: (
-                    <span className={styles.availLabel}>
-                      {me.available && <i className={styles.availDot} aria-hidden />}
-                      {turningOn ? t('cc.connecting') : t('cc.st.AVAILABLE')}
-                    </span>
-                  ),
-                },
-                { value: 'off', label: onCall ? t('cc.st.TALKING') : t('cc.st.WRAPUP') },
-              ]}
-            />
-          </div>
-        ) : undefined
+              <SegmentedControl
+                value={me.available ? 'on' : 'off'}
+                onChange={(v) => {
+                  // PC 전화가 꺼져 있으면 상담 가능을 누를 때 함께 켠다(켜짐·꺼짐 버튼은 따로 두지 않는다)
+                  if (v === 'on' && (phone.status === 'off' || phone.status === 'error')) {
+                    void turnOnAndAvailable();
+                    return;
+                  }
+                  void setAvailable(v === 'on');
+                }}
+                options={[
+                  {
+                    value: 'on',
+                    label: (
+                      <span className={styles.availLabel}>
+                        {me.available && <i className={styles.availDot} aria-hidden />}
+                        {turningOn ? t('cc.connecting') : t('cc.st.AVAILABLE')}
+                      </span>
+                    ),
+                  },
+                  { value: 'off', label: onCall ? t('cc.st.TALKING') : t('cc.st.WRAPUP') },
+                ]}
+              />
+            </div>
+          ) : null}
+        </>
       }
     >
       <div className={styles.grid}>
