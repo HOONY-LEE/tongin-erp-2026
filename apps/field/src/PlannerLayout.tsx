@@ -1,30 +1,42 @@
 import { useTranslation } from 'react-i18next';
-import { useLocation } from 'react-router-dom';
-import { CalendarDays, ClipboardList, ClipboardPlus, Home } from 'lucide-react';
+import { useLocation, useSearchParams } from 'react-router-dom';
+import { Building2, CalendarDays, ClipboardList, ClipboardPlus, Home } from 'lucide-react';
 import { useAuth } from '@web/auth/AuthContext';
 import { AppShell } from './AppShell';
 import { PlannerDataProvider } from './PlannerData';
 
 /**
  * 플래너(견적사원) 화면.
- * 메뉴: 홈 · 견적관리 · 현장접수(접수 권한 있을 때) · 캘린더. 태블릿은 사이드바, 폰은 아래 메뉴바. 견적 내용은 CS works와 같은 데이터라 여기서 고친 것이 곧 CS works에 보인다.
+ * 메뉴: 홈 · 견적관리 · 현장접수(접수 권한 있을 때) · 캘린더 · 기업이전(옛 앱과 같은 순서). 태블릿은 사이드바, 폰은 아래 메뉴바. 견적 내용은 CS works와 같은 데이터라 여기서 고친 것이 곧 CS works에 보인다.
  */
 export default function PlannerLayout() {
   const { t } = useTranslation();
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
+  const [params] = useSearchParams();
   const { can } = useAuth();
+  // 기업이전 목록에서 연 상세·기업이전 접수는 '기업이전' 메뉴에 머문다
+  const fromCorp = (state as { from?: string } | null)?.from === '/corp';
+  const corpIntake = pathname === '/leads/new' && params.get('line') === 'B2B_MOVING';
   const current =
     pathname === '/'
       ? 'home'
       : pathname.startsWith('/calendar')
         ? 'calendar'
-        : pathname === '/leads/new'
-          ? 'intake'
-          : 'leads';
+        : pathname === '/corp' || fromCorp || corpIntake
+          ? 'corp'
+          : pathname === '/leads/new'
+            ? 'intake'
+            : 'leads';
   return (
     <PlannerDataProvider>
       <AppShell
-        back={/^\/leads\/.+/.test(pathname) && current !== 'intake' ? '/leads' : undefined}
+        back={
+          /^\/leads\/.+/.test(pathname) && pathname !== '/leads/new'
+            ? fromCorp
+              ? '/corp'
+              : '/leads'
+            : undefined
+        }
         current={current}
         tabs={[
           { key: 'home', path: '/', icon: Home, label: t('plan.nav.home') },
@@ -40,6 +52,7 @@ export default function PlannerLayout() {
               ]
             : []),
           { key: 'calendar', path: '/calendar', icon: CalendarDays, label: t('plan.nav.calendar') },
+          { key: 'corp', path: '/corp', icon: Building2, label: t('plan.nav.corp') },
         ]}
       />
     </PlannerDataProvider>

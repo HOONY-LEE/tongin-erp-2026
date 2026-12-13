@@ -349,6 +349,7 @@ export class EsignService {
         lead: { select: { moveDate: true } },
         contract: true,
         addons: { select: { amount: true } },
+        product: { select: { estimateForm: true } },
       },
     });
     if (!e) throw new NotFoundException('견적을 찾을 수 없습니다.');
@@ -370,7 +371,11 @@ export class EsignService {
     const problems: string[] = [];
     if (validate) {
       if (!(total > 0))
-        problems.push('총 비용이 없습니다 — 4단계에서 이사비용을 입력하고 저장하세요');
+        problems.push(
+          e.product.estimateForm === 'B2B'
+            ? '견적가가 없습니다 — 산출내역서에 금액을 넣고 저장하세요'
+            : '총 비용이 없습니다 — 4단계에서 이사비용을 입력하고 저장하세요',
+        );
       if (deposit > total) problems.push('계약금이 총 비용보다 큽니다');
       if (!e.customer?.phonePrimary) problems.push('고객 연락처가 없습니다');
       if (e.contract?.status === 'CANCELED') problems.push('취소된 계약입니다');

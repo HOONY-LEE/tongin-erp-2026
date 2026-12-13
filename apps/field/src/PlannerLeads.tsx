@@ -40,8 +40,11 @@ function sortFor(stage: StageKey, rows: PlannerLead[]): PlannerLead[] {
   return list;
 }
 
-/** 견적관리 — 내게 배정된 접수. 옛 앱과 같은 상태 탭(미견적·미계약·계약·작업·전체) */
-export default function PlannerLeads() {
+/**
+ * 견적관리 — 내게 배정된 접수. 옛 앱과 같은 상태 탭(미견적·미계약·계약·작업·전체).
+ * line을 주면 그 상품 종류만(기업이전 메뉴 = B2B_MOVING) 보이고, + 단추도 그 종류로 접수한다.
+ */
+export default function PlannerLeads({ line }: { line?: string } = {}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { can } = useAuth();
@@ -59,6 +62,7 @@ export default function PlannerLeads() {
     const text = q.trim().toLowerCase();
     const digits = text.replace(/\D/g, '');
     return (leads ?? []).filter((l) => {
+      if (line && l.serviceLine !== line) return false;
       if (from && l.receivedDate < from) return false;
       if (to && l.receivedDate > to) return false;
       if (!text) return true;
@@ -68,7 +72,7 @@ export default function PlannerLeads() {
         (digits.length >= 3 && (l.customerPhone ?? '').replace(/\D/g, '').includes(digits))
       );
     });
-  }, [leads, q, from, to]);
+  }, [leads, q, from, to, line]);
 
   const counts = useMemo(() => {
     const c: Record<StageKey, number> = { todo: 0, pending: 0, contracted: 0, work: 0, all: 0 };
@@ -90,7 +94,12 @@ export default function PlannerLeads() {
   );
 
   const filtering = !!(q.trim() || from || to);
-  const open = (l: PlannerLead) => navigate(`/leads/${l.id}`);
+  // 기업이전 메뉴에서 연 상세는 뒤로 가기가 기업이전 목록으로
+  const back = line ? '/corp' : undefined;
+  const open = (l: PlannerLead) =>
+    navigate(`/leads/${l.id}`, back ? { state: { from: back } } : undefined);
+  const addPath = line ? `/leads/new?line=${line}` : '/leads/new';
+  const addLabel = line ? t('plan.site.addCorp') : t('plan.site.add');
   const dash = (v: string | null) => v || '-';
 
   return (
@@ -175,8 +184,8 @@ export default function PlannerLeads() {
             <button
               type="button"
               className={`${s.squareBtn} ${s.squareDark}`}
-              onClick={() => navigate('/leads/new')}
-              aria-label={t('plan.site.add')}
+              onClick={() => navigate(addPath)}
+              aria-label={addLabel}
             >
               <Plus size={24} />
             </button>
@@ -184,10 +193,10 @@ export default function PlannerLeads() {
             <button
               type="button"
               className={`${s.btn} ${s.btnDark}`}
-              onClick={() => navigate('/leads/new')}
+              onClick={() => navigate(addPath)}
             >
               <Plus size={20} />
-              {t('plan.site.add')}
+              {addLabel}
             </button>
           ))}
       </div>

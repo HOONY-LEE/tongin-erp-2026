@@ -480,6 +480,56 @@ export interface B2bCostBreakdown {
   quotedAmount: number; // 10.견적가
 }
 
+// 기업이전 견적(옛 전자계약시스템 틀) — 산출내역서 한 장의 계산
+// 5.합계 = 재료비+차량비+노무비+기타, 6.공과잡비 = 합계×율, 7.일반관리비 = (합계+공과잡비)×율,
+// 8.이윤 = (합계+공과잡비+일반관리비)×율, 9.총 용역원가 = 합계+6+7+8, 10.견적가 = 총 용역원가를 만 원 단위로 내림(직접 적으면 그 값)
+export const B2B_COST_SECTIONS = ['MATERIAL', 'VEHICLE', 'LABOR', 'ETC'] as const;
+export type B2bCostSection = (typeof B2B_COST_SECTIONS)[number];
+/** 장마다 섹션별로 깔아 두는 줄 수(옛 화면과 같게) */
+export const B2B_SECTION_ROWS: Record<B2bCostSection, number> = {
+  MATERIAL: 10,
+  VEHICLE: 5,
+  LABOR: 5,
+  ETC: 5,
+};
+
+export interface B2bSheetTotals {
+  sections: Record<B2bCostSection, number>;
+  subtotal: number;
+  overhead: number;
+  admin: number;
+  profit: number;
+  totalServiceCost: number;
+  quoted: number;
+}
+
+export function b2bSheetTotals(sheet: {
+  rows: { section: string; qty: number | string; unitPrice: number | string }[];
+  overheadRate: number | string;
+  adminRate: number | string;
+  profitRate: number | string;
+  quotedOverride?: number | string | null;
+}): B2bSheetTotals {
+  const sections: Record<B2bCostSection, number> = { MATERIAL: 0, VEHICLE: 0, LABOR: 0, ETC: 0 };
+  for (const r of sheet.rows) {
+    if (r.section in sections)
+      sections[r.section as B2bCostSection] += Math.round(
+        Number(r.qty || 0) * Number(r.unitPrice || 0),
+      );
+  }
+  const subtotal = sections.MATERIAL + sections.VEHICLE + sections.LABOR + sections.ETC;
+  const overhead = Math.round(subtotal * Number(sheet.overheadRate || 0));
+  const admin = Math.round((subtotal + overhead) * Number(sheet.adminRate || 0));
+  const profit = Math.round((subtotal + overhead + admin) * Number(sheet.profitRate || 0));
+  const totalServiceCost = subtotal + overhead + admin + profit;
+  const override = sheet.quotedOverride;
+  const quoted =
+    override !== null && override !== undefined && override !== ''
+      ? Math.round(Number(override))
+      : Math.floor(totalServiceCost / 10000) * 10000;
+  return { sections, subtotal, overhead, admin, profit, totalServiceCost, quoted };
+}
+
 export interface HealthResponse {
   status: 'ok';
   service: string;

@@ -31,6 +31,7 @@ import estStyles from '../components/estimate/estimate.module.css';
 import { StepTabs, type StepDef } from '../components/estimate/parts';
 import { BasicTab } from '../components/estimate/BasicTab';
 import { ItemsTab } from '../components/estimate/ItemsTab';
+import { CorpEstimate } from '../components/estimate/corp/CorpEstimate';
 import { OptionsTab } from '../components/estimate/OptionsTab';
 import { SummaryTab } from '../components/estimate/SummaryTab';
 import type { EstimateDetailData } from '../components/estimate/types';
@@ -465,41 +466,53 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
         </div>
       )}
 
-      <StepTabs steps={STEPS} value={tab} onChange={setTab} dirty={dirty} />
+      {data.estimateForm === 'B2B' ? (
+        // 기업이전 — 옛 '기업이전 견적서'와 같은 3단계(기본정보·물품정보·산출내역서)
+        <CorpEstimate
+          estimateId={data.id}
+          canEdit={canEdit}
+          lockedReason={signedLock}
+          onSaved={() => void load()}
+        />
+      ) : (
+        <>
+          <StepTabs steps={STEPS} value={tab} onChange={setTab} dirty={dirty} />
 
-      {/* 탭을 옮겨도 입력하던 내용이 남도록 네 탭을 모두 띄워 두고 보이는 것만 바꾼다 */}
-      <div
-        role="tabpanel"
-        id="est-panel-basic"
-        aria-labelledby="est-tab-basic"
-        hidden={tab !== 'basic'}
-      >
-        <BasicTab {...tabProps} onDirtyChange={dirtyHandlers.basic} />
-      </div>
-      <div
-        role="tabpanel"
-        id="est-panel-items"
-        aria-labelledby="est-tab-items"
-        hidden={tab !== 'items'}
-      >
-        <ItemsTab {...tabProps} onDirtyChange={dirtyHandlers.items} />
-      </div>
-      <div
-        role="tabpanel"
-        id="est-panel-options"
-        aria-labelledby="est-tab-options"
-        hidden={tab !== 'options'}
-      >
-        <OptionsTab {...priceProps} onDirtyChange={dirtyHandlers.options} />
-      </div>
-      <div
-        role="tabpanel"
-        id="est-panel-summary"
-        aria-labelledby="est-tab-summary"
-        hidden={tab !== 'summary'}
-      >
-        <SummaryTab {...priceProps} onDirtyChange={dirtyHandlers.summary} />
-      </div>
+          {/* 탭을 옮겨도 입력하던 내용이 남도록 네 탭을 모두 띄워 두고 보이는 것만 바꾼다 */}
+          <div
+            role="tabpanel"
+            id="est-panel-basic"
+            aria-labelledby="est-tab-basic"
+            hidden={tab !== 'basic'}
+          >
+            <BasicTab {...tabProps} onDirtyChange={dirtyHandlers.basic} />
+          </div>
+          <div
+            role="tabpanel"
+            id="est-panel-items"
+            aria-labelledby="est-tab-items"
+            hidden={tab !== 'items'}
+          >
+            <ItemsTab {...tabProps} onDirtyChange={dirtyHandlers.items} />
+          </div>
+          <div
+            role="tabpanel"
+            id="est-panel-options"
+            aria-labelledby="est-tab-options"
+            hidden={tab !== 'options'}
+          >
+            <OptionsTab {...priceProps} onDirtyChange={dirtyHandlers.options} />
+          </div>
+          <div
+            role="tabpanel"
+            id="est-panel-summary"
+            aria-labelledby="est-tab-summary"
+            hidden={tab !== 'summary'}
+          >
+            <SummaryTab {...priceProps} onDirtyChange={dirtyHandlers.summary} />
+          </div>
+        </>
+      )}
 
       <ConfirmModal
         open={approveOpen}

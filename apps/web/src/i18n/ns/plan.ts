@@ -9,6 +9,7 @@ export default defineNs({
     nav: {
       home: '홈',
       leads: '견적관리',
+      corp: '기업이전',
       calendar: '캘린더',
       settings: '설정',
       menu: '메뉴',
@@ -145,6 +146,7 @@ export default defineNs({
     },
     site: {
       add: '현장접수',
+      addCorp: '기업이전 접수',
       title: '현장접수',
       planner: '담당 플래너',
       source: '접수 경로',
@@ -211,6 +213,7 @@ export default defineNs({
     nav: {
       home: 'Home',
       leads: 'Estimates',
+      corp: 'Office relocation',
       calendar: 'Calendar',
       settings: 'Settings',
       menu: 'Menu',
@@ -353,6 +356,7 @@ export default defineNs({
     },
     site: {
       add: 'On-site intake',
+      addCorp: 'New office relocation',
       title: 'On-site intake',
       planner: 'Planner',
       source: 'Source',
@@ -425,6 +429,7 @@ export default defineNs({
     nav: {
       home: '首页',
       leads: '报价管理',
+      corp: '企业搬迁',
       calendar: '日历',
       settings: '设置',
       menu: '菜单',
@@ -561,6 +566,7 @@ export default defineNs({
     },
     site: {
       add: '现场受理',
+      addCorp: '企业搬迁受理',
       title: '现场受理',
       planner: '负责规划师',
       source: '受理渠道',

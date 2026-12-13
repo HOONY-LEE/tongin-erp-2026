@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { CalendarClock, ChevronLeft, FileText, Send, X } from 'lucide-react';
 import i18n from '@web/i18n';
 import { api, ApiError, openDocument } from '@web/lib/api';
@@ -9,6 +9,7 @@ import { DatePicker, PageSkeleton, useToast } from './ui';
 import { StepTabs, type StepDef } from '@web/components/estimate/parts';
 import { BasicTab } from '@web/components/estimate/BasicTab';
 import { ItemsTab } from '@web/components/estimate/ItemsTab';
+import { CorpEstimate } from '@web/components/estimate/corp/CorpEstimate';
 import { OptionsTab } from '@web/components/estimate/OptionsTab';
 import { SummaryTab } from '@web/components/estimate/SummaryTab';
 import { SendEstimateModal } from '@web/components/estimate/SendEstimate';
@@ -168,8 +169,11 @@ export default function PlannerLeadDetail() {
   const [sendOpen, setSendOpen] = useState(false);
   const [dirty, setDirty] = useState<Record<string, boolean>>({});
   const [params, setParams] = useSearchParams();
+  // 기업이전 목록에서 왔으면 그 목록으로 돌아간다
+  const { state: navState } = useLocation();
+  const backTo = (navState as { from?: string } | null)?.from === '/corp' ? '/corp' : '/leads';
   const tab = (STEPS.find((x) => x.key === params.get('tab'))?.key ?? 'basic') as StepKey;
-  const setTab = (key: string) => setParams({ tab: key }, { replace: true });
+  const setTab = (key: string) => setParams({ tab: key }, { replace: true, state: navState });
 
   const loadLead = useCallback(async () => {
     const next = await api<Detail>(`/planner/leads/${id}`);
@@ -244,13 +248,44 @@ export default function PlannerLeadDetail() {
   const signedLock = est?.meta.signedAt ? t('est.signedLocked') : undefined;
   const priceProps = { ...tabProps, canEdit: canEdit && !signedLock, lockedReason: signedLock };
 
+  // 견적서 보기·보내기 — 가정이사는 4단계 끝, 기업이전은 산출내역서 아래
+  const docActions = est && (
+    <div className={s.docActions} style={{ marginTop: 14 }}>
+      <button
+        type="button"
+        className={s.btn}
+        onClick={() =>
+          void openDocument(`/estimates/${est.id}/document`).catch((e) =>
+            toast({
+              type: 'error',
+              title: e instanceof ApiError ? e.message : t('est.docError'),
+            }),
+          )
+        }
+      >
+        <FileText size={20} />
+        {t('plan.viewDoc')}
+      </button>
+      {canEdit && (
+        <button
+          type="button"
+          className={`${s.btn} ${s.btnPrimary}`}
+          onClick={() => setSendOpen(true)}
+        >
+          <Send size={20} />
+          {est.meta.sentAt || est.meta.signedAt ? t('plan.resendDoc') : t('plan.sendDoc')}
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <>
       <div className={s.detailHead}>
         <button
           type="button"
           className={`${s.iconBtn} ${s.tabletUp}`}
-          onClick={() => navigate('/leads')}
+          onClick={() => navigate(backTo)}
           aria-label={t('plan.back')}
         >
           <ChevronLeft size={26} />
@@ -290,7 +325,20 @@ export default function PlannerLeadDetail() {
       )}
 
       <section className={s.estimate}>
-        {est ? (
+        {est?.estimateForm === 'B2B' ? (
+          // 기업이전 — 옛 '기업이전 견적서'와 같은 3단계(기본정보·물품정보·산출내역서)
+          <CorpEstimate
+            estimateId={est.id}
+            canEdit={canEdit}
+            lockedReason={signedLock}
+            panelClassName={s.estimatePanel}
+            extra={{ cost: docActions }}
+            onSaved={() => {
+              void loadEstimate();
+              void loadLead().catch(() => undefined);
+            }}
+          />
+        ) : est ? (
           <>
             <StepTabs steps={STEPS} value={tab} onChange={setTab} dirty={dirty} />
             <div className={s.estimateBody}>
@@ -305,35 +353,7 @@ export default function PlannerLeadDetail() {
               </div>
               <div className={s.estimatePanel} hidden={tab !== 'summary'}>
                 <SummaryTab {...priceProps} onDirtyChange={dirtyHandlers.summary} />
-                <div className={s.docActions} style={{ marginTop: 14 }}>
-                  <button
-                    type="button"
-                    className={s.btn}
-                    onClick={() =>
-                      void openDocument(`/estimates/${est.id}/document`).catch((e) =>
-                        toast({
-                          type: 'error',
-                          title: e instanceof ApiError ? e.message : t('est.docError'),
-                        }),
-                      )
-                    }
-                  >
-                    <FileText size={20} />
-                    {t('plan.viewDoc')}
-                  </button>
-                  {canEdit && (
-                    <button
-                      type="button"
-                      className={`${s.btn} ${s.btnPrimary}`}
-                      onClick={() => setSendOpen(true)}
-                    >
-                      <Send size={20} />
-                      {est.meta.sentAt || est.meta.signedAt
-                        ? t('plan.resendDoc')
-                        : t('plan.sendDoc')}
-                    </button>
-                  )}
-                </div>
+                {docActions}
               </div>
             </div>
           </>
