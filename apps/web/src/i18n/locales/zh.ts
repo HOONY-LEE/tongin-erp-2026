@@ -42,7 +42,7 @@ export default {
     orgUnits: '组织',
     paymentsConfirm: '入账确认',
     productMgmt: '商品管理',
-    partnerMgmt: '合作商管理',
+    partnerMgmt: '往来单位管理',
     orgMgmt: '组织管理',
     branches: '加盟店管理',
     accounts: '账户与权限',

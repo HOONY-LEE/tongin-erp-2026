@@ -34,6 +34,7 @@ import {
 } from '../components/ui';
 import styles from './franchise.module.css';
 import { LEAD_STATUS_LABEL, PARTNER_CONTRACT_STATUS_LABEL } from '../i18n/codes';
+import { usePageHub } from '../lib/pageHub';
 
 type Kind = 'AFFILIATE' | 'EXCLUSIVE';
 interface Partner {
@@ -100,6 +101,7 @@ function StatusBadge({ s }: { s: PartnerContractStatus | null }) {
  * 작업을 맡기는 외주 용역업체(거래처관리의 '외주(작업)')와는 다르다.
  */
 export default function Alliances() {
+  const hub = usePageHub();
   const { t } = useTranslation();
   const toast = useToast();
   const { can } = useAuth();
@@ -344,7 +346,8 @@ export default function Alliances() {
   return (
     <ListPage
       fit
-      title={t('ally.title')}
+      title={hub?.title ?? t('ally.title')}
+      footer={hub?.tabs}
       subtitle={t('ally.subtitle', { v0: KIND.AFFILIATE.desc, v1: KIND.EXCLUSIVE.desc })}
       onRefresh={load}
       updatedAt={updatedAt}

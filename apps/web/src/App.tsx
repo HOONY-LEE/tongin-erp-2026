@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { ToastProvider } from '@sunghoon_lee/akron-ui';
 import { PageSkeleton } from './components/ui';
-import { ToFranchiseSection } from './pages/ToFranchiseSection';
+import { ToHubTab } from './pages/ToHubTab';
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { ThemeProvider } from './theme/ThemeProvider';
 import { AuthProvider, isFieldUser, useAuth } from './auth/AuthContext';
@@ -71,7 +71,6 @@ const Attendance = lazy(() => import('./pages/Attendance'));
 const Accounts = lazy(() => import('./pages/Accounts'));
 const ProductDetail = lazy(() => import('./pages/ProductDetail'));
 const PartnerMgmt = lazy(() => import('./pages/PartnerMgmt'));
-const Alliances = lazy(() => import('./pages/Alliances'));
 const CallCenter = lazy(() => import('./pages/CallCenter'));
 const SmsHistory = lazy(() => import('./pages/SmsHistory'));
 const Extensions = lazy(() => import('./pages/Extensions'));
@@ -167,7 +166,10 @@ function Shell() {
         <Route path="/materials" element={page(<Materials />)} />
         <Route path="/settlements" element={page(<Settlement />)} />
         <Route path="/billing" element={page(<Billing />)} />
-        <Route path="/material-orders" element={<ToFranchiseSection section="orders" />} />
+        <Route
+          path="/material-orders"
+          element={<ToHubTab path="/branches" param="section" value="orders" />}
+        />
         {/* 리빙·케어 메뉴는 없앴다 — 리빙·케어도 접수 화면에서(상품: 리빙·케어) */}
         <Route path="/service-orders" element={<Navigate to="/leads" replace />} />
         <Route path="/support" element={page(<Support />)} />
@@ -176,17 +178,29 @@ function Shell() {
         <Route path="/hr" element={page(<HrPolicies />)} />
         <Route path="/performance" element={page(<Performance />)} />
         <Route path="/duties" element={page(<Duties />)} />
-        <Route path="/franchise" element={<ToFranchiseSection section="contract" />} />
-        <Route path="/franchise-leads" element={<ToFranchiseSection section="recruit" />} />
+        <Route
+          path="/franchise"
+          element={<ToHubTab path="/branches" param="section" value="contract" />}
+        />
+        <Route
+          path="/franchise-leads"
+          element={<ToHubTab path="/branches" param="section" value="recruit" />}
+        />
         <Route path="/knowledge" element={page(<Knowledge />)} />
         <Route path="/business-flow" element={page(<BusinessFlow />)} />
         <Route path="/ceo-approvals" element={page(<CeoApprovals />)} />
-        <Route path="/b2b-crm" element={page(<Crm key="B2B" pipeline="B2B" />)} />
+        <Route
+          path="/b2b-crm"
+          element={<ToHubTab path="/partner-mgmt" param="tab" value="b2b" />}
+        />
         <Route path="/org-units" element={page(<OrgUnits />)} />
         {/* 새 메뉴 구조 (CASE: 메뉴 재편) */}
         <Route path="/product-mgmt" element={page(<ProductMgmt />)} />
         <Route path="/partner-mgmt" element={page(<PartnerMgmt />)} />
-        <Route path="/alliances" element={page(<Alliances />)} />
+        <Route
+          path="/alliances"
+          element={<ToHubTab path="/partner-mgmt" param="tab" value="alliance" />}
+        />
         <Route path="/callcenter" element={page(<CallCenter />)} />
         <Route path="/callcenter/:callId" element={page(<CallCenter />)} />
         <Route path="/sms-history" element={page(<SmsHistory />)} />
@@ -208,7 +222,10 @@ function Shell() {
         <Route path="/notices" element={page(<Notices />)} />
         <Route path="/tasks" element={page(<Tasks />)} />
         <Route path="/assets" element={page(<Assets />)} />
-        <Route path="/branch-cases" element={<ToFranchiseSection section="cases" />} />
+        <Route
+          path="/branch-cases"
+          element={<ToHubTab path="/branches" param="section" value="cases" />}
+        />
         <Route path="/agent-builder" element={page(<AgentBlueprints />)} />
         <Route path="/agent-builder/new" element={page(<AgentCreate />)} />
         <Route path="/agent-builder/:id" element={page(<AgentBuilder />)} />
