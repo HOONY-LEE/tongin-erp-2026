@@ -42,6 +42,7 @@ const FULL_LAYOUT: MenuLayout = mergeLayouts([
 const PERM_MENUS: [string, string][] = [
   ['toss', 'leads'],
   ['closures', 'toss'],
+  ['assign-rules', 'toss'],
   ['chatbot', 'smsHistory'],
   ['territory', 'closures'],
   ['ceo-approvals', 'access-logs'],
