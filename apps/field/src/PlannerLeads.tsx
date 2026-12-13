@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Inbox, Plus, RotateCcw } from 'lucide-react';
+import { CalendarDays, Inbox, Plus, RotateCcw } from 'lucide-react';
 import { useAuth } from '@web/auth/AuthContext';
-import { DatePicker, PageSkeleton, SearchInput } from './ui';
+import { DatePicker, PageSkeleton, PHONE_Q, SearchInput, useMediaQuery } from './ui';
 import { formatPhone } from '@web/lib/phone';
 import { usePlanner } from './PlannerData';
 import {
@@ -51,6 +51,9 @@ export default function PlannerLeads() {
   const [q, setQ] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  // 폰은 날짜 칸을 달력 단추 하나로 접어 두고, 누르면 아래에 펼친다
+  const phone = useMediaQuery(PHONE_Q);
+  const [dateOpen, setDateOpen] = useState(false);
 
   const filtered = useMemo(() => {
     const text = q.trim().toLowerCase();
@@ -100,39 +103,53 @@ export default function PlannerLeads() {
           placeholder={t('plan.search')}
           ariaLabel={t('plan.search')}
         />
-        <div className={s.dateRange}>
-          <DatePicker
-            className={s.dateInput}
-            value={from}
-            max={to || undefined}
-            onChange={setFrom}
-            placeholder={t('plan.dateFrom')}
-            clearable
-          />
-          <span className={s.muted}>~</span>
-          <DatePicker
-            className={s.dateInput}
-            value={to}
-            min={from || undefined}
-            onChange={setTo}
-            placeholder={t('plan.dateTo')}
-            clearable
-          />
+        {phone && (
           <button
             type="button"
-            className={s.iconBtn}
-            style={{ border: '1px solid var(--ark-color-gray-300)' }}
-            onClick={() => {
-              setQ('');
-              setFrom('');
-              setTo('');
-              void reload();
-            }}
-            aria-label={filtering ? t('plan.resetFilter') : t('plan.refresh')}
+            className={s.squareBtn}
+            data-on={dateOpen || !!(from || to)}
+            onClick={() => setDateOpen((v) => !v)}
+            aria-label={t('plan.dateFilter')}
+            aria-expanded={dateOpen}
           >
-            <RotateCcw size={19} />
+            <CalendarDays size={22} />
           </button>
-        </div>
+        )}
+        {(!phone || dateOpen) && (
+          <div className={s.dateRange}>
+            <DatePicker
+              className={s.dateInput}
+              value={from}
+              max={to || undefined}
+              onChange={setFrom}
+              placeholder={t('plan.dateFrom')}
+              clearable
+            />
+            <span className={s.muted}>~</span>
+            <DatePicker
+              className={s.dateInput}
+              value={to}
+              min={from || undefined}
+              onChange={setTo}
+              placeholder={t('plan.dateTo')}
+              clearable
+            />
+            <button
+              type="button"
+              className={s.iconBtn}
+              style={{ border: '1px solid var(--ark-color-gray-300)' }}
+              onClick={() => {
+                setQ('');
+                setFrom('');
+                setTo('');
+                void reload();
+              }}
+              aria-label={filtering ? t('plan.resetFilter') : t('plan.refresh')}
+            >
+              <RotateCcw size={19} />
+            </button>
+          </div>
+        )}
       </div>
 
       <div className={s.toolbar}>
@@ -147,22 +164,32 @@ export default function PlannerLeads() {
               onClick={() => setParams({ tab: k }, { replace: true })}
             >
               {t(`plan.tab.${k}`)}
-              <span className={s.segCount}>{counts[k]}</span>
+              {!phone && <span className={s.segCount}>{counts[k]}</span>}
             </button>
           ))}
         </div>
-        <span className={s.spacer} />
-        {/* 현장접수 — 현장에서 바로 받은 고객을 접수로 올린다(담당 플래너 = 나) */}
-        {can('LEAD.CREATE') && (
-          <button
-            type="button"
-            className={`${s.btn} ${s.btnDark}`}
-            onClick={() => navigate('/leads/new')}
-          >
-            <Plus size={20} />
-            {t('plan.site.add')}
-          </button>
-        )}
+        {!phone && <span className={s.spacer} />}
+        {/* 현장접수 — 현장에서 바로 받은 고객을 접수로 올린다(담당 플래너 = 나). 폰은 + 단추만 */}
+        {can('LEAD.CREATE') &&
+          (phone ? (
+            <button
+              type="button"
+              className={`${s.squareBtn} ${s.squareDark}`}
+              onClick={() => navigate('/leads/new')}
+              aria-label={t('plan.site.add')}
+            >
+              <Plus size={24} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={`${s.btn} ${s.btnDark}`}
+              onClick={() => navigate('/leads/new')}
+            >
+              <Plus size={20} />
+              {t('plan.site.add')}
+            </button>
+          ))}
       </div>
 
       {loading && !leads ? (

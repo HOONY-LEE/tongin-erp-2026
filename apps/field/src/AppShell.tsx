@@ -1,7 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useNavigate } from 'react-router-dom';
-import { PanelLeftClose, PanelLeftOpen, Settings, type LucideIcon } from 'lucide-react';
+import {
+  ChevronLeft,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Settings,
+  type LucideIcon,
+} from 'lucide-react';
 import { useAuth } from '@web/auth/AuthContext';
 import { ErrorBoundary } from '@web/components/ErrorBoundary';
 import { AppSettings } from './AppSettings';
@@ -19,7 +25,9 @@ export interface ShellTab {
 
 /**
  * 통인 FIELD 화면 틀 — 플래너·현장 작업팀이 같이 쓴다.
- * 태블릿(가로·세로)은 왼쪽 사이드바, 폰은 머리줄 없이 아래 탭만(맨 끝은 설정 — 내 정보도 거기서).
+ * 태블릿(가로·세로)은 왼쪽 사이드바.
+ * 폰은 위쪽 줄(왼쪽 둥근 뒤로 · 가운데 메뉴 이름 · 오른쪽 둥근 설정, 스크롤하면 같이 올라감)과
+ * 아래에 떠 있는 알약 모양 메뉴바(아이콘만, 지금 화면은 회색 알약으로 표시).
  * 가로는 사이드바가 늘 보이고 아이콘 막대로 접을 수 있다(접힘 상태 기억).
  * 세로는 얇은 머리줄만 있고, 왼쪽 단추를 누르면 사이드바가 본문 위에 겹쳐 뜬다(메뉴를 고르거나 바깥을 누르면 닫힘).
  * 페이지 이름(타이틀)은 따로 띄우지 않는다 — 메뉴에서 지금 화면이 표시된다.
@@ -27,10 +35,13 @@ export interface ShellTab {
 export function AppShell({
   tabs,
   current,
+  back,
   headerExtra,
 }: {
   tabs: ShellTab[];
   current: string;
+  /** 상세 화면이면 돌아갈 주소 — 폰 위쪽 왼쪽 둥근 단추 */
+  back?: string;
   /** 머리줄 오른쪽, 내 이름 앞(출퇴근 단추 등) */
   headerExtra?: ReactNode;
 }) {
@@ -97,7 +108,7 @@ export function AppShell({
       data-side={sidebar ? (portrait ? 'slim' : landCollapsed ? 'rail' : 'full') : undefined}
     >
       {sidebar && portrait && (
-        /* 태블릿 세로 — 얇은 머리줄만. 왼쪽 단추로 사이드바를 겹쳐 띄운다 */
+        /* 태블릿 세로 — 얇은 머리줄만(왼쪽 사이드바 여는 단추 · 오른쪽 내 정보). 사이드바는 눌러야 겹쳐 뜬다 */
         <header className={s.slimHeader}>
           <button
             type="button"
@@ -108,7 +119,9 @@ export function AppShell({
           >
             <PanelLeftOpen size={22} />
           </button>
-          {logo()}
+          <span className={s.spacer} />
+          {headerExtra}
+          {me}
         </header>
       )}
       {sidebar && (!portrait || expanded) ? (
@@ -154,6 +167,34 @@ export function AppShell({
         </>
       ) : null}
 
+      {!sidebar && (
+        /* 폰 — 위쪽 줄: 뒤로 · 메뉴 이름 · 설정 */
+        <div className={s.phoneTop}>
+          {back ? (
+            <button
+              type="button"
+              className={s.roundBtn}
+              onClick={() => navigate(back)}
+              aria-label={t('plan.back')}
+            >
+              <ChevronLeft size={26} />
+            </button>
+          ) : (
+            <span className={s.roundSlot} />
+          )}
+          <h1 className={s.phoneTitle}>{tabs.find((tab) => tab.key === current)?.label}</h1>
+          <button
+            type="button"
+            className={s.roundBtn}
+            onClick={() => setSettings(true)}
+            aria-label={t('plan.nav.settings')}
+          >
+            <Settings size={24} />
+          </button>
+          {headerExtra && <div className={s.phoneExtra}>{headerExtra}</div>}
+        </div>
+      )}
+
       <main className={s.main}>
         {!online && <div className={s.offline}>{t('plan.offline')}</div>}
         <ErrorBoundary>
@@ -169,15 +210,12 @@ export function AppShell({
             className={s.tabbarItem}
             aria-current={current === tab.key ? 'page' : undefined}
             onClick={() => navigate(tab.path)}
+            aria-label={tab.label}
+            title={tab.label}
           >
-            <tab.icon size={23} />
-            {tab.label}
+            <tab.icon size={26} />
           </button>
         ))}
-        <button type="button" className={s.tabbarItem} onClick={() => setSettings(true)}>
-          <Settings size={23} />
-          {t('plan.nav.settings')}
-        </button>
       </nav>
 
       {settings && <AppSettings onClose={() => setSettings(false)} />}
