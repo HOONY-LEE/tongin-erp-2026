@@ -280,29 +280,12 @@ export function renderEstimateDocument(d: EstimateDocInput): string {
   );
 
   // ── 2쪽: 방별 견적표 ──
-  const roomByCode = new Map(d.rooms.map((r) => [r.code, r]));
+  // 견적에 넣은 방 순서대로(zones는 sortOrder 순으로 온다), 물품이 있는 방만 · 넣은 물품만(빈 칸을 깔지 않는다)
   const sheet: SheetRoom[] = [];
-  const usedZones = new Set<string>();
-  for (const r of d.rooms) {
-    const zones = d.zones.filter((z) => z.roomKey === r.code);
-    zones.forEach((z) => usedZones.add(z.id));
-    const zoneIds = new Set(zones.map((z) => z.id));
-    sheet.push(
-      buildRoom(
-        r.name,
-        r,
-        d.lines.filter((l) => l.zoneId && zoneIds.has(l.zoneId)),
-        value,
-        handlingName,
-      ),
-    );
-  }
   for (const z of d.zones) {
-    if (usedZones.has(z.id)) continue;
     const lines = d.lines.filter((l) => l.zoneId === z.id);
     if (!lines.length) continue;
-    const tpl = z.roomKey ? (roomByCode.get(z.roomKey) ?? null) : null;
-    sheet.push(buildRoom(z.name, tpl, lines, value, handlingName));
+    sheet.push(buildRoom(z.name, null, lines, value, handlingName));
   }
   const loose = d.lines.filter((l) => !l.zoneId || !d.zones.some((z) => z.id === l.zoneId));
   if (loose.length) sheet.push(buildRoom('방 미지정', null, loose, value, handlingName));

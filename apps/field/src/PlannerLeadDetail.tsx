@@ -249,7 +249,7 @@ export default function PlannerLeadDetail() {
       <div className={s.detailHead}>
         <button
           type="button"
-          className={`${s.iconBtn} ${s.tabletUp}`}
+          className={s.iconBtn}
           onClick={() => navigate('/leads')}
           aria-label={t('plan.back')}
         >
@@ -262,27 +262,25 @@ export default function PlannerLeadDetail() {
         >
           {statusLabel(lead)}
         </span>
-        <span className={s.spacer} />
         <span className={s.detailNo}>{lead.leadNo}</span>
-      </div>
-
-      {/* 상담(방문) 예약 — 옛 앱처럼 전화·문자 단추는 두지 않고, 예약 한 줄만 */}
-      <div className={s.visitStrip}>
-        <CalendarClock size={20} className={s.visitStripIcon} />
-        <span className={s.visitStripLabel}>{t('plan.visitTitle')}</span>
-        <span className={s.visitStripWhen}>
-          {lead.visitDate ? visitLabel(lead) : t('plan.visitNoneShort')}
-        </span>
         <span className={s.spacer} />
-        {canVisit && (
-          <button
-            type="button"
-            className={`${s.btn} ${lead.visitDate ? '' : s.btnPrimary}`}
-            onClick={() => setVisitOpen(true)}
-          >
-            {lead.visitDate ? t('plan.visitChange') : t('plan.visitSet')}
-          </button>
-        )}
+        {/* 상담(방문) 예약 — 이름 줄 오른쪽. 옛 앱처럼 전화·문자 단추는 두지 않고, 예약 한 칸만 */}
+        <div className={s.visitStrip}>
+          <CalendarClock size={20} className={s.visitStripIcon} />
+          <span className={s.visitStripLabel}>{t('plan.visitTitle')}</span>
+          <span className={s.visitStripWhen}>
+            {lead.visitDate ? visitLabel(lead) : t('plan.visitNoneShort')}
+          </span>
+          {canVisit && (
+            <button
+              type="button"
+              className={`${s.btn} ${lead.visitDate ? '' : s.btnPrimary}`}
+              onClick={() => setVisitOpen(true)}
+            >
+              {lead.visitDate ? t('plan.visitChange') : t('plan.visitSet')}
+            </button>
+          )}
+        </div>
       </div>
       {lead.status === 'CANCELED' && (
         <div className={s.offline}>

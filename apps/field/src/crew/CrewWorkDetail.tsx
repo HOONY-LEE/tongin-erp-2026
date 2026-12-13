@@ -95,7 +95,7 @@ export default function CrewWorkDetail() {
       <div className={s.detailHead}>
         <button
           type="button"
-          className={`${s.iconBtn} ${s.tabletUp}`}
+          className={s.iconBtn}
           onClick={() => navigate('/works')}
           aria-label={t('plan.back')}
         >

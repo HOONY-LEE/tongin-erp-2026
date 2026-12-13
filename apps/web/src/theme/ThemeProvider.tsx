@@ -50,6 +50,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       const r = resolve(mode);
       setResolved(r);
       document.documentElement.setAttribute('data-theme', r);
+      // 홈 화면 앱·설치 앱의 맨 위 상태바(시간·배터리) 색 — 브랜드색이 아니라 화면 바탕색과 같게
+      const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+      if (meta) meta.content = getComputedStyle(document.body).backgroundColor || '#ffffff';
     };
     apply();
     if (mode !== 'system') return;

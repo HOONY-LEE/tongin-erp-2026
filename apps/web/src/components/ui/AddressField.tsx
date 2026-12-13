@@ -32,6 +32,12 @@ export function AddressField({ addrPrefix, label, values, setField, required }: 
   const [searchOpen, setSearchOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const downOnBackdrop = useRef(false);
+  // 폰은 모달 대신 화면 전체를 채운다(열 때 화면 폭으로 정함)
+  const [full, setFull] = useState(false);
+  const openSearch = () => {
+    setFull(window.matchMedia('(max-width: 767px)').matches);
+    setSearchOpen(true);
+  };
   const k = (part: AddressPart) => addrKey(addrPrefix, part);
 
   const applyResult = async (r: PostcodeResult) => {
@@ -102,11 +108,11 @@ export function AddressField({ addrPrefix, label, values, setField, required }: 
         className="address-field__trigger"
         role="button"
         tabIndex={0}
-        onClick={() => setSearchOpen(true)}
+        onClick={() => openSearch()}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            setSearchOpen(true);
+            openSearch();
           }
         }}
         style={{
@@ -157,12 +163,12 @@ export function AddressField({ addrPrefix, label, values, setField, required }: 
               position: 'fixed',
               inset: 0,
               zIndex: 2000,
-              background: 'rgba(0, 0, 0, 0.5)',
+              background: full ? 'var(--ark-color-bg)' : 'rgba(0, 0, 0, 0.5)',
               display: 'flex',
-              // 가운데가 아니라 위쪽에 둔다 — 화면 키보드가 올라오고 내려갈 때 모달이 움직이지 않게
-              alignItems: 'flex-start',
+              // 태블릿·PC는 화면 가운데 모달, 폰은 화면 전체
+              alignItems: full ? 'stretch' : 'center',
               justifyContent: 'center',
-              paddingTop: 'max(48px, env(safe-area-inset-top, 0px))',
+              padding: full ? 0 : 24,
               // 이 모달을 여는 FormModal(Radix Dialog)이 열려 있는 동안 배경 상호작용을 막으려고
               // document.body에 pointer-events:none을 걸어둔다. body의 직계 자식으로 포털되는
               // 이 오버레이는 그 값을 그대로 상속해 버튼도 임베드된 iframe도 클릭이 전혀 먹지
@@ -174,11 +180,14 @@ export function AddressField({ addrPrefix, label, values, setField, required }: 
             <div
               onClick={(e) => e.stopPropagation()}
               style={{
-                width: 460,
-                maxWidth: '90vw',
+                width: full ? '100%' : 460,
+                maxWidth: full ? '100%' : '90vw',
+                height: full ? '100dvh' : undefined,
+                paddingTop: full ? 'env(safe-area-inset-top, 0px)' : undefined,
+                paddingBottom: full ? 'env(safe-area-inset-bottom, 0px)' : undefined,
                 background: 'var(--ark-color-bg)',
-                borderRadius: 12,
-                boxShadow: 'var(--ark-shadow-lg, 0 10px 40px rgba(0,0,0,0.2))',
+                borderRadius: full ? 0 : 12,
+                boxShadow: full ? 'none' : 'var(--ark-shadow-lg, 0 10px 40px rgba(0,0,0,0.2))',
                 overflow: 'hidden',
                 display: 'flex',
                 flexDirection: 'column',
@@ -201,21 +210,24 @@ export function AddressField({ addrPrefix, label, values, setField, required }: 
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    width: 26,
-                    height: 26,
+                    width: full ? 44 : 26,
+                    height: full ? 44 : 26,
+                    margin: full ? -9 : 0,
                     border: 'none',
                     background: 'transparent',
                     color: 'var(--ark-color-text-secondary)',
                     cursor: 'pointer',
                   }}
                 >
-                  <X size={16} />
+                  <X size={full ? 22 : 16} />
                 </button>
               </div>
               <div
                 style={{
                   width: '100%',
-                  height: 'min(460px, calc(100dvh - 140px))',
+                  height: full ? undefined : 'min(460px, calc(100dvh - 140px))',
+                  flex: full ? 1 : undefined,
+                  minHeight: 0,
                   position: 'relative',
                 }}
               >

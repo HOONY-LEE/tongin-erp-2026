@@ -18,7 +18,6 @@ export default function PlannerLayout() {
     <PlannerDataProvider>
       <AppShell
         current={current}
-        back={/^\/leads\/.+/.test(pathname) ? '/leads' : undefined}
         tabs={[
           { key: 'home', path: '/', icon: Home, label: t('plan.nav.home') },
           { key: 'leads', path: '/leads', icon: ClipboardList, label: t('plan.nav.leads') },

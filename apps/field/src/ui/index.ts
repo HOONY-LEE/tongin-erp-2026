@@ -9,7 +9,7 @@ export {
   Textarea,
 } from './controls';
 export { FieldCalendar, type CalEvent, type CalKind } from './FieldCalendar';
-export { PHONE_Q, SIDEBAR_Q, useMediaQuery } from './useMediaQuery';
+export { PHONE_Q, PORTRAIT_Q, SIDEBAR_Q, useMediaQuery } from './useMediaQuery';
 
 // 규격을 덧입힐 필요 없는 works 부품은 그대로 다시 내보낸다
 export {

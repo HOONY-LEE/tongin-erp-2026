@@ -20,7 +20,6 @@ export default function CrewLayout() {
     <CrewDataProvider>
       <AppShell
         current={current}
-        back={/^\/works\/.+/.test(pathname) ? '/works' : undefined}
         headerExtra={user?.employeeId ? <ClockButton compact /> : undefined}
         tabs={[
           { key: 'home', path: '/', icon: Home, label: t('plan.nav.home') },

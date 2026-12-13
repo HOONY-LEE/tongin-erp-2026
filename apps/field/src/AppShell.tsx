@@ -1,12 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useNavigate } from 'react-router-dom';
-import { ChevronLeft, Settings, type LucideIcon } from 'lucide-react';
+import { PanelLeftClose, PanelLeftOpen, Settings, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@web/auth/AuthContext';
 import { ErrorBoundary } from '@web/components/ErrorBoundary';
 import { AppSettings } from './AppSettings';
-import { SIDEBAR_Q, useMediaQuery } from './ui/useMediaQuery';
+import { PORTRAIT_Q, SIDEBAR_Q, useMediaQuery } from './ui/useMediaQuery';
 import s from './planner.module.css';
+
+const SIDE_KEY = 'field.sideCollapsed';
 
 export interface ShellTab {
   key: string;
@@ -17,20 +19,18 @@ export interface ShellTab {
 
 /**
  * 통인 FIELD 화면 틀 — 플래너·현장 작업팀이 같이 쓴다.
- * 태블릿 가로는 왼쪽 사이드바, 태블릿 세로는 위 머리줄에 글자 메뉴, 폰은 앱처럼 아래 탭(맨 끝은 설정).
+ * 태블릿(가로·세로)은 왼쪽 사이드바, 폰은 머리줄 없이 아래 탭만(맨 끝은 설정 — 내 정보도 거기서).
+ * 가로는 사이드바가 늘 보이고 아이콘 막대로 접을 수 있다(접힘 상태 기억).
+ * 세로는 얇은 머리줄만 있고, 왼쪽 단추를 누르면 사이드바가 본문 위에 겹쳐 뜬다(메뉴를 고르거나 바깥을 누르면 닫힘).
  * 페이지 이름(타이틀)은 따로 띄우지 않는다 — 메뉴에서 지금 화면이 표시된다.
- * 상세 화면(back 있음)에서는 폰 머리줄 왼쪽에 '뒤로'가 나온다.
  */
 export function AppShell({
   tabs,
   current,
-  back,
   headerExtra,
 }: {
   tabs: ShellTab[];
   current: string;
-  /** 상세 화면이면 돌아갈 주소 */
-  back?: string;
   /** 머리줄 오른쪽, 내 이름 앞(출퇴근 단추 등) */
   headerExtra?: ReactNode;
 }) {
@@ -53,6 +53,19 @@ export function AppShell({
 
   const name = user?.employeeName ?? user?.loginId ?? '';
   const sidebar = useMediaQuery(SIDEBAR_Q);
+  const portrait = useMediaQuery(PORTRAIT_Q);
+  // 가로: 접힘 여부를 기억 / 세로: 늘 접혀 있고 잠깐 펼친다
+  const [landCollapsed, setLandCollapsed] = useState(() => localStorage.getItem(SIDE_KEY) === '1');
+  const [portraitOpen, setPortraitOpen] = useState(false);
+  useEffect(() => setPortraitOpen(false), [portrait, current]);
+  const expanded = portrait ? portraitOpen : !landCollapsed;
+  const toggleSide = () => {
+    if (portrait) return setPortraitOpen((v) => !v);
+    setLandCollapsed((v) => {
+      localStorage.setItem(SIDE_KEY, v ? '0' : '1');
+      return !v;
+    });
+  };
 
   const logo = (extra = '') => (
     <button
@@ -79,62 +92,67 @@ export function AppShell({
   );
 
   return (
-    <div className={s.root}>
-      {sidebar ? (
-        /* 태블릿 가로(그리고 PC) — 왼쪽 사이드바 */
-        <aside className={s.sidebar}>
-          {logo(s.sidebarBrand)}
-          <nav className={s.sideNav} aria-label={t('plan.nav.menu')}>
-            {tabs.map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                className={s.sideItem}
-                aria-current={current === tab.key ? 'page' : undefined}
-                onClick={() => navigate(tab.path)}
-              >
-                <tab.icon size={22} />
-                {tab.label}
-              </button>
-            ))}
-          </nav>
-          <div className={s.sideFoot}>
-            {headerExtra}
-            {me}
-          </div>
-        </aside>
-      ) : (
-        /* 태블릿 세로 — 위 머리줄, 폰 — 위 머리줄 + 아래 탭 */
-        <header className={s.header}>
-          {back ? (
-            <button
-              type="button"
-              className={`${s.iconBtn} ${s.phoneOnly}`}
-              onClick={() => navigate(back)}
-              aria-label={t('plan.back')}
-            >
-              <ChevronLeft size={26} />
-            </button>
-          ) : null}
-          {logo(back ? s.tabletUp : '')}
-          <nav className={s.nav} aria-label={t('plan.nav.menu')}>
-            {tabs.map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                className={s.navItem}
-                aria-current={current === tab.key ? 'page' : undefined}
-                onClick={() => navigate(tab.path)}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </nav>
-          <span className={`${s.spacer} ${s.phoneOnly}`} />
-          {headerExtra}
-          {me}
+    <div
+      className={s.root}
+      data-side={sidebar ? (portrait ? 'slim' : landCollapsed ? 'rail' : 'full') : undefined}
+    >
+      {sidebar && portrait && (
+        /* 태블릿 세로 — 얇은 머리줄만. 왼쪽 단추로 사이드바를 겹쳐 띄운다 */
+        <header className={s.slimHeader}>
+          <button
+            type="button"
+            className={`${s.iconBtn} ${s.sideToggle}`}
+            onClick={toggleSide}
+            aria-label={t('plan.nav.expand')}
+            aria-expanded={expanded}
+          >
+            <PanelLeftOpen size={22} />
+          </button>
+          {logo()}
         </header>
       )}
+      {sidebar && (!portrait || expanded) ? (
+        /* 태블릿 가로·PC — 늘 보이는 사이드바(접으면 아이콘 막대) / 세로 — 펼쳤을 때만 */
+        <>
+          {portrait && (
+            <div className={s.sideBackdrop} onClick={() => setPortraitOpen(false)} aria-hidden />
+          )}
+          <aside className={s.sidebar} data-expanded={expanded}>
+            <div className={s.sideTop}>
+              {expanded && logo(s.sidebarBrand)}
+              <button
+                type="button"
+                className={`${s.iconBtn} ${s.sideToggle}`}
+                onClick={toggleSide}
+                aria-label={t(expanded ? 'plan.nav.collapse' : 'plan.nav.expand')}
+                aria-expanded={expanded}
+              >
+                {expanded ? <PanelLeftClose size={22} /> : <PanelLeftOpen size={22} />}
+              </button>
+            </div>
+            <nav className={s.sideNav} aria-label={t('plan.nav.menu')}>
+              {tabs.map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  className={s.sideItem}
+                  aria-current={current === tab.key ? 'page' : undefined}
+                  aria-label={expanded ? undefined : tab.label}
+                  title={expanded ? undefined : tab.label}
+                  onClick={() => navigate(tab.path)}
+                >
+                  <tab.icon size={22} />
+                  {expanded && <span>{tab.label}</span>}
+                </button>
+              ))}
+            </nav>
+            <div className={s.sideFoot}>
+              {expanded && headerExtra}
+              {me}
+            </div>
+          </aside>
+        </>
+      ) : null}
 
       <main className={s.main}>
         {!online && <div className={s.offline}>{t('plan.offline')}</div>}
