@@ -4,13 +4,14 @@ import { useSearchParams } from 'react-router-dom';
 import { PageSkeleton, SegmentedControl } from '../components/ui';
 import { useAuth } from '../auth/AuthContext';
 import { PageHubContext } from '../lib/pageHub';
-import type { FranchiseSection } from './ToFranchiseSection';
 
 const Branches = lazy(() => import('./Branches'));
 const Franchise = lazy(() => import('./Franchise'));
 const BranchCases = lazy(() => import('./BranchCases'));
 const MaterialOrders = lazy(() => import('./MaterialOrders'));
 const Crm = lazy(() => import('./Crm'));
+
+type FranchiseSection = 'list' | 'contract' | 'cases' | 'orders' | 'recruit';
 
 const SECTIONS = [
   { key: 'list', label: 'fmgmt.list', perm: 'ORG_UNIT.READ' },
