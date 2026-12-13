@@ -113,6 +113,16 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     desc: '본사 접수를 가맹점·본사 플래너에 넘기기 · 배분 순위',
   },
   {
+    key: 'assign-rules',
+    path: '/assign-rules',
+    label: '배정 관리',
+    i18n: 'assignRules',
+    icon: 'SlidersHorizontal',
+    perm: 'LEAD.ASSIGN_RULE',
+    category: '운영',
+    desc: '자동 배정 시간·순서(평일·주말, 수도권·지방), 상담·견적 토스 규칙',
+  },
+  {
     key: 'territory',
     path: '/branch-territory',
     label: '담당 영역 지도',

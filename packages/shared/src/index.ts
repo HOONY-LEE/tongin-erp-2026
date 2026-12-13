@@ -669,6 +669,10 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
       { action: 'CLOSURE', label: '이사일 마감 걸기·풀기(지점은 자기 지점만)' },
       { action: 'TOSS', label: '지점에 넘기기 — 본사 접수·반려 건을 가맹점에 배정' },
       { action: 'TOSS_GRANT', label: '토스 권한 주기 — 누가 지점에 넘길 수 있는지 정함(대표)' },
+      {
+        action: 'ASSIGN_RULE',
+        label: '배정 관리 — 자동 배정 시간·순서, 상담·견적 토스 규칙 정하기',
+      },
     ],
   },
   { key: 'ESTIMATE', label: '견적', group: '운영', actions: ALL_CRUD },
@@ -1029,6 +1033,7 @@ export * from './dashboard';
 export * from './widget-studio';
 export * from './hr';
 export * from './cs-setting';
+export * from './assign-rule';
 export * from './performance';
 export * from './territory';
 export * from './phone';

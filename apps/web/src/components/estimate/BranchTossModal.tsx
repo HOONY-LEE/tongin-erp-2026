@@ -36,6 +36,8 @@ interface Planner {
   areaRank: number | null;
 }
 interface Suggestions {
+  /** 탭 순서(배정 관리) */
+  tabs?: { consult: Tab[]; estimate: Tab[] };
   moveDate: string | null;
   hasOrigin: boolean;
   from: { lat: number; lng: number } | null;
@@ -88,8 +90,7 @@ export function BranchTossModal({
   const [data, setData] = useState<Suggestions | null>(null);
   const [error, setError] = useState<string | null>(null);
   // 상담 토스: 본사 플래너 → 가맹점 순위 → 가까운 순 / 견적 토스: 가맹점 순위 → 가까운 순
-  const firstTab: Tab = mode === 'consult' ? 'planner' : 'rank';
-  const [tab, setTab] = useState<Tab>(firstTab);
+  const [tab, setTab] = useState<Tab>(mode === 'consult' ? 'planner' : 'rank');
   const [q, setQ] = useState('');
   const [picked, setPicked] = useState<string | null>(null);
   const [planner, setPlanner] = useState<string | null>(null);
@@ -109,9 +110,22 @@ export function BranchTossModal({
     setPicked(null);
     setPlanner(null);
     setQ('');
-    setTab(firstTab);
     load();
-  }, [open, load, firstTab]);
+  }, [open, load]);
+  // 탭 순서는 배정 관리에서 정한다 — 불러오면 첫 탭을 연다
+  const tabOrder: Tab[] =
+    (mode === 'consult' ? data?.tabs?.consult : data?.tabs?.estimate) ??
+    (mode === 'consult' ? ['planner', 'rank', 'near'] : ['rank', 'near']);
+  const firstTab = tabOrder[0];
+  // 창을 열고 처음 불러왔을 때만 첫 탭으로(순위 고친 뒤 다시 불러올 땐 그대로)
+  const tabSet = useRef(false);
+  useEffect(() => {
+    if (!open) tabSet.current = false;
+    else if (data && !tabSet.current) {
+      tabSet.current = true;
+      setTab(firstTab);
+    }
+  }, [open, data, firstTab]);
 
   const recommended = useMemo(
     () =>
@@ -198,9 +212,15 @@ export function BranchTossModal({
             value={tab}
             onChange={(v) => setTab(v as Tab)}
             options={[
-              ...(mode === 'consult' ? [{ value: 'planner', label: t('toss.tabPlanner') }] : []),
-              { value: 'rank', label: t('toss.tabRank') },
-              { value: 'near', label: t('toss.tabNear') },
+              ...tabOrder.map((v) => ({
+                value: v,
+                label:
+                  v === 'planner'
+                    ? t('toss.tabPlanner')
+                    : v === 'rank'
+                      ? t('toss.tabRank')
+                      : t('toss.tabNear'),
+              })),
             ]}
           />
           {tab !== 'near' && (

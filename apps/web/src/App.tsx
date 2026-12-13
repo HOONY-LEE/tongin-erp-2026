@@ -72,6 +72,7 @@ const Accounts = lazy(() => import('./pages/Accounts'));
 const ProductDetail = lazy(() => import('./pages/ProductDetail'));
 const PartnerMgmt = lazy(() => import('./pages/PartnerMgmt'));
 const CsSettings = lazy(() => import('./pages/CsSettings'));
+const AssignRules = lazy(() => import('./pages/AssignRules'));
 const Alliances = lazy(() => import('./pages/Alliances'));
 const CallCenter = lazy(() => import('./pages/CallCenter'));
 const SmsHistory = lazy(() => import('./pages/SmsHistory'));
@@ -202,6 +203,7 @@ function Shell() {
         <Route path="/alliances" element={page(<Alliances />)} />
         <Route path="/callcenter" element={page(<CallCenter />)} />
         <Route path="/cs-settings" element={page(<CsSettings />)} />
+        <Route path="/assign-rules" element={page(<AssignRules />)} />
         <Route path="/callcenter/:callId" element={page(<CallCenter />)} />
         <Route path="/sms-history" element={page(<SmsHistory />)} />
         <Route path="/extensions" element={page(<Extensions />)} />

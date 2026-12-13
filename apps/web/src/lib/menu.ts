@@ -44,6 +44,7 @@ import {
   Tag,
   UserRound,
   Workflow,
+  SlidersHorizontal,
   Route,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -100,6 +101,7 @@ const ICONS: Record<string, LucideIcon> = {
   Tag,
   UserRound,
   Workflow,
+  SlidersHorizontal,
   Route,
   MapPinned,
 };

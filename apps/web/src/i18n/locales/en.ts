@@ -59,6 +59,7 @@ export default {
     knowledge: 'Knowledge Base',
     ceoApprovals: 'CEO Approvals',
     toss: 'Hand-offs',
+    assignRules: 'Assignment rules',
     closures: 'Move-date closures',
     territory: 'Territory map',
     chatbot: 'Chatbot chats',
