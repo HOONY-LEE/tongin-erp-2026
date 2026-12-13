@@ -1,6 +1,8 @@
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CS_ORG } from './cs-org';
+import { csIsStaffTime } from '@tongin/shared';
+import { csSetting } from './cs-setting.state';
 
 /** 상담 콘솔이 이 시간 안에 확인했으면 '켜져 있는' 상담원 */
 const SEEN_MS = 30_000;
@@ -9,17 +11,11 @@ const TICK_MS = 15_000;
 type Mode = 'softphone' | 'webhook' | 'agent';
 
 /**
- * 직원 응대 시간(한국 시간) — CTI_STAFF_HOURS="09:00-18:00"(기본). 이 밖은 AI 상담원이 받는다
- * (KAT_AFTER_HOURS_AGENT_ID가 있을 때만). 매일 같은 시간을 쓴다.
+ * 사람이 받는 시간인가 — 상담 설정(상담 콘솔 > 상담 설정)의 응대 방식·요일별 시간표.
+ * 이 밖은 AI 상담원이 받는다(KAT_AFTER_HOURS_AGENT_ID가 있을 때만).
  */
 export function isStaffHours(now = new Date()) {
-  const m = /^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/.exec(
-    (process.env.CTI_STAFF_HOURS || '09:00-18:00').trim(),
-  );
-  const [from, to] = m ? [+m[1] * 60 + +m[2], +m[3] * 60 + +m[4]] : [540, 1080];
-  const kst = new Date(now.getTime() + 9 * 3600_000);
-  const min = kst.getUTCHours() * 60 + kst.getUTCMinutes();
-  return min >= from && min < to;
+  return csIsStaffTime(csSetting(), now);
 }
 
 /** 영업시간 외 AI 상담원 — 설정돼 있고 지금이 직원 응대 시간이 아니면 그 에이전트 ID */
@@ -34,7 +30,7 @@ export function afterHoursAgentId(now = new Date()) {
  * 고객은 한 번 울리고 끊긴다. 그래서
  *  - 받을 상담원(상담 가능 · PC 전화 켜짐 · 콘솔 열림)이 한 명이라도 있으면 → softphone(동시 울림)
  *  - 아무도 없으면 → webhook: 안내 멘트("곧 다시 전화드리겠습니다") 후 아웃콜 대기로
- *  - 직원 응대 시간(CTI_STAFF_HOURS, 기본 09:00-18:00) 밖이면 → agent: AI 상담원이 받아 문의를 받아 둔다
+ *  - 사람이 받는 시간(상담 설정) 밖이면 → agent: AI 상담원이 받아 문의를 받아 둔다
  * 상담원 상태가 바뀔 때와 15초마다 맞춘다.
  *
  * 운영 서버(Render)에서만 켠다 — 로컬 개발 서버가 운영 번호를 바꾸지 않게. KAT_AUTO_ROUTING=on/off로 강제.
