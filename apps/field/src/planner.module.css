@@ -28,8 +28,11 @@
 }
 @media (min-width: 768px) and (orientation: landscape) {
   .root {
-    --pl-header-h: 68px;
+    /* 가로는 머리줄 대신 왼쪽 사이드바 */
+    --pl-header-h: 0px;
+    --pl-side-w: 232px;
     --pl-pad: 28px;
+    padding-left: var(--pl-side-w);
   }
 }
 @media (max-width: 767px) {
@@ -64,31 +67,11 @@
   cursor: pointer;
   flex-shrink: 0;
 }
-.brandMark {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: var(--pl-brand);
-  color: #fff;
-  font-weight: 800;
-  font-size: calc(16px * var(--font-scale, 1));
-}
-.brandName {
-  font-weight: 800;
-  font-size: calc(17px * var(--font-scale, 1));
-  white-space: nowrap;
-}
-.headerTitle {
-  flex: 1;
-  min-width: 0;
-  text-align: center;
-  font-weight: 700;
-  font-size: calc(17px * var(--font-scale, 1));
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.brandLogo {
+  display: block;
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
 }
 .nav {
   flex: 1;
@@ -178,7 +161,6 @@
 @media (max-width: 767px) {
   .nav,
   .meName,
-  .brandName,
   .tabletUp {
     display: none;
   }
@@ -188,6 +170,75 @@
   .phoneOnly.iconBtn {
     display: grid;
   }
+}
+
+/* ── 사이드바(태블릿 가로·PC) ── */
+.sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 30;
+  width: var(--pl-side-w, 232px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: calc(18px + env(safe-area-inset-top, 0px)) 14px
+    calc(16px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
+  background: var(--ark-color-bg);
+  border-right: 1px solid var(--pl-line);
+}
+.sidebarBrand {
+  align-self: flex-start;
+  padding: 0 8px 14px;
+}
+.sidebarBrand .brandLogo {
+  width: 48px;
+  height: 48px;
+}
+.sideNav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sideItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--pl-touch);
+  padding: 0 14px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  font: inherit;
+  font-size: calc(16.5px * var(--font-scale, 1));
+  font-weight: 600;
+  color: var(--ark-color-text-secondary);
+  text-align: left;
+  cursor: pointer;
+}
+.sideItem:active {
+  background: var(--ark-color-bg-muted);
+}
+.sideItem[aria-current='page'] {
+  background: var(--pl-brand-soft);
+  color: var(--pl-brand);
+  font-weight: 800;
+}
+.sideFoot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--pl-line);
+}
+.sideFoot .me {
+  justify-content: flex-start;
+}
+.sideFoot .meName {
+  max-width: none;
 }
 
 /* ── 본문 ── */
@@ -204,17 +255,6 @@
   gap: 16px;
   min-width: 0;
   overflow-x: clip;
-}
-.pageTitle {
-  margin: 0;
-  font-size: calc(24px * var(--font-scale, 1));
-  font-weight: 800;
-  letter-spacing: -0.01em;
-}
-@media (max-width: 767px) {
-  .pageTitle {
-    display: none;
-  }
 }
 
 /* ── 아래 탭(폰) ── */
@@ -359,6 +399,11 @@
   background: var(--pl-brand);
   color: #fff;
 }
+.btnDark {
+  border-color: #111;
+  background: #111;
+  color: #fff;
+}
 .btnDanger {
   color: var(--ark-color-error-600, #dc2626);
 }
@@ -375,15 +420,6 @@
 }
 
 /* ── 홈 ── */
-.hello {
-  margin: 4px 0 0;
-  font-size: calc(26px * var(--font-scale, 1));
-  font-weight: 800;
-  letter-spacing: -0.01em;
-}
-.helloName {
-  color: var(--pl-brand);
-}
 .menuGrid {
   display: grid;
   grid-template-columns: 1fr;

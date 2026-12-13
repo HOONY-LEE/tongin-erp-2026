@@ -1,0 +1,60 @@
+/*
+ * 통인 FIELD 입력 규격 — 모든 입력칸·드롭다운·날짜·검색·주소 칸을 같은 높이로, 포커스는 진한 검정으로.
+ * works 공통 부품(akron 토큰)을 현장 앱에서만 덮는다(html[data-app='planner']).
+ */
+html[data-app='planner'] {
+  /* 손가락으로 누르기 좋은 한 가지 높이 */
+  --fd-control-h: 48px;
+  --fd-control-fs: calc(16px * var(--font-scale, 1));
+  --ark-input-height-sm: var(--fd-control-h);
+  --ark-input-height-md: var(--fd-control-h);
+  --ark-input-height-lg: var(--fd-control-h);
+  --ark-input-font-size-sm: var(--fd-control-fs);
+  --ark-input-font-size-md: var(--fd-control-fs);
+  --ark-input-font-size-lg: var(--fd-control-fs);
+  --ark-input-radius: 10px;
+  /* 포커스 테두리 — 진한 검정(base.css의 입력칸 포커스 규칙이 이 값을 쓴다) */
+  --focus-ring: #000;
+}
+html[data-app='planner'][data-theme='dark'] {
+  --focus-ring: #fff;
+}
+
+/* 드롭다운 — 열렸을 때도 주황 대신 검정 */
+html[data-app='planner'] [role='combobox']:focus-visible,
+html[data-app='planner'] [role='combobox'][data-state='open'] {
+  border-color: var(--focus-ring) !important;
+  box-shadow: 0 0 0 1px var(--focus-ring) !important;
+}
+
+/* 날짜 칸 */
+html[data-app='planner'] .fd-date [class*='_trigger_'] {
+  height: var(--fd-control-h);
+  font-size: var(--fd-control-fs);
+}
+
+/* 검색칸 */
+html[data-app='planner'] .sft-toolbar__search-wrap .sft-toolbar__search {
+  height: var(--fd-control-h);
+  font-size: var(--fd-control-fs) !important;
+}
+
+/* 주소 칸 — '주소 검색' 누름 칸(works 쪽이 높이를 직접 적어 둠)과 상세주소 */
+html[data-app='planner'] .address-field__trigger {
+  height: var(--fd-control-h) !important;
+  font-size: var(--fd-control-fs) !important;
+  border-color: var(--ark-input-border-color) !important;
+  border-radius: var(--ark-input-radius) !important;
+}
+html[data-app='planner'] .address-field__trigger:focus-visible {
+  outline: none;
+  border-color: var(--focus-ring) !important;
+  box-shadow: 0 0 0 1px var(--focus-ring);
+}
+
+/* 여러 줄 입력 */
+html[data-app='planner'] .fd-textarea textarea,
+html[data-app='planner'] textarea.fd-textarea {
+  font-size: var(--fd-control-fs);
+  min-height: calc(var(--fd-control-h) * 2);
+}

@@ -2,8 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { CalendarDays, ChevronRight, ClipboardList } from 'lucide-react';
-import { useAuth } from '@web/auth/AuthContext';
-import { SkeletonText } from '@web/components/ui';
+import { SkeletonText } from './ui';
 import { usePlanner } from './PlannerData';
 import { dayLabel, fullAddr, stageOf, timeLabel, todayKey, type PlannerLead } from './plannerTypes';
 import s from './planner.module.css';
@@ -25,7 +24,6 @@ function AgendaRow({ lead, when }: { lead: PlannerLead; when: string }) {
 /** 홈 — 인사 + 큰 메뉴 카드(옛 앱과 같은 틀) + 오늘 방문·예약이 필요한 접수 */
 export default function PlannerHome() {
   const { t } = useTranslation();
-  const { user } = useAuth();
   const navigate = useNavigate();
   const { leads, loading } = usePlanner();
   const today = todayKey();
@@ -65,11 +63,6 @@ export default function PlannerHome() {
 
   return (
     <>
-      <h1 className={s.hello}>
-        {t('plan.hello')} <span className={s.helloName}>{user?.employeeName ?? user?.loginId}</span>{' '}
-        {t('plan.helloSuffix')}
-      </h1>
-
       <div className={s.menuGrid}>
         {cards.map((c) => (
           <button key={c.key} type="button" className={s.menuCard} onClick={() => navigate(c.to)}>

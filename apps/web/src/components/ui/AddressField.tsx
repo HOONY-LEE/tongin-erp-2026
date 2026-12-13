@@ -31,6 +31,7 @@ export function AddressField({ addrPrefix, label, values, setField, required }: 
   const [busy, setBusy] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const downOnBackdrop = useRef(false);
   const k = (part: AddressPart) => addrKey(addrPrefix, part);
 
   const applyResult = async (r: PostcodeResult) => {
@@ -92,12 +93,13 @@ export function AddressField({ addrPrefix, label, values, setField, required }: 
   const addrDisplay = addr ? (zipcode ? `${addr} (${zipcode})` : addr) : '';
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <span style={{ fontSize: fs(13), fontWeight: 500 }}>
+    <div className="address-field" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <span className="address-field__label" style={{ fontSize: fs(13), fontWeight: 500 }}>
         {label}
         {required && <span style={{ color: 'var(--ark-color-primary-500)' }}> *</span>}
       </span>
       <div
+        className="address-field__trigger"
         role="button"
         tabIndex={0}
         onClick={() => setSearchOpen(true)}
@@ -131,20 +133,42 @@ export function AddressField({ addrPrefix, label, values, setField, required }: 
       {searchOpen &&
         createPortal(
           <div
-            onClick={() => setSearchOpen(false)}
+            // 바깥 모달(FormModal 등 Radix Dialog) 위에 한 겹 더 뜨는 모달이다.
+            // 바깥 모달은 document에서 '바깥 누름'(pointerdown)과 포커스 이동(focusin)을 지켜보다가
+            // 자기 밖이면 닫거나 포커스를 도로 빼앗는다 — 태블릿(iOS)에서는 이 때문에 우편번호 iframe의
+            // 결과를 눌러도 선택이 씹힐 수 있어, 이 모달 안에서 생긴 이벤트는 바깥으로 올려 보내지 않는다.
+            onPointerDownCapture={(e) => {
+              downOnBackdrop.current = e.target === e.currentTarget;
+            }}
+            onPointerDown={(e) => e.stopPropagation()}
+            onTouchStart={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
+            onFocus={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+              e.stopPropagation();
+              if (e.key === 'Escape') setSearchOpen(false);
+            }}
+            // 배경을 누르고 뗀 경우에만 닫는다(키보드가 내려가며 화면이 움직여 생기는 엉뚱한 클릭 방지)
+            onClick={(e) => {
+              if (e.target === e.currentTarget && downOnBackdrop.current) setSearchOpen(false);
+              downOnBackdrop.current = false;
+            }}
             style={{
               position: 'fixed',
               inset: 0,
               zIndex: 2000,
               background: 'rgba(0, 0, 0, 0.5)',
               display: 'flex',
-              alignItems: 'center',
+              // 가운데가 아니라 위쪽에 둔다 — 화면 키보드가 올라오고 내려갈 때 모달이 움직이지 않게
+              alignItems: 'flex-start',
               justifyContent: 'center',
+              paddingTop: 'max(48px, env(safe-area-inset-top, 0px))',
               // 이 모달을 여는 FormModal(Radix Dialog)이 열려 있는 동안 배경 상호작용을 막으려고
               // document.body에 pointer-events:none을 걸어둔다. body의 직계 자식으로 포털되는
               // 이 오버레이는 그 값을 그대로 상속해 버튼도 임베드된 iframe도 클릭이 전혀 먹지
               // 않게 되므로, 명시적으로 auto를 되돌려줘야 한다.
               pointerEvents: 'auto',
+              touchAction: 'manipulation',
             }}
           >
             <div
@@ -188,7 +212,13 @@ export function AddressField({ addrPrefix, label, values, setField, required }: 
                   <X size={16} />
                 </button>
               </div>
-              <div style={{ width: '100%', height: 460, position: 'relative' }}>
+              <div
+                style={{
+                  width: '100%',
+                  height: 'min(460px, calc(100dvh - 140px))',
+                  position: 'relative',
+                }}
+              >
                 {busy && (
                   <div
                     style={{

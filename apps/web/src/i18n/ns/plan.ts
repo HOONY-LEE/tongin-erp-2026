@@ -135,7 +135,7 @@ export default defineNs({
       more: '+{{v0}}',
     },
     site: {
-      add: '접수하기',
+      add: '현장접수',
       title: '현장접수',
       planner: '담당 플래너',
       source: '접수 경로',
@@ -340,7 +340,7 @@ export default defineNs({
       more: '+{{v0}}',
     },
     site: {
-      add: 'New intake',
+      add: 'On-site intake',
       title: 'On-site intake',
       planner: 'Planner',
       source: 'Source',
@@ -539,7 +539,7 @@ export default defineNs({
       more: '+{{v0}}',
     },
     site: {
-      add: '新建受理',
+      add: '现场受理',
       title: '现场受理',
       planner: '负责规划师',
       source: '受理渠道',

@@ -4,8 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import { useAuth } from '@web/auth/AuthContext';
 import { api, ApiError } from '@web/lib/api';
-import { DatePicker, Input, PhoneInput, Select, Textarea, useToast } from '@web/components/ui';
-import { AddressField } from '@web/components/ui/AddressField';
+import { AddressField, DatePicker, Input, PhoneInput, Select, Textarea, useToast } from './ui';
 import { SERVICE_LINES } from '@web/lib/leadCodes';
 import { usePlanner } from './PlannerData';
 import { todayKey, type PlannerLeadDetail } from './plannerTypes';
@@ -68,7 +67,6 @@ export default function PlannerSiteIntake() {
         >
           <ChevronLeft size={26} />
         </button>
-        <h1 className={s.detailName}>{t('plan.site.title')}</h1>
       </div>
 
       <section className={`${s.card} ${s.intake}`}>
@@ -90,7 +88,6 @@ export default function PlannerSiteIntake() {
               {t('plan.site.name')} <span className={s.req}>*</span>
             </span>
             <Input
-              inputSize="lg"
               value={v.customerName ?? ''}
               onChange={(e) => set('customerName', e.target.value)}
               placeholder={t('plan.site.name')}
@@ -102,7 +99,6 @@ export default function PlannerSiteIntake() {
               {t('plan.site.phone')} <span className={s.req}>*</span>
             </span>
             <PhoneInput
-              inputSize="lg"
               value={v.customerPhone ?? ''}
               onChange={(digits) => set('customerPhone', digits)}
             />
@@ -110,7 +106,6 @@ export default function PlannerSiteIntake() {
           <label className={s.field}>
             <span className={s.fieldLabel}>{t('plan.site.line')}</span>
             <Select
-              size="lg"
               value={v.serviceLine}
               onValueChange={(val) => set('serviceLine', val)}
               options={LINES.map((l) => ({ value: l.value, label: l.label }))}
@@ -137,21 +132,11 @@ export default function PlannerSiteIntake() {
           </label>
           <label className={s.field}>
             <span className={s.fieldLabel}>{t('plan.site.visit')}</span>
-            <DatePicker
-              value={v.visitDate}
-              onChange={(val) => set('visitDate', val)}
-              clearable
-              sonEomneun
-            />
+            <DatePicker value={v.visitDate} onChange={(val) => set('visitDate', val)} clearable />
           </label>
           <label className={s.field}>
             <span className={s.fieldLabel}>{t('plan.site.move')}</span>
-            <DatePicker
-              value={v.moveDate}
-              onChange={(val) => set('moveDate', val)}
-              clearable
-              sonEomneun
-            />
+            <DatePicker value={v.moveDate} onChange={(val) => set('moveDate', val)} clearable />
           </label>
         </div>
 

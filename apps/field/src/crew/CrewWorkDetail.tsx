@@ -5,7 +5,7 @@ import { ChevronLeft, MapPin, Phone } from 'lucide-react';
 import { api, ApiError } from '@web/lib/api';
 import { formatPhone } from '@web/lib/phone';
 import { useAuth } from '@web/auth/AuthContext';
-import { ConfirmModal, PageSkeleton, useToast } from '@web/components/ui';
+import { ConfirmModal, PageSkeleton, useToast } from '../ui';
 import { ACCESS_LABEL } from '@web/i18n/codes';
 import {
   HANDLING_LABEL,

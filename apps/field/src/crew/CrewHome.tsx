@@ -2,8 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { CalendarDays, ChevronRight, Truck, Users } from 'lucide-react';
-import { useAuth } from '@web/auth/AuthContext';
-import { SkeletonText } from '@web/components/ui';
+import { SkeletonText } from '../ui';
 import type { FieldWorkOrder } from '@web/field/fieldTypes';
 import { dayLabel, todayKey } from '../plannerTypes';
 import { useCrew } from './CrewData';
@@ -40,7 +39,6 @@ function WorkRow({ w, when }: { w: FieldWorkOrder; when: string }) {
 /** 작업팀 홈 — 인사 + 큰 메뉴 카드 + 오늘 작업 · 다가오는 작업 */
 export default function CrewHome() {
   const { t } = useTranslation();
-  const { user } = useAuth();
   const navigate = useNavigate();
   const { works, loading } = useCrew();
   const today = todayKey();
@@ -70,14 +68,9 @@ export default function CrewHome() {
       badge: 0,
     },
   ] as const;
-  const name = user?.employeeName ?? user?.loginId;
 
   return (
     <>
-      <h1 className={s.hello}>
-        {t('plan.hello')} <span className={s.helloName}>{name}</span> {t('plan.helloSuffix')}
-      </h1>
-
       <div className={s.menuGrid}>
         {cards.map((c) => (
           <button key={c.key} type="button" className={s.menuCard} onClick={() => navigate(c.to)}>
