@@ -60,10 +60,12 @@ import misc from './misc';
 import misc2 from './misc2';
 import cc from './cc';
 import plan from './plan';
+import corp from './corp';
 
 /** 네임스페이스 이름 → 번역 묶음. t('ui.copy')처럼 '이름.키'로 쓴다. 새 화면은 여기 등록. */
 export const NAMESPACES = {
   plan,
+  corp,
   devt,
   flow,
   toss,

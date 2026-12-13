@@ -45,6 +45,8 @@ export interface EstimateDetailData {
   customerId: string;
   productId: string;
   serviceLine: string | null;
+  /** 상품의 견적 입력 틀 — B2B면 기업이전 3단계(기본정보·물품정보·산출내역서) */
+  estimateForm?: 'HOME' | 'B2B';
   totalCbm: string | number;
   totalTon: string | number;
   volumeUnit: VolumeUnit;

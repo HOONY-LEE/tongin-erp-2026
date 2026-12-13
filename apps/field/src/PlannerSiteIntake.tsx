@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import { useAuth } from '@web/auth/AuthContext';
 import { api, ApiError } from '@web/lib/api';
@@ -25,7 +25,12 @@ export default function PlannerSiteIntake() {
   const toast = useToast();
   const { user } = useAuth();
   const { reload } = usePlanner();
-  const [v, setV] = useState<Record<string, string>>({ serviceLine: 'MOVING' });
+  // 기업이전 메뉴의 + 단추는 ?line=B2B_MOVING 으로 온다
+  const [params] = useSearchParams();
+  const presetLine = LINES.some((l) => l.value === params.get('line'))
+    ? params.get('line')!
+    : 'MOVING';
+  const [v, setV] = useState<Record<string, string>>({ serviceLine: presetLine });
   const [busy, setBusy] = useState(false);
   const set = (k: string, val: string) => setV((cur) => ({ ...cur, [k]: val }));
 
@@ -48,7 +53,10 @@ export default function PlannerSiteIntake() {
       });
       toast({ type: 'success', title: t('plan.site.done') });
       void reload();
-      navigate(`/leads/${created.id}`, { replace: true });
+      navigate(`/leads/${created.id}`, {
+        replace: true,
+        state: body.serviceLine === 'B2B_MOVING' ? { from: '/corp' } : undefined,
+      });
     } catch (e) {
       toast({ type: 'error', title: e instanceof ApiError ? e.message : t('plan.site.failed') });
     } finally {

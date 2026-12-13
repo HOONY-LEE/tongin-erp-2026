@@ -16,6 +16,8 @@ import { B2B_DOCUMENT_KINDS, type AuthPrincipal, type B2bDocumentKind } from '@t
 import { IsInt, Max, Min } from 'class-validator';
 import { EstimateService } from './estimate.service';
 import { EstimateB2bService } from './estimate-b2b.service';
+import { EstimateCorpService } from './estimate-corp.service';
+import { SaveCorpBasicDto, SaveCorpCostDto, SaveCorpItemsDto } from './dto/estimate-corp.dto';
 import { CreateEstimateDto } from './dto/create-estimate.dto';
 import {
   CreateAddonDto,
@@ -49,6 +51,7 @@ export class EstimateController {
   constructor(
     private readonly estimateService: EstimateService,
     private readonly b2bService: EstimateB2bService,
+    private readonly corpService: EstimateCorpService,
   ) {}
 
   @AccessLog('estimate', 'LIST')
@@ -315,5 +318,50 @@ export class EstimateController {
       );
     }
     return this.b2bService.document(id, kind as B2bDocumentKind, user);
+  }
+
+  // ── 기업이전 견적(옛 '기업이전 견적서' 틀: 기본정보·물품정보·산출내역서) ──
+
+  /** 공간 종류·물품 사전·산출내역서 기본 줄 */
+  @Get('corp/catalog')
+  @RequirePermissions('ESTIMATE.READ')
+  corpCatalog() {
+    return this.corpService.catalog();
+  }
+
+  @Get(':id/corp')
+  @RequirePermissions('ESTIMATE.READ')
+  corpGet(@CurrentUser() user: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.corpService.get(id, user);
+  }
+
+  @Put(':id/corp/basic')
+  @RequirePermissions('ESTIMATE.UPDATE')
+  corpBasic(
+    @CurrentUser() user: AuthPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SaveCorpBasicDto,
+  ) {
+    return this.corpService.saveBasic(id, dto, user);
+  }
+
+  @Put(':id/corp/items')
+  @RequirePermissions('ESTIMATE.UPDATE')
+  corpItems(
+    @CurrentUser() user: AuthPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SaveCorpItemsDto,
+  ) {
+    return this.corpService.saveItems(id, dto, user);
+  }
+
+  @Put(':id/corp/cost')
+  @RequirePermissions('ESTIMATE.UPDATE')
+  corpCost(
+    @CurrentUser() user: AuthPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SaveCorpCostDto,
+  ) {
+    return this.corpService.saveCost(id, dto, user);
   }
 }

@@ -66,6 +66,7 @@ function Shell() {
       <Route path="/" element={page(<PlannerLayout />)}>
         <Route index element={page(<PlannerHome />)} />
         <Route path="leads" element={page(<PlannerLeads />)} />
+        <Route path="corp" element={page(<PlannerLeads line="B2B_MOVING" />)} />
         <Route path="leads/new" element={page(<PlannerSiteIntake />)} />
         <Route path="leads/:id" element={page(<PlannerLeadDetail />)} />
         <Route path="calendar" element={page(<PlannerCalendar />)} />

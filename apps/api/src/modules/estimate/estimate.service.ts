@@ -38,6 +38,7 @@ import {
 import { CreateCostLineDto } from './dto/cost-line.dto';
 import { SaveBasicDto, SaveItemsDto, SaveOptionsDto } from './dto/estimate-tabs.dto';
 import { renderEstimateDocument } from './estimate-document';
+import { renderCorpDocument } from './estimate-corp-document';
 import { GeoService } from '../geo/geo.service';
 import { ContractRevisionService, type RevisionChange } from './contract-revision.service';
 import { ApprovalService } from '../approval/approval.service';
@@ -157,7 +158,7 @@ export class EstimateService implements OnModuleInit {
       }),
       this.prisma.product.findUnique({
         where: { id: estimate.productId },
-        select: { serviceLine: true },
+        select: { serviceLine: true, estimateForm: true },
       }),
     ]);
     const day = (d?: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
@@ -165,6 +166,7 @@ export class EstimateService implements OnModuleInit {
       ...estimate,
       lead: lead && { ...lead, visitDate: day(lead.visitDate), moveDate: day(lead.moveDate) },
       serviceLine: product?.serviceLine ?? null,
+      estimateForm: product?.estimateForm ?? 'HOME',
       meta: await this.buildMeta(id),
       distanceRule: await this.distanceRule(),
       optionCatalog: await this.optionCatalog(id, estimate.productId),
@@ -321,7 +323,14 @@ export class EstimateService implements OnModuleInit {
         '고객이 연결되지 않은 접수입니다 — 접수에 고객 연락처를 먼저 넣어 주세요.',
       );
     }
+    // 기업이전 접수는 기업이전 틀(B2B) 상품을 먼저 — 같은 서비스라인의 사무실이사보다 앞선다
     const product =
+      (lead.serviceLine === 'B2B_MOVING'
+        ? await this.prisma.product.findFirst({
+            where: { isActive: true, serviceLine: 'B2B_MOVING', estimateForm: 'B2B' },
+            orderBy: [{ createdAt: 'asc' }],
+          })
+        : null) ??
       (await this.prisma.product.findFirst({
         where: { isActive: true, ...(lead.serviceLine ? { serviceLine: lead.serviceLine } : {}) },
         orderBy: [{ createdAt: 'asc' }],
@@ -1287,6 +1296,16 @@ export class EstimateService implements OnModuleInit {
     return this.revisions.document(contract.id, revisionId);
   }
 
+  /** 기업이전 견적(EstimateCorpService)도 같은 잠금 규칙을 쓴다 */
+  findWritableForCorp(estimateId: string, principal?: AuthPrincipal) {
+    return this.findWritable(estimateId, principal);
+  }
+
+  /** 기업이전 산출내역서 저장 뒤 총액을 같은 규칙으로 다시 낸다 */
+  recomputeAmountsFor(estimateId: string) {
+    return this.recomputeAmounts(estimateId);
+  }
+
   /** 고쳐도 되는 견적만 꺼낸다 — 조직 범위 확인 + 서명된 계약 잠금. 견적을 바꾸는 곳은 모두 이걸 쓴다. */
   private async findWritable(estimateId: string, principal?: AuthPrincipal) {
     const estimate = await this.findOne(estimateId, principal);
@@ -1370,6 +1389,12 @@ export class EstimateService implements OnModuleInit {
       },
     });
     if (!e) throw new NotFoundException(`견적을 찾을 수 없습니다: ${id}`);
+    // 기업이전 상품 — 옛 '기업이전 견적서' 묶음(견적서·물품내역서·산출내역서)
+    const form = await this.prisma.product.findUnique({
+      where: { id: e.productId },
+      select: { estimateForm: true },
+    });
+    if (form?.estimateForm === 'B2B') return this.corpDocument(e);
     const [meta, catalog, rooms, handlings] = await Promise.all([
       this.buildMeta(id),
       this.prisma.addonService.findMany({
@@ -1408,6 +1433,46 @@ export class EstimateService implements OnModuleInit {
         extraSlots: r.extraSlots,
         items: r.items.map((i) => i.cbmItem),
       })),
+      handlings,
+    });
+  }
+
+  /** 기업이전 문서 — 보기·고객 서명 링크·계약 변경 기록이 모두 이 HTML을 쓴다 */
+  private async corpDocument(e: {
+    id: string;
+    estimateNo: string;
+    vatMode: string;
+    contract: {
+      contractNo: string | null;
+      signedAt: Date | null;
+      signatureImage: string | null;
+      signerName: string | null;
+    } | null;
+  }): Promise<string> {
+    const [basic, spaces, sheets, handlings] = await Promise.all([
+      this.prisma.estimateB2b.findUnique({ where: { estimateId: e.id } }),
+      this.prisma.estimateB2bSpace.findMany({
+        where: { estimateId: e.id },
+        orderBy: [{ sheetNo: 'asc' }, { sortOrder: 'asc' }],
+        include: { items: { orderBy: { sortOrder: 'asc' } } },
+      }),
+      this.prisma.estimateB2bCostSheet.findMany({
+        where: { estimateId: e.id },
+        orderBy: { sheetNo: 'asc' },
+        include: { rows: { orderBy: { sortOrder: 'asc' } } },
+      }),
+      this.prisma.handlingMethod.findMany({ select: { code: true, name: true } }),
+    ]);
+    return renderCorpDocument({
+      estimateNo: e.estimateNo,
+      contractNo: e.contract?.contractNo ?? null,
+      vatMode: e.vatMode,
+      signedAt: e.contract?.signedAt ?? null,
+      signatureImage: e.contract?.signatureImage ?? null,
+      signerName: e.contract?.signerName ?? null,
+      basic,
+      spaces,
+      sheets,
       handlings,
     });
   }

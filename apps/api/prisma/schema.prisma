@@ -337,6 +337,7 @@ model Product {
   category      String? // common_code: PRODUCT_CATEGORY (가정이사/사무실이사/보관…)
   serviceLine   String   @map("service_line") // common_code: SERVICE_LINE
   pricingMethod String   @map("pricing_method") // CBM | COST_PLUS | FLAT | PYEONG
+  estimateForm  String   @default("HOME") @map("estimate_form") // 견적 입력 틀: HOME(방·물품 4단계) | B2B(기업이전 — 기본정보·물품정보·산출내역서)
   basePrice     Decimal? @map("base_price") @db.Decimal(14, 2) // 기본(디폴트) 가격
   brandOrgId    String?  @map("brand_org_id") @db.Uuid
   brandOrg      OrgUnit? @relation("ProductBrand", fields: [brandOrgId], references: [id])
@@ -575,64 +576,68 @@ model Lead {
 
 // ── Phase 1: 견적 (부록 E·F) — 헤더 + 구역 + 품목라인 ──
 model Estimate {
-  id               String               @id @default(uuid()) @db.Uuid
-  estimateNo       String               @unique @map("estimate_no")
+  id               String                 @id @default(uuid()) @db.Uuid
+  estimateNo       String                 @unique @map("estimate_no")
   /// 옛 시스템(통인 기존 전산)·시연 데이터의 원래 번호 — 화면엔 새 번호, 옛 번호로도 찾을 수 있게
-  legacyNo         String?              @map("legacy_no")
-  leadId           String               @map("lead_id") @db.Uuid
-  lead             Lead                 @relation(fields: [leadId], references: [id])
-  customerId       String               @map("customer_id") @db.Uuid
-  customer         Customer             @relation(fields: [customerId], references: [id])
-  orgUnitId        String               @map("org_unit_id") @db.Uuid
-  orgUnit          OrgUnit              @relation(fields: [orgUnitId], references: [id])
-  productId        String               @map("product_id") @db.Uuid
-  product          Product              @relation(fields: [productId], references: [id])
-  estimatorEmpId   String?              @map("estimator_emp_id") @db.Uuid
-  estimator        Employee?            @relation(fields: [estimatorEmpId], references: [id])
-  fromZipcode      String?              @map("from_zipcode")
-  fromAddr         String?              @map("from_addr") // 도로명주소
-  fromAddrDetail   String?              @map("from_addr_detail")
-  fromSido         String?              @map("from_sido")
-  fromSigungu      String?              @map("from_sigungu")
-  fromLat          Float?               @map("from_lat")
-  fromLng          Float?               @map("from_lng")
-  fromPyeong       Int?                 @map("from_pyeong")
-  fromAccess       String               @default("NONE") @map("from_access") // NONE|LADDER|ELEVATOR|STAIRS|ETC (shared ACCESS_METHODS)
-  fromAccessNote   String?              @map("from_access_note") // 기타일 때 내용
-  toZipcode        String?              @map("to_zipcode")
-  toAddr           String?              @map("to_addr")
-  toAddrDetail     String?              @map("to_addr_detail")
-  toSido           String?              @map("to_sido")
-  toSigungu        String?              @map("to_sigungu")
-  toLat            Float?               @map("to_lat")
-  toLng            Float?               @map("to_lng")
-  toPyeong         Int?                 @map("to_pyeong")
-  toAccess         String               @default("NONE") @map("to_access") // NONE|LADDER|ELEVATOR|STAIRS|ETC (shared ACCESS_METHODS)
-  toAccessNote     String?              @map("to_access_note") // 기타일 때 내용
-  totalCbm         Decimal              @default(0) @map("total_cbm") @db.Decimal(10, 2)
-  totalTon         Decimal              @default(0) @map("total_ton") @db.Decimal(10, 2)
-  volumeUnit       String               @default("CBM") @map("volume_unit") // CBM | TON — 이사물량을 무엇으로 견적하나
+  legacyNo         String?                @map("legacy_no")
+  leadId           String                 @map("lead_id") @db.Uuid
+  lead             Lead                   @relation(fields: [leadId], references: [id])
+  customerId       String                 @map("customer_id") @db.Uuid
+  customer         Customer               @relation(fields: [customerId], references: [id])
+  orgUnitId        String                 @map("org_unit_id") @db.Uuid
+  orgUnit          OrgUnit                @relation(fields: [orgUnitId], references: [id])
+  productId        String                 @map("product_id") @db.Uuid
+  product          Product                @relation(fields: [productId], references: [id])
+  estimatorEmpId   String?                @map("estimator_emp_id") @db.Uuid
+  estimator        Employee?              @relation(fields: [estimatorEmpId], references: [id])
+  fromZipcode      String?                @map("from_zipcode")
+  fromAddr         String?                @map("from_addr") // 도로명주소
+  fromAddrDetail   String?                @map("from_addr_detail")
+  fromSido         String?                @map("from_sido")
+  fromSigungu      String?                @map("from_sigungu")
+  fromLat          Float?                 @map("from_lat")
+  fromLng          Float?                 @map("from_lng")
+  fromPyeong       Int?                   @map("from_pyeong")
+  fromAccess       String                 @default("NONE") @map("from_access") // NONE|LADDER|ELEVATOR|STAIRS|ETC (shared ACCESS_METHODS)
+  fromAccessNote   String?                @map("from_access_note") // 기타일 때 내용
+  toZipcode        String?                @map("to_zipcode")
+  toAddr           String?                @map("to_addr")
+  toAddrDetail     String?                @map("to_addr_detail")
+  toSido           String?                @map("to_sido")
+  toSigungu        String?                @map("to_sigungu")
+  toLat            Float?                 @map("to_lat")
+  toLng            Float?                 @map("to_lng")
+  toPyeong         Int?                   @map("to_pyeong")
+  toAccess         String                 @default("NONE") @map("to_access") // NONE|LADDER|ELEVATOR|STAIRS|ETC (shared ACCESS_METHODS)
+  toAccessNote     String?                @map("to_access_note") // 기타일 때 내용
+  totalCbm         Decimal                @default(0) @map("total_cbm") @db.Decimal(10, 2)
+  totalTon         Decimal                @default(0) @map("total_ton") @db.Decimal(10, 2)
+  volumeUnit       String                 @default("CBM") @map("volume_unit") // CBM | TON — 이사물량을 무엇으로 견적하나
   // 출발지 → 도착지 거리(거리 할증 근거). 주소가 바뀌면 다시 계산한다
-  distanceKm       Decimal?             @map("distance_km") @db.Decimal(8, 1)
-  durationMin      Int?                 @map("duration_min") // 예상 소요(분) — 직선 추정이면 없음
-  distanceSource   String?              @map("distance_source") // KAKAO 도로 | STRAIGHT 직선×1.3 추정 | NONE 좌표 없음
-  optionsSavedAt   DateTime?            @map("options_saved_at") @db.Timestamptz(6) // 3단계를 한 번이라도 저장했나(기본선택 상품 미리 체크 여부)
-  baseAmount       Decimal?             @map("base_amount") @db.Decimal(14, 2)
-  totalAmount      Decimal?             @map("total_amount") @db.Decimal(14, 2)
+  distanceKm       Decimal?               @map("distance_km") @db.Decimal(8, 1)
+  durationMin      Int?                   @map("duration_min") // 예상 소요(분) — 직선 추정이면 없음
+  distanceSource   String?                @map("distance_source") // KAKAO 도로 | STRAIGHT 직선×1.3 추정 | NONE 좌표 없음
+  optionsSavedAt   DateTime?              @map("options_saved_at") @db.Timestamptz(6) // 3단계를 한 번이라도 저장했나(기본선택 상품 미리 체크 여부)
+  baseAmount       Decimal?               @map("base_amount") @db.Decimal(14, 2)
+  totalAmount      Decimal?               @map("total_amount") @db.Decimal(14, 2)
   // 견적 금액 확정 — 현장 견적사원이 견적서를 발송하기 전에 정한다.
-  moveAmount       Decimal?             @map("move_amount") @db.Decimal(14, 2) // 이사비용(옵션 제외)
-  vatMode          String               @default("EXCLUDED") @map("vat_mode") // EXCLUDED | INCLUDED
-  vatAmount        Decimal?             @map("vat_amount") @db.Decimal(14, 2) // 포함일 때 명시 금액
-  depositAmount    Decimal?             @map("deposit_amount") @db.Decimal(14, 2) // 계약금
-  balanceAmount    Decimal?             @map("balance_amount") @db.Decimal(14, 2) // 잔금
-  workInstructions String?              @map("work_instructions")
-  status           String               @default("DRAFT") // DRAFT | QUOTED
-  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  moveAmount       Decimal?               @map("move_amount") @db.Decimal(14, 2) // 이사비용(옵션 제외)
+  vatMode          String                 @default("EXCLUDED") @map("vat_mode") // EXCLUDED | INCLUDED
+  vatAmount        Decimal?               @map("vat_amount") @db.Decimal(14, 2) // 포함일 때 명시 금액
+  depositAmount    Decimal?               @map("deposit_amount") @db.Decimal(14, 2) // 계약금
+  balanceAmount    Decimal?               @map("balance_amount") @db.Decimal(14, 2) // 잔금
+  workInstructions String?                @map("work_instructions")
+  status           String                 @default("DRAFT") // DRAFT | QUOTED
+  createdAt        DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
   zones            EstimateZone[]
   lines            EstimateLine[]
   addons           EstimateAddon[]
   costLines        EstimateCostLine[]
   costBuildup      EstimateCostBuildup?
+  b2b              EstimateB2b?
+  b2bSpaces        EstimateB2bSpace[]
+  b2bItems         EstimateB2bItem[]
+  b2bCostSheets    EstimateB2bCostSheet[]
   contract         Contract?
   files            EstimateFile[]
 
@@ -2714,4 +2719,144 @@ model EstimateFile {
 
   @@index([estimateId, createdAt])
   @@map("estimate_file")
+}
+
+// ── 기업이전 견적(옛 전자계약시스템 '기업이전 견적서'와 같은 틀) ──
+// 1.기본정보(고객사·본사·상세·주소) / 2.물품정보(여러 장 → 공간 → 물품) / 3.산출내역서(여러 장 → 재료비·차량비·노무비·기타 줄)
+
+// 기업이전 공간 종류(사무실·회의실·임원실 …) — 물품정보에서 공간을 고를 때
+model B2bSpace {
+  id        String  @id @default(uuid()) @db.Uuid
+  code      String  @unique // OFFICE 등. 견적 공간(estimate_b2b_space.space_code)이 가리킨다
+  name      String
+  nameEng   String? @map("name_eng")
+  sortOrder Int     @default(0) @map("sort_order")
+  isActive  Boolean @default(true) @map("is_active")
+
+  @@map("b2b_space")
+}
+
+// 기업이전 물품 사전 — 분류(책상·의자류 …)마다 물품과 한 개당 부피
+model B2bItem {
+  id        String  @id @default(uuid()) @db.Uuid
+  category  String
+  name      String
+  unitCbm   Decimal @default(0) @map("unit_cbm") @db.Decimal(8, 2)
+  sortOrder Int     @default(0) @map("sort_order")
+  isActive  Boolean @default(true) @map("is_active")
+
+  @@unique([category, name])
+  @@map("b2b_item")
+}
+
+// 산출내역서 새 장에 미리 깔아 두는 줄(재료비: 포장용 박스·에어캡 …, 차량비: 차량)
+model B2bCostPreset {
+  id        String  @id @default(uuid()) @db.Uuid
+  section   String // MATERIAL | VEHICLE | LABOR | ETC
+  name      String
+  spec      String?
+  unit      String?
+  sortOrder Int     @default(0) @map("sort_order")
+  isActive  Boolean @default(true) @map("is_active")
+
+  @@map("b2b_cost_preset")
+}
+
+// 1. 기본정보 — 견적 하나에 하나
+model EstimateB2b {
+  estimateId    String    @id @map("estimate_id") @db.Uuid
+  estimate      Estimate  @relation(fields: [estimateId], references: [id], onDelete: Cascade)
+  clientCompany String?   @map("client_company") // 고객사 회사명
+  clientContact String?   @map("client_contact") // 담당자(이름 + 직책)
+  clientPhone   String?   @map("client_phone")
+  clientEmail   String?   @map("client_email")
+  hqCompany     String?   @map("hq_company") // 본사(통인) 회사명
+  hqContact     String?   @map("hq_contact")
+  hqPhone       String?   @map("hq_phone")
+  hqEmail       String?   @map("hq_email")
+  title         String? // 제목
+  employeeCount Int?      @map("employee_count") // 직원수
+  workDate1     DateTime? @map("work_date1") @db.Date
+  workDate2     DateTime? @map("work_date2") @db.Date
+  quoteDate     DateTime? @map("quote_date") @db.Date // 견적날짜
+  conditions    String? // 부대조건
+  // 출발·도착 주소 1~3쌍 [{ from: {zipcode, addr, addrDetail}, to: {…} }]
+  addresses     Json      @default("[]")
+  workDetail1   String?   @map("work_detail1") // 상세 작업내역
+  workDetail2   String?   @map("work_detail2")
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("estimate_b2b")
+}
+
+// 2. 물품정보의 공간 — 장(sheetNo, 1부터)마다 여러 공간
+model EstimateB2bSpace {
+  id         String            @id @default(uuid()) @db.Uuid
+  estimateId String            @map("estimate_id") @db.Uuid
+  estimate   Estimate          @relation(fields: [estimateId], references: [id], onDelete: Cascade)
+  sheetNo    Int               @map("sheet_no")
+  spaceCode  String?           @map("space_code") // b2b_space.code
+  name       String
+  sortOrder  Int               @default(0) @map("sort_order")
+  items      EstimateB2bItem[]
+
+  @@index([estimateId])
+  @@map("estimate_b2b_space")
+}
+
+// 공간 안의 물품 — 사전 물품을 고르거나(b2bItemId) 직접 정의. 이름·분류·한 개당 부피는 스냅샷
+model EstimateB2bItem {
+  id         String           @id @default(uuid()) @db.Uuid
+  estimateId String           @map("estimate_id") @db.Uuid
+  estimate   Estimate         @relation(fields: [estimateId], references: [id], onDelete: Cascade)
+  spaceId    String           @map("space_id") @db.Uuid
+  space      EstimateB2bSpace @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  b2bItemId  String?          @map("b2b_item_id") @db.Uuid
+  category   String
+  name       String
+  unitCbm    Decimal          @default(0) @map("unit_cbm") @db.Decimal(8, 2)
+  qty        Int              @default(0)
+  handling   String           @default("CARRY") // handling_method.code
+  sortOrder  Int              @default(0) @map("sort_order")
+
+  @@index([estimateId])
+  @@map("estimate_b2b_item")
+}
+
+// 3. 산출내역서 한 장 — 품명·작업구분·작업내용·비고 + 비율(공과잡비·일반관리비·이윤)
+model EstimateB2bCostSheet {
+  id             String               @id @default(uuid()) @db.Uuid
+  estimateId     String               @map("estimate_id") @db.Uuid
+  estimate       Estimate             @relation(fields: [estimateId], references: [id], onDelete: Cascade)
+  sheetNo        Int                  @map("sheet_no")
+  itemName       String?              @map("item_name") // 품명
+  workType       String?              @map("work_type") // 작업구분
+  workContent    String?              @map("work_content") // 작업내용
+  note           String?
+  overheadRate   Decimal              @default(0.05) @map("overhead_rate") @db.Decimal(6, 4) // 공과잡비(합계 기준)
+  adminRate      Decimal              @default(0.10) @map("admin_rate") @db.Decimal(6, 4) // 일반관리비(합계+공과잡비 기준)
+  profitRate     Decimal              @default(0.10) @map("profit_rate") @db.Decimal(6, 4) // 이윤(합계+공과잡비+일반관리비 기준)
+  quotedOverride Decimal?             @map("quoted_override") @db.Decimal(14, 2) // 견적가를 직접 적은 경우(없으면 총 용역원가를 만 원 단위 내림)
+  rows           EstimateB2bCostRow[]
+
+  @@index([estimateId])
+  @@map("estimate_b2b_cost_sheet")
+}
+
+// 산출내역서 줄 — 재료비·차량비·노무비·기타. 금액 = 수량 × 단가
+model EstimateB2bCostRow {
+  id        String               @id @default(uuid()) @db.Uuid
+  sheetId   String               @map("sheet_id") @db.Uuid
+  sheet     EstimateB2bCostSheet @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  section   String // MATERIAL | VEHICLE | LABOR | ETC
+  sortOrder Int                  @default(0) @map("sort_order")
+  name      String?
+  spec      String? // 규격
+  qty       Decimal              @default(0) @db.Decimal(12, 2)
+  unit      String? // 단위(장·개·롤·량 …)
+  unitPrice Decimal              @default(0) @map("unit_price") @db.Decimal(14, 2)
+  note      String?
+
+  @@index([sheetId])
+  @@map("estimate_b2b_cost_row")
 }
