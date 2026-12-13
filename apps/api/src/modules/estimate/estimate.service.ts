@@ -819,16 +819,14 @@ export class EstimateService implements OnModuleInit {
   }
 
   /**
-   * 2. 물품정보 저장 — 방·물품을 통째로 바꾼다. 값이 있는 물품(부피 > 0 또는 메모)만 남기고,
-   * 기본 틀의 빈 행은 저장하지 않는다. 직접 만든 방은 비어 있어도 남긴다(나중에 채우도록).
+   * 2. 물품정보 저장 — 방·물품을 통째로 바꾼다. 화면에 있는 방은 비어 있어도 남긴다(견적자가 고른 방 목록).
+   * 견적서에는 물품이 있는 방만 나온다.
    */
   private async applyItems(estimateId: string, dto: SaveItemsDto, principal?: AuthPrincipal) {
     const current = await this.findOne(estimateId, principal);
     const unit = dto.volumeUnit ?? (current.volumeUnit as VolumeUnit);
-    // 화면은 체크한 물품만 보낸다 — 기본 부피가 없는 물품도 '넣었다'는 사실은 남긴다
-    const rooms = dto.rooms
-      .map((r, i) => ({ ...r, sortOrder: r.sortOrder ?? i }))
-      .filter((r) => r.lines.length || !r.roomKey);
+    // 화면은 넣은 물품만 보낸다 — 부피를 아직 안 적은 물품도 '넣었다'는 사실은 남긴다
+    const rooms = dto.rooms.map((r, i) => ({ ...r, sortOrder: r.sortOrder ?? i }));
     const allLines = rooms.flatMap((r) => r.lines);
 
     // 처리방법·물품은 카탈로그에 있는 값만(지어낸 코드로 물량이 새지 않게)

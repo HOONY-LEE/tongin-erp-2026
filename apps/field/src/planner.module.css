@@ -1,10 +1,11 @@
 /*
- * 플래너(견적사원) 앱 — 태블릿이 주 사용 기기, 폰은 앱처럼(아래 탭).
- * 큰 구조는 옛 플래너 앱(전자계약시스템)을 따른다: 위 머리줄(로고·메뉴·내 이름) + 카드형 홈 + 상태 탭 목록 + 4단계 견적.
+ * 플래너(견적사원)·작업팀 앱 — 태블릿이 주 사용 기기(왼쪽 사이드바), 폰은 앱처럼 아래 탭만(머리줄 없음).
+ * 큰 구조는 옛 플래너 앱(전자계약시스템)을 따른다: 카드형 홈 + 상태 탭 목록 + 4단계 견적.
  * 화면 구간: 폰 ≤767 · 태블릿 768~1366(세로·가로) · PC ≥1367
  */
 .root {
-  --pl-header-h: 56px;
+  /* 머리줄은 없다(폰은 아래 탭, 태블릿·PC는 사이드바) */
+  --pl-header-h: 0px;
   --pl-tabbar-h: 0px;
   --pl-pad: 14px;
   --pl-brand: var(--ark-color-primary-500);
@@ -21,18 +22,31 @@
 }
 @media (min-width: 768px) {
   .root {
-    --pl-header-h: 64px;
     --pl-pad: 24px;
     --pl-touch: 52px;
   }
 }
-@media (min-width: 768px) and (orientation: landscape) {
+@media (min-width: 768px) {
   .root {
-    /* 가로는 머리줄 대신 왼쪽 사이드바 */
+    /* 태블릿·PC는 머리줄 대신 왼쪽 사이드바 */
     --pl-header-h: 0px;
     --pl-side-w: 232px;
-    --pl-pad: 28px;
+    --pl-rail-w: 76px;
     padding-left: var(--pl-side-w);
+  }
+  /* 접힘(가로에서 접었을 때 · 세로는 늘) — 아이콘만 보이는 좁은 막대 */
+  .root[data-side='rail'] {
+    --pl-side-w: var(--pl-rail-w);
+  }
+  /* 세로 — 사이드바 자리 없이 얇은 머리줄 */
+  .root[data-side='slim'] {
+    --pl-header-h: 52px;
+    --pl-side-w: 0px;
+  }
+}
+@media (min-width: 768px) and (orientation: landscape) {
+  .root {
+    --pl-pad: 28px;
   }
 }
 @media (max-width: 767px) {
@@ -41,20 +55,7 @@
   }
 }
 
-/* ── 머리줄 ── */
-.header {
-  position: sticky;
-  top: 0;
-  z-index: 30;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: calc(var(--pl-header-h) + env(safe-area-inset-top, 0px));
-  padding: env(safe-area-inset-top, 0px) max(var(--pl-pad), env(safe-area-inset-right, 0px)) 0
-    max(var(--pl-pad), env(safe-area-inset-left, 0px));
-  background: var(--ark-color-bg);
-  border-bottom: 1px solid var(--pl-line);
-}
+/* ── 로고·내 정보(사이드바) ── */
 .brand {
   display: flex;
   align-items: center;
@@ -72,42 +73,6 @@
   width: 40px;
   height: 40px;
   object-fit: contain;
-}
-.nav {
-  flex: 1;
-  display: flex;
-  justify-content: center;
-  align-self: stretch;
-  gap: 4px;
-  min-width: 0;
-}
-.navItem {
-  position: relative;
-  display: flex;
-  align-items: center;
-  padding: 0 clamp(12px, 2.4vw, 26px);
-  border: none;
-  background: transparent;
-  font: inherit;
-  font-size: calc(17px * var(--font-scale, 1));
-  font-weight: 600;
-  color: var(--ark-color-text-secondary);
-  cursor: pointer;
-  white-space: nowrap;
-}
-.navItem[aria-current='page'] {
-  color: var(--pl-brand);
-  font-weight: 800;
-}
-.navItem[aria-current='page']::after {
-  content: '';
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 0;
-  height: 3px;
-  border-radius: 3px 3px 0 0;
-  background: var(--pl-brand);
 }
 .me {
   display: flex;
@@ -155,24 +120,25 @@
 .iconBtn:active {
   background: var(--ark-color-bg-muted);
 }
-.phoneOnly {
-  display: none;
+/* ── 얇은 머리줄(태블릿 세로) ── */
+.slimHeader {
+  position: sticky;
+  top: 0;
+  z-index: 28;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: calc(var(--pl-header-h) + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) var(--pl-pad) 0 max(8px, env(safe-area-inset-left, 0px));
+  background: var(--ark-color-bg);
+  border-bottom: 1px solid var(--pl-line);
 }
-@media (max-width: 767px) {
-  .nav,
-  .meName,
-  .tabletUp {
-    display: none;
-  }
-  .phoneOnly {
-    display: revert;
-  }
-  .phoneOnly.iconBtn {
-    display: grid;
-  }
+.slimHeader .brandLogo {
+  width: 32px;
+  height: 32px;
 }
 
-/* ── 사이드바(태블릿 가로·PC) ── */
+/* ── 사이드바(태블릿 가로·세로·PC) ── */
 .sidebar {
   position: fixed;
   top: 0;
@@ -183,14 +149,41 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  transition: width 0.18s ease;
   padding: calc(18px + env(safe-area-inset-top, 0px)) 14px
     calc(16px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
   background: var(--ark-color-bg);
   border-right: 1px solid var(--pl-line);
 }
+.sidebar[data-expanded='true'] {
+  width: 232px;
+}
+/* 세로에서 펼치면 본문 위에 겹쳐 뜬다 */
+.sideBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 29;
+  background: rgba(15, 23, 42, 0.32);
+}
+.sideBackdrop + .sidebar {
+  box-shadow: 8px 0 24px rgba(15, 23, 42, 0.16);
+}
+.sideTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 14px;
+}
+.sidebar[data-expanded='false'] .sideTop {
+  justify-content: center;
+}
+.sideToggle {
+  color: var(--ark-color-text-secondary);
+}
 .sidebarBrand {
   align-self: flex-start;
-  padding: 0 8px 14px;
+  padding: 0 8px;
 }
 .sidebarBrand .brandLogo {
   width: 48px;
@@ -240,6 +233,21 @@
 .sideFoot .meName {
   max-width: none;
 }
+/* 접힌 막대 — 아이콘 가운데, 글자·출퇴근은 숨김(펼치면 보임) */
+.sidebar[data-expanded='false'] {
+  padding-left: 10px;
+  padding-right: 10px;
+}
+.sidebar[data-expanded='false'] .sideItem {
+  justify-content: center;
+  padding: 0;
+}
+.sidebar[data-expanded='false'] .sideFoot .me {
+  justify-content: center;
+}
+.sidebar[data-expanded='false'] .meName {
+  display: none;
+}
 
 /* ── 본문 ── */
 .main {
@@ -247,7 +255,8 @@
   width: 100%;
   max-width: 1200px;
   margin: 0 auto;
-  padding: var(--pl-pad) max(var(--pl-pad), env(safe-area-inset-right, 0px))
+  padding: calc(var(--pl-pad) + env(safe-area-inset-top, 0px))
+    max(var(--pl-pad), env(safe-area-inset-right, 0px))
     calc(var(--pl-pad) + var(--pl-tabbar-h) + 8px)
     max(var(--pl-pad), env(safe-area-inset-left, 0px));
   display: flex;
@@ -749,6 +758,7 @@
 .detailHead {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   min-width: 0;
 }
@@ -916,7 +926,8 @@
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  padding: 10px 12px 10px 16px;
+  margin-left: auto;
+  padding: 6px 6px 6px 14px;
   border: 1px solid var(--ark-color-primary-200);
   border-radius: 14px;
   background: var(--pl-brand-soft);

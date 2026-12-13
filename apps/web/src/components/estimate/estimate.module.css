@@ -302,9 +302,64 @@
 }
 .roomFoot {
   display: flex;
-  gap: 8px;
+  flex-direction: column;
+  gap: 10px;
   padding: 10px 16px 14px;
   border-top: 1px solid var(--ark-color-border);
+}
+.roomTools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 16px 10px;
+}
+.roomEmpty {
+  padding: 14px 16px;
+  border-top: 1px solid var(--ark-color-border);
+  font-size: calc(13px * var(--font-scale, 1));
+  color: var(--ark-color-text-secondary);
+}
+.roomAdd {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px dashed var(--ark-color-border);
+  border-radius: 14px;
+}
+/* 추천 물품·방 종류 단추 */
+.suggest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.suggestLabel {
+  margin-right: 4px;
+  font-size: calc(12px * var(--font-scale, 1));
+  font-weight: 600;
+  color: var(--ark-color-text-secondary);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--ark-color-border);
+  border-radius: 999px;
+  background: var(--ark-color-bg);
+  font: inherit;
+  font-size: calc(13px * var(--font-scale, 1));
+  color: var(--ark-color-text);
+  cursor: pointer;
+}
+.chip:hover {
+  border-color: var(--ark-color-text-secondary);
+}
+.chip:active {
+  background: var(--ark-color-bg-muted);
 }
 
 /* ── 옵션 ── */

@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react';
 import { summarizeVolume, type MoveItemDef, type VolumeUnit } from '@tongin/shared';
 import { api, ApiError } from '../../lib/api';
-import { Button, Checkbox, SegmentedControl, Select, useToast } from '../ui';
+import { Button, SegmentedControl, Select, useToast } from '../ui';
 import { SaveBar, UnitField } from './parts';
 import { useTabForm } from './useTabForm';
 import { toNum, type EstimateDetailData, type EstimateLine, type TabProps } from './types';
@@ -16,22 +16,18 @@ interface ItemRow {
   cbmItemId: string | null;
   itemName: string;
   itemNameEng: string;
-  /** 이 견적에 넣은 물품인가 */
-  on: boolean;
   /** CBM 견적 — 물품마다 견적자가 직접 적는다(미리 채우지 않음) */
   cbm: string;
   /** 톤 견적 — 물품 수량(톤은 합계에서 한 번만 적는다) */
   qty: string;
   handling: string;
   memo: string;
-  /** 방 틀에서 온 물품이면 이름을 고정하고 삭제 대신 끈다 */
-  preset: boolean;
 }
 interface RoomForm {
   uid: string;
+  /** 방 종류(상품관리 › 방의 코드) — 추천 물품을 고르는 데 쓴다. 직접 만든 방은 없음 */
   roomKey: string | null;
   name: string;
-  nameEng: string;
   rows: ItemRow[];
 }
 interface ItemsForm {
@@ -45,94 +41,85 @@ const numText = (v: string | number | null | undefined) =>
   v == null || !Number(v) ? '' : String(Number(v));
 
 /**
- * 서버 견적 → 화면 틀. 방 틀(상품관리 › 방)을 깔고, 저장된 물품을 같은 물품(없으면 같은 이름)에 맞춰 켠다.
- * 물품은 방에 속한 게 아니라 사전의 물품 하나를 가리킨다 — 방 틀은 자주 쓰는 물품을 펼쳐 둘 뿐.
+ * 물품을 아직 안 넣은 견적에 깔아 두는 방 — 국내에서 가장 흔한 집(방 3개 아파트) 기준.
+ * [방 종류 코드, 이름(없으면 방 종류 이름)]. 지우거나 더 넣을 수 있다.
+ */
+const DEFAULT_ROOMS: [string, string | null][] = [
+  ['MASTER', null],
+  ['BED1', '방1'],
+  ['BED1', '방2'],
+  ['LIVING', null],
+  ['KITCHEN', null],
+  ['BATH', null],
+  ['ENTRY', null],
+];
+
+/**
+ * 서버 견적 → 화면 틀. 견적에 저장된 방을 그대로 펼친다(넣은 물품만).
+ * 방을 하나도 저장하지 않은 견적이면 기본 방을 깐다.
  */
 const derive = (d: EstimateDetailData): ItemsForm => {
-  const { rooms: roomDefs, items } = d.moveCatalog;
-  const itemById = new Map(items.map((i) => [i.id, i]));
-  const firstHandling = d.moveCatalog.handlings[0]?.code ?? 'CARRY';
+  const roomDefs = d.moveCatalog.rooms;
   const used = new Set<string>();
-  const fromLine = (l: EstimateLine, preset: boolean): ItemRow => {
+  const fromLine = (l: EstimateLine): ItemRow => {
     used.add(l.id);
     return {
       uid: `l:${l.id}`,
       cbmItemId: l.cbmItemId,
       itemName: l.itemName,
       itemNameEng: l.itemNameEng ?? '',
-      on: true,
       cbm: numText(l.cbm),
       qty: numText(l.qty) || '1',
       handling: l.handling,
       memo: l.memo ?? '',
-      preset,
     };
   };
 
-  const rooms: RoomForm[] = roomDefs.map((room) => {
-    const zone = d.zones.find((z) => z.roomKey === room.code);
-    const saved = zone ? d.lines.filter((l) => l.zoneId === zone.id) : [];
-    const rows: ItemRow[] = room.itemIds
-      .map((id) => itemById.get(id))
-      .filter((it): it is MoveItemDef => !!it)
-      .map((it) => {
-        const hit = saved.find(
-          (l) => !used.has(l.id) && (l.cbmItemId === it.id || l.itemName === it.name),
-        );
-        if (hit) return { ...fromLine(hit, true), uid: `${room.code}:${it.id}` };
-        return {
-          uid: `${room.code}:${it.id}`,
-          cbmItemId: it.id,
-          itemName: it.name,
-          itemNameEng: it.nameEng ?? '',
-          on: false,
-          cbm: '',
-          qty: '1',
-          handling: firstHandling,
-          memo: '',
-          preset: true,
-        };
-      });
-    // 방 틀에 없는 물품(직접 추가한 것)은 그 방 끝에
-    for (const l of saved) if (!used.has(l.id)) rows.push(fromLine(l, false));
-    return {
-      uid: room.code,
-      roomKey: room.code,
-      name: room.name,
-      nameEng: room.nameEng ?? '',
-      rows,
-    };
-  });
-
-  // 견적에서 직접 만든 방(또는 지금은 '사용 안 함'인 방 틀)
-  const known = new Set(roomDefs.map((r) => r.code));
-  for (const z of [...d.zones].sort((a, b) => a.sortOrder - b.sortOrder)) {
-    if (z.roomKey && known.has(z.roomKey)) continue;
-    rooms.push({
+  const rooms: RoomForm[] = [...d.zones]
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .map((z) => ({
       uid: `z:${z.id}`,
-      roomKey: null,
+      roomKey: z.roomKey,
       name: z.name,
-      nameEng: '',
-      rows: d.lines.filter((l) => l.zoneId === z.id).map((l) => fromLine(l, false)),
-    });
-  }
+      rows: d.lines.filter((l) => l.zoneId === z.id).map(fromLine),
+    }));
   const loose = d.lines.filter((l) => !used.has(l.id));
   if (loose.length) {
     rooms.push({
       uid: 'loose',
       roomKey: null,
       name: i18n.t('est.uncategorized'),
-      nameEng: '',
-      rows: loose.map((l) => fromLine(l, false)),
+      rows: loose.map(fromLine),
+    });
+  }
+  if (!rooms.length) {
+    const byCode = new Map(roomDefs.map((r) => [r.code, r]));
+    DEFAULT_ROOMS.forEach(([code, name], i) => {
+      const def = byCode.get(code);
+      if (!def) return;
+      rooms.push({ uid: `default:${i}`, roomKey: code, name: name ?? def.name, rows: [] });
     });
   }
   return { unit: d.volumeUnit ?? 'CBM', totalTon: numText(d.totalTon), rooms };
 };
 
+/** 같은 이름의 방이 있으면 번호를 붙인다(방 → 방2, 방3 …) */
+const nextRoomName = (base: string, rooms: RoomForm[]) => {
+  const re = new RegExp(`^${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\d*)$`);
+  const nums = rooms
+    .map((r) => re.exec(r.name.trim()))
+    .filter((m): m is RegExpExecArray => !!m)
+    .map((m) => (m[1] ? Number(m[1]) : 1));
+  return nums.length ? `${base}${Math.max(...nums) + 1}` : base;
+};
+
 let seq = 0;
 const newUid = (p: string) => `${p}:new${++seq}`;
 
-/** 2. 물품정보 — 방마다 물품을 고르고 부피(또는 무게)·처리방법·메모를 적는다. */
+/**
+ * 2. 물품정보 — 방을 넣고(기본 방이 깔려 있음), 방마다 물품을 추가해 부피(또는 수량)·처리방법·메모를 적는다.
+ * 방 종류마다 추천 물품을 단추로 보여 준다(상품관리 › 방). 넣은 물품·방만 견적서에 나온다.
+ */
 export function ItemsTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -142,6 +129,7 @@ export function ItemsTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
   const catalog = data.moveCatalog;
   const itemByName = useMemo(() => new Map(catalog.items.map((i) => [i.name, i])), [catalog]);
   const itemById = useMemo(() => new Map(catalog.items.map((i) => [i.id, i])), [catalog]);
+  const roomDefByCode = useMemo(() => new Map(catalog.rooms.map((r) => [r.code, r])), [catalog]);
   const buckets = useMemo(
     () => Object.fromEntries(catalog.handlings.map((h) => [h.code, h.bucket])),
     [catalog],
@@ -150,6 +138,7 @@ export function ItemsTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
     value: h.code,
     label: h.isActive ? h.name : t('est.inactive', { v0: h.name }),
   }));
+  const firstHandling = catalog.handlings[0]?.code ?? 'CARRY';
   const unit = form.unit;
   const isTon = unit === 'TON';
   // 톤 견적은 물품마다 수량(개)을 적고, 톤은 합계에서 한 번만
@@ -159,13 +148,16 @@ export function ItemsTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
   // 펼침 상태는 입력값이 아니라서 따로 둔다(저장 안 됨 판정에 섞이지 않게)
   const [open, setOpen] = useState<Set<string>>(() => {
     const init = derive(data).rooms;
-    const withValues = init.filter((r) => r.rows.some((x) => x.on)).map((r) => r.uid);
+    const withValues = init.filter((r) => r.rows.length).map((r) => r.uid);
     return new Set(withValues.length ? withValues : [init[0]?.uid]);
   });
 
-  const onRows = (rows: ItemRow[]) => rows.filter((r) => r.on);
   const total = useMemo(
-    () => summarizeVolume(onRows(form.rooms.flatMap((r) => r.rows)), { buckets, unit }),
+    () =>
+      summarizeVolume(
+        form.rooms.flatMap((r) => r.rows),
+        { buckets, unit },
+      ),
     [form, buckets, unit],
   );
 
@@ -178,20 +170,15 @@ export function ItemsTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
     });
   const setRooms = (fn: (rooms: RoomForm[]) => RoomForm[]) =>
     setForm((f) => ({ ...f, rooms: fn(f.rooms) }));
+  const patchRoom = (roomUid: string, fn: (r: RoomForm) => RoomForm) =>
+    setRooms((rooms) => rooms.map((r) => (r.uid === roomUid ? fn(r) : r)));
   const patchRow = (roomUid: string, rowUid: string, patch: Partial<ItemRow>) =>
-    setRooms((rooms) =>
-      rooms.map((r) =>
-        r.uid !== roomUid
-          ? r
-          : { ...r, rows: r.rows.map((row) => (row.uid === rowUid ? { ...row, ...patch } : row)) },
-      ),
-    );
+    patchRoom(roomUid, (r) => ({
+      ...r,
+      rows: r.rows.map((row) => (row.uid === rowUid ? { ...row, ...patch } : row)),
+    }));
 
-  /** 켜고 끈다 — CBM은 미리 채우지 않는다(견적자가 물품마다 직접 적는다) */
-  const switchRow = (roomUid: string, row: ItemRow, on: boolean) =>
-    patchRow(roomUid, row.uid, { on, qty: row.qty || '1' });
-
-  /** 직접 추가한 물품의 이름 — 사전에 있는 이름이면 그 물품으로 연결한다(CBM은 채우지 않음) */
+  /** 물품 이름 — 사전에 있는 이름이면 그 물품으로 연결한다(CBM은 채우지 않음) */
   const renameRow = (roomUid: string, row: ItemRow, name: string) => {
     const def = itemByName.get(name.trim());
     patchRow(roomUid, row.uid, {
@@ -201,55 +188,49 @@ export function ItemsTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
     });
   };
 
-  const addRow = (roomUid: string) =>
-    setRooms((rooms) =>
-      rooms.map((r) =>
-        r.uid !== roomUid
-          ? r
-          : {
-              ...r,
-              rows: [
-                ...r.rows,
-                {
-                  uid: newUid(roomUid),
-                  cbmItemId: null,
-                  itemName: '',
-                  itemNameEng: '',
-                  on: true,
-                  cbm: '',
-                  qty: '1',
-                  handling: catalog.handlings[0]?.code ?? 'CARRY',
-                  memo: '',
-                  preset: false,
-                },
-              ],
-            },
-      ),
-    );
+  /** 물품 한 줄 추가 — 추천 물품이면 이름이 채워진 채로, 아니면 빈 줄 */
+  const addRow = (roomUid: string, def?: MoveItemDef) =>
+    patchRoom(roomUid, (r) => ({
+      ...r,
+      rows: [
+        ...r.rows,
+        {
+          uid: newUid(roomUid),
+          cbmItemId: def?.id ?? null,
+          itemName: def?.name ?? '',
+          itemNameEng: def?.nameEng ?? '',
+          cbm: '',
+          qty: '1',
+          handling: firstHandling,
+          memo: '',
+        },
+      ],
+    }));
   const removeRow = (roomUid: string, rowUid: string) =>
-    setRooms((rooms) =>
-      rooms.map((r) =>
-        r.uid !== roomUid ? r : { ...r, rows: r.rows.filter((x) => x.uid !== rowUid) },
-      ),
-    );
-  const addRoom = () => {
-    const name = newRoomName.trim();
+    patchRoom(roomUid, (r) => ({ ...r, rows: r.rows.filter((x) => x.uid !== rowUid) }));
+
+  /** 방 추가 — 방 종류를 고르면 그 이름(겹치면 번호), 아니면 적은 이름으로 */
+  const addRoom = (roomKey: string | null, base: string) => {
+    const name = base.trim();
     if (!name) return;
     const uid = newUid('room');
-    setRooms((rooms) => [...rooms, { uid, roomKey: null, name, nameEng: '', rows: [] }]);
+    setRooms((rooms) => [
+      ...rooms,
+      { uid, roomKey, name: roomKey ? nextRoomName(name, rooms) : name, rows: [] },
+    ]);
     setOpen((s) => new Set(s).add(uid));
-    setNewRoomName('');
   };
   const removeRoom = (roomUid: string) =>
     setRooms((rooms) => rooms.filter((r) => r.uid !== roomUid));
 
-  // 직접 추가한(켠) 물품은 이름이 있어야 저장 버튼 활성
-  const canSave = !form.rooms.some((r) => r.rows.some((row) => row.on && !row.itemName.trim()));
+  // 물품·방 이름이 비어 있으면 저장하지 않는다
+  const unnamedItem = form.rooms.some((r) => r.rows.some((row) => !row.itemName.trim()));
+  const unnamedRoom = form.rooms.some((r) => !r.name.trim());
+  const canSave = !unnamedItem && !unnamedRoom;
 
   const save = async () => {
-    const unnamed = form.rooms.some((r) => r.rows.some((row) => row.on && !row.itemName.trim()));
-    if (unnamed) {
-      toast({ type: 'warning', title: t('est.itemNameReq') });
+    if (unnamedItem || unnamedRoom) {
+      toast({ type: 'warning', title: t(unnamedRoom ? 'est.roomNameReq' : 'est.itemNameReq') });
       return;
     }
     setSaving(true);
@@ -262,9 +243,9 @@ export function ItemsTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
           ...(isTon ? { totalTon: toNum(form.totalTon) } : {}),
           rooms: form.rooms.map((r, i) => ({
             roomKey: r.roomKey ?? undefined,
-            name: r.name,
+            name: r.name.trim(),
             sortOrder: i,
-            lines: onRows(r.rows).map((row) => ({
+            lines: r.rows.map((row) => ({
               cbmItemId: row.cbmItemId ?? undefined,
               itemName: row.itemName.trim(),
               itemNameEng: row.itemNameEng || undefined,
@@ -350,8 +331,14 @@ export function ItemsTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
 
       {form.rooms.map((room, ri) => {
         const isOpen = open.has(room.uid);
-        const roomTotal = summarizeVolume(onRows(room.rows), { buckets, unit }).total;
-        const count = onRows(room.rows).length;
+        const roomTotal = summarizeVolume(room.rows, { buckets, unit }).total;
+        const count = room.rows.length;
+        const def = room.roomKey ? roomDefByCode.get(room.roomKey) : undefined;
+        const have = new Set(room.rows.map((r) => r.cbmItemId).filter(Boolean));
+        const suggest = (def?.itemIds ?? [])
+          .filter((id) => !have.has(id))
+          .map((id) => itemById.get(id))
+          .filter((it): it is MoveItemDef => !!it);
         return (
           <section key={room.uid} className={styles.room}>
             <button
@@ -362,8 +349,7 @@ export function ItemsTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
             >
               <span className={styles.roomNo}>{ri + 1}</span>
               <span style={{ minWidth: 0 }}>
-                <div className={styles.roomName}>{room.name}</div>
-                {room.nameEng && <div className={styles.roomEng}>/{room.nameEng}</div>}
+                <div className={styles.roomName}>{room.name || t('est.roomName')}</div>
               </span>
               <span className={[styles.cbmPill, count ? styles.cbmPillOn : ''].join(' ')}>
                 {count ? t('est.countDot', { v0: count }) : ''}
@@ -374,92 +360,103 @@ export function ItemsTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
 
             {isOpen && (
               <>
-                <div className={[styles.itemGrid, styles.itemHeadRow].join(' ')}>
-                  <span>{t('est.item')}</span>
-                  <span>{t('est.memo')}</span>
-                  <span style={{ textAlign: 'right' }}>
-                    {isTon ? t('est.qty') : t('est.volume')}
-                  </span>
-                  <span>{t('est.handling')}</span>
-                  <span />
-                </div>
-                {room.rows.map((row) => {
-                  return (
-                    <div
-                      key={row.uid}
-                      className={[
-                        styles.itemGrid,
-                        styles.itemRow,
-                        row.on ? styles.itemRowFilled : styles.itemRowOff,
-                      ].join(' ')}
+                {canEdit && (
+                  <div className={styles.roomTools}>
+                    <input
+                      className={styles.textInput}
+                      style={{ maxWidth: 240 }}
+                      value={room.name}
+                      placeholder={t('est.roomName')}
+                      aria-label={t('est.roomName')}
+                      onChange={(e) => patchRoom(room.uid, (r) => ({ ...r, name: e.target.value }))}
+                    />
+                    <Button variant="ghost" size="sm" onClick={() => removeRoom(room.uid)}>
+                      <Trash2 size={14} /> {t('est.roomDelete')}
+                    </Button>
+                  </div>
+                )}
+                {count > 0 ? (
+                  <div className={[styles.itemGrid, styles.itemHeadRow].join(' ')}>
+                    <span>{t('est.item')}</span>
+                    <span>{t('est.memo')}</span>
+                    <span style={{ textAlign: 'right' }}>
+                      {isTon ? t('est.qty') : t('est.volume')}
+                    </span>
+                    <span>{t('est.handling')}</span>
+                    <span />
+                  </div>
+                ) : (
+                  <div className={styles.roomEmpty}>{t('est.roomEmpty')}</div>
+                )}
+                {room.rows.map((row) => (
+                  <div
+                    key={row.uid}
+                    className={[styles.itemGrid, styles.itemRow, styles.itemRowFilled].join(' ')}
+                  >
+                    <input
+                      className={styles.textInput}
+                      value={row.itemName}
+                      list={`move-items-${data.id}`}
+                      placeholder={t('est.itemPh')}
+                      aria-label={t('est.itemName')}
+                      disabled={!canEdit}
+                      onChange={(e) => renameRow(room.uid, row, e.target.value)}
+                    />
+                    <input
+                      className={styles.textInput}
+                      value={row.memo}
+                      placeholder={t('est.memo')}
+                      aria-label={t('est.memoOf', { v0: row.itemName || t('est.item') })}
+                      disabled={!canEdit}
+                      onChange={(e) => patchRow(room.uid, row.uid, { memo: e.target.value })}
+                    />
+                    <UnitField
+                      value={row[valueKey]}
+                      unit={unitText}
+                      ariaLabel={`${row.itemName || t('est.item')} ${isTon ? t('est.qty') : t('est.v')}`}
+                      placeholder={isTon ? '1' : '0'}
+                      disabled={!canEdit}
+                      onChange={(v) => patchRow(room.uid, row.uid, { [valueKey]: v })}
+                    />
+                    <Select
+                      value={row.handling}
+                      onValueChange={(v) => patchRow(room.uid, row.uid, { handling: v })}
+                      options={handlingOptions}
+                      disabled={!canEdit}
+                    />
+                    <button
+                      type="button"
+                      className={styles.iconBtn}
+                      aria-label={t('est.itemDelete')}
+                      disabled={!canEdit}
+                      onClick={() => removeRow(room.uid, row.uid)}
                     >
-                      {row.preset ? (
-                        <Checkbox
-                          checked={row.on}
-                          onCheckedChange={(v) => switchRow(room.uid, row, v === true)}
-                          label={row.itemName}
-                          description={row.itemNameEng || undefined}
-                          disabled={!canEdit}
-                        />
-                      ) : (
-                        <input
-                          className={styles.textInput}
-                          value={row.itemName}
-                          list={`move-items-${data.id}`}
-                          placeholder={t('est.itemPh')}
-                          aria-label={t('est.itemName')}
-                          disabled={!canEdit}
-                          onChange={(e) => renameRow(room.uid, row, e.target.value)}
-                        />
-                      )}
-                      <input
-                        className={styles.textInput}
-                        value={row.memo}
-                        placeholder={t('est.memo')}
-                        aria-label={t('est.memoOf', { v0: row.itemName || t('est.item') })}
-                        disabled={!canEdit || !row.on}
-                        onChange={(e) => patchRow(room.uid, row.uid, { memo: e.target.value })}
-                      />
-                      <UnitField
-                        value={row[valueKey]}
-                        unit={unitText}
-                        ariaLabel={`${row.itemName || t('est.item')} ${isTon ? t('est.qty') : t('est.v')}`}
-                        placeholder={isTon ? '1' : '0'}
-                        disabled={!canEdit || !row.on}
-                        onChange={(v) => patchRow(room.uid, row.uid, { [valueKey]: v })}
-                      />
-                      <Select
-                        value={row.handling}
-                        onValueChange={(v) => patchRow(room.uid, row.uid, { handling: v })}
-                        options={handlingOptions}
-                        disabled={!canEdit || !row.on}
-                      />
-                      {row.preset ? (
-                        <span />
-                      ) : (
-                        <button
-                          type="button"
-                          className={styles.iconBtn}
-                          aria-label={t('est.itemDelete')}
-                          disabled={!canEdit}
-                          onClick={() => removeRow(room.uid, row.uid)}
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                ))}
                 {canEdit && (
                   <div className={styles.roomFoot}>
-                    <Button variant="outline" size="sm" onClick={() => addRow(room.uid)}>
-                      <Plus size={14} /> {t('est.itemAdd')}
-                    </Button>
-                    {!room.roomKey && (
-                      <Button variant="ghost" size="sm" onClick={() => removeRoom(room.uid)}>
-                        {t('est.roomDelete')}
-                      </Button>
+                    {suggest.length > 0 && (
+                      <div className={styles.suggest}>
+                        <span className={styles.suggestLabel}>{t('est.roomSuggest')}</span>
+                        {suggest.map((it) => (
+                          <button
+                            key={it.id}
+                            type="button"
+                            className={styles.chip}
+                            onClick={() => addRow(room.uid, it)}
+                          >
+                            <Plus size={13} /> {it.name}
+                          </button>
+                        ))}
+                      </div>
                     )}
+                    <div>
+                      <Button variant="outline" size="sm" onClick={() => addRow(room.uid)}>
+                        <Plus size={14} /> {t('est.itemAdd')}
+                      </Button>
+                    </div>
                   </div>
                 )}
               </>
@@ -469,19 +466,45 @@ export function ItemsTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
       })}
 
       {canEdit && (
-        <div style={{ display: 'flex', gap: 8 }}>
-          <input
-            className={styles.textInput}
-            style={{ flex: 1, maxWidth: 320 }}
-            value={newRoomName}
-            placeholder={t('est.roomPh')}
-            aria-label={t('est.roomNew')}
-            onChange={(e) => setNewRoomName(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && addRoom()}
-          />
-          <Button variant="outline" onClick={addRoom} disabled={!newRoomName.trim()}>
-            <Plus size={14} /> {t('est.roomAdd')}
-          </Button>
+        <div className={styles.roomAdd}>
+          <div className={styles.suggest}>
+            <span className={styles.suggestLabel}>{t('est.roomQuick')}</span>
+            {catalog.rooms.map((r) => (
+              <button
+                key={r.code}
+                type="button"
+                className={styles.chip}
+                onClick={() => addRoom(r.code, r.name)}
+              >
+                <Plus size={13} /> {r.name}
+              </button>
+            ))}
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <input
+              className={styles.textInput}
+              style={{ flex: 1, maxWidth: 320 }}
+              value={newRoomName}
+              placeholder={t('est.roomPh')}
+              aria-label={t('est.roomNew')}
+              onChange={(e) => setNewRoomName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter') return;
+                addRoom(null, newRoomName);
+                setNewRoomName('');
+              }}
+            />
+            <Button
+              variant="outline"
+              onClick={() => {
+                addRoom(null, newRoomName);
+                setNewRoomName('');
+              }}
+              disabled={!newRoomName.trim()}
+            >
+              <Plus size={14} /> {t('est.roomAdd')}
+            </Button>
+          </div>
         </div>
       )}
 
