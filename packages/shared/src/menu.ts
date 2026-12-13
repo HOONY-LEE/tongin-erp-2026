@@ -16,6 +16,8 @@ export interface MenuDef {
   icon: string;
   /** 이 권한이 있어야 보인다 */
   perm?: string;
+  /** 이 중 하나만 있어도 보인다(여러 화면을 탭으로 묶은 메뉴) — 있으면 perm 대신 쓴다 */
+  anyPerm?: string[];
   /** 권한 대신 '직원과 연결된 계정'이면 보인다(결재·휴가·근태 같은 본인 업무) */
   selfService?: boolean;
   /** 자체 메뉴가 없는 하위 화면 경로 — 이 메뉴의 탭·선택표시를 유지한다 */
@@ -302,16 +304,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
   },
   // 지점·가맹
   {
-    key: 'franchise',
-    path: '/franchise',
-    label: '가맹점 현황',
-    i18n: 'franchise',
-    icon: 'Building',
-    perm: 'FRANCHISE.READ',
-    category: '지점·가맹',
-    desc: '가맹점 계약·가맹비·보증금·재계약 대상',
-  },
-  {
     key: 'b2b-crm',
     path: '/b2b-crm',
     label: '기업영업 CRM',
@@ -322,33 +314,17 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     desc: '기업 이전 영업 — 리드·실사·견적·수주',
   },
   {
-    key: 'franchise-leads',
-    path: '/franchise-leads',
-    label: '가맹 고객관리',
-    i18n: 'franchiseLeads',
-    icon: 'Handshake',
-    perm: 'FRANCHISE.READ',
-    category: '지점·가맹',
-    desc: '가맹점 모집 CRM — 발굴·상담·계약',
-  },
-  {
     key: 'branches',
     path: '/branches',
-    label: '지점관리',
+    label: '가맹점 관리',
     i18n: 'branches',
     icon: 'Store',
     perm: 'ORG_UNIT.READ',
+    // 탭마다 권한이 달라 그중 하나만 있어도 보인다(목록·계약·관리 기록·발주·가맹 상담)
+    anyPerm: ['ORG_UNIT.READ', 'FRANCHISE.READ', 'BRANCH_CASE.READ', 'MATERIAL_ORDER.READ'],
+    owns: ['/franchise', '/franchise-leads', '/branch-cases', '/material-orders'],
     category: '지점·가맹',
-  },
-  {
-    key: 'branch-cases',
-    path: '/branch-cases',
-    label: '지점 관리 기록',
-    i18n: 'branchCases',
-    icon: 'ClipboardList',
-    perm: 'BRANCH_CASE.READ',
-    category: '지점·가맹',
-    desc: '현장점검·불법영업·보험·소송·재계약',
+    desc: '가맹점(지점) 목록·계약·가맹비·관리 기록·발주·가맹 상담',
   },
   {
     key: 'materials',
@@ -357,15 +333,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'materials',
     icon: 'Package',
     perm: 'MATERIAL.READ',
-    category: '지점·가맹',
-  },
-  {
-    key: 'material-orders',
-    path: '/material-orders',
-    label: '가맹점발주',
-    i18n: 'materialOrders',
-    icon: 'ShoppingCart',
-    perm: 'MATERIAL_ORDER.READ',
     category: '지점·가맹',
   },
   // 정산·경영
@@ -611,14 +578,7 @@ export const DEFAULT_MENU_LAYOUT: MenuLayout = {
     },
     {
       label: '가맹',
-      items: [
-        'franchise',
-        'franchise-leads',
-        'branches',
-        'branch-cases',
-        'material-orders',
-        'materials',
-      ],
+      items: ['branches', 'materials'],
     },
     {
       label: '정산',
@@ -627,12 +587,22 @@ export const DEFAULT_MENU_LAYOUT: MenuLayout = {
   ],
 };
 
+/** 합쳐진 메뉴 — 예전 key는 새 메뉴로 바꿔 읽는다(저장된 메뉴 구성에서 사라지지 않게) */
+const MENU_ALIAS: Record<string, string> = {
+  franchise: 'branches',
+  'franchise-leads': 'branches',
+  'branch-cases': 'branches',
+  'material-orders': 'branches',
+};
+
 /** 모르는 key·중복·빈 묶음 정리 */
 export function normalizeLayout(layout: MenuLayout | null | undefined): MenuLayout {
   const seen = new Set<string>();
   const groups: MenuGroup[] = [];
   for (const g of layout?.groups ?? []) {
-    const items = (g.items ?? []).filter((k) => BY_KEY.has(k) && !seen.has(k) && seen.add(k));
+    const items = (g.items ?? [])
+      .map((k) => MENU_ALIAS[k] ?? k)
+      .filter((k) => BY_KEY.has(k) && !seen.has(k) && seen.add(k));
     const label =
       String(g.label ?? '')
         .trim()
@@ -695,6 +665,10 @@ export function applyPersonal(
   };
 }
 
+/** 권한만으로 이 메뉴를 볼 수 있나(직원 연결 여부는 따지지 않음) */
+export const menuPermitted = (m: MenuDef, can: (perm: string) => boolean) =>
+  m.anyPerm ? m.anyPerm.some(can) : !m.perm || can(m.perm);
+
 /** 권한으로 거른다 — can은 권한 코드 확인, isEmployee는 직원 연결 계정 여부 */
 export function filterLayout(
   layout: MenuLayout,
@@ -705,7 +679,7 @@ export function filterLayout(
     const m = BY_KEY.get(k);
     if (!m) return false;
     if (m.selfService) return isEmployee || (!!m.perm && can(m.perm));
-    return !m.perm || can(m.perm);
+    return menuPermitted(m, can);
   };
   return {
     groups: layout.groups

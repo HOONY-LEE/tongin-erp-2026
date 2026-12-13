@@ -44,7 +44,7 @@ export default {
     productMgmt: 'Products',
     partnerMgmt: 'Partners',
     orgMgmt: 'Organization',
-    branches: 'Branches',
+    branches: 'Franchise Mgmt',
     accounts: 'Accounts & Access',
     aiAgents: 'Agent Builder',
     aiAdmin: 'AI Admin',

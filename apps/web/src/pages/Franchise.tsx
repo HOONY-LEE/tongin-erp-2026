@@ -36,6 +36,7 @@ import {
 } from '../components/ui';
 import styles from './franchise.module.css';
 import { FRANCHISE_STATUS_LABEL } from '../i18n/codes';
+import { usePageHub } from '../lib/pageHub';
 
 type Tab = 'all' | 'renewal' | 'unpaid' | 'empty' | 'ended';
 interface Res {
@@ -83,6 +84,7 @@ function Paid({ amount, at }: { amount: number | null; at: string | null }) {
  * 재계약 대상(만료 90일 안·지남), 가맹비·보증금 입금 미확인, 계약 정보를 안 넣은 곳을 탭으로 모은다.
  */
 export default function Franchise() {
+  const hub = usePageHub();
   const { t } = useTranslation();
   const toast = useToast();
   const { can } = useAuth();
@@ -481,7 +483,8 @@ export default function Franchise() {
   return (
     <div className="list-page fit">
       <PageHeader
-        title={t('fran.title')}
+        title={hub?.title ?? t('fran.title')}
+        footer={hub?.tabs}
         subtitle={t('fran.subtitle', { v0: FRANCHISE_RENEWAL_DAYS })}
         onRefresh={load}
         updatedAt={updatedAt}

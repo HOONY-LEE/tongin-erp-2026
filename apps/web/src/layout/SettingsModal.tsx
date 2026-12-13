@@ -17,7 +17,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { menuDef, type MenuDef } from '@tongin/shared';
+import { menuDef, menuPermitted, type MenuDef } from '@tongin/shared';
 import { useAuth } from '../auth/AuthContext';
 import { FONT_SIZES, useTheme, type ThemeMode } from '../theme/ThemeProvider';
 import { SUPPORTED_LANGS, setLang } from '../i18n';
@@ -73,7 +73,7 @@ export default function SettingsModal({
   const [q, setQ] = useState('');
 
   const shortcuts = SHORTCUT_KEYS.map(menuDef).filter(
-    (m): m is MenuDef => !!m && (!m.perm || can(m.perm)),
+    (m): m is MenuDef => !!m && menuPermitted(m, can),
   );
 
   const sections: Section[] = [

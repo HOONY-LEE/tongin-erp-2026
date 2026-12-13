@@ -42,6 +42,7 @@ import {
 import { EmployeeChip } from '../components/ui/EmployeeChip';
 import styles from './work.module.css';
 import { BRANCH_CASE_KIND_LABEL, BRANCH_CASE_STATUS_LABEL } from '../i18n/codes';
+import { usePageHub } from '../lib/pageHub';
 
 interface BranchCase {
   id: string;
@@ -91,6 +92,7 @@ function Due({ c }: { c: BranchCase }) {
  * 데이터 범위가 소속 조직인 계정(지점)은 자기 지점 기록만 본다(서버 ScopeService).
  */
 export default function BranchCases() {
+  const hub = usePageHub();
   const { t } = useTranslation();
   const toast = useToast();
   const { can } = useAuth();
@@ -441,7 +443,13 @@ export default function BranchCases() {
   ];
 
   return (
-    <ListPage fit title={t('nav.branchCases')} onRefresh={load} updatedAt={updatedAt}>
+    <ListPage
+      fit
+      title={hub?.title ?? t('nav.branchCases')}
+      footer={hub?.tabs}
+      onRefresh={load}
+      updatedAt={updatedAt}
+    >
       <DataTable
         tabs={
           <SegmentedControl

@@ -24,6 +24,7 @@ import {
   type StatusMap,
 } from '../components/ui';
 import { fs } from '../lib/fontScale';
+import { usePageHub } from '../lib/pageHub';
 
 const ORDER_STATUS: StatusMap = {
   REQUESTED: { label: i18n.t('misc.so.REQUESTED'), color: 'warning' },
@@ -52,6 +53,7 @@ interface LineDraft {
 }
 
 export default function MaterialOrders() {
+  const hub = usePageHub();
   const { t } = useTranslation();
   const toast = useToast();
   const orgs = useOptions('/org-units', 'name');
@@ -287,7 +289,12 @@ export default function MaterialOrders() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <PageHeader title={t('nav.materialOrders')} onRefresh={load} updatedAt={updatedAt} />
+      <PageHeader
+        title={hub?.title ?? t('nav.materialOrders')}
+        footer={hub?.tabs}
+        onRefresh={load}
+        updatedAt={updatedAt}
+      />
       <DataTable
         filters={
           <FilterButton
