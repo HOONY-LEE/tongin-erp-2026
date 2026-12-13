@@ -431,7 +431,7 @@ export default function CallCenter() {
       subtitle={listView ? t('cc.mainNumberHint') : undefined}
       actions={
         <>
-          {can('CS.SETTING') && (
+          {can('CS_CALL.SETTING') && (
             <Button variant="outline" size="sm" onClick={() => navigate('/cs-settings')}>
               <Settings2 size={14} /> {t('csset.open')}
             </Button>

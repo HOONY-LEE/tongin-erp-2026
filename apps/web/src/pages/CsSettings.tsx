@@ -34,7 +34,7 @@ const DEFAULT_WINDOW: CsStaffWindow = { from: '09:00', to: '18:00' };
 
 /**
  * 상담 설정 — 대표번호 전화를 언제 사람이 받고 언제 AI 상담원이 받을지, AI 전화 문구, 안내 멘트.
- * 상담 설정 그룹(CS.SETTING)·슈퍼관리자만. 상담 콘솔 머리글의 [상담 설정]으로 들어온다.
+ * 상담 설정 그룹(CS_CALL.SETTING)·슈퍼관리자만. 상담 콘솔 머리글의 [상담 설정]으로 들어온다.
  */
 export default function CsSettings() {
   const { t } = useTranslation();
