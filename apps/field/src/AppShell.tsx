@@ -5,6 +5,7 @@ import { ChevronLeft, Settings, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@web/auth/AuthContext';
 import { ErrorBoundary } from '@web/components/ErrorBoundary';
 import { AppSettings } from './AppSettings';
+import { SIDEBAR_Q, useMediaQuery } from './ui/useMediaQuery';
 import s from './planner.module.css';
 
 export interface ShellTab {
@@ -16,7 +17,8 @@ export interface ShellTab {
 
 /**
  * 통인 FIELD 화면 틀 — 플래너·현장 작업팀이 같이 쓴다.
- * 태블릿은 위 머리줄에 글자 메뉴, 폰은 앱처럼 아래 탭(맨 끝은 설정).
+ * 태블릿 가로는 왼쪽 사이드바, 태블릿 세로는 위 머리줄에 글자 메뉴, 폰은 앱처럼 아래 탭(맨 끝은 설정).
+ * 페이지 이름(타이틀)은 따로 띄우지 않는다 — 메뉴에서 지금 화면이 표시된다.
  * 상세 화면(back 있음)에서는 폰 머리줄 왼쪽에 '뒤로'가 나온다.
  */
 export function AppShell({
@@ -50,61 +52,89 @@ export function AppShell({
   }, []);
 
   const name = user?.employeeName ?? user?.loginId ?? '';
-  const currentTab = tabs.find((x) => x.key === current);
+  const sidebar = useMediaQuery(SIDEBAR_Q);
+
+  const logo = (extra = '') => (
+    <button
+      type="button"
+      className={`${s.brand} ${extra}`}
+      onClick={() => navigate('/')}
+      aria-label={t('plan.appName')}
+    >
+      <img className={s.brandLogo} src="/brand/tongin-logo-color.png" alt="" />
+    </button>
+  );
+  const me = (
+    <button
+      type="button"
+      className={s.me}
+      onClick={() => setSettings(true)}
+      aria-label={`${name} — ${t('plan.nav.settings')}`}
+    >
+      <span className={s.avatar}>{name.slice(0, 1)}</span>
+      <span className={s.meName}>
+        {name} {t('plan.helloSuffix')}
+      </span>
+    </button>
+  );
 
   return (
     <div className={s.root}>
-      <header className={s.header}>
-        {back ? (
-          <button
-            type="button"
-            className={`${s.iconBtn} ${s.phoneOnly}`}
-            onClick={() => navigate(back)}
-            aria-label={t('plan.back')}
-          >
-            <ChevronLeft size={26} />
-          </button>
-        ) : null}
-        <button
-          type="button"
-          className={`${s.brand} ${back ? s.tabletUp : ''}`}
-          onClick={() => navigate('/')}
-          aria-label={t('plan.appName')}
-        >
-          <span className={s.brandMark}>통</span>
-          <span className={s.brandName}>{t('plan.appName')}</span>
-        </button>
-
-        <nav className={s.nav} aria-label={t('plan.nav.menu')}>
-          {tabs.map((tab) => (
+      {sidebar ? (
+        /* 태블릿 가로(그리고 PC) — 왼쪽 사이드바 */
+        <aside className={s.sidebar}>
+          {logo(s.sidebarBrand)}
+          <nav className={s.sideNav} aria-label={t('plan.nav.menu')}>
+            {tabs.map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                className={s.sideItem}
+                aria-current={current === tab.key ? 'page' : undefined}
+                onClick={() => navigate(tab.path)}
+              >
+                <tab.icon size={22} />
+                {tab.label}
+              </button>
+            ))}
+          </nav>
+          <div className={s.sideFoot}>
+            {headerExtra}
+            {me}
+          </div>
+        </aside>
+      ) : (
+        /* 태블릿 세로 — 위 머리줄, 폰 — 위 머리줄 + 아래 탭 */
+        <header className={s.header}>
+          {back ? (
             <button
-              key={tab.key}
               type="button"
-              className={s.navItem}
-              aria-current={current === tab.key ? 'page' : undefined}
-              onClick={() => navigate(tab.path)}
+              className={`${s.iconBtn} ${s.phoneOnly}`}
+              onClick={() => navigate(back)}
+              aria-label={t('plan.back')}
             >
-              {tab.label}
+              <ChevronLeft size={26} />
             </button>
-          ))}
-        </nav>
-        <span className={`${s.headerTitle} ${s.phoneOnly}`}>
-          {current === tabs[0]?.key || !currentTab ? t('plan.appName') : currentTab.label}
-        </span>
-
-        {headerExtra}
-        <button
-          type="button"
-          className={s.me}
-          onClick={() => setSettings(true)}
-          aria-label={`${name} — ${t('plan.nav.settings')}`}
-        >
-          <span className={s.avatar}>{name.slice(0, 1)}</span>
-          <span className={s.meName}>
-            {name} {t('plan.helloSuffix')}
-          </span>
-        </button>
-      </header>
+          ) : null}
+          {logo(back ? s.tabletUp : '')}
+          <nav className={s.nav} aria-label={t('plan.nav.menu')}>
+            {tabs.map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                className={s.navItem}
+                aria-current={current === tab.key ? 'page' : undefined}
+                onClick={() => navigate(tab.path)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </nav>
+          <span className={`${s.spacer} ${s.phoneOnly}`} />
+          {headerExtra}
+          {me}
+        </header>
+      )}
 
       <main className={s.main}>
         {!online && <div className={s.offline}>{t('plan.offline')}</div>}

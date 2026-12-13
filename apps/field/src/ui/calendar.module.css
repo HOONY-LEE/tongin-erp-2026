@@ -239,6 +239,9 @@
 }
 /* 좁은 칸에 맞게 글자·화살표 사이를 줄인다 */
 .viewSelect [role='combobox'] {
+  /* 폰 맨 위 줄의 단추들(40px)과 같은 높이 — 입력 규격(48px)보다 낮춘 유일한 자리 */
+  height: 40px;
+  font-size: calc(14px * var(--font-scale, 1));
   padding-left: 8px;
   padding-right: 6px;
   gap: 2px;
@@ -254,7 +257,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 40px;
+  /* 옆의 검색칸과 같은 높이 */
+  height: var(--fd-control-h, 48px);
   padding: 0 15px;
   flex-shrink: 0;
   border: 1px solid var(--cal-line);
@@ -274,9 +278,6 @@
   }
   .searchPhone {
     display: block;
-  }
-  .searchPhone .searchBox {
-    height: 44px;
   }
   .barWide,
   .searchWide {

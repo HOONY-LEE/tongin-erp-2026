@@ -2,7 +2,7 @@ import { lazy, Suspense, type ReactNode } from 'react';
 import { ToastProvider } from '@sunghoon_lee/akron-ui';
 import { useTranslation } from 'react-i18next';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { PageSkeleton } from '@web/components/ui';
+import { PageSkeleton } from './ui';
 import { ThemeProvider } from '@web/theme/ThemeProvider';
 import { AuthProvider, isFieldUser, useAuth } from '@web/auth/AuthContext';
 import { ErrorBoundary } from '@web/components/ErrorBoundary';

@@ -5,6 +5,7 @@ import 'softium-ui/styles.css';
 import '@web/styles/base.css';
 import '@web/styles/clean-theme.css';
 import './planner.css';
+import './ui/field-ui.css';
 import '@web/i18n';
 import React from 'react';
 import ReactDOM from 'react-dom/client';

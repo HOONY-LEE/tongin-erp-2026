@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { formatPhone } from '@web/lib/phone';
-import { FieldCalendar, type CalEvent, type CalKind } from '../FieldCalendar';
+import { FieldCalendar, type CalEvent, type CalKind } from '../ui/FieldCalendar';
 import { useCrew } from './CrewData';
 import { WORK_COLOR, workStatusLabel } from './crewTypes';
 

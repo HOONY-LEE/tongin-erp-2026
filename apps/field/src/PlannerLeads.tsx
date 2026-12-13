@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Inbox, Plus, RotateCcw } from 'lucide-react';
 import { useAuth } from '@web/auth/AuthContext';
-import { DatePicker, PageSkeleton, SearchInput } from '@web/components/ui';
+import { DatePicker, PageSkeleton, SearchInput } from './ui';
 import { formatPhone } from '@web/lib/phone';
 import { usePlanner } from './PlannerData';
 import {
@@ -92,8 +92,6 @@ export default function PlannerLeads() {
 
   return (
     <>
-      <h1 className={s.pageTitle}>{t('plan.nav.leads')}</h1>
-
       <div className={s.filters}>
         <SearchInput
           className={s.searchInput}
@@ -158,7 +156,7 @@ export default function PlannerLeads() {
         {can('LEAD.CREATE') && (
           <button
             type="button"
-            className={`${s.btn} ${s.btnPrimary}`}
+            className={`${s.btn} ${s.btnDark}`}
             onClick={() => navigate('/leads/new')}
           >
             <Plus size={20} />

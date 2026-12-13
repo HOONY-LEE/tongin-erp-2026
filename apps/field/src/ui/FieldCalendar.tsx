@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { CalendarX, ChevronLeft, ChevronRight, ListFilter, Search } from 'lucide-react';
 import { tDyn } from '@web/i18n';
 import { isSonEomneunNal } from '@web/lib/sonEomneunNal';
-import { Checkbox, PageSkeleton, SearchInput, SegmentedControl, Select } from '@web/components/ui';
+import { PHONE_Q, useMediaQuery } from './useMediaQuery';
+import { Checkbox, PageSkeleton, SegmentedControl } from '@web/components/ui';
+import { SearchInput, Select } from './controls';
 import c from './calendar.module.css';
 
 /**
@@ -47,17 +49,7 @@ const VIEWS: View[] = ['day', 'week', 'month'];
 /** 취소된 건은 종류와 상관없이 회색으로 흐리게 */
 const CANCELED_TONE = { color: '#9BAABB', ink: '#6B7280', inkDark: '#9CA3AF' };
 
-const MOBILE_Q = '(max-width: 767px)';
-function useIsMobile() {
-  const [m, setM] = useState(() => window.matchMedia(MOBILE_Q).matches);
-  useEffect(() => {
-    const mq = window.matchMedia(MOBILE_Q);
-    const f = () => setM(mq.matches);
-    mq.addEventListener('change', f);
-    return () => mq.removeEventListener('change', f);
-  }, []);
-  return m;
-}
+const useIsMobile = () => useMediaQuery(PHONE_Q);
 
 const p2 = (n: number) => String(n).padStart(2, '0');
 const keyOf = (d: Date) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
@@ -346,7 +338,6 @@ export function FieldCalendar({
               )}
             </Dropdown>
             <Select
-              size="sm"
               className={c.viewSelect}
               value={view}
               onValueChange={(v) => setView(v as View)}

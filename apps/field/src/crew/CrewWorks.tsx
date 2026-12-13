@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Inbox, RotateCcw, Users } from 'lucide-react';
-import { PageSkeleton, SearchInput } from '@web/components/ui';
+import { PageSkeleton, SearchInput } from '../ui';
 import { formatPhone } from '@web/lib/phone';
 import type { FieldWorkOrder } from '@web/field/fieldTypes';
 import { todayKey } from '../plannerTypes';
@@ -61,8 +61,6 @@ export default function CrewWorks() {
 
   return (
     <>
-      <h1 className={s.pageTitle}>{t('plan.crew.nav.works')}</h1>
-
       <div className={s.filters}>
         <SearchInput
           className={s.searchInput}

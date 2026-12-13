@@ -5,7 +5,7 @@ import { CalendarClock, ChevronLeft, FileText, Send, X } from 'lucide-react';
 import i18n from '@web/i18n';
 import { api, ApiError, openDocument } from '@web/lib/api';
 import { useAuth } from '@web/auth/AuthContext';
-import { DatePicker, PageSkeleton, useToast } from '@web/components/ui';
+import { DatePicker, PageSkeleton, useToast } from './ui';
 import { StepTabs, type StepDef } from '@web/components/estimate/parts';
 import { BasicTab } from '@web/components/estimate/BasicTab';
 import { ItemsTab } from '@web/components/estimate/ItemsTab';
@@ -106,7 +106,6 @@ function VisitSheet({
             value={date}
             min={lead.visitDate && lead.visitDate < todayKey() ? undefined : todayKey()}
             onChange={setDate}
-            sonEomneun
           />
         </label>
         <div className={s.field}>
