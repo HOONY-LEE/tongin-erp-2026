@@ -28,6 +28,7 @@ import { ADDRESS_PARTS, addrKey } from '../components/ui/address';
 import { EmployeeChip, type EmployeeBrief } from '../components/ui/EmployeeChip';
 import { formatPhone } from '../lib/phone';
 import Employees from './Employees';
+import { usePageHub } from '../lib/pageHub';
 
 /** 직원 칸에 보일 최대 인원 — 넘치면 +n */
 const SHOW_STAFF = 3;
@@ -46,6 +47,7 @@ const ACTIVE_FIELD: FormField = {
  * 지점 자체는 조직(org_unit, type=BRANCH)이라 등록·수정은 /org-units 로 보낸다.
  */
 export default function Branches() {
+  const hub = usePageHub();
   const { t } = useTranslation();
   const navigate = useNavigate();
   const toast = useToast();
@@ -389,7 +391,8 @@ export default function Branches() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <PageHeader
-        title={t('nav.branches')}
+        title={hub?.title ?? t('nav.branches')}
+        footer={hub?.tabs}
         subtitle={t('biz.branchesSub')}
         onRefresh={afterChange}
         updatedAt={updatedAt}

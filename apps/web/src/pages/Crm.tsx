@@ -49,6 +49,7 @@ import {
 import styles from './franchise.module.css';
 import { CRM_ACTIVITY_LABEL, CRM_INTEREST_LABEL } from '../i18n/codes';
 import { ChoiceChips, DatePicker } from '../components/ui';
+import { usePageHub } from '../lib/pageHub';
 
 type View = 'board' | 'list';
 const won = (n: number) => i18n.t('crm.won', { v0: n.toLocaleString('ko-KR') });
@@ -104,6 +105,7 @@ function NextAction({ l }: { l: CrmLeadView }) {
  * 칸반·목록, 상담 기록(통화·문자·메일·미팅·메모), 다음 연락일
  */
 export default function Crm({ pipeline }: { pipeline: CrmPipelineKey }) {
+  const hub = usePageHub();
   const { t } = useTranslation();
   const def = CRM_PIPELINES[pipeline];
   const base = `/crm/${pipeline}/leads`;
@@ -655,7 +657,8 @@ export default function Crm({ pipeline }: { pipeline: CrmPipelineKey }) {
   return (
     <ListPage
       fit
-      title={def.label}
+      title={hub?.title ?? def.label}
+      footer={hub?.tabs}
       subtitle={t('crm.subtitle', { v0: def.description })}
       onRefresh={load}
       updatedAt={updatedAt}

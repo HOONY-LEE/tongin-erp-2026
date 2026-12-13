@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { ToastProvider } from '@sunghoon_lee/akron-ui';
 import { PageSkeleton } from './components/ui';
+import { ToFranchiseSection } from './pages/ToFranchiseSection';
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { ThemeProvider } from './theme/ThemeProvider';
 import { AuthProvider, isFieldUser, useAuth } from './auth/AuthContext';
@@ -46,7 +47,6 @@ const HrPolicies = lazy(() => import('./pages/HrPolicies'));
 const Materials = lazy(() => import('./pages/Materials'));
 const Settlement = lazy(() => import('./pages/Settlement'));
 const Billing = lazy(() => import('./pages/Billing'));
-const MaterialOrders = lazy(() => import('./pages/MaterialOrders'));
 const Support = lazy(() => import('./pages/Support'));
 const AiAssistant = lazy(() => import('./pages/AiAssistant'));
 const AgentBlueprints = lazy(() => import('./pages/AgentBlueprints'));
@@ -59,13 +59,12 @@ const OrgMgmt = lazy(() => import('./pages/OrgMgmt'));
 const Profile = lazy(() => import('./pages/Profile'));
 const PaymentConfirm = lazy(() => import('./pages/PaymentConfirm'));
 const Duties = lazy(() => import('./pages/Duties'));
-const Franchise = lazy(() => import('./pages/Franchise'));
 const Crm = lazy(() => import('./pages/Crm'));
 const Knowledge = lazy(() => import('./pages/Knowledge'));
 const BusinessFlow = lazy(() => import('./pages/BusinessFlow'));
 const CeoApprovals = lazy(() => import('./pages/CeoApprovals'));
 const Performance = lazy(() => import('./pages/Performance'));
-const Branches = lazy(() => import('./pages/Branches'));
+const FranchiseMgmt = lazy(() => import('./pages/FranchiseMgmt'));
 const Approvals = lazy(() => import('./pages/Approvals'));
 const Leave = lazy(() => import('./pages/Leave'));
 const Attendance = lazy(() => import('./pages/Attendance'));
@@ -80,7 +79,6 @@ const CalendarPage = lazy(() => import('./pages/Calendar'));
 const Notices = lazy(() => import('./pages/Notices'));
 const Tasks = lazy(() => import('./pages/Tasks'));
 const Assets = lazy(() => import('./pages/Assets'));
-const BranchCases = lazy(() => import('./pages/BranchCases'));
 const FieldLayout = lazy(() => import('./field/FieldLayout'));
 const FieldWorkOrders = lazy(() => import('./field/FieldWorkOrders'));
 const FieldWorkOrderDetail = lazy(() => import('./field/FieldWorkOrderDetail'));
@@ -169,7 +167,7 @@ function Shell() {
         <Route path="/materials" element={page(<Materials />)} />
         <Route path="/settlements" element={page(<Settlement />)} />
         <Route path="/billing" element={page(<Billing />)} />
-        <Route path="/material-orders" element={page(<MaterialOrders />)} />
+        <Route path="/material-orders" element={<ToFranchiseSection section="orders" />} />
         {/* 리빙·케어 메뉴는 없앴다 — 리빙·케어도 접수 화면에서(상품: 리빙·케어) */}
         <Route path="/service-orders" element={<Navigate to="/leads" replace />} />
         <Route path="/support" element={page(<Support />)} />
@@ -178,11 +176,8 @@ function Shell() {
         <Route path="/hr" element={page(<HrPolicies />)} />
         <Route path="/performance" element={page(<Performance />)} />
         <Route path="/duties" element={page(<Duties />)} />
-        <Route path="/franchise" element={page(<Franchise />)} />
-        <Route
-          path="/franchise-leads"
-          element={page(<Crm key="FRANCHISE" pipeline="FRANCHISE" />)}
-        />
+        <Route path="/franchise" element={<ToFranchiseSection section="contract" />} />
+        <Route path="/franchise-leads" element={<ToFranchiseSection section="recruit" />} />
         <Route path="/knowledge" element={page(<Knowledge />)} />
         <Route path="/business-flow" element={page(<BusinessFlow />)} />
         <Route path="/ceo-approvals" element={page(<CeoApprovals />)} />
@@ -202,7 +197,7 @@ function Shell() {
         <Route path="/profile" element={page(<Profile />)} />
         <Route path="/profile/:id" element={page(<Profile />)} />
         <Route path="/payments-confirm" element={page(<PaymentConfirm />)} />
-        <Route path="/branches" element={page(<Branches />)} />
+        <Route path="/branches" element={page(<FranchiseMgmt />)} />
         <Route path="/branch-territory" element={page(<BranchTerritory />)} />
         <Route path="/toss" element={page(<TossCenter />)} />
         <Route path="/approvals" element={page(<Approvals />)} />
@@ -213,7 +208,7 @@ function Shell() {
         <Route path="/notices" element={page(<Notices />)} />
         <Route path="/tasks" element={page(<Tasks />)} />
         <Route path="/assets" element={page(<Assets />)} />
-        <Route path="/branch-cases" element={page(<BranchCases />)} />
+        <Route path="/branch-cases" element={<ToFranchiseSection section="cases" />} />
         <Route path="/agent-builder" element={page(<AgentBlueprints />)} />
         <Route path="/agent-builder/new" element={page(<AgentCreate />)} />
         <Route path="/agent-builder/:id" element={page(<AgentBuilder />)} />

@@ -44,7 +44,7 @@ export default {
     productMgmt: '상품관리',
     partnerMgmt: '거래처관리',
     orgMgmt: '조직관리',
-    branches: '지점관리',
+    branches: '가맹점 관리',
     accounts: '계정·권한',
     aiAgents: 'Agent Builder',
     aiAdmin: 'AI 관리',
