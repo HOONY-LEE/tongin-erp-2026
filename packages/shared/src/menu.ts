@@ -538,6 +538,7 @@ export const DEFAULT_MENU_LAYOUT: MenuLayout = {
         'extensions',
         'leads',
         'toss',
+        'assign-rules',
         'closures',
         'territory',
         'calendar',
