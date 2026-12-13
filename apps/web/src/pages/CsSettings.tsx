@@ -153,21 +153,25 @@ export default function CsSettings() {
                   />
                   {w ? (
                     <span className={styles.window}>
-                      <TimePicker
-                        size="sm"
-                        minuteStep={10}
-                        value={w.from}
-                        onChange={(v) => v && setDay(k, { ...w, from: v })}
-                        aria-label={t('csset.from')}
-                      />
+                      <div className={styles.time}>
+                        <TimePicker
+                          size="sm"
+                          minuteStep={10}
+                          value={w.from}
+                          onChange={(v) => v && setDay(k, { ...w, from: v })}
+                          aria-label={t('csset.from')}
+                        />
+                      </div>
                       <span>~</span>
-                      <TimePicker
-                        size="sm"
-                        minuteStep={10}
-                        value={w.to}
-                        onChange={(v) => v && setDay(k, { ...w, to: v })}
-                        aria-label={t('csset.to')}
-                      />
+                      <div className={styles.time}>
+                        <TimePicker
+                          size="sm"
+                          minuteStep={10}
+                          value={w.to}
+                          onChange={(v) => v && setDay(k, { ...w, to: v })}
+                          aria-label={t('csset.to')}
+                        />
+                      </div>
                       <span className={styles.muted}>{t('csset.restAi')}</span>
                     </span>
                   ) : (

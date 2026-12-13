@@ -78,8 +78,9 @@
   gap: 8px;
   flex-wrap: wrap;
 }
-.window > div {
-  width: 110px;
+.time {
+  width: 120px;
+  flex: none;
 }
 .field {
   display: flex;
