@@ -39,13 +39,13 @@ export class CsSettingController {
   constructor(private readonly svc: CsSettingService) {}
 
   @Get()
-  @RequirePermissions('CS.SETTING')
+  @RequirePermissions('CS_CALL.SETTING')
   get() {
     return this.svc.get();
   }
 
   @Put()
-  @RequirePermissions('CS.SETTING')
+  @RequirePermissions('CS_CALL.SETTING')
   save(@Body() dto: CsSettingDto, @CurrentUser() p: AuthPrincipal) {
     return this.svc.save(
       {
