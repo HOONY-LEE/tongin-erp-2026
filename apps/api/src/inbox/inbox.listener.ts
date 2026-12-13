@@ -165,6 +165,28 @@ export class InboxListener {
     });
   }
 
+  /** 플래너 배정(사람·주말 자동) — 맡게 된 플래너에게 알린다(자기가 만든 현장 접수는 빼고) */
+  @OnEvent('lead.planner_assigned')
+  async onPlannerAssigned(e: DomainEventBundle) {
+    const planner = typeof e.payload.plannerEmpId === 'string' ? e.payload.plannerEmpId : null;
+    if (!planner || e.payload.by === planner) return;
+    const lead = await this.prisma.lead.findUnique({
+      where: { id: e.aggregateId },
+      select: { leadNo: true, customer: { select: { name: true } } },
+    });
+    if (!lead) return;
+    const auto = e.payload.via === 'weekend';
+    await this.inbox.toEmployees([planner], {
+      kind: 'LEAD_ASSIGNED',
+      title: `${auto ? '주말 자동 배정' : '상담 배정'} · ${lead.leadNo}`,
+      body: `${lead.customer?.name ?? '고객'} 접수의 상담(견적)을 맡게 되었습니다.`,
+      link: `/leads/${e.aggregateId}`,
+      entityType: 'lead',
+      entityId: e.aggregateId,
+      actorUserId: null,
+    });
+  }
+
   @OnEvent('work_order.assigned')
   async onWorkAssigned(e: DomainEventBundle) {
     const emp = typeof e.payload.employeeId === 'string' ? e.payload.employeeId : null;
