@@ -10,8 +10,12 @@
   font-size: calc(13px * var(--font-scale, 1));
   color: var(--ark-color-text-secondary);
 }
+.cutoff > span:first-child {
+  white-space: nowrap;
+}
 .cutoff > :last-child {
-  width: 150px;
+  width: 140px;
+  flex: none;
 }
 .neg {
   color: var(--ark-color-danger, #d92d20);

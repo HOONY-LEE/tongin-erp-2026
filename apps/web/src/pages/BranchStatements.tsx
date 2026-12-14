@@ -413,31 +413,47 @@ export default function BranchStatements() {
   const money = (v: number) => <span className={v < 0 ? styles.neg : undefined}>{won(v)}</span>;
 
   const pendingCols: Column[] = [
-    { title: t('stmt.branch'), dataIndex: 'orgUnitName', flex: 1, minWidth: 140 },
+    { title: t('stmt.branch'), dataIndex: 'orgUnitName', flex: 1, minWidth: 110 },
+    {
+      title: t('stmt.tossCount'),
+      dataIndex: 'tossCount',
+      numeric: true,
+      width: 70,
+      render: (r) => t('stmt.countN', { v0: Number(r.tossCount) }),
+    },
     {
       title: t('stmt.tossFee'),
       dataIndex: 'tossFee',
       numeric: true,
-      render: (r) =>
-        `${won(r.tossFee as number)} (${t('stmt.countN', { v0: Number(r.tossCount) })})`,
+      width: 110,
+      render: (r) => won(r.tossFee as number),
+    },
+    {
+      title: t('stmt.moveCount'),
+      dataIndex: 'moveCount',
+      numeric: true,
+      width: 70,
+      render: (r) => t('stmt.countN', { v0: Number(r.moveCount) }),
     },
     {
       title: t('stmt.moveFee'),
       dataIndex: 'moveFee',
       numeric: true,
-      render: (r) =>
-        `${won(r.moveFee as number)} (${t('stmt.countN', { v0: Number(r.moveCount) })})`,
+      width: 110,
+      render: (r) => won(r.moveFee as number),
     },
     {
       title: t('stmt.depositOffset'),
       dataIndex: 'depositOffset',
       numeric: true,
+      width: 110,
       render: (r) => ((r.depositOffset as number) ? `−${won(r.depositOffset as number)}` : '-'),
     },
     {
       title: t('stmt.total'),
       dataIndex: 'total',
       numeric: true,
+      width: 110,
       render: (r) => <b>{money(r.total as number)}</b>,
     },
     ...(canIssue
