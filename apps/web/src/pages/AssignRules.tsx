@@ -133,7 +133,7 @@ function OrderList<K extends string>({
 
 /**
  * 배정 관리 — 본사로 들어온 새 접수의 자동 배정(출발지 수도권·지방마다 요일별 시간·우선순위),
- * 상담·견적 토스 창의 탭 순서, 반려 가능 시간, 견적 토스 조건을 정한다. 시험해 보기로 결과를 미리 본다.
+ * 견적·작업 토스 창의 탭 순서, 반려 가능 시간, 작업 토스 조건을 정한다. 시험해 보기로 결과를 미리 본다.
  */
 export default function AssignRules() {
   const { t } = useTranslation();

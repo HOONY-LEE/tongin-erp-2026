@@ -18,7 +18,7 @@ import { ToolError, type AiTool, type ToolContext } from './ai-tool.types';
 /** 컨트롤러 경로 → 업무 이름 + 검색어(tool search가 찾을 수 있게 키워드를 넉넉히) */
 const DOMAIN: Record<string, string> = {
   leads:
-    '접수(리드) — 고객 이사·청소 문의 접수 건. 상태: 접수·상담배정·상담토스·견적완료·계약·작업토스·작업중·완료·취소',
+    '접수(리드) — 고객 이사·청소 문의 접수 건. 상태: 접수·상담배정·견적토스·견적완료·계약·작업토스·작업중·완료·취소',
   estimates:
     '견적 — 접수 건의 방문견적. 물품(CBM 물량)·옵션·금액(이사비용·부가세·계약금·잔금)·작업조건',
   contracts: '계약 — 견적을 확정해 만든 계약서. 서명·계약금/잔금 결제',

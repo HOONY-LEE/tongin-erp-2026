@@ -187,7 +187,7 @@ export default defineNs({
       },
       vipPlanner: {
         t: '본사 플래너에게 배정',
-        d: '본부장이 [상담·견적 토스] 메뉴에서 본사 플래너에게 상담을 배정해요.',
+        d: '본부장이 [견적·작업 토스] 메뉴에서 본사 플래너에게 상담을 배정해요.',
       },
       vipVisit: {
         t: '방문 견적·계약',
@@ -203,8 +203,8 @@ export default defineNs({
         d: '계약된 건을 본사 직영팀이 할지 가맹점에 넘길지 정해요.',
       },
       vipToss: {
-        t: '가맹점에 견적 토스',
-        d: '[상담·견적 토스]의 견적 토스로 가맹점 순위를 보고 넘겨요. 그 이사 날짜가 마감된 지점은 고를 수 없어요.',
+        t: '가맹점에 작업 토스',
+        d: '[견적·작업 토스]의 작업 토스로 가맹점 순위를 보고 넘겨요. 그 이사 날짜가 마감된 지점은 고를 수 없어요.',
       },
       vipFinish: {
         t: '가맹점이 이사 마무리',
@@ -217,8 +217,8 @@ export default defineNs({
       },
       vipDirect: { t: '본사 직영팀 이사', d: '본사 직영팀이 이사를 진행해요.' },
       genAssign: {
-        t: '가맹점에 상담 토스',
-        d: '본부장이 [상담·견적 토스]의 상담 토스로 가맹점 순위대로 넘겨요. 마감된 지점은 고를 수 없어요.',
+        t: '가맹점에 견적 토스',
+        d: '본부장이 [견적·작업 토스]의 견적 토스로 가맹점 순위대로 넘겨요. 마감된 지점은 고를 수 없어요.',
       },
       genBranch: {
         t: '가맹점이 상담·견적·계약·이사',
@@ -230,7 +230,7 @@ export default defineNs({
         m: '토스수수료 (가맹점 → 본사)',
       },
       locToss: {
-        t: '출발지 담당 가맹점에 상담 토스',
+        t: '출발지 담당 가맹점에 견적 토스',
         d: '지방이면 상담 단계부터 출발지 담당 가맹점으로 바로 넘겨요. 그날 마감된 지점은 건너뛰어요.',
         m: '토스수수료 3~5만 원',
       },
@@ -240,7 +240,7 @@ export default defineNs({
       },
       locRe: {
         t: '본사가 가까운 다른 지점에 다시 넘김',
-        d: '반려 건은 본사에 돌아와요. [상담 토스하기]로 다시 넘겨요(본사 플래너 → 가맹점 순위 → 가까운 순).',
+        d: '반려 건은 본사에 돌아와요. [견적 토스하기]로 다시 넘겨요(본사 플래너 → 가맹점 순위 → 가까운 순).',
       },
       locVisit: {
         t: '가맹점 방문상담·계약',
@@ -264,7 +264,7 @@ export default defineNs({
     p: {
       chatSubmit: {
         t: '챗봇 · 접수하기 · 대구 출발',
-        d: '홈페이지 챗봇과 대화하고 확인 카드에서 [접수하기]를 눌러 바로 접수. 지방이라 출발지 가맹점에 상담 토스, 가맹점이 받음.',
+        d: '홈페이지 챗봇과 대화하고 확인 카드에서 [접수하기]를 눌러 바로 접수. 지방이라 출발지 가맹점에 견적 토스, 가맹점이 받음.',
       },
       chatLeave: {
         t: '챗봇 · 연락처만 남기고 나감 · 수도권 일반',
@@ -280,7 +280,7 @@ export default defineNs({
       },
       phoneGen: {
         t: '전화 · 수도권 일반 (평일)',
-        d: '평일 전화로 접수한 수도권 이사. 본부장이 일반 건으로 보고 가맹점 순위대로 상담 토스.',
+        d: '평일 전화로 접수한 수도권 이사. 본부장이 일반 건으로 보고 가맹점 순위대로 견적 토스.',
       },
       aiLocalReject2: {
         t: 'AI접수 기타 → 콜백 · 지방 · 반려 2번',
@@ -288,11 +288,11 @@ export default defineNs({
       },
       webVip: {
         t: '홈페이지 · 강남 아파트 (VIP)',
-        d: '홈페이지로 들어온 강남 아파트 이사. 평일이라 본부장이 VIP로 보고 본사 플래너에게 배정, 계약 뒤 가맹점에 견적 토스.',
+        d: '홈페이지로 들어온 강남 아파트 이사. 평일이라 본부장이 VIP로 보고 본사 플래너에게 배정, 계약 뒤 가맹점에 작업 토스.',
       },
       aiEtcGen: {
         t: 'AI접수 · 주소 못 말함 · 수도권 일반',
-        d: "밤에 AI 상담원이 받았지만 주소를 못 받아 'AI접수' 칩으로 콜백 목록에. 다음 날 상담원이 콜백해 접수, 일반 건이라 가맹점에 상담 토스.",
+        d: "밤에 AI 상담원이 받았지만 주소를 못 받아 'AI접수' 칩으로 콜백 목록에. 다음 날 상담원이 콜백해 접수, 일반 건이라 가맹점에 견적 토스.",
       },
       aiWeekend: {
         t: 'AI접수 · 주말 · 직영팀',
@@ -529,8 +529,8 @@ export default defineNs({
       },
       dWho: { t: 'Who does the move?', d: 'HQ direct team or a franchise.' },
       vipToss: {
-        t: 'Estimate hand-off to a franchise',
-        d: 'Via the estimate hand-off, using the branch ranking. Closed branches cannot be picked.',
+        t: 'Work hand-off to a franchise',
+        d: 'Via the work hand-off, using the branch ranking. Closed branches cannot be picked.',
       },
       vipFinish: {
         t: 'Franchise completes the move',
@@ -543,7 +543,7 @@ export default defineNs({
       },
       vipDirect: { t: 'HQ direct team moves', d: 'The HQ direct team does the move.' },
       genAssign: {
-        t: 'Consultation hand-off to a franchise',
+        t: 'Estimate hand-off to a franchise',
         d: 'The division head hands off by branch ranking. Closed branches cannot be picked.',
       },
       genBranch: { t: 'Franchise does everything', d: 'From the visit to the move.' },
@@ -608,7 +608,7 @@ export default defineNs({
       },
       webVip: {
         t: 'Website · Gangnam apartment (VIP)',
-        d: 'Web lead, weekday: the division head marks it VIP, an HQ planner signs, then an estimate hand-off to a franchise.',
+        d: 'Web lead, weekday: the division head marks it VIP, an HQ planner signs, then an work hand-off to a franchise.',
       },
       aiEtcGen: {
         t: 'AI intake · no address · metro standard',
@@ -808,11 +808,11 @@ export default defineNs({
       },
       wkAuto: { t: '按总部规划师排名自动分配', d: '周末按排名自动分配咨询。' },
       dVip: { t: '是高价住宅(VIP)吗？', d: '无固定标准，本部长凭出发地经验判断。' },
-      vipPlanner: { t: '分配给总部规划师', d: '在“咨询·报价转交”菜单中分配。' },
+      vipPlanner: { t: '分配给总部规划师', d: '在“报价·作业转交”菜单中分配。' },
       vipVisit: { t: '上门报价·签约', d: '总部规划师上门报价并签约。' },
       vipDeposit: { t: '支付定金', d: '客户把定金付到总部账户。', m: '定金 → 总部' },
       dWho: { t: '由谁搬家？', d: '决定由总部直营队还是加盟店作业。' },
-      vipToss: { t: '报价转交给加盟店', d: '按加盟店排名转交，已截止门店不可选。' },
+      vipToss: { t: '作业转交给加盟店', d: '按加盟店排名转交，已截止门店不可选。' },
       vipFinish: { t: '加盟店完成搬家', d: '接手的加盟店安排作业并完成。' },
       vipFee: {
         t: '佣金结算',
@@ -820,7 +820,7 @@ export default defineNs({
         m: '佣金10~25%(扣定金)',
       },
       vipDirect: { t: '总部直营队搬家', d: '由总部直营队搬家。' },
-      genAssign: { t: '咨询转交给加盟店', d: '本部长按加盟店排名转交，已截止门店不可选。' },
+      genAssign: { t: '报价转交给加盟店', d: '本部长按加盟店排名转交，已截止门店不可选。' },
       genBranch: { t: '加盟店全程负责', d: '从上门咨询到搬家由加盟店负责。' },
       genFee: {
         t: '转单费结算',
@@ -873,7 +873,7 @@ export default defineNs({
       },
       webVip: {
         t: '官网 · 江南公寓(VIP)',
-        d: '官网受理，工作日本部长判为VIP，总部规划师签约后报价转交给加盟店。',
+        d: '官网受理，工作日本部长判为VIP，总部规划师签约后作业转交给加盟店。',
       },
       aiEtcGen: {
         t: 'AI受理 · 未说地址 · 首都圈普通',

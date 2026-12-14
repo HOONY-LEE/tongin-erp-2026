@@ -159,7 +159,7 @@ export class LeadController {
     return this.toss.toss(id, dto.orgUnitId, user);
   }
 
-  /** 견적 토스 — 계약금이 들어온 본사 건을 가맹점에 넘긴다(마감 지점 안 됨) */
+  /** 작업 토스 — 계약금이 들어온 본사 건을 가맹점에 넘긴다(마감 지점 안 됨) */
   @Post(':id/estimate-toss')
   @RequirePermissions('LEAD.TOSS')
   estimateToss(

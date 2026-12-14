@@ -37,7 +37,7 @@ export default defineNs({
     st: {
       RECEIVED: '접수',
       REJECTED: '반려',
-      CONSULT_TOSS: '상담토스',
+      CONSULT_TOSS: '견적토스',
       QUOTED: '미계약',
       CONTRACT_PENDING: '미계약',
       CONTRACTED: '계약',

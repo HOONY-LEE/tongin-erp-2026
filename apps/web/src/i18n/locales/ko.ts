@@ -58,7 +58,7 @@ export default {
     duties: '업무분장',
     knowledge: '지식베이스',
     ceoApprovals: '대표 승인',
-    toss: '상담·견적 토스',
+    toss: '견적·작업 토스',
     assignRules: '배정 관리',
     closures: '마감 캘린더',
     territory: '담당 영역 지도',

@@ -18,7 +18,7 @@ export const LEAD_STATUS: StatusMap = {
 export const LEAD_STATUS_COLOR: Record<string, string> = {
   RECEIVED: '#8E8E93', // 접수
   REJECTED: '#AEAEB2', // 반려(상태는 RECEIVED + rejectedAt)
-  CONSULT_TOSS: '#6E6E73', // 상담토스
+  CONSULT_TOSS: '#6E6E73', // 견적토스
   QUOTED: '#545458', // 계약미승인(견적서 발송)
   CONTRACT_PENDING: '#545458', // 계약미승인
   CONTRACTED: '#3A3A3C', // 계약

@@ -47,7 +47,7 @@ function normalize(raw: unknown): SettlementSettingData {
 }
 
 /**
- * 가맹점 정산서 — 토스수수료(상담 토스한 접수마다 정액) + 이사수수료(견적 토스한 계약: 이사비 × 비율 − 본사 계약금).
+ * 가맹점 정산서 — 토스수수료(견적 토스한 접수마다 정액) + 이사수수료(작업 토스한 계약: 이사비 × 비율 − 본사 계약금).
  * '이 날까지' 쌓였고 아직 정산서에 안 들어간 것을 지점마다 모아 한 장으로 만든다(취소된 정산서의 건은 다시 들어간다).
  */
 @Injectable()
@@ -132,7 +132,7 @@ export class StatementService {
       select: { leadId: true, kind: true },
     });
     const done = new Set(billed.map((b) => `${b.leadId}:${b.kind}`));
-    // 어떤 토스였나 — 마지막으로 이 지점에 넘긴 기록(견적 토스면 tossKind: 'ESTIMATE')
+    // 어떤 토스였나 — 마지막으로 이 지점에 넘긴 기록(작업 토스면 tossKind: 'ESTIMATE')
     const events = await this.prisma.domainEvent.findMany({
       where: { aggregateType: 'lead', aggregateId: { in: ids }, eventType: 'lead.org_changed' },
       select: { aggregateId: true, payload: true },

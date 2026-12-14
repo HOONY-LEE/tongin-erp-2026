@@ -1,4 +1,4 @@
-// 배정 규칙 — 본사로 들어온 새 접수를 언제 자동으로 누구에게 줄지, 상담·견적 토스를 어떻게 할지. 화면·서버 공용.
+// 배정 규칙 — 본사로 들어온 새 접수를 언제 자동으로 누구에게 줄지, 견적·작업 토스를 어떻게 할지. 화면·서버 공용.
 import { KR_HOLIDAYS } from './hr';
 
 /**
@@ -20,7 +20,7 @@ export const ASSIGN_SOURCES: readonly AssignSource[] = [
   'TERRITORY_BRANCH',
   'NEAREST_BRANCH',
 ];
-/** 플래너에게 주는 후보인가(아니면 가맹점에 상담 토스) */
+/** 플래너에게 주는 후보인가(아니면 가맹점에 견적 토스) */
 export const isPlannerSource = (s: AssignSource) => s === 'AREA_PLANNER' || s === 'HQ_PLANNER';
 
 /** 자동 배정하는 시간(한국 시간). to는 '24:00'까지 */
@@ -31,7 +31,7 @@ export interface AssignSlot {
 export type AssignDayKey = 'weekday' | 'saturday' | 'sunday';
 export const ASSIGN_DAYS: readonly AssignDayKey[] = ['weekday', 'saturday', 'sunday'];
 
-/** 출발지(수도권·지방)마다의 규칙 — 자동 시간 밖에는 사람이 직접(상담·견적 토스 메뉴) */
+/** 출발지(수도권·지방)마다의 규칙 — 자동 시간 밖에는 사람이 직접(견적·작업 토스 메뉴) */
 export interface AssignTargetRule {
   auto: Record<AssignDayKey, AssignSlot[]>;
   order: AssignSource[];
@@ -46,13 +46,13 @@ export interface AssignRuleData {
   local: AssignTargetRule;
   /** 오늘 종일 휴가(승인)인 플래너는 건너뛴다 */
   skipLeave: boolean;
-  /** 상담 토스 창의 탭 순서(첫 탭이 처음 열림) */
+  /** 견적 토스 창의 탭 순서(첫 탭이 처음 열림) */
   consultTabs: TossTab[];
-  /** 견적 토스 창의 탭 순서 */
+  /** 작업 토스 창의 탭 순서 */
   estimateTabs: Exclude<TossTab, 'planner'>[];
-  /** 견적 토스는 계약금이 들어온 뒤에만 */
+  /** 작업 토스는 계약금이 들어온 뒤에만 */
   estimateNeedsDeposit: boolean;
-  /** 가맹점이 상담 토스를 받은 뒤 반려할 수 있는 시간(시간). null이면 제한 없음 */
+  /** 가맹점이 견적 토스를 받은 뒤 반려할 수 있는 시간(시간). null이면 제한 없음 */
   rejectHours: number | null;
 }
 
