@@ -2650,3 +2650,71 @@ textarea.memoBox {
   color: var(--ark-color-text-tertiary);
   line-height: 1.4;
 }
+
+/* 상담 콘솔 — 이미 접수한 고객이 다시 전화했을 때 보여 주는 진행 중인 접수 */
+.existLead {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--ark-color-border);
+  border-radius: 10px;
+  background: var(--ark-color-bg-subtle, #fafafa);
+}
+.existHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.existNo {
+  font-variant-numeric: tabular-nums;
+  color: var(--ark-color-text-secondary);
+}
+.existActions {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: auto;
+}
+.existHint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ark-color-text-secondary);
+}
+.existGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 24px;
+  margin: 0;
+}
+.existGrid > div {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+}
+.existGrid dt {
+  flex: none;
+  width: 64px;
+  color: var(--ark-color-text-secondary);
+  font-size: 13px;
+}
+.existGrid dd {
+  margin: 0;
+  min-width: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.existReq {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.existReq span {
+  color: var(--ark-color-text-secondary);
+  font-size: 13px;
+}
+.existReq p {
+  margin: 0;
+  white-space: pre-wrap;
+  font-size: 14px;
+}

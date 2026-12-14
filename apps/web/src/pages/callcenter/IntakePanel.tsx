@@ -30,7 +30,9 @@ import styles from '../callcenter.module.css';
 import { MemoPresetPicker } from './MemoPresets';
 import { CallRecordButton } from './CallRecordModal';
 import { SmsModal } from './SmsModal';
+import { ExistingLead } from './ExistingLead';
 import { DatePicker } from '../../components/ui';
+import { withAutoRequestLines } from '@tongin/shared';
 
 export interface IntakeCall {
   id: string;
@@ -121,6 +123,7 @@ const elapsed = (ms: number) => {
  */
 export function IntakePanel({
   call,
+  recentLeads,
   pending = false,
   onDone,
   onSaved,
@@ -326,6 +329,25 @@ export function IntakePanel({
   }, []);
 
   const partner = partners.find((p) => p.id === v.partnerId) ?? null;
+  // 고객 요청사항 — 고른 제휴·전속의 내용과 수도권 혜택(매트리스 무료 청소)을 자동으로 넣는다(직원이 고칠 수 있다)
+  const autoPartnerName = v.moveKind !== 'GENERAL' ? (partner?.name ?? null) : null;
+  const autoPartnerBenefit = autoPartnerName ? (partner?.benefit ?? null) : null;
+  useEffect(() => {
+    if (readOnly) return;
+    setV((cur) => {
+      const next = withAutoRequestLines(cur.request ?? '', {
+        partnerName: autoPartnerName,
+        partnerBenefit: autoPartnerBenefit,
+        fromSido: cur.fromSido,
+      });
+      return next === (cur.request ?? '') ? cur : { ...cur, request: next };
+    });
+  }, [readOnly, autoPartnerName, autoPartnerBenefit, v.fromSido]);
+  // 이미 접수한 고객이 다시 전화하면 — 입력 칸 대신 진행 중인 접수를 보여 준다(새 접수가 필요하면 바꿔서 입력)
+  const openLead = recentLeads?.find((l) => !['DONE', 'CANCELED'].includes(l.status)) ?? null;
+  const shownLeadId = readOnly || pending ? null : (call.leadId ?? openLead?.id ?? null);
+  const [newIntake, setNewIntake] = useState(false);
+  const leadView = !!shownLeadId && !newIntake;
   const startedAt = call.assignedAt ?? call.receivedAt;
   // PC 전화로 통화 중일 때만 '통화시간'(실제 통화). 아니면 '배정 후' 지난 시간
   const onPcCall = phone.call?.state === 'active' && !!phone.call.startedAt;
@@ -361,6 +383,12 @@ export function IntakePanel({
   const endConsult = () =>
     run(async () => {
       if (phone.call) hangup();
+      // 진행 중인 접수를 보며 상담했으면 이 콜을 그 접수에 잇는다(접수 이력에 남게)
+      if (leadView && !call.leadId && openLead)
+        await api(`/cs-calls/${call.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ leadId: openLead.id }),
+        }).catch(() => undefined);
       await finish('DONE');
       setEndOpen(false);
     }, t('cc.ended'));
@@ -586,7 +614,8 @@ export function IntakePanel({
                 {call.leadNo ? ` · ${call.leadNo}` : ''}
               </button>
             ) : (
-              can('LEAD.CREATE') && (
+              can('LEAD.CREATE') &&
+              !leadView && (
                 <Button
                   variant="primary"
                   size="sm"
@@ -611,8 +640,41 @@ export function IntakePanel({
         </div>
       )}
 
+      {leadView && shownLeadId && (
+        <>
+          <ExistingLead
+            leadId={shownLeadId}
+            linkOnEnd={!call.leadId}
+            onNewIntake={call.leadId ? undefined : () => setNewIntake(true)}
+          />
+          {/* 상담 메모는 그대로 — 콜에 남는다 */}
+          <div className={styles.field}>
+            <span className={styles.memoHead}>
+              <MemoPresetPicker current={v.memo} onApply={(b) => setField('memo', b)} />
+            </span>
+            <Textarea
+              className={styles.memoBox}
+              value={v.memo}
+              aria-label={t('cc.memo')}
+              placeholder={t('cc.memoPh')}
+              onChange={(e) => setField('memo', e.target.value)}
+            />
+          </div>
+        </>
+      )}
+      {!leadView && shownLeadId && (
+        <div>
+          <Button variant="ghost" size="sm" onClick={() => setNewIntake(false)}>
+            {t('cc.exist.backToLead')}
+          </Button>
+        </div>
+      )}
       {/* 접수 입력 — 읽기 모드면 통째로 잠근다 */}
-      <fieldset className={`${styles.form} ${styles.formSet}`} disabled={!!readOnly}>
+      <fieldset
+        className={`${styles.form} ${styles.formSet}`}
+        disabled={!!readOnly}
+        style={leadView ? { display: 'none' } : undefined}
+      >
         <label className={styles.field}>
           <span>
             {t('cc.customerName')} <i>*</i>
