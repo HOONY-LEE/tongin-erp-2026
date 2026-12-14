@@ -61,7 +61,12 @@ const STATUS_LABEL: Record<string, string> = {
   CANCELED: i18n.t('cc.canceled'),
 };
 /** 2026-11-20 16:14 */
-const when = (iso: string) => fmtDateTime(iso);
+/** 통화시각 — 올해 콜은 연도를 빼서 짧게(전체는 마우스를 올리면) */
+const when = (iso: string) => {
+  const full = fmtDateTime(iso);
+  const short = full.startsWith(`${new Date().getFullYear()}-`) ? full.slice(5) : full;
+  return <span title={full}>{short}</span>;
+};
 const dur = (s: number | null) =>
   s == null
     ? '-'
@@ -148,6 +153,7 @@ export function CallList({
       dataIndex: 'callNo',
       // 다른 ID(접수번호 등)와 같은 모양 — 고정폭 서체 + 호버 복사
       render: (r) => <CopyText value={(r.callNo as string | null) ?? shortId(r.id as string)} />,
+      width: 140,
     },
     {
       title: t('cc.customerName'),
@@ -155,12 +161,13 @@ export function CallList({
       // 고객명이 없으면 '-'
       render: (r) => (r.customerName as string | null) || '-',
       flex: 1,
-      minWidth: 160,
+      minWidth: 80,
     },
     {
       title: t('cc.phone'),
       dataIndex: 'phone',
       render: (r) => <PhoneCell value={r.phone as string} link={false} />,
+      width: 130,
     },
     {
       title: t('cc.agent'),
@@ -172,17 +179,21 @@ export function CallList({
         ) : (
           <span className={styles.callState}>-</span>
         ),
+      width: 110,
       mask: false,
     },
     {
       title: t('cc.col.at'),
       dataIndex: 'receivedAt',
       render: (r) => when(r.receivedAt as string),
+      exportValue: (r) => fmtDateTime(r.receivedAt as string),
+      width: 120,
     },
     {
       title: t('cc.col.duration'),
       dataIndex: 'durationSec',
       render: (r) => dur(r.durationSec as number | null),
+      width: 90,
     },
     {
       title: t('cc.lead'),
@@ -206,7 +217,7 @@ export function CallList({
         ) : (
           <span className={styles.callState}>-</span>
         ),
-      width: 150,
+      width: 130,
       mask: false,
     },
     {
@@ -228,6 +239,7 @@ export function CallList({
           ? t('cc.notWrapped')
           : (STATUS_LABEL[st] ?? st);
       },
+      width: 90,
       mask: false,
     },
   ];
