@@ -50,7 +50,7 @@ enum QueueKind {
   ESTIMATE = 'ESTIMATE',
 }
 
-/** 상담·견적 토스 메뉴 — 넘길 차례인 본사 접수 */
+/** 견적·작업 토스 메뉴 — 넘길 차례인 본사 접수 */
 @Controller('toss-queue')
 export class TossQueueController {
   constructor(private readonly service: LeadTossService) {}

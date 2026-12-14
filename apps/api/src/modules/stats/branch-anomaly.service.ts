@@ -261,7 +261,7 @@ export class BranchAnomalyService {
         WEIGHTS.stalled,
         (m.stalledRate - base.stalled.med) / base.stalled.scale,
         1.5,
-        `상담토스·견적완료 등에서 ${STALL_DAYS}일 넘게 멈춘 건 ${m.stalledCount}건(${pct(m.stalledRate)}) — ` +
+        `견적토스·견적완료 등에서 ${STALL_DAYS}일 넘게 멈춘 건 ${m.stalledCount}건(${pct(m.stalledRate)}) — ` +
           `${ref} ${pct(base.stalled.med)}`,
       );
       if (peers) {

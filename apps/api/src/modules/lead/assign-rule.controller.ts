@@ -15,7 +15,7 @@ class PreviewDto {
   @IsOptional() rule?: unknown;
 }
 
-/** 배정 관리 — 자동 배정 시간·순서, 상담·견적 토스 규칙. 배정·마감 관리 그룹(본부장)·슈퍼관리자 */
+/** 배정 관리 — 자동 배정 시간·순서, 견적·작업 토스 규칙. 배정·마감 관리 그룹(본부장)·슈퍼관리자 */
 @Controller('assign-rules')
 export class AssignRuleController {
   constructor(private readonly svc: AssignRuleService) {}

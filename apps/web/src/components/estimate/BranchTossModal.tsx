@@ -67,8 +67,8 @@ const COLOR = {
 };
 
 /**
- * 상담 토스하기 / 견적 토스하기 — 본사 접수(새 접수·반려 건)를 사람이 골라 본사 플래너나 가맹점에 넘긴다.
- * 탭(상담): 본사 플래너 → 가맹점 순위 → 가까운 순. 견적 토스는 플래너 탭 없이 가맹점 순위부터. 지점 탭은 오른쪽 지도에 출발지와 지점을 찍는다.
+ * 견적 토스하기 / 작업 토스하기 — 본사 접수(새 접수·반려 건)를 사람이 골라 본사 플래너나 가맹점에 넘긴다.
+ * 탭(상담): 본사 플래너 → 가맹점 순위 → 가까운 순. 작업 토스는 플래너 탭 없이 가맹점 순위부터. 지점 탭은 오른쪽 지도에 출발지와 지점을 찍는다.
  * 이사 날짜에 마감한 지점은 고를 수 없다.
  */
 export function BranchTossModal({
@@ -79,7 +79,7 @@ export function BranchTossModal({
   mode = 'consult',
 }: {
   leadId: string;
-  /** consult: 상담 토스(본사 플래너 배정 포함), estimate: 견적 토스(계약금 들어온 건을 가맹점에) */
+  /** consult: 견적 토스(본사 플래너 배정 포함), estimate: 작업 토스(계약금 들어온 건을 가맹점에) */
   mode?: 'consult' | 'estimate';
   open: boolean;
   onClose: () => void;
@@ -89,7 +89,7 @@ export function BranchTossModal({
   const toast = useToast();
   const [data, setData] = useState<Suggestions | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // 상담 토스: 본사 플래너 → 가맹점 순위 → 가까운 순 / 견적 토스: 가맹점 순위 → 가까운 순
+  // 견적 토스: 본사 플래너 → 가맹점 순위 → 가까운 순 / 작업 토스: 가맹점 순위 → 가까운 순
   const [tab, setTab] = useState<Tab>(mode === 'consult' ? 'planner' : 'rank');
   const [q, setQ] = useState('');
   const [picked, setPicked] = useState<string | null>(null);

@@ -59,7 +59,7 @@ export default defineNs({
     },
     leadStatus: {
       RECEIVED: '접수',
-      CONSULT_TOSS: '상담토스',
+      CONSULT_TOSS: '견적토스',
       QUOTED: '계약미승인',
       CONTRACT_PENDING: '계약미승인',
       CONTRACTED: '계약',
@@ -495,7 +495,7 @@ export default defineNs({
     },
     leadStatus: {
       RECEIVED: 'Received',
-      CONSULT_TOSS: 'Consult handoff',
+      CONSULT_TOSS: 'Estimate handoff',
       QUOTED: 'Contract unapproved',
       CONTRACT_PENDING: 'Contract unapproved',
       CONTRACTED: 'Contracted',
@@ -931,7 +931,7 @@ export default defineNs({
     },
     leadStatus: {
       RECEIVED: '受理',
-      CONSULT_TOSS: '咨询转交',
+      CONSULT_TOSS: '报价转交',
       QUOTED: '合同未批准',
       CONTRACT_PENDING: '合同未批准',
       CONTRACTED: '已签约',

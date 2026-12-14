@@ -21,7 +21,7 @@ export default defineNs({
     },
     st: {
       RECEIVED: '접수',
-      CONSULT_TOSS: '상담토스',
+      CONSULT_TOSS: '견적토스',
       CONTRACT_PENDING: '계약미승인',
       CONTRACTED: '계약',
       WORK_TOSS: '작업토스',
@@ -87,7 +87,7 @@ export default defineNs({
     },
     st: {
       RECEIVED: 'Received',
-      CONSULT_TOSS: 'Consult handoff',
+      CONSULT_TOSS: 'Estimate handoff',
       CONTRACT_PENDING: 'Contract pending',
       CONTRACTED: 'Contracted',
       WORK_TOSS: 'Work handoff',
@@ -154,7 +154,7 @@ export default defineNs({
     },
     st: {
       RECEIVED: '已受理',
-      CONSULT_TOSS: '转咨询',
+      CONSULT_TOSS: '转报价',
       CONTRACT_PENDING: '合同待批',
       CONTRACTED: '已签约',
       WORK_TOSS: '转作业',

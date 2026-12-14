@@ -74,7 +74,7 @@ export interface BranchSuggestion {
 }
 
 /**
- * 지점에 넘기기(상담 토스) — 본사에 있는 접수(새 접수·반려 건)를 사람이 골라 가맹점에 넘긴다.
+ * 지점에 넘기기(견적 토스) — 본사에 있는 접수(새 접수·반려 건)를 사람이 골라 가맹점에 넘긴다.
  * 출발지에서 가까운 지점 순으로 추천하고, 이사 날짜에 마감한 지점·반려했던 지점을 표시한다.
  * 마감한 지점에는 넘길 수 없다.
  */
@@ -323,12 +323,12 @@ export class LeadTossService {
     };
   }
 
-  /** 지점에 넘긴다 — 담당 지점을 바꾸고 상태를 '상담토스'로. 마감한 지점에는 못 넘긴다 */
+  /** 지점에 넘긴다 — 담당 지점을 바꾸고 상태를 '견적토스'로. 마감한 지점에는 못 넘긴다 */
   async toss(id: string, orgUnitId: string, p: AuthPrincipal) {
     const lead = await this.hqLead(id, p);
     if (!['RECEIVED', 'CONSULT_TOSS'].includes(lead.status))
       throw new BadRequestException(
-        '상담 전(접수·상담토스) 단계의 접수만 지점에 넘길 수 있습니다.',
+        '상담 전(접수·견적토스) 단계의 접수만 지점에 넘길 수 있습니다.',
       );
     if (lead.orgUnitId === orgUnitId)
       throw new BadRequestException('이미 그 지점에 있는 접수입니다.');
@@ -345,7 +345,7 @@ export class LeadTossService {
   }
 
   /**
-   * 상담 토스 실제 처리 — 담당 지점을 바꾸고 상태를 '상담토스'로. 확인(마감·지점)은 부르는 쪽에서 한다.
+   * 견적 토스 실제 처리 — 담당 지점을 바꾸고 상태를 '견적토스'로. 확인(마감·지점)은 부르는 쪽에서 한다.
    * by가 null이면 자동 배정(via)
    */
   async tossTo(
@@ -399,7 +399,7 @@ export class LeadTossService {
   }
 
   /**
-   * 토스할 접수 목록 — 상담·견적 토스 메뉴.
+   * 토스할 접수 목록 — 견적·작업 토스 메뉴.
    * CONSULT: 본사에 있는 상담 전 접수(새 접수·반려되어 돌아온 건). 본사 플래너가 맡은 건은 뺀다.
    * ESTIMATE: 본사(플래너)가 상담해 계약금까지 들어왔고, 아직 작업이 안 잡힌 건 — 가맹점에 넘길 차례.
    */
@@ -459,13 +459,13 @@ export class LeadTossService {
   }
 
   /**
-   * 견적 토스 — 본사가 상담·계약(계약금 입금)까지 한 건을 가맹점에 넘긴다.
+   * 작업 토스 — 본사가 상담·계약(계약금 입금)까지 한 건을 가맹점에 넘긴다.
    * 접수·견적·계약의 담당 지점을 바꾸고 상태는 그대로(작업은 가맹점이 잡는다). 마감한 지점에는 못 넘긴다.
    */
   async estimateToss(id: string, orgUnitId: string, p: AuthPrincipal) {
     const lead = await this.hqLead(id, p);
     if (!['CONTRACT_PENDING', 'CONTRACTED'].includes(lead.status))
-      throw new BadRequestException('계약금이 들어온 계약 단계 접수만 견적 토스할 수 있습니다.');
+      throw new BadRequestException('계약금이 들어온 계약 단계 접수만 작업 토스할 수 있습니다.');
     const [from, org, paid, works] = await Promise.all([
       this.prisma.orgUnit.findUnique({ where: { id: lead.orgUnitId }, select: { type: true } }),
       this.prisma.orgUnit.findUnique({
@@ -482,9 +482,9 @@ export class LeadTossService {
       this.prisma.workOrder.count({ where: { leadId: id } }),
     ]);
     if (!from || from.type === 'BRANCH')
-      throw new BadRequestException('본사에 있는 접수만 견적 토스할 수 있습니다.');
+      throw new BadRequestException('본사에 있는 접수만 작업 토스할 수 있습니다.');
     if (!paid && assignRule().estimateNeedsDeposit)
-      throw new BadRequestException('계약금이 들어온 뒤에 견적 토스할 수 있습니다.');
+      throw new BadRequestException('계약금이 들어온 뒤에 작업 토스할 수 있습니다.');
     if (works) throw new BadRequestException('이미 작업이 잡힌 접수입니다.');
     if (!org || org.type !== 'BRANCH' || !org.isActive)
       throw new BadRequestException('운영 중인 지점(가맹점)에만 넘길 수 있습니다.');
@@ -523,7 +523,7 @@ export class LeadTossService {
   async assignPlanner(id: string, employeeId: string, p: AuthPrincipal) {
     const lead = await this.hqLead(id, p);
     if (!['RECEIVED', 'CONSULT_TOSS'].includes(lead.status))
-      throw new BadRequestException('상담 전(접수·상담토스) 단계의 접수만 배정할 수 있습니다.');
+      throw new BadRequestException('상담 전(접수·견적토스) 단계의 접수만 배정할 수 있습니다.');
     const hq = await this.prisma.orgUnit.findUnique({
       where: { id: lead.orgUnitId },
       select: { type: true },

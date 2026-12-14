@@ -1,4 +1,4 @@
-// 상담·견적 토스 — 본사 접수·반려 건을 본사 플래너나 가맹점으로
+// 견적·작업 토스 — 본사 접수·반려 건을 본사 플래너나 가맹점으로
 import { defineNs } from './define';
 
 export default defineNs({
@@ -9,10 +9,10 @@ export default defineNs({
     areaOf: '{{v0}} 순위표가 먼저 나와요.',
     areaMixed: '출발지 동을 몰라 {{v0}}의 동 순위표를 합쳐 보여요.',
     pageDesc: '본사에 있는 접수를 가맹점이나 본사 플래너에 넘겨요.',
-    segConsult: '상담 토스',
-    segEstimate: '견적 토스',
+    segConsult: '견적 토스',
+    segEstimate: '작업 토스',
     segRank: '배분 순위',
-    estimateTitle: '견적 토스하기',
+    estimateTitle: '작업 토스하기',
     queueConsultHint:
       '자동 배분되지 않고 본사에 있는 상담 전 접수예요. 본사 플래너에게 배정한 건은 빠져요.',
     queueEstimateHint:
@@ -24,10 +24,10 @@ export default defineNs({
       type: '이사타입',
       createdAt: '접수날짜',
     },
-    doConsult: '상담 토스하기',
-    doEstimate: '견적 토스하기',
+    doConsult: '견적 토스하기',
+    doEstimate: '작업 토스하기',
     rejectedBack: '반려',
-    branchRankDesc: '가맹점에 넘길 때(상담·견적 토스) 이 순서로 보여요.',
+    branchRankDesc: '가맹점에 넘길 때(견적·작업 토스) 이 순서로 보여요.',
     plannerRankDesc: '본사 플래너에게 상담을 배정할 때 이 순서로 보여요.',
     colPlanner: '플래너',
     tabNear: '가까운 순',
@@ -66,7 +66,7 @@ export default defineNs({
     colBy: '토스한 사람',
     colAt: '토스 일시',
     open: '토스하기',
-    title: '상담 토스하기',
+    title: '견적 토스하기',
     hintDate: '출발지에서 가까운 순이에요. {{v0}} 이사 날짜에 마감한 지점은 고를 수 없어요.',
     hintNoDate: '출발지에서 가까운 순이에요. 이사 날짜가 없어 마감은 확인하지 않았어요.',
     noOrigin: '출발지 좌표가 없어 거리를 모르는 지점은 이름 순이에요.',
@@ -92,7 +92,7 @@ export default defineNs({
     segConsult: 'Consultation',
     segEstimate: 'Estimate',
     segRank: 'Ranking',
-    estimateTitle: 'Estimate hand-off',
+    estimateTitle: 'Work hand-off',
     queueConsultHint:
       'Leads still at HQ (not auto-assigned) before consultation. Leads assigned to an HQ planner are excluded.',
     queueEstimateHint:
@@ -146,7 +146,7 @@ export default defineNs({
     colBy: 'Handed off by',
     colAt: 'Handed off at',
     open: 'Hand off',
-    title: 'Consultation hand-off',
+    title: 'Estimate hand-off',
     hintDate: 'Sorted by distance from the origin. Branches closed on {{v0}} cannot be picked.',
     hintNoDate: 'Sorted by distance from the origin. No move date, so closures were not checked.',
     noOrigin: 'The origin has no coordinates, so branches without a distance are sorted by name.',
@@ -169,10 +169,10 @@ export default defineNs({
     areaOf: '优先显示{{v0}}的排名。',
     areaMixed: '不知道出发地的洞，合并显示{{v0}}各洞的排名。',
     pageDesc: '把总部的受理转给加盟店或总部规划师。',
-    segConsult: '咨询转交',
-    segEstimate: '报价转交',
+    segConsult: '报价转交',
+    segEstimate: '作业转交',
     segRank: '分配排名',
-    estimateTitle: '报价转交',
+    estimateTitle: '作业转交',
     queueConsultHint: '未自动分配、仍在总部的咨询前受理。已分配给总部规划师的不显示。',
     queueEstimateHint: '总部已咨询且已付定金的受理。转给加盟店后由该店安排作业。',
     col: {
@@ -182,8 +182,8 @@ export default defineNs({
       type: '搬家类型',
       createdAt: '受理日期',
     },
-    doConsult: '咨询转交',
-    doEstimate: '报价转交',
+    doConsult: '报价转交',
+    doEstimate: '作业转交',
     rejectedBack: '退回',
     branchRankDesc: '转给加盟店时按此顺序显示。',
     plannerRankDesc: '分配给总部规划师时按此顺序显示。',
@@ -223,7 +223,7 @@ export default defineNs({
     colBy: '转交人',
     colAt: '转交时间',
     open: '转交',
-    title: '咨询转交',
+    title: '报价转交',
     hintDate: '按距出发地远近排序。{{v0}} 已截止的门店不能选择。',
     hintNoDate: '按距出发地远近排序。没有搬家日期，未检查截止。',
     noOrigin: '出发地没有坐标，无法计算距离的门店按名称排序。',

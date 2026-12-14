@@ -615,7 +615,7 @@ export class LeadService {
 
   /**
    * 업무 흐름이 앞으로 나아가며 생기는 전이(견적 확정·계약·작업 생성) — 중간 단계를 건너뛰어도 된다.
-   * 예: 접수 상태에서 바로 견적을 확정하면 상담배정·상담토스를 건너 견적완료로.
+   * 예: 접수 상태에서 바로 견적을 확정하면 상담배정·견적토스를 건너 견적완료로.
    * 이미 그 단계거나 지났으면 그대로 두고(두 번째 견적 확정 등), 완료·취소된 접수만 막는다.
    */
   async advanceInTx(tx: Prisma.TransactionClient, id: string, to: LeadStatus) {
@@ -672,7 +672,7 @@ export class LeadService {
       throw new BadRequestException(
         `${LEAD_STATUS_LABEL[from]} 단계의 접수는 반려할 수 없습니다(계약 이후).`,
       );
-    // 배정 관리의 '반려 가능 시간' — 상담 토스를 받은 뒤 그 시간이 지나면 지점에서 반려할 수 없다(본사는 된다)
+    // 배정 관리의 '반려 가능 시간' — 견적 토스를 받은 뒤 그 시간이 지나면 지점에서 반려할 수 없다(본사는 된다)
     const hours = assignRule().rejectHours;
     const isHq =
       principal?.permissions.includes('*') || principal?.permissions.includes('LEAD.TOSS');

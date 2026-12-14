@@ -105,7 +105,7 @@ export const MENU_CATALOG: readonly MenuDef[] = [
   {
     key: 'toss',
     path: '/toss',
-    label: '상담·견적 토스',
+    label: '견적·작업 토스',
     i18n: 'toss',
     icon: 'Route',
     perm: 'LEAD.TOSS',
@@ -120,7 +120,7 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     icon: 'SlidersHorizontal',
     perm: 'LEAD.ASSIGN_RULE',
     category: '운영',
-    desc: '자동 배정 시간·순서(평일·주말, 수도권·지방), 상담·견적 토스 규칙',
+    desc: '자동 배정 시간·순서(평일·주말, 수도권·지방), 견적·작업 토스 규칙',
   },
   {
     key: 'territory',

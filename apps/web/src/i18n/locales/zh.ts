@@ -58,7 +58,7 @@ export default {
     duties: '职责分工',
     knowledge: '知识库',
     ceoApprovals: '代表审批',
-    toss: '咨询·报价转交',
+    toss: '报价·作业转交',
     assignRules: '分配管理',
     closures: '截止日历',
     territory: '负责区域地图',

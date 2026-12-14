@@ -75,7 +75,7 @@ export type DiscountType = (typeof DISCOUNT_TYPES)[number];
 // 접수→완료 상태머신 (설계노트 부록 D-4)
 export const LEAD_STATUS = [
   'RECEIVED', // 접수완료
-  'CONSULT_TOSS', // 상담토스
+  'CONSULT_TOSS', // 견적토스
   'QUOTED', // 견적완료(미계약)
   'CONTRACT_PENDING', // 계약미승인 — 서명·계약금은 들어왔고 본사 승인 전
   'CONTRACTED', // 계약(본사 승인)
@@ -87,7 +87,7 @@ export type LeadStatus = (typeof LEAD_STATUS)[number];
 /** 진행상태 라벨 — 화면과 견적서 문서가 같은 표기를 쓰도록 공용으로 둔다 */
 export const LEAD_STATUS_LABEL: Record<LeadStatus, string> = {
   RECEIVED: '접수',
-  CONSULT_TOSS: '상담토스',
+  CONSULT_TOSS: '견적토스',
   QUOTED: '계약미승인', // 화면에서는 '계약미승인'과 한 단계로 본다(견적서 발송 ~ 본사 승인 전)
   CONTRACT_PENDING: '계약미승인',
   CONTRACTED: '계약',
@@ -98,7 +98,7 @@ export const LEAD_STATUS_LABEL: Record<LeadStatus, string> = {
 
 // 리드 상태머신: 허용 전이만 가능 (부록 D-4). CANCELED는 종료 전 어디서든 가능.
 export const LEAD_TRANSITIONS: Record<LeadStatus, LeadStatus[]> = {
-  // 상담토스 = 본사가 지점(가맹점)에 상담을 넘김(예전 '상담배정'과 같은 단계라 합쳤다)
+  // 견적토스 = 본사가 지점(가맹점)에 상담을 넘김(예전 '상담배정'과 같은 단계라 합쳤다)
   RECEIVED: ['CONSULT_TOSS', 'CANCELED'],
   CONSULT_TOSS: ['QUOTED', 'CANCELED'],
   QUOTED: ['CONTRACT_PENDING', 'CANCELED'],
@@ -581,7 +581,7 @@ export interface BranchAnomalyMetrics {
   contractCount: number; // SIGNED 계약이 있는 접수
   /** 견적→계약 전환율(0~1) */
   conversionRate: number;
-  /** 14일 넘게 상담토스·견적완료 등 계약 전 단계에 멈춘 접수 */
+  /** 14일 넘게 견적토스·견적완료 등 계약 전 단계에 멈춘 접수 */
   stalledCount: number;
   stalledRate: number; // stalled / leadCount
   /** 이사일이 이미 지났는데 아직 계약 전 단계인 접수 — 가장 강한 신호 */
@@ -721,7 +721,7 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
       { action: 'TOSS_GRANT', label: '토스 권한 주기 — 누가 지점에 넘길 수 있는지 정함(대표)' },
       {
         action: 'ASSIGN_RULE',
-        label: '배정 관리 — 자동 배정 시간·순서, 상담·견적 토스 규칙 정하기',
+        label: '배정 관리 — 자동 배정 시간·순서, 견적·작업 토스 규칙 정하기',
       },
     ],
   },

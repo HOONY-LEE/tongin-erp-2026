@@ -59,9 +59,9 @@ export function normalizeAssignRule(input: unknown): AssignRuleData {
   const consultTabs = Array.isArray(x.consultTabs) ? x.consultTabs : [];
   const estimateTabs = Array.isArray(x.estimateTabs) ? x.estimateTabs : [];
   if (!sameSet(consultTabs, ['planner', 'rank', 'near']))
-    throw new BadRequestException('상담 토스 탭 순서가 올바르지 않습니다.');
-  if (!sameSet(estimateTabs, ['rank', 'near']))
     throw new BadRequestException('견적 토스 탭 순서가 올바르지 않습니다.');
+  if (!sameSet(estimateTabs, ['rank', 'near']))
+    throw new BadRequestException('작업 토스 탭 순서가 올바르지 않습니다.');
   const rh = x.rejectHours;
   if (rh != null && (!Number.isInteger(rh) || rh < 1 || rh > 720))
     throw new BadRequestException('반려 가능 시간은 1~720시간으로 넣어 주세요.');
