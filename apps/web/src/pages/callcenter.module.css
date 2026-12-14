@@ -312,6 +312,17 @@
   margin-top: 12px;
   overflow: visible;
 }
+/* 콜 목록은 좌우 스크롤 없이 카드 너비에 딱 맞게 — 좁으면 열이 비율대로 줄고 넘치는 글자는 … */
+.listCard :global(.sft-th),
+.listCard :global(.sft-td) {
+  flex-shrink: 1 !important;
+  min-width: 0 !important;
+}
+.listCard :global(.sft-td__content) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .listHead {
   display: flex;
   flex-wrap: wrap;
@@ -1354,7 +1365,7 @@ textarea.memoBox {
   font-size: calc(13px * var(--font-scale, 1));
   font-weight: 600;
 }
-.miniHead button {
+.miniHead > button {
   display: inline-grid;
   place-items: center;
   width: 24px;
@@ -1365,7 +1376,7 @@ textarea.memoBox {
   color: var(--ark-color-text-secondary);
   cursor: pointer;
 }
-.miniHead button:hover {
+.miniHead > button:hover {
   background: var(--ark-color-bg-muted);
   color: var(--ark-color-text-primary);
 }
@@ -2529,8 +2540,13 @@ textarea.memoBox {
 /* 미니 달력 머리 — 지금 보는 지점 이름(눌러서 다른 지점 검색) */
 .miniPick {
   position: relative;
+  flex: 0 1 auto;
   min-width: 0;
   margin-left: 6px;
+}
+.miniPick > div,
+.miniPick > div > button {
+  max-width: 100%;
 }
 .miniHead .miniPickBtn {
   display: inline-flex;
