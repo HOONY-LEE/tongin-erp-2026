@@ -251,7 +251,8 @@ export function DatePicker({
           ref={btn}
           id={btnId}
           type="button"
-          className={`${styles.trigger} ${open ? styles.triggerOpen : ''}`}
+          // date-picker__trigger: 앱별 규격(현장 앱 높이 등)을 덧입히는 고정 이름
+          className={`date-picker__trigger ${styles.trigger} ${open ? styles.triggerOpen : ''}`}
           disabled={disabled}
           aria-haspopup="dialog"
           aria-expanded={open}
