@@ -66,19 +66,13 @@ function derive(d: CorpData): Form {
 
 const Req = () => <span style={{ color: 'var(--ark-color-error-500)' }}> *</span>;
 
-export function CorpBasicTab({
-  estimateId,
-  data,
-  canEdit,
-  lockedReason,
-  onSaved,
-  onDirtyChange,
-}: CorpTabProps) {
+export function CorpBasicTab({ estimateId, data, canEdit, onSaved, onDirtyChange }: CorpTabProps) {
   const { t } = useTranslation();
   const toast = useToast();
   const { form, setForm, dirty, reset, accept } = useCorpForm(data, derive, onDirtyChange);
   const [saving, setSaving] = useState(false);
-  const editable = canEdit && !lockedReason;
+  // 고객 서명 뒤에도 고칠 수 있다(금액이 아닌 값)
+  const editable = canEdit;
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
   const setAddr = (i: number, side: 'from' | 'to', key: string, v: string) => {
     if (key !== 'zipcode' && key !== 'addr' && key !== 'addrDetail') return;
@@ -288,7 +282,6 @@ export function CorpBasicTab({
         dirty={dirty}
         saving={saving}
         canEdit={canEdit}
-        lockedReason={lockedReason}
         onSave={() => void save()}
         onReset={reset}
         canSave={ok}

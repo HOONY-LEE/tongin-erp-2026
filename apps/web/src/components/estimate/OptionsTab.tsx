@@ -80,7 +80,16 @@ const derive = (d: EstimateDetailData): OptionsForm => {
  * 3. 옵션선택 — 작업조건과, 상품 구성(가정이사 등)에 든 상품 + 구성 밖 추가 상품.
  * 상품·구성은 상품관리에서 관리한다(서버가 견적 상세와 함께 내려준다). 가격은 견적마다 적는다.
  */
-export function OptionsTab({ data, canEdit, onSaved, onDirtyChange, lockedReason }: TabProps) {
+export function OptionsTab({
+  data,
+  canEdit,
+  onSaved,
+  onDirtyChange,
+  lockedReason,
+  priceLocked,
+}: TabProps) {
+  // 고객 서명 뒤 — 옵션 고르기·종류·금액(값이 바뀌는 칸)만 잠근다. 평수·출입·날짜·메모는 고칠 수 있다
+  const money = canEdit && !priceLocked;
   const { t } = useTranslation();
   const toast = useToast();
   const { form, setForm, dirty, reset, accept } = useTabForm(data, derive, onDirtyChange);
@@ -240,7 +249,7 @@ export function OptionsTab({ data, canEdit, onSaved, onDirtyChange, lockedReason
                 checked={o.selected}
                 onCheckedChange={(v) => check(def, v === true)}
                 label={label}
-                disabled={!canEdit || required}
+                disabled={!money || required}
               />
             )}
             {def.role && def.role !== 'OPTIONAL' && (
@@ -254,7 +263,7 @@ export function OptionsTab({ data, canEdit, onSaved, onDirtyChange, lockedReason
               value={o.variant}
               onValueChange={(v) => setOpt(def.id, { variant: v })}
               options={def.variants}
-              disabled={!canEdit || off}
+              disabled={!money || off}
             />
           ) : (
             <span />
@@ -275,11 +284,11 @@ export function OptionsTab({ data, canEdit, onSaved, onDirtyChange, lockedReason
                 value={o.amount}
                 unit="원"
                 ariaLabel={t('est.amountOf', { v0: def.name })}
-                disabled={!canEdit || off}
+                disabled={!money || off}
                 onChange={(v) => setOpt(def.id, { amount: v })}
               />
             </div>
-            {extra && canEdit && (
+            {extra && money && (
               <button
                 type="button"
                 className={styles.iconBtn}
@@ -343,7 +352,7 @@ export function OptionsTab({ data, canEdit, onSaved, onDirtyChange, lockedReason
           const d = byId.get(id);
           return d ? optionRow(d, true) : null;
         })}
-        {canEdit && extraCandidates.length > 0 && (
+        {money && extraCandidates.length > 0 && (
           <div style={{ maxWidth: 360, marginTop: form.extras.length ? 10 : 0 }}>
             <Select
               value=""
@@ -374,7 +383,7 @@ export function OptionsTab({ data, canEdit, onSaved, onDirtyChange, lockedReason
         canEdit={canEdit}
         onSave={save}
         onReset={reset}
-        hint={t('est.selectedTotal', { v0: won(total) })}
+        hint={priceLocked ? t('est.signedPriceHint') : t('est.selectedTotal', { v0: won(total) })}
       />
     </div>
   );

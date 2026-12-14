@@ -298,23 +298,34 @@ export default function PlannerLeadDetail() {
           {statusLabel(lead)}
         </span>
         <span className={s.detailNo}>{lead.leadNo}</span>
-        {/* 상담(방문) 예약 — 이름 줄에 짧게. 누르면 예약 창(예약하면 기본정보 상담일도 같이 바뀜) */}
-        {canVisit ? (
-          <button
-            type="button"
-            className={`${s.visitChip} ${lead.visitDate ? '' : s.visitChipEmpty}`}
-            onClick={() => setVisitOpen(true)}
-            aria-label={lead.visitDate ? t('plan.visitChange') : t('plan.visitSet')}
-          >
-            <CalendarClock size={16} aria-hidden />
-            {lead.visitDate ? `${t('plan.visitChip')} ${visitShort(lead)}` : t('plan.visitSet')}
-          </button>
-        ) : (
-          lead.visitDate && (
-            <span className={s.visitChip}>
+        {/* 상담(방문) 예약 — 이름 줄. 예약 전엔 '방문 예약 잡기' 단추 하나, 예약 뒤엔 날짜만(눌러서 바꾸기).
+            예약하면 기본정보 상담일도 같이 바뀐다 */}
+        {lead.visitDate ? (
+          canVisit ? (
+            <button
+              type="button"
+              className={s.visitWhen}
+              onClick={() => setVisitOpen(true)}
+              aria-label={`${t('plan.visitChange')} — ${visitShort(lead)}`}
+            >
               <CalendarClock size={16} aria-hidden />
-              {t('plan.visitChip')} {visitShort(lead)}
+              {visitShort(lead)}
+            </button>
+          ) : (
+            <span className={s.visitWhen}>
+              <CalendarClock size={16} aria-hidden />
+              {visitShort(lead)}
             </span>
+          )
+        ) : (
+          canVisit && (
+            <button
+              type="button"
+              className={`${s.btn} ${s.btnPrimary} ${s.visitBtn}`}
+              onClick={() => setVisitOpen(true)}
+            >
+              {t('plan.visitSet')}
+            </button>
           )
         )}
       </div>
@@ -331,7 +342,7 @@ export default function PlannerLeadDetail() {
           <CorpEstimate
             estimateId={est.id}
             canEdit={canEdit}
-            lockedReason={signedLock}
+            priceLocked={!!signedLock}
             panelClassName={s.estimatePanel}
             extra={{ cost: docActions }}
             onSaved={() => {
@@ -350,7 +361,11 @@ export default function PlannerLeadDetail() {
                 <ItemsTab {...tabProps} onDirtyChange={dirtyHandlers.items} />
               </div>
               <div className={s.estimatePanel} hidden={tab !== 'options'}>
-                <OptionsTab {...priceProps} onDirtyChange={dirtyHandlers.options} />
+                <OptionsTab
+                  {...tabProps}
+                  priceLocked={!!signedLock}
+                  onDirtyChange={dirtyHandlers.options}
+                />
               </div>
               <div className={s.estimatePanel} hidden={tab !== 'summary'}>
                 <SummaryTab {...priceProps} onDirtyChange={dirtyHandlers.summary} />

@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
   B2B_COST_SECTIONS,
@@ -23,6 +23,31 @@ const blank = (s?: string | null) => (s?.trim() ? s.trim() : null);
  * 상품의 견적 틀(product.estimate_form)이 B2B인 견적만 쓴다.
  * 견적 금액(이사비용) = 산출내역서 장마다의 견적가 합 → 견적 총액은 기존 규칙(옵션·부가세)대로 다시 낸다.
  */
+type MoneySheet = {
+  overheadRate: Num;
+  adminRate: Num;
+  profitRate: Num;
+  quotedOverride?: Num | null;
+  rows: { section: string; qty: Num; unitPrice: Num }[];
+};
+type Num = number | string | { toString(): string };
+
+/** 산출내역서의 금액에 닿는 값만 모은 글자 — 서명 뒤 금액이 그대로인지 견줄 때. 빈 줄(수량·단가 0)은 뺀다 */
+function moneyKey(sheets: MoneySheet[]): string {
+  const f = (v: Num | null | undefined) => (v == null ? '' : String(Number(v)));
+  return JSON.stringify(
+    sheets.map((s) => [
+      f(s.overheadRate),
+      f(s.adminRate),
+      f(s.profitRate),
+      f(s.quotedOverride),
+      s.rows
+        .filter((r) => Number(r.qty) || Number(r.unitPrice))
+        .map((r) => [r.section, f(r.qty), f(r.unitPrice)]),
+    ]),
+  );
+}
+
 @Injectable()
 export class EstimateCorpService {
   constructor(
@@ -220,9 +245,12 @@ export class EstimateCorpService {
     };
   }
 
-  /** 기업이전 틀의 견적인지 + 고쳐도 되는지(범위·서명 잠금) */
+  /**
+   * 기업이전 틀의 견적인지 + 고쳐도 되는지(범위). 고객 서명 뒤에도 고칠 수 있다 —
+   * 다만 산출내역서의 금액(수량·단가·비율·견적가)은 서명 뒤 바꾸지 못한다(saveCost에서 확인).
+   */
   private async writable(estimateId: string, principal?: AuthPrincipal) {
-    const estimate = await this.estimates.findWritableForCorp(estimateId, principal);
+    const estimate = await this.estimates.findWritableForCorp(estimateId, principal, true);
     const product = await this.prisma.product.findUnique({
       where: { id: estimate.productId },
       select: { estimateForm: true },
@@ -334,6 +362,17 @@ export class EstimateCorpService {
   async saveCost(estimateId: string, dto: SaveCorpCostDto, principal?: AuthPrincipal) {
     const estimate = await this.writable(estimateId, principal);
     if (!dto.sheets.length) throw new BadRequestException('산출내역서는 한 장 이상 있어야 합니다.');
+    if (await this.estimates.isSigned(estimateId)) {
+      const before = await this.prisma.estimateB2bCostSheet.findMany({
+        where: { estimateId },
+        orderBy: { sheetNo: 'asc' },
+        include: { rows: { orderBy: { sortOrder: 'asc' } } },
+      });
+      if (moneyKey(before) !== moneyKey(dto.sheets))
+        throw new ConflictException(
+          '고객이 서명한 계약이라 산출내역서 금액(수량·단가·비율·견적가)은 바꿀 수 없습니다. 품명·내용·비고 등은 고칠 수 있습니다.',
+        );
+    }
     const quoted = dto.sheets.reduce((sum, s) => sum + b2bSheetTotals(s).quoted, 0);
     await this.prisma.$transaction(async (tx) => {
       await tx.estimateB2bCostSheet.deleteMany({ where: { estimateId } });

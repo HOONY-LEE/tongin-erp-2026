@@ -82,7 +82,6 @@ export function CorpItemsTab({
   data,
   catalog,
   canEdit,
-  lockedReason,
   onSaved,
   onDirtyChange,
 }: CorpTabProps) {
@@ -94,7 +93,8 @@ export function CorpItemsTab({
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [spacePick, setSpacePick] = useState(false);
   const [itemPickFor, setItemPickFor] = useState<string | null>(null);
-  const editable = canEdit && !lockedReason;
+  // 고객 서명 뒤에도 고칠 수 있다(금액이 아닌 값)
+  const editable = canEdit;
   const cur = Math.min(sheet, form.sheetCount);
   const spaces = form.spaces.filter((s) => s.sheetNo === cur);
   const handlingName = useMemo(
@@ -354,7 +354,6 @@ export function CorpItemsTab({
         dirty={dirty}
         saving={saving}
         canEdit={canEdit}
-        lockedReason={lockedReason}
         onSave={() => void save()}
         onReset={reset}
       />

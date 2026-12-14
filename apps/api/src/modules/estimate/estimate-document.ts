@@ -10,7 +10,7 @@ import {
 /**
  * 계약서·견적서 문서(HTML) — 종이 양식(A4 2쪽) 그대로.
  *  1쪽 계약서·견적서: 머리 정보·주소·일정·생활서비스·작업 지시·금액·분해설치 수량·서명
- *  2쪽 이사물량 견적표: 방마다 품목(방 틀 순서) × 메모·CBM·처리, 목록 밖 물품은 '기타N' 칸에 품목명을 메모로
+ *  2쪽 이사물량 견적표: 방별 목록 — 방 이름 띠 아래로 넣은 물품만 한 줄씩(No·품목·메모·처리·CBM), 남는 자리는 여백
  * 브라우저 인쇄(PDF 저장)로 내보내는 것을 전제로 한다.
  */
 
@@ -168,32 +168,16 @@ function buildRoom(
   return { name, rows };
 }
 
-/** 품목 칸이 같은 방(안방·건너방…)은 한 표에 옆으로 붙인다 */
-function sheetTable(group: SheetRoom[], unitText: string): string {
-  const labels = group[0].rows.map((r) => r.label);
-  const head = `<tr><th class="corner" rowspan="2"><span class="c-room">방 <small>ROOM</small></span><span class="c-item">품목 <small>ARTICLE</small></span></th>${group
-    .map((g) => `<th colspan="3" class="room">${esc(g.name)}</th>`)
-    .join('')}</tr><tr>${group
-    .map(() => `<th class="sub">메모</th><th class="sub">${unitText}</th><th class="sub">처리</th>`)
-    .join('')}</tr>`;
-  const body = labels
+/** 방 하나 — 방 이름 띠(물품 수·소계) 아래로 넣은 물품을 한 줄씩. 빈 칸을 깔지 않는다 */
+function roomList(r: SheetRoom, unitText: string): string {
+  const total = r.rows.reduce((sum, x) => sum + x.value, 0);
+  const rows = r.rows
     .map(
-      (label, i) =>
-        `<tr><th class="item">${esc(label)}</th>${group
-          .map((g) => {
-            const r = g.rows[i];
-            return `<td class="memo">${esc(r.memo)}</td><td class="num">${vol(r.value)}</td><td class="hd">${r.value || r.memo ? esc(r.handling) : ''}</td>`;
-          })
-          .join('')}</tr>`,
+      (x, i) =>
+        `<tr><td class="no">${i + 1}</td><td class="nm">${esc(x.label)}</td><td class="memo">${esc(x.memo)}</td><td class="hd">${esc(x.handling)}</td><td class="num">${vol(x.value)}</td></tr>`,
     )
     .join('');
-  const foot = `<tr class="subtotal"><th class="item">소계</th>${group
-    .map(
-      (g) =>
-        `<td></td><td class="num">${vol(g.rows.reduce((s, r) => s + r.value, 0))}</td><td></td>`,
-    )
-    .join('')}</tr>`;
-  return `<table class="sheet">${head}${body}${foot}</table>`;
+  return `<div class="rm"><div class="rm-h"><b>${esc(r.name)}</b><span>${r.rows.length}개 · ${vol(total) || 0} ${unitText}</span></div><table class="ls"><colgroup><col style="width:9mm"><col style="width:52mm"><col><col style="width:24mm"><col style="width:20mm"></colgroup><thead><tr><th>No</th><th class="nm">품목</th><th class="memo">메모</th><th>처리</th><th>${unitText}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 export function renderEstimateDocument(d: EstimateDocInput): string {
@@ -290,16 +274,8 @@ export function renderEstimateDocument(d: EstimateDocInput): string {
   const loose = d.lines.filter((l) => !l.zoneId || !d.zones.some((z) => z.id === l.zoneId));
   if (loose.length) sheet.push(buildRoom('방 미지정', null, loose, value, handlingName));
 
-  // 품목 칸이 같은 방끼리 묶는다(최대 5개씩 한 표)
-  const groups: SheetRoom[][] = [];
-  const sig = (r: SheetRoom) => r.rows.map((x) => x.label).join('|');
-  for (const r of sheet) {
-    const last = groups[groups.length - 1];
-    if (last && last.length < 5 && sig(last[0]) === sig(r) && r.rows.length > 8) last.push(r);
-    else groups.push([r]);
-  }
-  const wide = groups.filter((g) => g.length > 1);
-  const narrow = groups.filter((g) => g.length === 1);
+  const itemCount = sheet.reduce((sum, r) => sum + r.rows.length, 0);
+  const sheetTotal = sheet.reduce((sum, r) => sum + r.rows.reduce((t, x) => t + x.value, 0), 0);
 
   const access = (a: string, note: string | null) =>
     a === 'NONE'
@@ -361,22 +337,20 @@ table{width:100%;border-collapse:collapse}
 .foot b{color:#111}
 .foot .serial{margin-left:auto;border:1px solid #9ca3af;padding:4px 14px;text-align:center;color:#111}
 .pageno{position:absolute;bottom:4mm;left:0;right:0;text-align:center;font-size:9px;color:#6b7280}
-.sheet{margin-bottom:4mm;border:1.5px solid #111}
-.sheet th,.sheet td{border:1px solid #d1d5db;padding:3px 5px;font-size:10px;height:16px;padding-top:2px;padding-bottom:2px}
-.sheet th.room{font-size:11px;border-bottom:1px solid #111}
-.sheet th.sub{font-weight:600;background:#fff}
-.sheet th.item{text-align:left;font-weight:600;white-space:nowrap;border-right:1.5px solid #111;width:64px}
-.sheet tr:nth-child(odd) td,.sheet tr:nth-child(odd) th.item{background:#f9fafb}
-.sheet td.num,.sheet td.hd{text-align:center}
-.sheet td.num{font-weight:700}
-.sheet td.memo{font-size:8px;color:#374151;text-align:center}
-.sheet tr.subtotal th,.sheet tr.subtotal td{border-top:1.5px solid #111;background:#fff}
-.corner{position:relative;width:64px;border-right:1.5px solid #111;background:linear-gradient(to top right,transparent calc(50% - .5px),#111 50%,transparent calc(50% + .5px))}
-.corner .c-room{position:absolute;top:3px;right:5px}
-.corner .c-item{position:absolute;bottom:3px;left:5px}
-.corner small{font-size:6px;color:#6b7280;font-weight:400}
-.flow{columns:3;column-gap:5mm}
-.flow .sheet{break-inside:avoid;display:table}
+.ls-sum{display:flex;gap:18px;justify-content:flex-end;padding:0 2px 3mm;font-size:11px;color:#374151}
+.ls-sum b{font-size:13px;color:#111}
+.rm{margin-bottom:5mm;break-inside:avoid}
+.rm-h{display:flex;justify-content:space-between;align-items:baseline;padding:0 2px 4px;border-bottom:2px solid #111}
+.rm-h b{font-size:13px}
+.rm-h span{font-size:10px;color:#4b5563}
+.ls th,.ls td{padding:5px 6px;border-bottom:1px solid #e5e7eb;font-size:10.5px;text-align:center}
+.ls th{background:#f9fafb;font-weight:600;color:#4b5563;font-size:9.5px}
+.ls td.no{color:#9ca3af}
+.ls .nm,.ls .memo{text-align:left}
+.ls td.nm{font-weight:600}
+.ls td.memo{color:#4b5563}
+.ls td.num{font-weight:700}
+.ls-empty{padding:20mm 0;text-align:center;color:#9ca3af;font-size:12px}
 @media print{body{background:#fff}.toolbar{display:none}.page{margin:0;box-shadow:none;page-break-after:always}}
 </style></head><body>
 <div class="toolbar"><button onclick="window.print()">인쇄 · PDF 저장</button></div>
@@ -423,8 +397,8 @@ ${footer(1)}
 
 <section class="page">
 ${header('이사물량 견적표')}
-${wide.map((g) => sheetTable(g, unitText)).join('')}
-<div class="flow">${narrow.map((g) => sheetTable(g, unitText)).join('')}</div>
+<div class="ls-sum"><span>방 <b>${sheet.length}</b>곳</span><span>물품 <b>${itemCount}</b>개</span><span>합계 <b>${vol(sheetTotal) || 0}</b> ${unitText}</span></div>
+${sheet.length ? sheet.map((r) => roomList(r, unitText)).join('') : '<div class="ls-empty">넣은 물품이 없습니다.</div>'}
 ${footer(2)}
 </section>
 </body></html>`;
