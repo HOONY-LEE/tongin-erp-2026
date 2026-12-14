@@ -21,11 +21,13 @@ interface CaseLead {
   orgUnit: { name: string } | null;
   plannerEmp: { name: string } | null;
   partner: { name: string } | null;
-  estimates: { estimateNo: string | null; status: string; totalAmount: number | null }[];
-  contracts: { contractNo: string | null; status: string; totalAmount: number | null }[];
+  estimates: { estimateNo: string | null; status: string; totalAmount: number | string | null }[];
+  contracts: { contractNo: string | null; status: string; totalAmount: number | string | null }[];
 }
 
-const won = (n: number | null | undefined) => (n == null ? '' : `${n.toLocaleString()}원`);
+// 금액은 서버에서 문자열(Decimal)로 올 수 있다
+const won = (n: number | string | null | undefined) =>
+  n == null || n === '' ? '' : `${Number(n).toLocaleString()}원`;
 const addr = (a: string | null, d: string | null) => [a, d].filter(Boolean).join(' ');
 
 /**

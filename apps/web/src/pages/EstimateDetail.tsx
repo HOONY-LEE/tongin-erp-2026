@@ -264,21 +264,17 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
     }
   };
 
-  // 본사에 있는 상담 전 접수(새 접수·반려 건) — 사람이 골라 지점에 넘긴다
+  // 본사(지점·제휴가 아닌 조직 — 고객관리부 등)에 있는 접수인가. 조직 목록을 읽기 전엔 아니라고 본다
+  const leadOrgType = orgs.find((o) => o.id === data.lead?.orgUnitId)?.type;
+  const atHq = !!data.lead && !!leadOrgType && !['BRANCH', 'PARTNER'].includes(leadOrgType);
+  // 본사에 있는 상담 전 접수(새 접수·반려 건) — 사람이 골라 지점에 넘긴다(견적 토스)
   const canToss =
-    can('LEAD.TOSS') &&
-    !closed &&
-    !!data.lead &&
-    !!hqId &&
-    data.lead.orgUnitId === hqId &&
-    ['RECEIVED', 'CONSULT_TOSS'].includes(leadStatus ?? '');
+    can('LEAD.TOSS') && !closed && atHq && ['RECEIVED', 'CONSULT_TOSS'].includes(leadStatus ?? '');
   // 본사가 계약해 계약금까지 들어온 건 — 가맹점에 작업을 넘긴다(작업 토스)
   const canWorkToss =
     can('LEAD.TOSS') &&
     !closed &&
-    !!data.lead &&
-    !!hqId &&
-    data.lead.orgUnitId === hqId &&
+    atHq &&
     ['CONTRACT_PENDING', 'CONTRACTED'].includes(leadStatus ?? '') &&
     !!data.meta.depositPaidAt;
 
