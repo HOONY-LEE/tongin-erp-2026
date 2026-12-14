@@ -137,7 +137,7 @@ export function CorpCostTab({
   data,
   catalog,
   canEdit,
-  lockedReason,
+  priceLocked,
   onSaved,
   onDirtyChange,
 }: CorpTabProps) {
@@ -146,7 +146,9 @@ export function CorpCostTab({
   const { form, setForm, dirty, reset, accept } = useCorpForm(data, derive, onDirtyChange);
   const [saving, setSaving] = useState(false);
   const [sheetNo, setSheetNo] = useState(1);
-  const editable = canEdit && !lockedReason;
+  const editable = canEdit;
+  // 고객 서명 뒤 — 금액에 닿는 칸(수량·단가·비율·견적가, 줄·장 추가·삭제)만 잠근다
+  const money = editable && !priceLocked;
   const idx = Math.min(sheetNo, form.sheets.length) - 1;
   const sheet = form.sheets[idx];
   const tot = totalsOf(sheet);
@@ -210,7 +212,7 @@ export function CorpCostTab({
         <NumCell
           value={sheet[k]}
           onChange={(v) => setField(k, v)}
-          disabled={!editable}
+          disabled={!money}
           label={label}
           decimals
         />
@@ -230,7 +232,7 @@ export function CorpCostTab({
         value={idx + 1}
         onChange={setSheetNo}
         onAdd={
-          editable
+          money
             ? () => {
                 setForm((f) => ({ sheets: [...f.sheets, blankSheet(catalog)] }));
                 setSheetNo(form.sheets.length + 1);
@@ -238,7 +240,7 @@ export function CorpCostTab({
             : undefined
         }
         onRemove={
-          editable && form.sheets.length > 1
+          money && form.sheets.length > 1
             ? () => {
                 setForm((f) => ({ sheets: f.sheets.filter((_, i) => i !== idx) }));
                 setSheetNo(Math.max(1, idx));
@@ -306,7 +308,7 @@ export function CorpCostTab({
                 <NumCell
                   value={r.qty}
                   label={t('corp.col.qty')}
-                  disabled={!editable}
+                  disabled={!money}
                   decimals
                   onChange={(v) => setRow(r.uid, 'qty', v)}
                 />
@@ -321,7 +323,7 @@ export function CorpCostTab({
                 <NumCell
                   value={r.unitPrice}
                   label={t('corp.col.unitPrice')}
-                  disabled={!editable}
+                  disabled={!money}
                   onChange={(v) => setRow(r.uid, 'unitPrice', v)}
                 />
                 <span className={c.amount}>{won(num(r.qty) * num(r.unitPrice))}</span>
@@ -335,7 +337,7 @@ export function CorpCostTab({
                 />
               </div>
             ))}
-          {editable && (
+          {money && (
             <button type="button" className={c.addRow} onClick={() => addRow(sec)}>
               <Plus size={14} /> {t('corp.addRow')}
             </button>
@@ -367,7 +369,7 @@ export function CorpCostTab({
             <NumCell
               value={sheet.quotedOverride}
               label={t('corp.quoted')}
-              disabled={!editable}
+              disabled={!money}
               onChange={(v) => setField('quotedOverride', v)}
             />
           </span>
@@ -394,7 +396,7 @@ export function CorpCostTab({
         dirty={dirty}
         saving={saving}
         canEdit={canEdit}
-        lockedReason={lockedReason}
+        hint={priceLocked ? t('est.signedPriceHint') : undefined}
         onSave={() => void save()}
         onReset={reset}
       />

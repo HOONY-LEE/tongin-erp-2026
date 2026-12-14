@@ -471,7 +471,7 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
         <CorpEstimate
           estimateId={data.id}
           canEdit={canEdit}
-          lockedReason={signedLock}
+          priceLocked={!!signedLock}
           onSaved={() => void load()}
         />
       ) : (
@@ -501,7 +501,11 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
             aria-labelledby="est-tab-options"
             hidden={tab !== 'options'}
           >
-            <OptionsTab {...priceProps} onDirtyChange={dirtyHandlers.options} />
+            <OptionsTab
+              {...tabProps}
+              priceLocked={!!signedLock}
+              onDirtyChange={dirtyHandlers.options}
+            />
           </div>
           <div
             role="tabpanel"

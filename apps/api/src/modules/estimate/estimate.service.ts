@@ -1064,6 +1064,7 @@ export class EstimateService implements OnModuleInit {
       select: {
         id: true,
         contractNo: true,
+        status: true,
         customer: { select: { name: true } },
         lead: { select: { ownerEmpId: true } },
         estimate: { select: { estimatorEmpId: true } },
@@ -1096,6 +1097,17 @@ export class EstimateService implements OnModuleInit {
       );
     const render = () => this.document(estimateId);
     const before = await this.revisions.facts(estimateId);
+
+    // 고객이 서명한 계약 — 금액(이사비용·옵션 선택·옵션 금액·부가세·계약금·잔금)은 누구도 바꾸지 못한다.
+    // 금액이 아닌 값(주소·날짜·물품·평수·작업조건·옵션 날짜·메모 등)은 그대로 고칠 수 있다(수정 이력은 남는다).
+    if (contract.status === 'SIGNED') {
+      const predicted = await this.predictPrice(estimateId, op, before);
+      if (predicted && this.revisions.diff(before, predicted).some((c) => c.price)) {
+        throw new ConflictException(
+          '고객이 서명한 계약이라 금액은 바꿀 수 없습니다. 금액 외의 내용은 고칠 수 있습니다.',
+        );
+      }
+    }
     await this.revisions.ensureBase(contract.id, render);
 
     if (!admin) {
@@ -1297,8 +1309,23 @@ export class EstimateService implements OnModuleInit {
   }
 
   /** 기업이전 견적(EstimateCorpService)도 같은 잠금 규칙을 쓴다 */
-  findWritableForCorp(estimateId: string, principal?: AuthPrincipal) {
-    return this.findWritable(estimateId, principal);
+  /**
+   * 기업이전 화면 저장용 — allowSigned면 서명 뒤에도 꺼낸다(기본정보·물품정보처럼 금액이 아닌 저장).
+   * 산출내역서(금액)는 서명 뒤 금액이 그대로인지 corp 서비스가 따로 확인한다.
+   */
+  findWritableForCorp(estimateId: string, principal?: AuthPrincipal, allowSigned = false) {
+    return allowSigned
+      ? this.findOne(estimateId, principal)
+      : this.findWritable(estimateId, principal);
+  }
+
+  /** 고객이 서명한 계약이 있는 견적인지 */
+  async isSigned(estimateId: string) {
+    const c = await this.prisma.contract.findUnique({
+      where: { estimateId },
+      select: { status: true },
+    });
+    return c?.status === 'SIGNED';
   }
 
   /** 기업이전 산출내역서 저장 뒤 총액을 같은 규칙으로 다시 낸다 */

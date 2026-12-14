@@ -30,14 +30,15 @@ const loadCatalog = () => {
 export function CorpEstimate({
   estimateId,
   canEdit,
-  lockedReason,
+  priceLocked,
   onSaved,
   extra,
   panelClassName,
 }: {
   estimateId: string;
   canEdit: boolean;
-  lockedReason?: string;
+  /** 고객 서명 뒤 — 금액만 잠근다(기본정보·물품정보·산출내역서의 글자 칸은 고칠 수 있다) */
+  priceLocked?: boolean;
   /** 저장 뒤 — 견적 본문(금액·주소·날짜)이 바뀌었으니 화면 쪽도 다시 읽게 */
   onSaved?: () => void;
   /** 탭 아래에 붙일 것(견적서 보기·보내기 등) — 탭 키별 */
@@ -110,7 +111,7 @@ export function CorpEstimate({
   if (!data || !catalog) return <Skeleton height={320} />;
 
   const steps: StepDef[] = KEYS.map((k) => ({ key: k, label: t(`corp.tab.${k}`) }));
-  const props = { estimateId, data, catalog, canEdit, lockedReason, onSaved: saved };
+  const props = { estimateId, data, catalog, canEdit, priceLocked, onSaved: saved };
   return (
     <>
       <StepTabs steps={steps} value={tab} onChange={setTab} dirty={dirty} />

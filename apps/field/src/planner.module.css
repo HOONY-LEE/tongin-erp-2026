@@ -1006,28 +1006,27 @@
   flex: 1 1 200px;
 }
 
-/* 상담(방문) 예약 — 이름 줄 안의 작은 칸 */
-.visitChip {
+/* 상담(방문) 예약 — 이름 줄. 예약 뒤엔 날짜 글자만, 예약 전엔 단추 하나 */
+.visitWhen {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 0 12px;
-  border: 1px solid var(--ark-color-border);
-  border-radius: 999px;
-  background: var(--ark-color-bg);
-  color: var(--ark-color-text);
+  gap: 5px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--ark-color-text-secondary);
   font: inherit;
   font-size: calc(14px * var(--font-scale, 1));
   font-weight: 600;
   white-space: nowrap;
 }
-button.visitChip {
+button.visitWhen {
   cursor: pointer;
 }
-.visitChipEmpty {
-  border-style: dashed;
-  color: var(--ark-color-text-secondary);
+.visitBtn {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: calc(14px * var(--font-scale, 1));
 }
 
 /* ── 시트·창(방문 예약·설정) ── */

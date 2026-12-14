@@ -82,7 +82,8 @@ export interface CorpTabProps {
   data: CorpData;
   catalog: CorpCatalog;
   canEdit: boolean;
-  lockedReason?: string;
+  /** 고객 서명 뒤 — 금액(산출내역서 수량·단가·비율·견적가)만 잠근다. 나머지는 고칠 수 있다 */
+  priceLocked?: boolean;
   onSaved: (next: CorpData) => void;
   onDirtyChange: (dirty: boolean) => void;
 }

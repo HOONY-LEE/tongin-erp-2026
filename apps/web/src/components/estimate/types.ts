@@ -135,6 +135,8 @@ export interface TabProps {
   onDirtyChange: (dirty: boolean) => void;
   /** 지금 고칠 수 없는 이유(고객 서명 완료 등) — 저장 줄에 보여 준다 */
   lockedReason?: string;
+  /** 고객 서명 뒤 — 금액 칸(옵션 고르기·옵션 금액·종류)만 잠그고 나머지는 고칠 수 있다 */
+  priceLocked?: boolean;
 }
 
 export const won = (v: unknown) =>
