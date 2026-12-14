@@ -89,6 +89,14 @@ export function timeLabel(time: string | null): string {
 export const visitLabel = (l: Pick<PlannerLead, 'visitDate' | 'visitTime'>) =>
   l.visitDate ? [dayLabel(l.visitDate), timeLabel(l.visitTime)].filter(Boolean).join(' ') : '';
 
+/** 짧게 — "12.14(월) 09:00" (이름 줄 방문 예약 표시) */
+export const visitShort = (l: Pick<PlannerLead, 'visitDate' | 'visitTime'>) => {
+  if (!l.visitDate) return '';
+  const [y, m, d] = l.visitDate.split('-').map(Number);
+  const day = `${m}.${d}(${dow(new Date(y, m - 1, d))})`;
+  return l.visitTime ? `${day} ${l.visitTime.slice(0, 5)}` : day;
+};
+
 export const fullAddr = (addr: string | null, detail: string | null) =>
   [addr, detail].filter(Boolean).join(' ');
 
