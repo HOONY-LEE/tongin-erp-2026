@@ -1006,34 +1006,28 @@
   flex: 1 1 200px;
 }
 
-/* 상담(방문) 예약 한 줄 */
-.visitStrip {
-  display: flex;
+/* 상담(방문) 예약 — 이름 줄 안의 작은 칸 */
+.visitChip {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-left: auto;
-  padding: 6px 6px 6px 14px;
-  border: 1px solid var(--ark-color-primary-200);
-  border-radius: 14px;
-  background: var(--pl-brand-soft);
-}
-.visitStripIcon {
-  color: var(--pl-brand);
-  flex-shrink: 0;
-}
-.visitStripLabel {
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--ark-color-border);
+  border-radius: 999px;
+  background: var(--ark-color-bg);
+  color: var(--ark-color-text);
+  font: inherit;
   font-size: calc(14px * var(--font-scale, 1));
-  font-weight: 700;
+  font-weight: 600;
+  white-space: nowrap;
+}
+button.visitChip {
+  cursor: pointer;
+}
+.visitChipEmpty {
+  border-style: dashed;
   color: var(--ark-color-text-secondary);
-}
-.visitStripWhen {
-  font-size: calc(17px * var(--font-scale, 1));
-  font-weight: 800;
-  color: var(--pl-brand);
-}
-.visitStrip .btn {
-  min-height: 44px;
 }
 
 /* ── 시트·창(방문 예약·설정) ── */

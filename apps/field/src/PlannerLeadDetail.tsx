@@ -20,7 +20,7 @@ import {
   statusKey,
   statusLabel,
   todayKey,
-  visitLabel,
+  visitShort,
   type PlannerLeadDetail as Detail,
 } from './plannerTypes';
 import s from './planner.module.css';
@@ -298,24 +298,25 @@ export default function PlannerLeadDetail() {
           {statusLabel(lead)}
         </span>
         <span className={s.detailNo}>{lead.leadNo}</span>
-        <span className={s.spacer} />
-        {/* 상담(방문) 예약 — 이름 줄 오른쪽. 옛 앱처럼 전화·문자 단추는 두지 않고, 예약 한 칸만 */}
-        <div className={s.visitStrip}>
-          <CalendarClock size={20} className={s.visitStripIcon} />
-          <span className={s.visitStripLabel}>{t('plan.visitTitle')}</span>
-          <span className={s.visitStripWhen}>
-            {lead.visitDate ? visitLabel(lead) : t('plan.visitNoneShort')}
-          </span>
-          {canVisit && (
-            <button
-              type="button"
-              className={`${s.btn} ${lead.visitDate ? '' : s.btnPrimary}`}
-              onClick={() => setVisitOpen(true)}
-            >
-              {lead.visitDate ? t('plan.visitChange') : t('plan.visitSet')}
-            </button>
-          )}
-        </div>
+        {/* 상담(방문) 예약 — 이름 줄에 짧게. 누르면 예약 창(예약하면 기본정보 상담일도 같이 바뀜) */}
+        {canVisit ? (
+          <button
+            type="button"
+            className={`${s.visitChip} ${lead.visitDate ? '' : s.visitChipEmpty}`}
+            onClick={() => setVisitOpen(true)}
+            aria-label={lead.visitDate ? t('plan.visitChange') : t('plan.visitSet')}
+          >
+            <CalendarClock size={16} aria-hidden />
+            {lead.visitDate ? `${t('plan.visitChip')} ${visitShort(lead)}` : t('plan.visitSet')}
+          </button>
+        ) : (
+          lead.visitDate && (
+            <span className={s.visitChip}>
+              <CalendarClock size={16} aria-hidden />
+              {t('plan.visitChip')} {visitShort(lead)}
+            </span>
+          )
+        )}
       </div>
       {lead.status === 'CANCELED' && (
         <div className={s.offline}>

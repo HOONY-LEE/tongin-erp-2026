@@ -1,4 +1,3 @@
-import { EstimateFiles } from './EstimateFiles';
 import { useTranslation } from 'react-i18next';
 import { useMemo, useState, type ReactNode } from 'react';
 import { priceRequested } from './priceRequest';
@@ -314,8 +313,8 @@ export function SummaryTab({ data, canEdit, onSaved, onDirtyChange, lockedReason
         )}
       </div>
 
-      {/* 플래너가 현장에서 올린 견적서·사진 — 플래너 앱과 CS works가 같이 본다(서명 뒤에도 올릴 수 있다) */}
-      <EstimateFiles estimateId={data.id} canEdit={canEdit || !!lockedReason} />
+      {/* 견적서·현장 사진 올리기(EstimateFiles)는 잠시 뺌 — 나중에 따로 추가 계약으로 다시 붙일 기능.
+          부품·서버는 그대로 두었으니 이 자리에 <EstimateFiles estimateId={data.id} canEdit={canEdit || !!lockedReason} /> 를 다시 넣으면 된다 */}
 
       <SaveBar
         lockedReason={lockedReason}
