@@ -112,7 +112,8 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
   /** 지점 반려·접수 취소 창 */
   const [rejectOpen, setRejectOpen] = useState(false);
   /** 지점에 넘기기 창(본사 접수·반려 건) */
-  const [tossOpen, setTossOpen] = useState(false);
+  // 견적 토스(상담 전 접수) / 작업 토스(계약금 들어온 계약) 창
+  const [tossOpen, setTossOpen] = useState<'consult' | 'estimate' | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [approveOpen, setApproveOpen] = useState(false);
   /** 조직 이름·본사 id — 반려 버튼(지점 접수만)과 반려 안내에 쓴다 */
@@ -271,6 +272,15 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
     !!hqId &&
     data.lead.orgUnitId === hqId &&
     ['RECEIVED', 'CONSULT_TOSS'].includes(leadStatus ?? '');
+  // 본사가 계약해 계약금까지 들어온 건 — 가맹점에 작업을 넘긴다(작업 토스)
+  const canWorkToss =
+    can('LEAD.TOSS') &&
+    !closed &&
+    !!data.lead &&
+    !!hqId &&
+    data.lead.orgUnitId === hqId &&
+    ['CONTRACT_PENDING', 'CONTRACTED'].includes(leadStatus ?? '') &&
+    !!data.meta.depositPaidAt;
 
   const flowActions = (
     <>
@@ -285,8 +295,13 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
         </Button>
       )}
       {canToss && (
-        <Button variant="primary" size="sm" onClick={() => setTossOpen(true)}>
-          {t('toss.open')}
+        <Button variant="primary" size="sm" onClick={() => setTossOpen('consult')}>
+          {t('toss.doConsult')}
+        </Button>
+      )}
+      {canWorkToss && (
+        <Button variant="primary" size="sm" onClick={() => setTossOpen('estimate')}>
+          {t('toss.doEstimate')}
         </Button>
       )}
       <Button variant="outline" size="sm" onClick={openDoc}>
@@ -529,8 +544,10 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
       {data.lead && (
         <BranchTossModal
           leadId={data.lead.id}
-          open={tossOpen}
-          onClose={() => setTossOpen(false)}
+          key={tossOpen ?? 'closed'}
+          mode={tossOpen ?? 'consult'}
+          open={!!tossOpen}
+          onClose={() => setTossOpen(null)}
           onDone={load}
         />
       )}

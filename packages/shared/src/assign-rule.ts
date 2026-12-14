@@ -101,3 +101,30 @@ export function assignIsAutoAt(rule: AssignTargetRule, now = new Date()): boolea
     (s) => min >= toMin(s.from) && min < toMin(s.to),
   );
 }
+
+/** 고객 요청사항에 자동으로 붙는 줄의 머리 — 이 머리로 시작하는 줄은 조건이 바뀌면 다시 쓴다 */
+export const REQUEST_AUTO_PREFIX = { partner: '[제휴·전속]', capital: '[수도권 혜택]' } as const;
+/** 출발지가 수도권이면 고객 요청사항에 넣는 혜택 */
+export const CAPITAL_FREE_SERVICE = '매트리스 무료 청소';
+
+/**
+ * 고객 요청사항에 제휴·전속 내용과 수도권 혜택 줄을 맞춰 넣는다.
+ * 예전에 자동으로 넣은 줄(머리로 알아봄)은 지우고 지금 조건대로 다시 붙인다. 직원이 쓴 다른 줄은 그대로.
+ */
+export function withAutoRequestLines(
+  request: string,
+  opts: { partnerName?: string | null; partnerBenefit?: string | null; fromSido?: string | null },
+): string {
+  const P = REQUEST_AUTO_PREFIX;
+  const kept = (request ?? '')
+    .split('\n')
+    .filter((l) => !l.startsWith(P.partner) && !l.startsWith(P.capital));
+  while (kept.length && !kept[kept.length - 1].trim()) kept.pop();
+  const auto: string[] = [];
+  if (opts.partnerName) {
+    const benefit = (opts.partnerBenefit ?? '').replace(/\s*\n\s*/g, ' / ').trim();
+    auto.push(`${P.partner} ${opts.partnerName}${benefit ? ` — ${benefit}` : ''}`);
+  }
+  if (isCapitalSido(opts.fromSido)) auto.push(`${P.capital} ${CAPITAL_FREE_SERVICE}`);
+  return [...kept, ...auto].join('\n');
+}
