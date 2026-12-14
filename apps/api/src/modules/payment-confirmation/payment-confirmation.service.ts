@@ -12,8 +12,11 @@ import { ScopeService } from '../../scope/scope.service';
 import { DataAccessService } from '../data-access/data-access.service';
 import { ContractService } from '../contract/contract.service';
 
-/** 입금확인 상태: 입금전(미계약) → 계약금완료 → 완료 */
-export type PayConfirmStatus = 'AWAITING' | 'DEPOSIT_PAID' | 'COMPLETED';
+/**
+ * 입금확인 상태: 입금전(미계약) → 계약금완료 → 완료.
+ * 지점에 넘긴(견적이 가맹점 것인) 건은 잔금을 지점이 직접 받으니, 계약금이 들어오면 '지점 토스'로 끝난다.
+ */
+export type PayConfirmStatus = 'AWAITING' | 'DEPOSIT_PAID' | 'COMPLETED' | 'BRANCH';
 
 interface PayConfirmRow {
   estimateId: string;
@@ -37,6 +40,8 @@ interface PayConfirmRow {
   /** TOSS = 입금되면 자동 확인 | MANUAL = 고정 계좌(직접 확인) */
   depositProvider: string | null;
   depositPaidAt: Date | null;
+  /** 지점(가맹점)에 넘긴 건이면 그 지점 이름 — 잔금은 지점이 받는다 */
+  branchName: string | null;
 }
 
 /**
@@ -57,6 +62,8 @@ const kstRange = (from?: string, to?: string) => {
 };
 const PAID_DEPOSIT = { kind: 'DEPOSIT', status: 'PAID' };
 const PAID_BALANCE = { kind: 'BALANCE', status: 'PAID' };
+/** 지점(가맹점)으로 넘어간 견적 — 잔금은 지점이 받으니 본사가 확인하지 않는다 */
+const AT_BRANCH = { orgUnit: { type: 'BRANCH' } };
 
 /** 입금확인 목록 필터(화면 FilterButton key → 견적 조건) — 상태·방식은 계약의 결제로 가른다 */
 const LIST_RULES: ListFilterRules = {
@@ -81,8 +88,12 @@ const LIST_RULES: ListFilterRules = {
       if (list.includes('DEPOSIT_PAID'))
         or.push({
           contract: { payments: { some: PAID_DEPOSIT, none: PAID_BALANCE } },
+          NOT: AT_BRANCH,
         });
-      if (list.includes('COMPLETED')) or.push({ contract: { payments: { some: PAID_BALANCE } } });
+      if (list.includes('COMPLETED'))
+        or.push({ contract: { payments: { some: PAID_BALANCE } }, NOT: AT_BRANCH });
+      if (list.includes('BRANCH'))
+        or.push({ contract: { payments: { some: PAID_DEPOSIT } }, ...AT_BRANCH });
       return or.length ? { OR: or } : null;
     },
   },
@@ -155,6 +166,7 @@ export class PaymentConfirmationService {
         leadId: true,
         totalAmount: true,
         customer: { select: { name: true } },
+        orgUnit: { select: { name: true, type: true } },
       },
       orderBy: { createdAt: 'desc' },
       take: LIST_LIMIT,
@@ -202,11 +214,15 @@ export class PaymentConfirmationService {
         : total != null && deposit != null
           ? total - deposit
           : null;
-      const status: PayConfirmStatus = balancePaid
-        ? 'COMPLETED'
-        : depositPaid
-          ? 'DEPOSIT_PAID'
-          : 'AWAITING';
+      const atBranch = e.orgUnit?.type === 'BRANCH';
+      const status: PayConfirmStatus =
+        atBranch && depositPaid
+          ? 'BRANCH'
+          : balancePaid
+            ? 'COMPLETED'
+            : depositPaid
+              ? 'DEPOSIT_PAID'
+              : 'AWAITING';
       return {
         estimateId: e.id,
         estimateNo: e.estimateNo,
@@ -225,6 +241,7 @@ export class PaymentConfirmationService {
         depositAccount: depositPay?.virtualAccount ?? null,
         depositProvider: depositPay?.pgProvider ?? null,
         depositPaidAt: depositPay?.status === 'PAID' ? depositPay.paidAt : null,
+        branchName: atBranch ? (e.orgUnit?.name ?? null) : null,
       };
     });
   }
@@ -259,6 +276,14 @@ export class PaymentConfirmationService {
     });
     if (!contract) throw new BadRequestException('아직 계약(계약금 입금)이 없습니다.');
     await this.assertScope(contract.orgUnitId, principal);
+    const org = await this.prisma.orgUnit.findUnique({
+      where: { id: contract.orgUnitId },
+      select: { type: true },
+    });
+    if (org?.type === 'BRANCH')
+      throw new BadRequestException(
+        '지점에 넘긴 건은 잔금을 지점이 받습니다. 잔금 확인이 필요 없습니다.',
+      );
     const depositPaid = contract.payments.some((p) => p.kind === 'DEPOSIT' && p.status === 'PAID');
     if (!depositPaid) throw new BadRequestException('계약금 입금이 먼저 확인되어야 합니다.');
     await this.confirmPaymentOfKind(contract.id, 'BALANCE');

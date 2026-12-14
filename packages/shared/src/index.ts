@@ -1084,6 +1084,7 @@ export * from './widget-studio';
 export * from './hr';
 export * from './cs-setting';
 export * from './assign-rule';
+export * from './branch-statement';
 export * from './performance';
 export * from './territory';
 export * from './phone';

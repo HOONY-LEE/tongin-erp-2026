@@ -8,6 +8,7 @@ export default defineNs({
     cases: '관리 기록',
     orders: '발주',
     recruit: '가맹 상담',
+    settlement: '정산',
   },
   en: {
     list: 'Franchisees',
@@ -15,6 +16,7 @@ export default defineNs({
     cases: 'Case log',
     orders: 'Orders',
     recruit: 'Franchise inquiries',
+    settlement: 'Settlement',
   },
   zh: {
     list: '加盟店列表',
@@ -22,5 +24,6 @@ export default defineNs({
     cases: '管理记录',
     orders: '订货',
     recruit: '加盟咨询',
+    settlement: '结算',
   },
 });
