@@ -31,6 +31,7 @@ const STATUS: StatusMap = {
   AWAITING: { label: i18n.t('pay.st.waiting'), color: 'warning' },
   DEPOSIT_PAID: { label: i18n.t('pay.st.deposit'), color: 'info' },
   COMPLETED: { label: i18n.t('pay.st.done'), color: 'success' },
+  BRANCH: { label: i18n.t('pay.st.branch'), color: 'success' },
 };
 
 interface PayRow extends Row {
@@ -51,6 +52,8 @@ interface PayRow extends Row {
   depositAccount: string | null;
   depositProvider: string | null;
   depositPaidAt: string | null;
+  /** 지점에 넘긴 건 — 잔금은 지점이 받는다 */
+  branchName: string | null;
 }
 
 const md = (iso: unknown) => fmtDateTime(iso);
@@ -243,9 +246,16 @@ export default function PaymentConfirm() {
     {
       title: t('pay.balancePay'),
       width: 110,
-      exportValue: (r) => (r.balancePaid ? t('pay.done') : t('pay.waiting')),
+      exportValue: (r) =>
+        r.branchName ? t('pay.atBranch') : r.balancePaid ? t('pay.done') : t('pay.waiting'),
       render: (r) =>
-        r.balancePaid ? (
+        r.branchName ? (
+          <span title={t('pay.atBranchTip', { v0: String(r.branchName) })}>
+            <Badge variant="subtle" color="neutral">
+              {t('pay.atBranch')}
+            </Badge>
+          </span>
+        ) : r.balancePaid ? (
           <Badge variant="subtle" color="success">
             {t('pay.done')}
           </Badge>
@@ -344,7 +354,7 @@ export default function PaymentConfirm() {
                   {t('pay.confirmDeposit')}
                 </Button>
               )}
-              {d.depositPaid && !d.balancePaid && (
+              {d.depositPaid && !d.balancePaid && !d.branchName && (
                 <Button variant="primary" size="sm" onClick={() => confirm(d, 'balance')}>
                   {t('pay.confirmBalance')}
                 </Button>
@@ -399,7 +409,12 @@ export default function PaymentConfirm() {
                       label: t('pay.balance'),
                       value: d.balanceAmount != null ? won(d.balanceAmount) : null,
                     },
-                    { label: t('pay.balancePaid'), value: paidBadge(d.balancePaid) },
+                    {
+                      label: t('pay.balancePaid'),
+                      value: d.branchName
+                        ? t('pay.atBranchTip', { v0: d.branchName })
+                        : paidBadge(d.balancePaid),
+                    },
                   ],
                 },
               ]

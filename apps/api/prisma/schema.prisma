@@ -51,6 +51,7 @@ model OrgUnit {
   workOrders        WorkOrder[]
   commissionRules   CommissionRule[]        @relation("CommissionRuleOrg")
   invoices          Invoice[]               @relation("InvoiceOrg")
+  branchStatements  BranchStatement[]
   materialOrders    MaterialOrder[]
   calendarEvents    CalendarEvent[]
   noticeOrgUnits    NoticeOrgUnit[]         @relation("NoticeOrgUnits")
@@ -2352,6 +2353,67 @@ model AssignSetting {
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@map("assign_setting")
+}
+
+/// 가맹점 정산 설정(한 줄, id 'default') — 토스수수료 정액·이사수수료 비율. 내용은 packages/shared branch-statement.ts
+model SettlementSetting {
+  id        String   @id
+  data      Json
+  updatedBy String?  @map("updated_by") @db.Uuid
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("settlement_setting")
+}
+
+/// 가맹점 정산서 — 지점마다 '이 날까지' 쌓인 토스수수료·이사수수료를 한 장으로. 매달이 아니라 본사가 원할 때
+model BranchStatement {
+  id            String                @id @default(uuid()) @db.Uuid
+  statementNo   String                @unique @map("statement_no") // ST+YYMMDD+일련
+  orgUnitId     String                @map("org_unit_id") @db.Uuid
+  orgUnit       OrgUnit               @relation(fields: [orgUnitId], references: [id])
+  /// 이 날까지 쌓인 건
+  cutoff        DateTime              @db.Date
+  status        String                @default("ISSUED") // ISSUED 발행 | PAID 입금 완료 | CANCELED 취소
+  tossCount     Int                   @map("toss_count")
+  tossFee       Decimal               @map("toss_fee") @db.Decimal(14, 0)
+  moveCount     Int                   @map("move_count")
+  moveFee       Decimal               @map("move_fee") @db.Decimal(14, 0)
+  /// 이사수수료에서 빼는, 본사가 먼저 받은 계약금 합계
+  depositOffset Decimal               @map("deposit_offset") @db.Decimal(14, 0)
+  /// 청구액(음수면 본사가 지점에 줄 돈)
+  total         Decimal               @db.Decimal(14, 0)
+  memo          String?
+  issuedBy      String?               @map("issued_by") @db.Uuid
+  issuedAt      DateTime              @default(now()) @map("issued_at") @db.Timestamptz(6)
+  paidAt        DateTime?             @map("paid_at") @db.Timestamptz(6)
+  canceledAt    DateTime?             @map("canceled_at") @db.Timestamptz(6)
+  lines         BranchStatementLine[]
+
+  @@index([orgUnitId])
+  @@map("branch_statement")
+}
+
+/// 정산서 줄 — 접수 한 건의 토스수수료 또는 이사수수료(발행 때 값을 그대로 남긴다)
+model BranchStatementLine {
+  id           String          @id @default(uuid()) @db.Uuid
+  statementId  String          @map("statement_id") @db.Uuid
+  statement    BranchStatement @relation(fields: [statementId], references: [id], onDelete: Cascade)
+  kind         String // TOSS_FEE | MOVE_FEE
+  leadId       String          @map("lead_id") @db.Uuid
+  leadNo       String          @map("lead_no")
+  contractId   String?         @map("contract_id") @db.Uuid
+  customerName String          @map("customer_name")
+  region       String
+  date         DateTime?       @db.Date
+  base         Decimal?        @db.Decimal(14, 0)
+  rate         Decimal?        @db.Decimal(6, 4)
+  fee          Decimal         @db.Decimal(14, 0)
+  deposit      Decimal         @db.Decimal(14, 0)
+  amount       Decimal         @db.Decimal(14, 0)
+
+  @@index([statementId])
+  @@index([leadId, kind])
+  @@map("branch_statement_line")
 }
 
 model CsSetting {
