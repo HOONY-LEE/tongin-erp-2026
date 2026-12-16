@@ -153,6 +153,33 @@
 .unitField input:disabled {
   color: var(--ark-color-text-tertiary);
 }
+/* 통인 FIELD — 누르면 계산기 창이 뜨는 칸(입력칸과 같은 모양) */
+.unitFieldBtn {
+  width: 100%;
+  font: inherit;
+  text-align: right;
+  cursor: pointer;
+}
+.unitFieldBtn:disabled {
+  cursor: not-allowed;
+  background: var(--ark-color-gray-50);
+}
+.unitValue,
+.unitPlaceholder {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.unitPlaceholder {
+  color: var(--ark-color-text-tertiary);
+  font-weight: 500;
+}
+.unitFieldBtn:disabled .unitValue {
+  color: var(--ark-color-text-tertiary);
+}
 .unit {
   flex: none;
   font-size: calc(12px * var(--font-scale, 1));

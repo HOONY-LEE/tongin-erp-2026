@@ -1,6 +1,6 @@
+import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { KeyboardEvent, ReactNode } from 'react';
-import { Button } from '../ui';
+import { Button, NumberPad, usesNumberPad, type NumberPadKind } from '../ui';
 import styles from './estimate.module.css';
 
 export interface StepDef {
@@ -61,6 +61,15 @@ export function StepTabs({
 }
 
 /** 단위가 안쪽에 붙은 숫자 입력 — "0 CBM", "90,000 원" */
+/** 계산기 창 설정 — kind를 안 주면 단위가 '원'이면 금액, 아니면 소수 */
+export interface PadOptions {
+  kind?: NumberPadKind;
+  presets?: number[];
+  steps?: number[];
+  /** 창 제목(안 주면 ariaLabel) */
+  title?: string;
+}
+
 export function UnitField({
   value,
   onChange,
@@ -68,6 +77,7 @@ export function UnitField({
   disabled,
   ariaLabel,
   placeholder = '0',
+  pad,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -75,17 +85,52 @@ export function UnitField({
   disabled?: boolean;
   ariaLabel: string;
   placeholder?: string;
+  pad?: PadOptions;
 }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const money = unit === '원' || pad?.kind === 'money';
   // 금액은 천 단위 콤마로 보여준다. 값 자체는 숫자만 들고 있고(아래 onChange에서 콤마를 뺀다),
   // 보기만 바꾸는 것이라 저장·계산에는 영향이 없다.
   const shown =
-    unit === '원' && value
-      ? value.replace(/^(\d+)/, (int) => Number(int).toLocaleString('ko-KR'))
-      : value;
+    money && value ? value.replace(/^(\d+)/, (int) => Number(int).toLocaleString('ko-KR')) : value;
   const shownPlaceholder =
-    unit === '원' && /^\d+$/.test(placeholder)
-      ? Number(placeholder).toLocaleString('ko-KR')
-      : placeholder;
+    money && /^\d+$/.test(placeholder) ? Number(placeholder).toLocaleString('ko-KR') : placeholder;
+
+  // 통인 FIELD(손가락 입력)는 칸을 누르면 숫자 계산기 창이 뜬다 — 옛 전자계약 앱과 같은 방식
+  if (usesNumberPad()) {
+    return (
+      <>
+        <button
+          type="button"
+          className={`${styles.unitField} ${styles.unitFieldBtn}`}
+          disabled={disabled}
+          aria-label={ariaLabel}
+          onClick={() => setOpen(true)}
+        >
+          <span className={value ? styles.unitValue : styles.unitPlaceholder}>
+            {value ? shown : shownPlaceholder}
+          </span>
+          <span className={styles.unit}>{unit}</span>
+        </button>
+        <NumberPad
+          open={open}
+          title={pad?.title ?? t('numpad.input', { v0: ariaLabel })}
+          value={value}
+          unit={unit}
+          kind={pad?.kind ?? (money ? 'money' : 'decimal')}
+          presets={pad?.presets}
+          steps={pad?.steps}
+          onConfirm={(v) => {
+            onChange(v);
+            setOpen(false);
+          }}
+          onClose={() => setOpen(false)}
+        />
+      </>
+    );
+  }
+
   return (
     <div className={styles.unitField}>
       <input

@@ -269,6 +269,7 @@ export function CorpItemsTab({
                           value={i.qty}
                           unit={t('corp.ea')}
                           ariaLabel={t('corp.qty')}
+                          pad={{ kind: 'int', presets: [1, 2, 3, 4, 5] }}
                           onChange={(v) =>
                             patchSpace(s.uid, (x) => ({
                               ...x,
@@ -591,6 +592,7 @@ function ItemPicker({
                 value={unitCbm}
                 unit="CBM"
                 ariaLabel={t('corp.unitCbm')}
+                pad={{ kind: 'decimal', presets: [0.5, 1, 1.5, 2, 3] }}
                 disabled={!custom}
                 onChange={setUnitCbm}
               />
@@ -601,6 +603,7 @@ function ItemPicker({
                 value={qty}
                 unit={t('corp.ea')}
                 ariaLabel={t('corp.qty')}
+                pad={{ kind: 'int', presets: [1, 2, 3, 4, 5] }}
                 onChange={(v) => setQty(v.replace(/\D/g, ''))}
               />
             </label>
