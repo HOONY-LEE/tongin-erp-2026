@@ -174,6 +174,7 @@ export class EsignService {
         pay.pgProvider === 'TOSS'
           ? '입금하시면 자동으로 확인되어 계약이 확정됩니다.'
           : '입금 확인 후 계약이 확정됩니다.',
+        '※ 전자서명을 하지 않으셔도 계약금을 입금하시면 견적서 내용대로 계약이 성립한 것으로 봅니다.',
       );
     }
     lines.push('', `문의 ${CALL_CENTER}`);

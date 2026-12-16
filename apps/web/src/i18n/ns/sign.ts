@@ -12,6 +12,8 @@ export default defineNs({
     drawReq: '서명을 그려 주세요',
     nameReq: '서명하시는 분의 이름을 적어 주세요',
     agreeReq: '이용약관 및 개인정보 수집·활용에 동의해 주세요',
+    depositNotice:
+      '※ 서명을 하지 않으셔도 계약금을 입금하시면 견적서 내용에 동의한 것으로 보아 계약의 효력이 생깁니다.',
     signFailed: '서명하지 못했습니다',
     linkHelp1: '문자로 받은 링크를 다시 확인하시거나, 고객센터',
     linkHelp2: '으로 연락 주세요.',
@@ -50,6 +52,8 @@ export default defineNs({
     drawReq: 'Please draw your signature',
     nameReq: "Please enter the signer's name",
     agreeReq: 'Please agree to the terms and the collection and use of personal information',
+    depositNotice:
+      '※ Even without a signature, paying the deposit means you accept this quote and the contract takes effect.',
     signFailed: 'Could not sign',
     linkHelp1: 'Please check the link you received by SMS again, or contact customer service at',
     linkHelp2: '.',
@@ -88,6 +92,7 @@ export default defineNs({
     drawReq: '请绘制签名',
     nameReq: '请填写签名人姓名',
     agreeReq: '请同意使用条款及个人信息收集·使用',
+    depositNotice: '※ 即使未签名，支付定金即视为同意本报价内容，合同随即生效。',
     signFailed: '签名失败',
     linkHelp1: '请再次确认短信收到的链接，或联系客服',
     linkHelp2: '。',

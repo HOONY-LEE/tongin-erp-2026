@@ -359,6 +359,16 @@ export default function PublicSign() {
               onCheckedChange={(v) => setAgree(v === true)}
               label={t('sign.agree')}
             />
+            <p
+              style={{
+                margin: 0,
+                fontSize: 12,
+                color: 'var(--ark-color-text-tertiary)',
+                lineHeight: 1.5,
+              }}
+            >
+              {t('sign.depositNotice')}
+            </p>
             {error && <p className={styles.error}>{error}</p>}
             <Button
               variant="primary"
