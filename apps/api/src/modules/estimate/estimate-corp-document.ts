@@ -7,10 +7,11 @@ import {
 
 /**
  * 기업이전 견적 문서(HTML) — 옛 전자계약시스템 '기업이전 견적서' 미리보기와 같은 묶음.
- *  1쪽 견적서: 수신(고객사)·발신(본사) · 제목 · 내용(산출내역서 장마다 한 줄) · 상세 작업내역 · 일정·주소·부대조건 · 서명
- *  물품내역서: 물품정보 장마다 한 쪽(공간별 항목·수량·부피·처리, 공간 소계)
+ *  1쪽 견적서: 수신(고객사)·발신(본사) 카드 · 견적 내용(산출내역서 장마다 한 줄) → 총 견적가 · 상세 작업내역 · 일정·주소·부대조건 · 서명
+ *  물품내역서: 물품정보 장마다 한 쪽(요약 숫자 + 공간별 표)
  *  용역비 산출내역서: 산출내역서 장마다 한 쪽(재료비·차량비·노무비·기타 → 합계 … 견적가)
- * 브라우저 인쇄(PDF 저장)를 전제로 한다. 가정이사 문서(estimate-document.ts)와 같은 머리·바닥 모양.
+ * 가정이사 계약서(estimate-document.ts)와 같은 짜임·색(강조색 주황 하나, 카드·가는 선, 합계는 진한 묶음).
+ * 브라우저 인쇄(PDF 저장)를 전제로 한다.
  */
 
 const COMPANY = {
@@ -33,12 +34,13 @@ const day = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 10) : 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 const dayW = (d: Date | null | undefined) => (d ? `${day(d)}(${WEEK[d.getUTCDay()]})` : '');
 const phone = (v: string | null | undefined) => (v ? formatPhone(v) : '');
+const dash = (v: unknown) => (v == null || v === '' ? '--' : esc(v));
 
 const SECTION_LABEL: Record<B2bCostSection, string> = {
-  MATERIAL: '1. 재료비',
-  VEHICLE: '2. 차량비',
-  LABOR: '3. 노무비',
-  ETC: '4. 기타',
+  MATERIAL: '재료비',
+  VEHICLE: '차량비',
+  LABOR: '노무비',
+  ETC: '기타',
 };
 
 interface Addr {
@@ -96,19 +98,18 @@ export interface CorpDocInput {
       note: string | null;
     }[];
   }[];
-  handlings: { code: string; name: string }[];
+  handlings: { code: string; name: string; bucket?: string | null }[];
 }
-
-const addrLine = (a?: Addr | null) =>
-  a?.addr
-    ? `${esc(a.addr)}${a.addrDetail ? ` ${esc(a.addrDetail)}` : ''}${a.zipcode ? ` (${esc(a.zipcode)})` : ''}`
-    : '';
 
 export function renderCorpDocument(d: CorpDocInput): string {
   const b = d.basic;
   const serial = d.contractNo ?? d.estimateNo;
-  const handling = new Map(d.handlings.map((h) => [h.code, h.name]));
+  const handling = new Map(d.handlings.map((h) => [h.code, h]));
   const signed = !!d.signedAt;
+  const signedDate = signed
+    ? d.signedAt!.toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })
+    : '';
+  const vatText = d.vatMode === 'INCLUDED' ? '부가세 포함' : '부가세 별도';
 
   const sheets = d.sheets.map((s) => ({
     ...s,
@@ -126,68 +127,87 @@ export function renderCorpDocument(d: CorpDocInput): string {
     from?: Addr;
     to?: Addr;
   }[];
+  const pageCount = 1 + itemSheetNos.length + sheets.length;
 
-  const header = (title: string, right = '') =>
-    `<header class="head"><div class="logo"><span class="tag">마음까지 통하는 사람들 ~</span><span class="brand">통인익스프레스</span></div><div class="ttl"><h1>${title}</h1>${right}</div></header>`;
+  const wonU = (v: number) => `${won(v)}<span class="won">원</span>`;
+  const kv = (k: string, val: string) => `<div class="kv"><dt>${k}</dt><dd>${val}</dd></div>`;
+  const header = (title: string, sub: string) =>
+    `<header class="head"><div class="brand"><span class="brand-tag">마음까지 통하는 사람들</span><span class="brand-name">통인익스프레스</span></div><div class="title"><h1>${title}</h1><div class="title-meta"><span>문서번호 <b>${esc(serial)}</b></span>${sub}</div></div></header>`;
   let pageNo = 0;
   const footer = () =>
-    `<footer class="foot"><b>${COMPANY.web}</b><span>고객센터: ${COMPANY.callCenter}</span><span>본사: ${COMPANY.headOffice}</span><span>${COMPANY.address}</span><div class="serial">SERIAL NO.<br>${esc(serial)}</div></footer><div class="pageno">- ${++pageNo} -</div>`;
+    `<footer class="foot"><div class="foot-l"><b>${COMPANY.web}</b><span>고객센터 ${COMPANY.callCenter}</span><span>본사 ${COMPANY.headOffice}</span><span>${COMPANY.address}</span></div><div class="foot-r">${++pageNo} / ${pageCount}</div></footer>`;
+  /** 처리 방법 — 운반은 조용히, 경유·폐기처럼 다른 처리만 눈에 띄게 */
+  const handlingTag = (code: string) => {
+    const h = handling.get(code);
+    const name = h?.name ?? code;
+    if (!name) return '';
+    const cls =
+      h?.bucket === 'DISCARD' ? ' t-discard' : h?.bucket === 'TRANSIT' ? ' t-transit' : '';
+    return `<span class="tag${cls}">${esc(name)}</span>`;
+  };
+  const subMeta = `<span>고객사 <b>${dash(b?.clientCompany)}</b></span><span>작업일 <b>${dash(day(b?.workDate1))}</b></span>`;
 
   // ── 1쪽 견적서 ──
   const contentRows = sheets.length
     ? sheets
         .map(
-          (s) =>
-            `<tr><td>${esc(s.itemName)}</td><td>${esc(s.workType)}</td><td>${esc(s.workContent)}</td><td class="r">${won(s.totals.quoted)}</td><td>${esc(s.note)}</td></tr>`,
+          (s, i) =>
+            `<tr><td class="c-no">${i + 1}</td><td class="c-nm">${dash(s.itemName)}</td><td>${dash(s.workType)}</td><td class="c-memo">${esc(s.workContent)}</td><td class="c-num">${wonU(s.totals.quoted)}</td><td class="c-memo">${esc(s.note)}</td></tr>`,
         )
         .join('')
-    : '<tr><td colspan="5" class="muted">-</td></tr>';
-  const addrRows = addresses
-    .filter((a) => a.from?.addr || a.to?.addr)
-    .map(
-      (a, i) =>
-        `<tr><th>작업주소${i + 1}</th><td class="l">출발 : ${addrLine(a.from) || '-'}<br>도착 : ${addrLine(a.to) || '-'}</td></tr>`,
-    )
-    .join('');
+    : '<tr><td colspan="6" class="ls-empty-row">산출내역서가 없습니다.</td></tr>';
+  const route = (a: { from?: Addr; to?: Addr }, i: number, many: boolean) =>
+    `<div class="route">${place(`출발지${many ? ` ${i + 1}` : ''}`, a.from)}<div class="arrow">→</div>${place(`도착지${many ? ` ${i + 1}` : ''}`, a.to)}</div>`;
+  const place = (label: string, a?: Addr) =>
+    `<div class="place"><div class="place-k">${label}</div><div class="place-a">${a?.addr ? esc(a.addr) : '--'}</div>${a?.addrDetail || a?.zipcode ? `<div class="place-d">${esc(a?.addrDetail ?? '')}${a?.zipcode ? ` (${esc(a.zipcode)})` : ''}</div>` : ''}</div>`;
+  const shownAddr = addresses.filter((a) => a.from?.addr || a.to?.addr);
+  const details = [b?.workDetail1, b?.workDetail2].filter((x) => x && x.trim());
   const attach = [
     itemSheetNos.length ? `물품내역서 ${itemSheetNos.length}장` : '',
     sheets.length ? `용역비 산출내역서 ${sheets.length}장` : '',
   ]
     .filter(Boolean)
-    .join(', ');
-  const sigImg =
-    d.signatureImage && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(d.signatureImage)
-      ? `<img class="sig" src="${d.signatureImage}" alt="서명">`
-      : '';
+    .join(' · ');
+  const sigOk =
+    !!d.signatureImage && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(d.signatureImage);
 
   const quotePage = `<section class="page">
-${header('견적서', `<div class="date">DATE : ${esc(day(b?.quoteDate).replace(/-/g, '.'))}</div>`)}
-<table class="parties">
-<tr><th>수신</th><td>${esc(b?.clientCompany)}</td><th>발신</th><td>${esc(b?.hqCompany)}</td></tr>
-<tr><th>담당자</th><td>${esc(b?.clientContact)}</td><th>담당자</th><td>${esc(b?.hqContact)}</td></tr>
-<tr><th>TEL</th><td>${esc(phone(b?.clientPhone))}</td><th>TEL</th><td>${esc(phone(b?.hqPhone))}</td></tr>
-<tr><th>Email</th><td>${esc(b?.clientEmail)}</td><th>Email</th><td>${esc(b?.hqEmail)}</td></tr>
-</table>
-<h2>1. 제목: <span>${esc(b?.title)}</span></h2>
-<h2>2. 내용</h2>
-<table class="grid">
-<thead><tr><th style="width:24%">품명</th><th style="width:16%">작업구분</th><th>작업내용</th><th style="width:16%">금액(원)</th><th style="width:12%">비고</th></tr></thead>
-<tbody>${contentRows}</tbody>
-<tfoot><tr><th colspan="3">합계</th><td class="r b">${won(total)}</td><td>${d.vatMode === 'INCLUDED' ? 'VAT포함' : 'VAT별도'}</td></tr></tfoot>
-</table>
-<h2>3. 상세 작업 내역</h2>
-<div class="details"><div class="box">${esc(b?.workDetail1)}</div><div class="box">${esc(b?.workDetail2)}</div></div>
-<h2>4. 작업 일정 및 조건</h2>
-<table class="grid cond">
-<tr><th style="width:18%">작업 일정</th><td class="l">${esc(dayW(b?.workDate1))}${b?.workDate2 ? `<br>${esc(dayW(b.workDate2))}` : ''}</td></tr>
-${addrRows}
-<tr><th>부대조건</th><td class="l pre">${esc(b?.conditions)}</td></tr>
-</table>
-${attach ? `<p class="attach">붙임 &nbsp; 견적서 외 ${esc(attach)}</p>` : ''}
-<p class="closing">상기와 같이 견적을 제시합니다.<br><small>We hereby submit Quotation as above.</small></p>
-<div class="sign">
-<div class="issuer">${COMPANY.legalName}</div>
-<div class="line"><span>고객 확인 서명</span>${sigImg}<span class="who">${signed ? `${esc(d.signerName ?? b?.clientContact ?? '')} (전자서명 ${d.signedAt!.toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })})` : ''}</span></div>
+${header('기업이전 견적서', `<span>견적일 <b>${dash(day(b?.quoteDate))}</b></span><span class="badge${signed ? ' ok' : ''}">${signed ? '서명 완료' : '서명 전'}</span>`)}
+
+<div class="sec cols">
+<div class="card"><div class="card-k">수신 (고객사)</div><dl>${kv('회사', dash(b?.clientCompany))}${kv('담당자', dash(b?.clientContact))}${kv('전화번호', dash(phone(b?.clientPhone)))}${kv('이메일', dash(b?.clientEmail))}</dl></div>
+<div class="card"><div class="card-k">발신</div><dl>${kv('회사', dash(b?.hqCompany))}${kv('담당자', dash(b?.hqContact))}${kv('전화번호', dash(phone(b?.hqPhone)))}${kv('이메일', dash(b?.hqEmail))}</dl></div>
+</div>
+
+<div class="sec">
+<h2 class="sec-h"><i>01</i>견적 내용</h2>
+<div class="subject"><span>제목</span><b>${dash(b?.title)}</b></div>
+<table class="grid boxed"><colgroup><col style="width:9mm"><col style="width:38mm"><col style="width:24mm"><col><col style="width:30mm"><col style="width:26mm"></colgroup>
+<thead><tr><th class="c-no">No</th><th>품명</th><th>작업구분</th><th>작업내용</th><th class="c-num">금액</th><th>비고</th></tr></thead>
+<tbody>${contentRows}</tbody></table>
+<div class="total wide"><div class="total-main"><span>총 견적가</span><b>${wonU(total)}</b></div></div>
+<div class="vat">${vatText} 금액입니다.${attach ? ` &nbsp;붙임: ${esc(attach)}` : ''}</div>
+</div>
+
+<div class="sec">
+<h2 class="sec-h"><i>02</i>상세 작업 내역</h2>
+${details.length ? `<div class="${details.length > 1 ? 'cols' : ''}">${details.map((x) => `<div class="note">${esc(x)}</div>`).join('')}</div>` : '<div class="note"><span class="empty">상세 작업 내역이 없습니다.</span></div>'}
+</div>
+
+<div class="sec">
+<h2 class="sec-h"><i>03</i>작업 일정 · 조건</h2>
+<div class="dates two"><div class="hot"><span>작업일</span><b>${dash(dayW(b?.workDate1))}</b></div><div><span>작업일 (2차)</span><b>${dash(dayW(b?.workDate2))}</b></div></div>
+${shownAddr.map((a, i) => route(a, i, shownAddr.length > 1)).join('')}
+<div class="cond"><div class="cond-k">부대조건</div><div class="cond-v">${b?.conditions ? esc(b.conditions) : '<span class="empty">없음</span>'}</div></div>
+</div>
+
+<div class="sec">
+<h2 class="sec-h"><i>04</i>견적 확인</h2>
+<div class="agree">상기와 같이 견적을 제시합니다. <small>We hereby submit Quotation as above.</small></div>
+<div class="signs">
+<div class="sign"><div class="sign-k">고객사 확인</div>${sigOk ? `<img src="${d.signatureImage}" alt="서명">` : ''}<div class="sign-n"><b>${esc(signed ? (d.signerName ?? b?.clientContact ?? '') : (b?.clientCompany ?? ''))}</b><span>${signed ? `전자서명 ${signedDate}` : '(서명)'}</span></div></div>
+<div class="sign"><div class="sign-k">회사</div><div class="sign-n"><b>${esc(COMPANY.legalName)}</b><span>담당 ${dash(b?.hqContact)}</span></div></div>
+</div>
 </div>
 ${footer()}
 </section>`;
@@ -198,29 +218,34 @@ ${footer()}
       const spaces = d.spaces.filter((s) => s.sheetNo === no);
       let totalQty = 0;
       let totalCbm = 0;
+      let lineCount = 0;
       const blocks = spaces
         .map((s) => {
           const qty = s.items.reduce((a, i) => a + i.qty, 0);
           const vol = s.items.reduce((a, i) => a + n(i.unitCbm) * i.qty, 0);
           totalQty += qty;
           totalCbm += vol;
-          const rows = s.items
-            .map(
-              (i, k) =>
-                `<tr>${k === 0 ? `<th class="space" rowspan="${s.items.length + 1}">${esc(s.name)}</th>` : ''}<td class="l">[${esc(i.category)}] ${esc(i.name)}</td><td>${i.qty}</td><td>${cbm(n(i.unitCbm) * i.qty)}</td><td>${esc(handling.get(i.handling) ?? i.handling)}</td></tr>`,
-            )
-            .join('');
-          return `<table class="grid items"><colgroup><col style="width:16%"><col><col style="width:10%"><col style="width:14%"><col style="width:12%"></colgroup><thead><tr><th>공간</th><th>항목</th><th>수량</th><th>부피(CBM)</th><th>처리</th></tr></thead><tbody>${
-            s.items.length
-              ? rows
-              : `<tr><th class="space" rowspan="2">${esc(s.name)}</th><td class="l muted" colspan="4">-</td></tr>`
-          }<tr class="sub"><td>소계</td><td>${qty}</td><td>${cbm(vol)}</td><td></td></tr></tbody></table>`;
+          lineCount += s.items.length;
+          const rows = s.items.length
+            ? s.items
+                .map(
+                  (i, k) =>
+                    `<tr><td class="c-no">${k + 1}</td><td class="c-nm">${esc(i.name)}</td><td class="c-memo">${esc(i.category)}</td><td class="c-num">${i.qty}</td><td class="c-num">${cbm(n(i.unitCbm) * i.qty)}</td><td class="c-hd">${handlingTag(i.handling)}</td></tr>`,
+                )
+                .join('')
+            : '<tr><td colspan="6" class="ls-empty-row">넣은 물품이 없습니다.</td></tr>';
+          return `<div class="room"><div class="room-h"><b>${esc(s.name)}</b><span>${qty}개<i>·</i>${cbm(vol)} CBM</span></div><table class="grid"><colgroup><col style="width:10mm"><col style="width:58mm"><col><col style="width:16mm"><col style="width:20mm"><col style="width:22mm"></colgroup><thead><tr><th class="c-no">No</th><th>항목</th><th>분류</th><th class="c-num">수량</th><th class="c-num">CBM</th><th class="c-hd">처리</th></tr></thead><tbody>${rows}</tbody></table></div>`;
         })
         .join('');
       return `<section class="page">
-${header(`물품내역서 <small>${idx + 1}</small>`)}
+${header(`물품내역서${itemSheetNos.length > 1 ? ` <small>${idx + 1}</small>` : ''}`, subMeta)}
+<div class="stats">
+<div class="stat"><span>공간</span><b>${spaces.length}</b><small>곳</small></div>
+<div class="stat"><span>품목</span><b>${lineCount}</b><small>줄</small></div>
+<div class="stat"><span>물품 수량</span><b>${totalQty.toLocaleString('ko-KR')}</b><small>개</small></div>
+<div class="stat main"><span>전체 부피</span><b>${cbm(totalCbm)}</b><small>CBM</small></div>
+</div>
 ${blocks}
-<table class="grid totals"><tr><th>공간</th><td>${spaces.length}곳</td><th>물품 수량</th><td>${totalQty}개</td><th>전체 부피</th><td class="b">${cbm(totalCbm)} CBM</td></tr></table>
 ${footer()}
 </section>`;
     })
@@ -230,100 +255,156 @@ ${footer()}
   const costPages = sheets
     .map((s, idx) => {
       const t = s.totals;
-      const secRows = B2B_COST_SECTIONS.map((sec) => {
+      const rate = (r: Num) => `${Math.round(n(r) * 10000) / 100}%`;
+      const blocks = B2B_COST_SECTIONS.map((sec, si) => {
         const rows = s.rows.filter(
           (r) => r.section === sec && (r.name || n(r.qty) || n(r.unitPrice)),
         );
         const body = rows.length
           ? rows
               .map(
-                (r) =>
-                  `<tr><td class="l">${esc(r.name)}</td><td>${esc(r.spec)}</td><td>${n(r.qty).toLocaleString('ko-KR')}</td><td>${esc(r.unit)}</td><td class="r">${won(n(r.unitPrice))}</td><td class="r">${won(n(r.qty) * n(r.unitPrice))}</td><td>${esc(r.note)}</td></tr>`,
+                (r, k) =>
+                  `<tr><td class="c-no">${k + 1}</td><td class="c-nm">${esc(r.name)}</td><td class="c-memo">${esc(r.spec)}</td><td class="c-num">${n(r.qty).toLocaleString('ko-KR')}${r.unit ? `<span class="won">${esc(r.unit)}</span>` : ''}</td><td class="c-num">${won(n(r.unitPrice))}</td><td class="c-num b">${won(n(r.qty) * n(r.unitPrice))}</td><td class="c-memo">${esc(r.note)}</td></tr>`,
               )
               .join('')
-          : '<tr><td class="muted" colspan="7">-</td></tr>';
-        return `<tr class="sec"><th colspan="5" class="l">${SECTION_LABEL[sec]}</th><th class="r">${won(t.sections[sec])}</th><th></th></tr>${body}`;
+          : '<tr><td colspan="7" class="ls-empty-row">없음</td></tr>';
+        return `<div class="room"><div class="room-h"><b><i class="n">${si + 1}</i>${SECTION_LABEL[sec]}</b><span>${wonU(t.sections[sec])}</span></div><table class="grid"><colgroup><col style="width:9mm"><col style="width:40mm"><col style="width:28mm"><col style="width:20mm"><col style="width:24mm"><col style="width:26mm"><col></colgroup><thead><tr><th class="c-no">No</th><th>항목</th><th>규격</th><th class="c-num">수량</th><th class="c-num">단가</th><th class="c-num">금액</th><th>비고</th></tr></thead><tbody>${body}</tbody></table></div>`;
       }).join('');
-      const rate = (r: Num) => `${Math.round(n(r) * 10000) / 100}%`;
-      return `<section class="page">
-${header(`용역비 산출내역서 <small>${idx + 1}</small>`)}
-<table class="grid cond">
-<tr><th style="width:14%">품명</th><td class="l">${esc(s.itemName)}</td><th style="width:14%">작업구분</th><td class="l">${esc(s.workType)}</td></tr>
-<tr><th>작업내용</th><td class="l">${esc(s.workContent)}</td><th>비고</th><td class="l">${esc(s.note)}</td></tr>
+      return `<section class="page cost">
+${header(`용역비 산출내역서${sheets.length > 1 ? ` <small>${idx + 1}</small>` : ''}`, subMeta)}
+<div class="sec card"><dl class="kv2">${kv('품명', dash(s.itemName))}${kv('작업구분', dash(s.workType))}${kv('작업내용', dash(s.workContent))}${kv('비고', dash(s.note))}</dl></div>
+<h2 class="sec-h"><i>01</i>순용역원가</h2>
+${blocks}
+<div class="sec sums-wrap">
+<h2 class="sec-h"><i>02</i>견적가 산출</h2>
+<table class="price">
+<tr><th>순용역원가 합계</th><td></td><td>${wonU(t.subtotal)}</td></tr>
+<tr><th>공과잡비</th><td class="rate">${rate(s.overheadRate)}</td><td>${wonU(t.overhead)}</td></tr>
+<tr><th>일반관리비</th><td class="rate">${rate(s.adminRate)}</td><td>${wonU(t.admin)}</td></tr>
+<tr><th>이윤</th><td class="rate">${rate(s.profitRate)}</td><td>${wonU(t.profit)}</td></tr>
+<tr class="strong"><th>총 용역원가</th><td></td><td>${wonU(t.totalServiceCost)}</td></tr>
 </table>
-<h2>순용역원가</h2>
-<table class="grid cost">
-<thead><tr><th style="width:22%">항목</th><th style="width:16%">규격</th><th style="width:8%">수량</th><th style="width:7%">단위</th><th style="width:13%">단가(원)</th><th style="width:15%">금액(원)</th><th>비고</th></tr></thead>
-<tbody>${secRows}</tbody>
-</table>
-<table class="grid sums">
-<tr><th>5. 합계</th><td></td><td class="r">${won(t.subtotal)}</td></tr>
-<tr><th>6. 공과잡비</th><td>${rate(s.overheadRate)}</td><td class="r">${won(t.overhead)}</td></tr>
-<tr><th>7. 일반관리비</th><td>${rate(s.adminRate)}</td><td class="r">${won(t.admin)}</td></tr>
-<tr><th>8. 이윤</th><td>${rate(s.profitRate)}</td><td class="r">${won(t.profit)}</td></tr>
-<tr><th>9. 총 용역원가</th><td></td><td class="r b">${won(t.totalServiceCost)}</td></tr>
-<tr class="quoted"><th>10. 견적가</th><td>${d.vatMode === 'INCLUDED' ? 'VAT포함' : 'VAT별도'}</td><td class="r">${won(t.quoted)}</td></tr>
-</table>
+<div class="total"><div class="total-main"><span>견적가</span><b>${wonU(t.quoted)}</b></div></div>
+<div class="vat">${vatText} 금액입니다.</div>
+</div>
 ${footer()}
 </section>`;
     })
     .join('');
 
-  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>견적서 ${esc(serial)}</title><style>
+  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>기업이전 견적서 ${esc(serial)}</title><style>
 @page{size:A4;margin:0}
 *{box-sizing:border-box}
-body{margin:0;background:#e5e7eb;font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#111;font-size:11px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+:root{--ink:#111827;--ink2:#374151;--mute:#6b7280;--faint:#9ca3af;--line:#e5e7eb;--soft:#f8fafc;--brand:#ef7b2b;--brand-soft:#fff4ec}
+body{margin:0;background:#e5e7eb;font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:var(--ink);font-size:10.5px;line-height:1.45;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-variant-numeric:tabular-nums}
 .toolbar{position:sticky;top:0;z-index:2;display:flex;justify-content:center;gap:8px;padding:10px;background:#111827}
-.toolbar button{font:inherit;font-size:13px;font-weight:700;padding:8px 18px;border-radius:8px;border:0;cursor:pointer;background:#ef7b2b;color:#fff}
-.page{position:relative;width:210mm;min-height:297mm;margin:16px auto;padding:10mm 11mm 22mm;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.12)}
-.head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:6mm}
-.logo{display:flex;flex-direction:column;line-height:1.1}
-.logo .tag{font-size:8px;color:#ef7b2b}
-.logo .brand{font-size:21px;font-weight:900;color:#ef7b2b;letter-spacing:-.5px}
-.ttl{text-align:right}
-h1{margin:0;font-size:28px;font-weight:900;letter-spacing:-1px}
-h1 small{font-size:16px;color:#6b7280}
-.date{font-size:11px;color:#374151;margin-top:2px}
-h2{margin:5mm 0 2mm;font-size:13px;font-weight:800}
-h2 span{font-weight:600}
-table{width:100%;border-collapse:collapse}
-.parties{border-top:2px solid #111;border-bottom:2px solid #111}
-.parties th,.parties td{padding:6px 8px;border-bottom:1px solid #e5e7eb;font-size:12px}
-.parties th{background:#f3f4f6;width:12%;font-weight:600}
-.parties td{width:38%;font-weight:600}
-.grid th,.grid td{border:1px solid #d1d5db;padding:5px 6px;text-align:center;font-size:11px}
-.grid th{background:#f3f4f6;font-weight:600}
-.grid thead th{border-top:2px solid #111}
-.grid tfoot th,.grid tfoot td{border-top:1.5px solid #111;font-weight:800}
-.grid .l{text-align:left}
-.grid .r{text-align:right}
-.b{font-weight:800}
-.muted{color:#9ca3af}
-.pre{white-space:pre-wrap}
-.details{display:grid;grid-template-columns:1fr 1fr;gap:3mm}
-.details .box{min-height:18mm;border:1px solid #d1d5db;padding:6px 8px;white-space:pre-wrap;font-size:11px;line-height:1.5}
-.cond td{line-height:1.6}
-.attach{margin:4mm 0 0;font-size:12px}
-.closing{margin:8mm 0 4mm;text-align:center;font-size:14px;font-weight:700;line-height:1.6}
-.closing small{font-size:10px;font-weight:400;color:#6b7280}
-.sign .issuer{text-align:center;font-size:16px;font-weight:900;letter-spacing:1px;margin-bottom:4mm}
-.sign .line{display:flex;align-items:center;gap:12px;min-height:20mm;padding:6px 0;border-top:2px solid #111;border-bottom:2px solid #111;font-size:12px}
-.sign .sig{height:18mm;max-width:55mm;object-fit:contain;margin-left:auto}
-.sign .who{flex:1;text-align:right;color:#374151}
-.items{margin-bottom:4mm;break-inside:avoid}
-.items .space{background:#fff7ed;font-weight:700}
-.items td:nth-child(n){font-size:10px}
-.items tr.sub td{background:#f9fafb;font-weight:700}
-.totals{margin-top:3mm}
-.totals th,.totals td{border-top:2px solid #111}
-.cost tr.sec th{background:#fff7ed;font-weight:800}
-.sums{margin-top:3mm;width:60%;margin-left:auto}
-.sums th{text-align:left;width:45%}
-.sums tr.quoted th,.sums tr.quoted td{border-top:2px solid #111;font-size:14px;font-weight:900;color:#c2410c}
-.foot{position:absolute;left:11mm;right:11mm;bottom:9mm;display:flex;align-items:center;gap:18px;font-size:9px;color:#4b5563}
-.foot b{color:#111}
-.foot .serial{margin-left:auto;border:1px solid #9ca3af;padding:4px 14px;text-align:center;color:#111}
-.pageno{position:absolute;bottom:4mm;left:0;right:0;text-align:center;font-size:9px;color:#6b7280}
+.toolbar button{font:inherit;font-size:13px;font-weight:700;padding:8px 18px;border-radius:8px;border:0;cursor:pointer;background:var(--brand);color:#fff}
+.page{position:relative;width:210mm;min-height:297mm;margin:16px auto;padding:13mm 14mm 22mm;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.12)}
+.page::before{content:'';position:absolute;top:0;left:0;right:0;height:3mm;background:var(--brand)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:4mm;margin-bottom:5mm;border-bottom:1px solid var(--ink)}
+.brand{display:flex;flex-direction:column;line-height:1.15}
+.brand-tag{font-size:8px;color:var(--brand);letter-spacing:.2px}
+.brand-name{font-size:20px;font-weight:900;color:var(--brand);letter-spacing:-.5px}
+.title{text-align:right}
+h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.8px}
+h1 small{font-size:15px;color:var(--mute);font-weight:700}
+.title-meta{display:flex;gap:10px;justify-content:flex-end;margin-top:3px;font-size:9.5px;color:var(--mute)}
+.title-meta b{color:var(--ink);font-weight:700}
+.badge{display:inline-block;padding:1px 7px;border-radius:999px;font-size:9px;font-weight:700;background:var(--soft);color:var(--mute);border:1px solid var(--line)}
+.badge.ok{background:#ecfdf5;color:#047857;border-color:#a7f3d0}
+.sec{margin-bottom:5mm}
+.sec-h{display:flex;align-items:baseline;gap:6px;margin:0 0 2.5mm;font-size:11.5px;font-weight:800}
+.sec-h i{font-style:normal;color:var(--brand);font-size:10px;font-weight:800}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+.card{border:1px solid var(--line);border-radius:6px;padding:3mm 4mm}
+.card-k{font-size:9px;font-weight:700;color:var(--mute);margin-bottom:1.5mm}
+dl{margin:0}
+.kv{display:flex;gap:8px;padding:1mm 0}
+.kv dt{width:18mm;flex:none;color:var(--mute)}
+.kv dd{margin:0;font-weight:600;word-break:break-all}
+.kv2{display:grid;grid-template-columns:1fr 1fr;column-gap:6mm}
+.subject{display:flex;gap:8px;align-items:baseline;margin-bottom:2.5mm;padding:2.5mm 4mm;border-radius:6px;background:var(--soft);border:1px solid var(--line)}
+.subject span{font-size:9px;font-weight:700;color:var(--mute)}
+.subject b{font-size:12px}
+.route{display:grid;grid-template-columns:1fr 8mm 1fr;align-items:stretch;margin-top:3mm}
+.arrow{display:grid;place-items:center;color:var(--brand);font-size:16px;font-weight:700}
+.place{border:1px solid var(--line);border-radius:6px;padding:3mm 4mm}
+.place-k{font-size:9px;font-weight:700;color:var(--mute)}
+.place-a{margin-top:1mm;font-size:11.5px;font-weight:700}
+.place-d{color:var(--ink2)}
+.dates{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.dates.two{grid-template-columns:1fr 1fr}
+.dates div{padding:2.2mm 4mm;border-left:1px solid var(--line)}
+.dates div:first-child{border-left:0}
+.dates div>span{display:block;font-size:9px;color:var(--mute)}
+.dates b{font-size:11.5px}
+.dates .hot{background:var(--brand-soft)}
+.dates .hot span{color:var(--brand);font-weight:700}
+.cond{display:flex;gap:4mm;margin-top:3mm;padding:3mm 4mm;border:1px solid var(--line);border-radius:6px}
+.cond-k{flex:none;width:16mm;font-size:9px;font-weight:700;color:var(--mute)}
+.cond-v{white-space:pre-wrap;line-height:1.6}
+.note{min-height:14mm;padding:3mm 4mm;border-radius:6px;background:var(--soft);border:1px solid var(--line);white-space:pre-wrap;line-height:1.6}
+.empty{color:var(--faint)}
+.price{width:100%;border-collapse:collapse}
+.price th,.price td{padding:1.8mm 0;border-bottom:1px solid var(--line);font-size:10.5px}
+.price th{text-align:left;font-weight:500;color:var(--ink2)}
+.price td{text-align:right;font-weight:600}
+.price td.rate{color:var(--mute);font-weight:500;width:20mm}
+.price tr.strong th,.price tr.strong td{color:var(--ink);font-weight:800;border-bottom:1px solid var(--ink)}
+.won{margin-left:2px;font-size:9px;color:var(--mute);font-weight:500}
+.total{margin-top:3mm;border-radius:6px;overflow:hidden;border:1px solid var(--ink)}
+.total-main{display:flex;justify-content:space-between;align-items:baseline;padding:3mm 4mm;background:var(--ink);color:#fff}
+.total-main span{font-size:11px;font-weight:600}
+.total-main b{font-size:18px;font-weight:800;letter-spacing:-.3px}
+.total-main .won{color:#d1d5db}
+.total.wide{margin-left:auto;width:82mm}
+.vat{margin-top:1.5mm;text-align:right;font-size:9px;color:var(--mute)}
+.sums-wrap{width:96mm;margin-left:auto;margin-top:4mm;break-inside:avoid}
+.cost .room{margin-bottom:3mm}
+.cost .grid th,.cost .grid td{padding:1.4mm 3mm}
+.cost .price th,.cost .price td{padding:1.4mm 0}
+.cost .head{margin-bottom:5mm}
+.cost .sec{margin-bottom:4mm}
+.agree{margin-bottom:3mm;font-size:11px;font-weight:700}
+.agree small{margin-left:4px;font-size:9px;font-weight:400;color:var(--mute)}
+.signs{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+.sign{position:relative;height:26mm;border:1px solid var(--line);border-radius:6px;padding:3mm 4mm}
+.sign-k{font-size:9px;font-weight:700;color:var(--mute)}
+.sign-n{position:absolute;left:4mm;right:4mm;bottom:3mm;display:flex;justify-content:space-between;align-items:flex-end;padding-top:2mm;border-top:1px dashed var(--line)}
+.sign-n b{font-size:11.5px}
+.sign-n span{font-size:9px;color:var(--mute)}
+.sign img{position:absolute;right:6mm;top:3mm;height:17mm;max-width:50mm;object-fit:contain}
+.foot{position:absolute;left:14mm;right:14mm;bottom:9mm;display:flex;justify-content:space-between;align-items:center;padding-top:3mm;border-top:1px solid var(--line);font-size:8.5px;color:var(--mute)}
+.foot-l{display:flex;gap:12px}
+.foot-l b{color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm;margin-bottom:6mm}
+.stat{padding:3mm 4mm;border:1px solid var(--line);border-radius:6px}
+.stat>span{display:block;font-size:9px;color:var(--mute)}
+.stat b{font-size:16px;font-weight:800}
+.stat small{margin-left:2px;font-size:9.5px;color:var(--mute);font-weight:500}
+.stat.main{background:var(--ink);border-color:var(--ink);color:#fff}
+.stat.main span,.stat.main small{color:#d1d5db}
+.room{margin-bottom:5mm;break-inside:avoid}
+.room-h{display:flex;justify-content:space-between;align-items:center;padding:2mm 3mm;background:var(--soft);border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0}
+.room-h b{font-size:11.5px}
+.room-h b i.n{font-style:normal;color:var(--brand);margin-right:5px;font-size:10px}
+.room-h span{font-size:9.5px;color:var(--mute)}
+.room-h i{font-style:normal;margin:0 4px;color:var(--faint)}
+.grid{width:100%;border-collapse:collapse;border:1px solid var(--line);border-top:0}
+.grid.boxed{border-top:1px solid var(--line);border-radius:6px}
+.grid th,.grid td{padding:1.8mm 3mm;border-top:1px solid var(--line);font-size:10px;text-align:left}
+.grid th{font-size:9px;font-weight:600;color:var(--mute);background:#fff}
+.grid .c-no{text-align:center;color:var(--faint)}
+.grid td.c-nm{font-weight:600}
+.grid td.c-memo{color:var(--ink2)}
+.grid .c-hd{text-align:center}
+.grid .c-num{text-align:right;white-space:nowrap}
+.grid td.c-num{font-weight:600}
+.grid td.b{font-weight:800}
+.ls-empty-row{padding:4mm 0!important;text-align:center!important;color:var(--faint)}
+.tag{display:inline-block;padding:0 6px;border-radius:4px;font-size:9px;color:var(--mute);background:var(--soft);border:1px solid var(--line)}
+.tag.t-discard{color:#b91c1c;background:#fef2f2;border-color:#fecaca}
+.tag.t-transit{color:#1d4ed8;background:#eff6ff;border-color:#bfdbfe}
 @media print{body{background:#fff}.toolbar{display:none}.page{margin:0;box-shadow:none;page-break-after:always}}
 </style></head><body>
 <div class="toolbar"><button onclick="window.print()">인쇄 · PDF 저장</button></div>
