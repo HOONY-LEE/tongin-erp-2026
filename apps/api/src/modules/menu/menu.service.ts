@@ -46,6 +46,8 @@ const PERM_MENUS: [string, string][] = [
   ['chatbot', 'smsHistory'],
   ['territory', 'closures'],
   ['ceo-approvals', 'access-logs'],
+  // 업무 흐름 — 대표님 지시로 모든 직원이 보고 답을 함께 적는다(직원 연결 계정이면 누구나)
+  ['business-flow', 'knowledge'],
 ];
 function withPermMenus(layout: MenuLayout): MenuLayout {
   const have = new Set(layoutKeys(layout));
