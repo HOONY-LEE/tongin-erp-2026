@@ -4,7 +4,8 @@ import { lazy, Suspense, useState } from 'react';
 import { Map as MapIcon, Settings } from 'lucide-react';
 import { api, ApiError } from '../../lib/api';
 import { useAuth } from '../../auth/AuthContext';
-import { Button, Input, Modal, useToast } from '../ui';
+import { Button, Input, Modal, usesNumberPad, useToast } from '../ui';
+import { UnitField } from './parts';
 import type { DistanceRule, EstimateDetailData } from './types';
 import styles from './estimate.module.css';
 import { fs } from '../../lib/fontScale';
@@ -155,18 +156,50 @@ export function DistanceCard({
         }
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <Input
-            label={t('est.freeKm')}
-            inputMode="numeric"
-            value={form.freeKm}
-            onChange={(e) => setForm((f) => ({ ...f, freeKm: e.target.value.replace(/\D/g, '') }))}
-          />
-          <Input
-            label={t('est.perKm')}
-            inputMode="numeric"
-            value={form.perKm}
-            onChange={(e) => setForm((f) => ({ ...f, perKm: e.target.value.replace(/\D/g, '') }))}
-          />
+          {/* 통인 FIELD는 숫자 계산기 창(무료 거리는 정수 km, km당 금액은 금액) — works는 그대로 타이핑 */}
+          {usesNumberPad() ? (
+            <>
+              <label className={styles.field}>
+                <span className={styles.fieldLabel}>{t('est.freeKm')}</span>
+                <UnitField
+                  value={form.freeKm}
+                  onChange={(v) => setForm((f) => ({ ...f, freeKm: v.replace(/\D/g, '') }))}
+                  unit="km"
+                  ariaLabel={t('est.freeKm')}
+                  pad={{ kind: 'int', presets: [10, 20, 30, 50] }}
+                />
+              </label>
+              <label className={styles.field}>
+                <span className={styles.fieldLabel}>{t('est.perKm')}</span>
+                <UnitField
+                  value={form.perKm}
+                  onChange={(v) => setForm((f) => ({ ...f, perKm: v.replace(/\D/g, '') }))}
+                  unit={t('numpad.won')}
+                  ariaLabel={t('est.perKm')}
+                  pad={{ kind: 'money' }}
+                />
+              </label>
+            </>
+          ) : (
+            <>
+              <Input
+                label={t('est.freeKm')}
+                inputMode="numeric"
+                value={form.freeKm}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, freeKm: e.target.value.replace(/\D/g, '') }))
+                }
+              />
+              <Input
+                label={t('est.perKm')}
+                inputMode="numeric"
+                value={form.perKm}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, perKm: e.target.value.replace(/\D/g, '') }))
+                }
+              />
+            </>
+          )}
           <div style={{ fontSize: fs(13), color: 'var(--ark-color-text-secondary)' }}>
             {t('est.distExample')}
           </div>
