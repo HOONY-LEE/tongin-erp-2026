@@ -458,6 +458,65 @@
   font-size: 11px;
   color: var(--ark-color-text-tertiary);
 }
+/* 사람마다 단 답(댓글) */
+.cmts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cmt {
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--ark-color-bg-subtle, rgba(0, 0, 0, 0.03));
+}
+.cmtHead {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12px;
+}
+.cmtHead span {
+  font-size: 11px;
+  color: var(--ark-color-text-tertiary);
+}
+.cmtActs {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: auto;
+}
+.cmtActs button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 11px;
+  color: var(--ark-color-text-secondary);
+  cursor: pointer;
+}
+.cmtActs button:hover {
+  text-decoration: underline;
+}
+.cmtBody {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.cmtEdit,
+.cmtNew {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 2px;
+}
+.cmtBtns {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
 .exportBar {
   display: flex;
   align-items: center;
