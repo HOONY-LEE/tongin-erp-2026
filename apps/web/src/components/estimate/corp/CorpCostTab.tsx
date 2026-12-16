@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Plus } from 'lucide-react';
 import { B2B_COST_SECTIONS, b2bSheetTotals, type B2bCostSection } from '@tongin/shared';
 import { api, ApiError } from '../../../lib/api';
-import { Input, useToast } from '../../ui';
+import { Input, NumberPad, usesNumberPad, useToast, type NumberPadKind } from '../../ui';
 import { SaveBar } from '../parts';
 import styles from '../estimate.module.css';
 import c from './corp.module.css';
@@ -104,21 +104,56 @@ const totalsOf = (s: SheetF) =>
     quotedOverride: s.quotedOverride === '' ? null : num(s.quotedOverride),
   });
 
-/** 숫자 칸 — 보일 때만 천 단위 콤마 */
+/** 숫자 칸 — 보일 때만 천 단위 콤마. 통인 FIELD에서는 누르면 숫자 계산기 창이 뜬다 */
 function NumCell({
   value,
   onChange,
   disabled,
   label,
   decimals,
+  kind,
+  unit,
 }: {
   value: string;
   onChange: (v: string) => void;
   disabled?: boolean;
   label: string;
   decimals?: boolean;
+  /** 계산기 종류(안 주면 decimals면 소수, 아니면 금액) */
+  kind?: NumberPadKind;
+  unit?: string;
 }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
   const shown = value ? value.replace(/^(\d+)/, (n) => Number(n).toLocaleString('ko-KR')) : '';
+  if (usesNumberPad()) {
+    const padKind = kind ?? (decimals ? 'decimal' : 'money');
+    return (
+      <>
+        <button
+          type="button"
+          className={`${c.cell} ${c.cellNum} ${c.cellBtn}`}
+          aria-label={label}
+          disabled={disabled}
+          onClick={() => setOpen(true)}
+        >
+          {shown}
+        </button>
+        <NumberPad
+          open={open}
+          title={t('numpad.input', { v0: label })}
+          value={value}
+          unit={unit ?? (padKind === 'money' ? t('numpad.won') : undefined)}
+          kind={padKind}
+          onConfirm={(v) => {
+            onChange(v);
+            setOpen(false);
+          }}
+          onClose={() => setOpen(false)}
+        />
+      </>
+    );
+  }
   return (
     <input
       className={`${c.cell} ${c.cellNum}`}
@@ -215,6 +250,7 @@ export function CorpCostTab({
           disabled={!money}
           label={label}
           decimals
+          unit="%"
         />
         %
       </span>

@@ -310,6 +310,7 @@ export function ItemsTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
                   value={form.totalTon}
                   unit={VOLUME_UNIT_LABEL.TON}
                   ariaLabel={t('est.tonTotal')}
+                  pad={{ kind: 'decimal', presets: [1, 2.5, 3.5, 5, 7.5, 11] }}
                   disabled={!canEdit}
                   onChange={(v) => setForm((f) => ({ ...f, totalTon: v }))}
                 />
@@ -415,6 +416,12 @@ export function ItemsTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
                       unit={unitText}
                       ariaLabel={`${row.itemName || t('est.item')} ${isTon ? t('est.qty') : t('est.v')}`}
                       placeholder={isTon ? '1' : '0'}
+                      // 옛 앱과 같은 바로 고르기 — 수량(톤 견적)은 1~5개, 부피는 0.5~3 CBM
+                      pad={
+                        isTon
+                          ? { kind: 'int', presets: [1, 2, 3, 4, 5] }
+                          : { kind: 'decimal', presets: [0.5, 1, 1.5, 2, 3] }
+                      }
                       disabled={!canEdit}
                       onChange={(v) => patchRow(room.uid, row.uid, { [valueKey]: v })}
                     />

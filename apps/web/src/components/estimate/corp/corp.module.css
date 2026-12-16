@@ -533,3 +533,13 @@
     padding: 0 10px;
   }
 }
+
+/* 통인 FIELD — 누르면 숫자 계산기 창이 뜨는 칸 */
+.cellBtn {
+  min-height: 34px;
+  font: inherit;
+  cursor: pointer;
+}
+.cellBtn:disabled {
+  cursor: not-allowed;
+}
