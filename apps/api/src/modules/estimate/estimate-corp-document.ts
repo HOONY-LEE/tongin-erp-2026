@@ -101,6 +101,58 @@ export interface CorpDocInput {
   handlings: { code: string; name: string; bucket?: string | null }[];
 }
 
+// ── 쪽 나누기 — 인쇄 때 표가 다음 장으로 넘어가면 머리글이 없어지므로, 높이를 어림해 미리 쪽을 나눈다(단위 mm) ──
+/** 머리글·바닥을 뺀 한 쪽 본문 높이(297 − 위아래 여백 35 − 머리글 24), 조금 남겨 둔다 */
+const BODY_H = 233;
+const STATS_H = 23; // 물품내역서 첫 쪽 요약 숫자
+const COST_INFO_H = 31; // 산출내역서 첫 쪽 품명 카드 + 구역 제목
+const SUMS_H = 70; // 산출내역서 마지막 쪽 견적가 산출
+const ROOM_OVERHEAD = 21; // 공간 띠 + 표 머리 + 아래 간격
+const COST_OVERHEAD = 18;
+/** 한 줄 높이 — 칸 너비보다 긴 글은 줄이 늘어난다 */
+const rowH = (text: string | null | undefined, perLine: number, base = 7.8) =>
+  base + 3.7 * (Math.max(1, Math.ceil([...(text ?? '')].length / perLine)) - 1);
+
+interface Block {
+  head: (cont: boolean) => string;
+  table: string;
+  overhead: number;
+  rows: { html: string; h: number }[];
+}
+/** 묶음(공간·비용 항목)들을 쪽마다 나눈다. 묶음이 쪽을 넘으면 다음 쪽에 '이어서' 머리를 달고 계속, tail은 마지막 쪽에 들어갈 높이 */
+function paginate(blocks: Block[], firstCap: number, nextCap: number, tail: number): string[] {
+  const pages: string[] = [];
+  let cur = '';
+  let cap = firstCap;
+  let used = 0;
+  const newPage = () => {
+    pages.push(cur);
+    cur = '';
+    cap = nextCap;
+    used = 0;
+  };
+  for (const b of blocks) {
+    let i = 0;
+    let cont = false;
+    while (i < b.rows.length) {
+      if (used > 0 && used + b.overhead + b.rows[i].h > cap) newPage();
+      used += b.overhead;
+      let html = '';
+      while (i < b.rows.length && (html === '' || used + b.rows[i].h <= cap)) {
+        html += b.rows[i].html;
+        used += b.rows[i].h;
+        i++;
+      }
+      cur += `<div class="room">${b.head(cont)}<table class="grid">${b.table}<tbody>${html}</tbody></table></div>`;
+      cont = true;
+      if (i < b.rows.length) newPage();
+    }
+  }
+  if (tail && used > 0 && used + tail > cap) newPage();
+  pages.push(cur);
+  return pages;
+}
+
 export function renderCorpDocument(d: CorpDocInput): string {
   const b = d.basic;
   const serial = d.contractNo ?? d.estimateNo;
@@ -127,7 +179,6 @@ export function renderCorpDocument(d: CorpDocInput): string {
     from?: Addr;
     to?: Addr;
   }[];
-  const pageCount = 1 + itemSheetNos.length + sheets.length;
 
   const wonU = (v: number) => `${won(v)}<span class="won">원</span>`;
   const kv = (k: string, val: string) => `<div class="kv"><dt>${k}</dt><dd>${val}</dd></div>`;
@@ -135,7 +186,7 @@ export function renderCorpDocument(d: CorpDocInput): string {
     `<header class="head"><div class="brand"><span class="brand-tag">마음까지 통하는 사람들</span><span class="brand-name">통인익스프레스</span></div><div class="title"><h1>${title}</h1><div class="title-meta"><span>문서번호 <b>${esc(serial)}</b></span>${sub}</div></div></header>`;
   let pageNo = 0;
   const footer = () =>
-    `<footer class="foot"><div class="foot-l"><b>${COMPANY.web}</b><span>고객센터 ${COMPANY.callCenter}</span><span>본사 ${COMPANY.headOffice}</span><span>${COMPANY.address}</span></div><div class="foot-r">${++pageNo} / ${pageCount}</div></footer>`;
+    `<footer class="foot"><div class="foot-l"><b>${COMPANY.web}</b><span>고객센터 ${COMPANY.callCenter}</span><span>본사 ${COMPANY.headOffice}</span><span>${COMPANY.address}</span></div><div class="foot-r">${++pageNo} / __PAGES__</div></footer>`;
   /** 처리 방법 — 운반은 조용히, 경유·폐기처럼 다른 처리만 눈에 띄게 */
   const handlingTag = (code: string) => {
     const h = handling.get(code);
@@ -213,69 +264,84 @@ ${footer()}
 </section>`;
 
   // ── 물품내역서: 물품정보 장마다 한 쪽 ──
+  const itemHead = `<colgroup><col style="width:10mm"><col style="width:58mm"><col><col style="width:16mm"><col style="width:20mm"><col style="width:22mm"></colgroup><thead><tr><th class="c-no">No</th><th>항목</th><th>분류</th><th class="c-num">수량</th><th class="c-num">CBM</th><th class="c-hd">처리</th></tr></thead>`;
   const itemPages = itemSheetNos
     .map((no, idx) => {
       const spaces = d.spaces.filter((s) => s.sheetNo === no);
       let totalQty = 0;
       let totalCbm = 0;
       let lineCount = 0;
-      const blocks = spaces
-        .map((s) => {
-          const qty = s.items.reduce((a, i) => a + i.qty, 0);
-          const vol = s.items.reduce((a, i) => a + n(i.unitCbm) * i.qty, 0);
-          totalQty += qty;
-          totalCbm += vol;
-          lineCount += s.items.length;
-          const rows = s.items.length
-            ? s.items
-                .map(
-                  (i, k) =>
-                    `<tr><td class="c-no">${k + 1}</td><td class="c-nm">${esc(i.name)}</td><td class="c-memo">${esc(i.category)}</td><td class="c-num">${i.qty}</td><td class="c-num">${cbm(n(i.unitCbm) * i.qty)}</td><td class="c-hd">${handlingTag(i.handling)}</td></tr>`,
-                )
-                .join('')
-            : '<tr><td colspan="6" class="ls-empty-row">넣은 물품이 없습니다.</td></tr>';
-          return `<div class="room"><div class="room-h"><b>${esc(s.name)}</b><span>${qty}개<i>·</i>${cbm(vol)} CBM</span></div><table class="grid"><colgroup><col style="width:10mm"><col style="width:58mm"><col><col style="width:16mm"><col style="width:20mm"><col style="width:22mm"></colgroup><thead><tr><th class="c-no">No</th><th>항목</th><th>분류</th><th class="c-num">수량</th><th class="c-num">CBM</th><th class="c-hd">처리</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-        })
-        .join('');
-      return `<section class="page">
-${header(`물품내역서${itemSheetNos.length > 1 ? ` <small>${idx + 1}</small>` : ''}`, subMeta)}
-<div class="stats">
+      const blocks: Block[] = spaces.map((s) => {
+        const qty = s.items.reduce((a, i) => a + i.qty, 0);
+        const vol = s.items.reduce((a, i) => a + n(i.unitCbm) * i.qty, 0);
+        totalQty += qty;
+        totalCbm += vol;
+        lineCount += s.items.length;
+        return {
+          head: (cont) =>
+            `<div class="room-h"><b>${esc(s.name)}${cont ? '<em class="cont">이어서</em>' : ''}</b><span>${qty}개<i>·</i>${cbm(vol)} CBM</span></div>`,
+          table: itemHead,
+          overhead: ROOM_OVERHEAD,
+          rows: s.items.length
+            ? s.items.map((i, k) => ({
+                html: `<tr><td class="c-no">${k + 1}</td><td class="c-nm">${esc(i.name)}</td><td class="c-memo">${esc(i.category)}</td><td class="c-num">${i.qty}</td><td class="c-num">${cbm(n(i.unitCbm) * i.qty)}</td><td class="c-hd">${handlingTag(i.handling)}</td></tr>`,
+                h: rowH(i.name, 19),
+              }))
+            : [
+                {
+                  html: '<tr><td colspan="6" class="ls-empty-row">넣은 물품이 없습니다.</td></tr>',
+                  h: 11,
+                },
+              ],
+        };
+      });
+      const title = `물품내역서${itemSheetNos.length > 1 ? ` <small>${idx + 1}</small>` : ''}`;
+      const stats = `<div class="stats">
 <div class="stat"><span>공간</span><b>${spaces.length}</b><small>곳</small></div>
 <div class="stat"><span>품목</span><b>${lineCount}</b><small>줄</small></div>
 <div class="stat"><span>물품 수량</span><b>${totalQty.toLocaleString('ko-KR')}</b><small>개</small></div>
 <div class="stat main"><span>전체 부피</span><b>${cbm(totalCbm)}</b><small>CBM</small></div>
-</div>
-${blocks}
+</div>`;
+      return paginate(blocks, BODY_H - STATS_H, BODY_H, 0)
+        .map(
+          (body, p) => `<section class="page">
+${header(p ? `${title}<em class="cont">이어서</em>` : title, subMeta)}
+${p ? '' : stats}
+${body}
 ${footer()}
-</section>`;
+</section>`,
+        )
+        .join('');
     })
     .join('');
 
-  // ── 용역비 산출내역서: 장마다 한 쪽 ──
+  // ── 용역비 산출내역서: 장마다 한 쪽(넘치면 다음 쪽에 머리글을 다시) ──
+  const costHead = `<colgroup><col style="width:9mm"><col style="width:40mm"><col style="width:28mm"><col style="width:20mm"><col style="width:24mm"><col style="width:26mm"><col></colgroup><thead><tr><th class="c-no">No</th><th>항목</th><th>규격</th><th class="c-num">수량</th><th class="c-num">단가</th><th class="c-num">금액</th><th>비고</th></tr></thead>`;
   const costPages = sheets
     .map((s, idx) => {
       const t = s.totals;
       const rate = (r: Num) => `${Math.round(n(r) * 10000) / 100}%`;
-      const blocks = B2B_COST_SECTIONS.map((sec, si) => {
+      const blocks: Block[] = B2B_COST_SECTIONS.map((sec, si) => {
         const rows = s.rows.filter(
           (r) => r.section === sec && (r.name || n(r.qty) || n(r.unitPrice)),
         );
-        const body = rows.length
-          ? rows
-              .map(
-                (r, k) =>
-                  `<tr><td class="c-no">${k + 1}</td><td class="c-nm">${esc(r.name)}</td><td class="c-memo">${esc(r.spec)}</td><td class="c-num">${n(r.qty).toLocaleString('ko-KR')}${r.unit ? `<span class="won">${esc(r.unit)}</span>` : ''}</td><td class="c-num">${won(n(r.unitPrice))}</td><td class="c-num b">${won(n(r.qty) * n(r.unitPrice))}</td><td class="c-memo">${esc(r.note)}</td></tr>`,
-              )
-              .join('')
-          : '<tr><td colspan="7" class="ls-empty-row">없음</td></tr>';
-        return `<div class="room"><div class="room-h"><b><i class="n">${si + 1}</i>${SECTION_LABEL[sec]}</b><span>${wonU(t.sections[sec])}</span></div><table class="grid"><colgroup><col style="width:9mm"><col style="width:40mm"><col style="width:28mm"><col style="width:20mm"><col style="width:24mm"><col style="width:26mm"><col></colgroup><thead><tr><th class="c-no">No</th><th>항목</th><th>규격</th><th class="c-num">수량</th><th class="c-num">단가</th><th class="c-num">금액</th><th>비고</th></tr></thead><tbody>${body}</tbody></table></div>`;
-      }).join('');
-      return `<section class="page cost">
-${header(`용역비 산출내역서${sheets.length > 1 ? ` <small>${idx + 1}</small>` : ''}`, subMeta)}
-<div class="sec card"><dl class="kv2">${kv('품명', dash(s.itemName))}${kv('작업구분', dash(s.workType))}${kv('작업내용', dash(s.workContent))}${kv('비고', dash(s.note))}</dl></div>
-<h2 class="sec-h"><i>01</i>순용역원가</h2>
-${blocks}
-<div class="sec sums-wrap">
+        return {
+          head: (cont) =>
+            `<div class="room-h"><b><i class="n">${si + 1}</i>${SECTION_LABEL[sec]}${cont ? '<em class="cont">이어서</em>' : ''}</b><span>${wonU(t.sections[sec])}</span></div>`,
+          table: costHead,
+          overhead: COST_OVERHEAD,
+          rows: rows.length
+            ? rows.map((r, k) => ({
+                html: `<tr><td class="c-no">${k + 1}</td><td class="c-nm">${esc(r.name)}</td><td class="c-memo">${esc(r.spec)}</td><td class="c-num">${n(r.qty).toLocaleString('ko-KR')}${r.unit ? `<span class="won">${esc(r.unit)}</span>` : ''}</td><td class="c-num">${won(n(r.unitPrice))}</td><td class="c-num b">${won(n(r.qty) * n(r.unitPrice))}</td><td class="c-memo">${esc(r.note)}</td></tr>`,
+                h: Math.max(rowH(r.name, 13, 7.2), rowH(r.note, 9, 7.2)),
+              }))
+            : [{ html: '<tr><td colspan="7" class="ls-empty-row">없음</td></tr>', h: 10 }],
+        };
+      });
+      const title = `용역비 산출내역서${sheets.length > 1 ? ` <small>${idx + 1}</small>` : ''}`;
+      const info = `<div class="sec card"><dl class="kv2">${kv('품명', dash(s.itemName))}${kv('작업구분', dash(s.workType))}${kv('작업내용', dash(s.workContent))}${kv('비고', dash(s.note))}</dl></div>
+<h2 class="sec-h"><i>01</i>순용역원가</h2>`;
+      const sums = `<div class="sec sums-wrap">
 <h2 class="sec-h"><i>02</i>견적가 산출</h2>
 <table class="price">
 <tr><th>순용역원가 합계</th><td></td><td>${wonU(t.subtotal)}</td></tr>
@@ -286,12 +352,21 @@ ${blocks}
 </table>
 <div class="total"><div class="total-main"><span>견적가</span><b>${wonU(t.quoted)}</b></div></div>
 <div class="vat">${vatText} 금액입니다.</div>
-</div>
+</div>`;
+      const pages = paginate(blocks, BODY_H - COST_INFO_H, BODY_H, SUMS_H);
+      return pages
+        .map(
+          (body, p) => `<section class="page cost">
+${header(p ? `${title}<em class="cont">이어서</em>` : title, subMeta)}
+${p ? '' : info}
+${body}
+${p === pages.length - 1 ? sums : ''}
 ${footer()}
-</section>`;
+</section>`,
+        )
+        .join('');
     })
     .join('');
-
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>기업이전 견적서 ${esc(serial)}</title><style>
 @page{size:A4;margin:0}
 *{box-sizing:border-box}
@@ -387,6 +462,9 @@ dl{margin:0}
 .room{margin-bottom:5mm;break-inside:avoid}
 .room-h{display:flex;justify-content:space-between;align-items:center;padding:2mm 3mm;background:var(--soft);border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0}
 .room-h b{font-size:11.5px}
+.cont{font-style:normal;margin-left:6px;padding:0 6px;border-radius:4px;font-size:9px;font-weight:600;color:var(--mute);background:var(--soft);border:1px solid var(--line);vertical-align:middle}
+h1 .cont{font-size:10px}
+.room{break-inside:auto}
 .room-h b i.n{font-style:normal;color:var(--brand);margin-right:5px;font-size:10px}
 .room-h span{font-size:9.5px;color:var(--mute)}
 .room-h i{font-style:normal;margin:0 4px;color:var(--faint)}
@@ -411,5 +489,5 @@ dl{margin:0}
 ${quotePage}
 ${itemPages}
 ${costPages}
-</body></html>`;
+</body></html>`.replace(/__PAGES__/g, String(pageNo));
 }
