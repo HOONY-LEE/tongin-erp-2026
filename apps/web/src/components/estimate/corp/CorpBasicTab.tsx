@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, X } from 'lucide-react';
 import { api, ApiError } from '../../../lib/api';
-import { DatePicker, Input, PhoneInput, Textarea, useToast } from '../../ui';
+import { DatePicker, Input, PhoneInput, Textarea, usesNumberPad, useToast } from '../../ui';
 import { AddressField } from '../../ui/AddressField';
-import { SaveBar } from '../parts';
+import { SaveBar, UnitField } from '../parts';
 import styles from '../estimate.module.css';
 import c from './corp.module.css';
 import { useCorpForm } from './useCorpForm';
@@ -180,11 +180,22 @@ export function CorpBasicTab({ estimateId, data, canEdit, onSaved, onDirtyChange
             <span className={styles.fieldLabel}>
               {t('corp.employees')} ({t('corp.people')})
             </span>
-            <Input
-              inputMode="numeric"
-              value={form.employeeCount}
-              onChange={(e) => set('employeeCount', e.target.value.replace(/\D/g, ''))}
-            />
+            {/* 통인 FIELD는 숫자 계산기 창(정수), works는 그대로 타이핑 */}
+            {usesNumberPad() ? (
+              <UnitField
+                value={form.employeeCount}
+                onChange={(v) => set('employeeCount', v.replace(/\D/g, ''))}
+                unit={t('corp.people')}
+                ariaLabel={t('corp.employees')}
+                pad={{ kind: 'int', steps: [10, 50, 100] }}
+              />
+            ) : (
+              <Input
+                inputMode="numeric"
+                value={form.employeeCount}
+                onChange={(e) => set('employeeCount', e.target.value.replace(/\D/g, ''))}
+              />
+            )}
           </label>
           <label className={styles.field}>
             <span className={styles.fieldLabel}>
