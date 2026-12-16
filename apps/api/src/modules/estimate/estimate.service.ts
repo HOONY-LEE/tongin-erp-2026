@@ -1488,7 +1488,7 @@ export class EstimateService implements OnModuleInit {
         orderBy: { sheetNo: 'asc' },
         include: { rows: { orderBy: { sortOrder: 'asc' } } },
       }),
-      this.prisma.handlingMethod.findMany({ select: { code: true, name: true } }),
+      this.prisma.handlingMethod.findMany({ select: { code: true, name: true, bucket: true } }),
     ]);
     return renderCorpDocument({
       estimateNo: e.estimateNo,
