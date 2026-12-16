@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { Button, ListPage, SegmentedControl, Textarea, useToast } from '../components/ui';
+import { useAuth } from '../auth/AuthContext';
 import { api, ApiError } from '../lib/api';
 import { fmtDateTime } from '../lib/dateFormat';
 import {
@@ -90,29 +91,48 @@ export default function BusinessFlow() {
     if (w) w.scrollLeft = (w.scrollWidth - w.clientWidth) / 2;
   }, []);
   const toast = useToast();
-  const [answers, setAnswers] = useState<Record<string, Answer>>({});
+  const { user } = useAuth();
+  const [answers, setAnswers] = useState<Record<string, Answer[]>>({});
 
   useEffect(() => {
     api<Answer[]>('/flow-answers')
-      .then((rows) => setAnswers(Object.fromEntries(rows.map((r) => [r.qid, r]))))
+      .then((rows) => {
+        const by: Record<string, Answer[]> = {};
+        for (const r of rows) (by[r.qid] ??= []).push(r);
+        setAnswers(by);
+      })
       .catch(() => undefined);
   }, []);
-  const saveAnswer = useCallback(
-    async (q: QId, text: string) => {
+  /** 답 달기·고치기·지우기 — 사람마다 따로(댓글처럼) */
+  const act = useCallback<AnswerAct>(
+    async (q, op, text, id) => {
       try {
-        const row = await api<Answer | null>(`/flow-answers/${q}`, {
-          method: 'PUT',
-          body: JSON.stringify({ answer: text }),
-        });
-        setAnswers((prev) => {
-          const next = { ...prev };
-          if (row) next[q] = row;
-          else delete next[q];
-          return next;
-        });
-        toast({ type: 'success', title: t('flow.answerSaved') });
+        if (op === 'add') {
+          const row = await api<Answer>(`/flow-answers/${q}`, {
+            method: 'POST',
+            body: JSON.stringify({ answer: text }),
+          });
+          setAnswers((prev) => ({ ...prev, [q]: [...(prev[q] ?? []), row] }));
+          toast({ type: 'success', title: t('flow.answerSaved') });
+        } else if (op === 'edit') {
+          const row = await api<Answer>(`/flow-answers/c/${id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ answer: text }),
+          });
+          setAnswers((prev) => ({
+            ...prev,
+            [q]: (prev[q] ?? []).map((x) => (x.id === id ? row : x)),
+          }));
+          toast({ type: 'success', title: t('flow.answerSaved') });
+        } else {
+          await api(`/flow-answers/c/${id}`, { method: 'DELETE' });
+          setAnswers((prev) => ({ ...prev, [q]: (prev[q] ?? []).filter((x) => x.id !== id) }));
+          toast({ type: 'success', title: t('flow.answerDeleted') });
+        }
+        return true;
       } catch (e) {
         toast({ type: 'error', title: e instanceof ApiError ? e.message : t('common.saveFailed') });
+        return false;
       }
     },
     [t, toast],
@@ -120,8 +140,11 @@ export default function BusinessFlow() {
   /** 답 모아 내보내기 — 클립보드에 복사하고 .txt로도 받는다 */
   const exportAnswers = async () => {
     const body = QUESTIONS.map((q) => {
-      const a = answers[q];
-      return `Q${qNo(q)}. ${tx(`flow.q.${q}`)}\nA: ${a?.answer ?? t('flow.noAnswer')}`;
+      const list = answers[q] ?? [];
+      const body = list.length
+        ? list.map((a) => `- ${a.authorName ?? '-'}: ${a.answer}`).join('\n')
+        : `- ${t('flow.noAnswer')}`;
+      return `Q${qNo(q)}. ${tx(`flow.q.${q}`)}\n${body}`;
     }).join('\n\n');
     const text = `${t('flow.exportHead', { v0: fmtDateTime(new Date()) })}\n\n${body}\n`;
     try {
@@ -137,7 +160,7 @@ export default function BusinessFlow() {
     URL.revokeObjectURL(url);
     toast({ type: 'success', title: t('flow.exported') });
   };
-  const answered = QUESTIONS.filter((q) => answers[q]).length;
+  const answered = QUESTIONS.filter((q) => answers[q]?.length).length;
   const nodeOfQ = (q: QId) => [...refs.current.keys()].find((k) => node(k).qs?.includes(q));
 
   const path = useMemo(() => (persona ? walk(persona) : []), [persona]);
@@ -244,7 +267,7 @@ export default function BusinessFlow() {
               </span>
             )}
             {n.qs?.map((q) => (
-              <span key={q} className={`${styles.q} ${answers[q] ? styles.qDone : ''}`}>
+              <span key={q} className={`${styles.q} ${answers[q]?.length ? styles.qDone : ''}`}>
                 Q{qNo(q)}
               </span>
             ))}
@@ -450,7 +473,7 @@ export default function BusinessFlow() {
               {selNode.qs?.length ? (
                 <ol className={styles.qList}>
                   {selNode.qs.map((q) => (
-                    <QItem key={q} q={q} answer={answers[q]} onSave={saveAnswer} />
+                    <QItem key={q} q={q} answers={answers[q]} me={user?.userId} onAct={act} />
                   ))}
                 </ol>
               ) : (
@@ -484,8 +507,9 @@ export default function BusinessFlow() {
                       <QItem
                         key={q}
                         q={q}
-                        answer={answers[q]}
-                        onSave={saveAnswer}
+                        answers={answers[q]}
+                        me={user?.userId}
+                        onAct={act}
                         onJump={() => {
                           const id = nodeOfQ(q);
                           if (id) setSel(id);
@@ -515,35 +539,51 @@ export default function BusinessFlow() {
 }
 
 interface Answer {
+  id: string;
   qid: string;
   answer: string;
-  updatedByName: string | null;
+  authorId: string | null;
+  authorName: string | null;
+  createdAt: string;
   updatedAt: string;
 }
+type AnswerAct = (
+  q: QId,
+  op: 'add' | 'edit' | 'delete',
+  text: string,
+  id?: string,
+) => Promise<boolean>;
 
-/** 질문 하나 + 바로 적는 답(칸에서 나가면 저장) */
+/** 질문 하나 + 사람마다 단 답(댓글처럼) + 내 답 달기 */
 function QItem({
   q,
-  answer,
-  onSave,
+  answers = [],
+  me,
+  onAct,
   onJump,
 }: {
   q: QId;
-  answer?: Answer;
-  onSave: (q: QId, text: string) => Promise<void>;
+  answers?: Answer[];
+  me?: string;
+  onAct: AnswerAct;
   onJump?: () => void;
 }) {
   const { t } = useTranslation();
   // 흐름도 키는 데이터에서 만들어지므로 느슨한 t
   const tx = t as unknown as (k: string, o?: Record<string, unknown>) => string;
-  const [text, setText] = useState(answer?.answer ?? '');
+  const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
-  useEffect(() => setText(answer?.answer ?? ''), [answer?.answer]);
-  const save = async () => {
-    if (text.trim() === (answer?.answer ?? '')) return;
+  const [editId, setEditId] = useState<string | null>(null);
+  const [editText, setEditText] = useState('');
+  const run = async (op: 'add' | 'edit' | 'delete', body: string, id?: string) => {
     setBusy(true);
-    await onSave(q, text);
+    const ok = await onAct(q, op, body, id);
     setBusy(false);
+    return ok;
+  };
+  const add = async () => {
+    if (!text.trim()) return;
+    if (await run('add', text)) setText('');
   };
   return (
     <li className={styles.qa}>
@@ -557,22 +597,89 @@ function QItem({
         )}
         <span>{tx(`flow.q.${q}`)}</span>
       </div>
-      <Textarea
-        value={text}
-        rows={2}
-        placeholder={t('flow.answerPh')}
-        disabled={busy}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={() => void save()}
-      />
-      {answer && (
-        <small className={styles.qaMeta}>
-          {t('flow.answeredBy', {
-            v0: answer.updatedByName ?? '-',
-            v1: fmtDateTime(answer.updatedAt),
+      {answers.length > 0 && (
+        <ul className={styles.cmts}>
+          {answers.map((a) => {
+            const mine = !!me && a.authorId === me;
+            const edited = a.updatedAt !== a.createdAt;
+            return (
+              <li key={a.id} className={styles.cmt}>
+                <div className={styles.cmtHead}>
+                  <b>{a.authorName ?? '-'}</b>
+                  <span>
+                    {fmtDateTime(a.createdAt)}
+                    {edited ? ` · ${t('flow.edited')}` : ''}
+                  </span>
+                  {mine && editId !== a.id && (
+                    <span className={styles.cmtActs}>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          setEditId(a.id);
+                          setEditText(a.answer);
+                        }}
+                      >
+                        {t('common.edit')}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void run('delete', '', a.id)}
+                      >
+                        {t('common.delete')}
+                      </button>
+                    </span>
+                  )}
+                </div>
+                {editId === a.id ? (
+                  <div className={styles.cmtEdit}>
+                    <Textarea
+                      value={editText}
+                      rows={2}
+                      disabled={busy}
+                      onChange={(e) => setEditText(e.target.value)}
+                    />
+                    <div className={styles.cmtBtns}>
+                      <Button size="sm" variant="outline" onClick={() => setEditId(null)}>
+                        {t('common.cancel')}
+                      </Button>
+                      <Button
+                        size="sm"
+                        disabled={busy || !editText.trim()}
+                        onClick={async () => {
+                          if (await run('edit', editText, a.id)) setEditId(null);
+                        }}
+                      >
+                        {t('common.save')}
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className={styles.cmtBody}>{a.answer}</p>
+                )}
+              </li>
+            );
           })}
-        </small>
+        </ul>
       )}
+      <div className={styles.cmtNew}>
+        <Textarea
+          value={text}
+          rows={2}
+          placeholder={t('flow.answerPh')}
+          disabled={busy}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void add();
+          }}
+        />
+        <div className={styles.cmtBtns}>
+          <Button size="sm" disabled={busy || !text.trim()} onClick={() => void add()}>
+            {t('flow.addAnswer')}
+          </Button>
+        </div>
+      </div>
     </li>
   );
 }

@@ -2676,6 +2676,20 @@ model FlowAnswer {
   @@map("flow_answer")
 }
 
+/// 업무 흐름 질문에 단 답 — 사람마다 따로(댓글처럼). 자기 글만 고치고 지운다
+model FlowComment {
+  id         String   @id @default(uuid()) @db.Uuid
+  qid        String
+  answer     String
+  authorId   String?  @map("author_id") @db.Uuid
+  authorName String?  @map("author_name")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([qid, createdAt])
+  @@map("flow_comment")
+}
+
 /// 이사일 마감 기록 — 누가 언제 어느 지점·날짜를 마감/여유로 바꿨는지(지워도 남는다)
 model MoveClosureLog {
   id        String   @id @default(uuid()) @db.Uuid
