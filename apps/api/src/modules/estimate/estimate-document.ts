@@ -402,6 +402,7 @@ dl{margin:0}
 .sign-n b{font-size:11.5px}
 .sign-n span{font-size:9px;color:var(--mute)}
 .sign img{position:absolute;right:6mm;top:3mm;height:17mm;max-width:50mm;object-fit:contain}
+.legal{margin:2mm 0 0;font-size:8.5px;color:var(--mute);line-height:1.5}
 .foot{position:absolute;left:14mm;right:14mm;bottom:9mm;display:flex;justify-content:space-between;align-items:center;padding-top:3mm;border-top:1px solid var(--line);font-size:8.5px;color:var(--mute)}
 .foot-l{display:flex;gap:12px}
 .foot-l b{color:var(--ink)}
@@ -479,6 +480,7 @@ ${vatIncluded ? `<tr><th>부가세 (VAT)</th><td>${n(d.vatAmount).toLocaleString
 <div class="sign"><div class="sign-k">고객</div>${sigOk ? `<img src="${d.signatureImage}" alt="서명">` : ''}<div class="sign-n"><b>${esc(d.signerName ?? m.customerName ?? '')}</b><span>${signed ? `전자서명 ${signedDate}` : '(서명)'}</span></div></div>
 <div class="sign"><div class="sign-k">회사</div><div class="sign-n"><b>${esc(COMPANY.legalName)}</b><span>담당 ${dash(m.estimatorName)}</span></div></div>
 </div>
+<p class="legal">※ 고객 서명이 없더라도 계약금이 입금되면 이 계약서·견적서 내용에 동의한 것으로 보아 계약의 효력이 생깁니다.</p>
 </div>
 ${footer(1)}
 </section>
