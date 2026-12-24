@@ -112,8 +112,10 @@ function OldLead({ leadId, onOpened }: { leadId: string; onOpened: (id: string) 
     ...(lead.cancelKind || lead.cancelReason
       ? [
           [
-            t('est.cancelReason'),
-            [lead.cancelKind, lead.cancelReason].filter(Boolean).join(' · '),
+            t('est.cancelLead'),
+            // 옛 CS에 이름이 없는 사유 번호(99 등)는 뺀다
+            [lead.cancelKind, lead.cancelReason].filter((v) => v && !/^\d+$/.test(v)).join(' · ') ||
+              '-',
           ] as [string, string],
         ]
       : []),
