@@ -8,6 +8,8 @@ import { Prisma } from '@prisma/client';
 import {
   SETTLEMENT_SETTING_DEFAULT,
   isCapitalSido,
+  moveFeeOf,
+  type MoveTier,
   type AuthPrincipal,
   type SettlementSettingData,
   type StatementLine,
@@ -35,6 +37,10 @@ function normalize(raw: unknown): SettlementSettingData {
   const branchMoveRates: Record<string, number> = {};
   for (const [k, v] of Object.entries(r.branchMoveRates ?? {}))
     if (/^[0-9a-f-]{36}$/i.test(k) && rate(v)) branchMoveRates[k] = Math.round(v * 10000) / 10000;
+  const productMoveRates: Record<string, number> = {};
+  const pr = r.productMoveRates ?? d.productMoveRates;
+  for (const [k, v] of Object.entries(pr))
+    if (/^[A-Z0-9-]{1,40}$/.test(k) && rate(v)) productMoveRates[k] = Math.round(v * 10000) / 10000;
   return {
     tossFee: {
       capital: money(r.tossFee?.capital, d.tossFee.capital),
@@ -44,7 +50,31 @@ function normalize(raw: unknown): SettlementSettingData {
       typeof r.tossFeeOnCanceled === 'boolean' ? r.tossFeeOnCanceled : d.tossFeeOnCanceled,
     moveRate: rate(r.moveRate) ? Math.round(r.moveRate! * 10000) / 10000 : d.moveRate,
     branchMoveRates,
+    productMoveRates,
+    moveTiers: tiers(r.moveTiers) ?? d.moveTiers,
+    smallMoveLimit: money(r.smallMoveLimit, d.smallMoveLimit),
+    smallMoveRate: rate(r.smallMoveRate)
+      ? Math.round(r.smallMoveRate! * 10000) / 10000
+      : d.smallMoveRate,
+    moveVatExcluded: typeof r.moveVatExcluded === 'boolean' ? r.moveVatExcluded : d.moveVatExcluded,
   };
+  /** 구간표 — 단가 오름차순, 마지막 줄만 upTo null. 모양이 틀리면 기본값 */
+  function tiers(v: unknown): MoveTier[] | null {
+    if (!Array.isArray(v) || !v.length || v.length > 20) return null;
+    const out: MoveTier[] = [];
+    for (const [i, t] of v.entries()) {
+      const x = t as Partial<MoveTier>;
+      const last = i === v.length - 1;
+      if (!rate(x.rate)) return null;
+      if (last ? x.upTo != null : typeof x.upTo !== 'number' || !(x.upTo > 0)) return null;
+      if (!last && i > 0 && (x.upTo as number) <= (out[i - 1].upTo as number)) return null;
+      out.push({
+        upTo: last ? null : Math.round(x.upTo as number),
+        rate: Math.round(x.rate! * 10000) / 10000,
+      });
+    }
+    return out;
+  }
 }
 
 /**
@@ -77,7 +107,17 @@ export class StatementService {
       select: { id: true, name: true },
       orderBy: { name: 'asc' },
     });
-    return { setting: normalize(row?.data), branches, updatedAt: row?.updatedAt ?? null };
+    const products = await this.prisma.product.findMany({
+      where: { isActive: true },
+      select: { code: true, name: true },
+      orderBy: { code: 'asc' },
+    });
+    return {
+      setting: normalize(row?.data),
+      branches,
+      products,
+      updatedAt: row?.updatedAt ?? null,
+    };
   }
 
   async saveSetting(input: unknown, p: AuthPrincipal) {
@@ -120,6 +160,15 @@ export class StatementService {
           select: {
             id: true,
             totalAmount: true,
+            estimate: {
+              select: {
+                moveAmount: true,
+                baseAmount: true,
+                totalCbm: true,
+                volumeUnit: true,
+                product: { select: { code: true } },
+              },
+            },
             payments: { where: { kind: 'DEPOSIT', status: 'PAID' }, select: { amount: true } },
           },
         },
@@ -186,16 +235,25 @@ export class StatementService {
         if (!l.moveDate || l.moveDate.getTime() >= until.getTime()) continue;
         const c = l.contracts[0];
         if (!c) continue;
-        const total = num(c.totalAmount);
-        const rate = set.branchMoveRates[l.orgUnitId] ?? set.moveRate;
-        const fee = Math.round(total * rate);
+        // 이사비 = 옵션 뺀 작업비(견적의 이사비용), 없으면 기본가·총액. CBM 견적이면 CBM 단가 구간표로
+        const e = c.estimate;
+        const moveAmount = num(e?.moveAmount ?? e?.baseAmount ?? c.totalAmount);
+        const cbm = e?.volumeUnit === 'TON' ? 0 : num(e?.totalCbm);
+        const { rate, fee, unitPrice } = moveFeeOf(
+          set,
+          moveAmount,
+          cbm,
+          set.branchMoveRates[l.orgUnitId] ??
+            (e?.product ? set.productMoveRates[e.product.code] : undefined),
+        );
         const deposit = Math.round(c.payments.reduce((s, pay) => s + num(pay.amount), 0));
         push(l.orgUnitId, {
           ...base,
           kind: 'MOVE_FEE',
           contractId: c.id,
           date: l.moveDate.toISOString().slice(0, 10),
-          base: total,
+          base: moveAmount,
+          unitPrice,
           rate,
           fee,
           deposit,

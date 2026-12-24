@@ -721,7 +721,7 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
       { action: 'TOSS_GRANT', label: '토스 권한 주기 — 누가 지점에 넘길 수 있는지 정함(대표)' },
       {
         action: 'ASSIGN_RULE',
-        label: '배정 관리 — 자동 배정 시간·순서, 견적·작업 토스 규칙 정하기',
+        label: '배정 관리 — 자동·수동 배정 시간, 순서, 반려 가능 시간 정하기(대표)',
       },
     ],
   },
@@ -811,7 +811,18 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     hint: '조회 = 전 직원 근태, 수정 = 기록 고치기·근무시간 설정. 출퇴근·내 근태·정정 신청은 권한 없이 됩니다',
   },
   // 정산
-  { key: 'SETTLEMENT', label: '정산', group: '정산', actions: ALL_CRUD },
+  {
+    key: 'SETTLEMENT',
+    label: '정산',
+    group: '정산',
+    actions: ALL_CRUD,
+    specials: [
+      {
+        action: 'SETTING',
+        label: '수수료 설정 — 토스수수료·이사수수료 구간표 정하기(대표)',
+      },
+    ],
+  },
   { key: 'BILLING', label: '청구', group: '정산', actions: ALL_CRUD },
   {
     key: 'HR',

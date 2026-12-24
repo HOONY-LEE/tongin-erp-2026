@@ -3,7 +3,12 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Plus, Printer, Settings2, X } from 'lucide-react';
 import { Badge, Button, Input, Modal, Select, Switch, useToast } from '@sunghoon_lee/akron-ui';
-import type { SettlementSettingData, StatementLine, StatementSummary } from '@tongin/shared';
+import type {
+  MoveTier,
+  SettlementSettingData,
+  StatementLine,
+  StatementSummary,
+} from '@tongin/shared';
 import {
   ConfirmModal,
   DataTable,
@@ -87,6 +92,11 @@ function LinesTable({ lines }: { lines: StatementLine[] }) {
                 {l.base != null
                   ? `${won(l.base)} × ${Math.round((l.rate ?? 0) * 1000) / 10}%`
                   : '-'}
+                {l.unitPrice != null && (
+                  <small className={styles.sub}>
+                    {t('stmt.unitPriceOf', { v0: won(l.unitPrice) })}
+                  </small>
+                )}
               </td>
               <td className={styles.num}>{won(l.fee)}</td>
               <td className={styles.num}>{l.deposit ? `−${won(l.deposit)}` : '-'}</td>
@@ -167,19 +177,23 @@ function printStatement(d: StatementDetail, t: TFunction) {
 }
 
 /** 수수료 설정 */
-function SettingModal({ onClose }: { onClose: () => void }) {
+function SettingModal({ onClose, readOnly }: { onClose: () => void; readOnly: boolean }) {
   const { t } = useTranslation();
   const toast = useToast();
   const [data, setData] = useState<SettlementSettingData | null>(null);
   const [branches, setBranches] = useState<{ id: string; name: string }[]>([]);
+  const [products, setProducts] = useState<{ code: string; name: string }[]>([]);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    api<{ setting: SettlementSettingData; branches: { id: string; name: string }[] }>(
-      '/settlements/statement-setting',
-    )
+    api<{
+      setting: SettlementSettingData;
+      branches: { id: string; name: string }[];
+      products: { code: string; name: string }[];
+    }>('/settlements/statement-setting')
       .then((r) => {
         setData(r.setting);
         setBranches(r.branches);
+        setProducts(r.products ?? []);
       })
       .catch(() => toast({ type: 'error', title: t('stmt.loadFailed') }));
   }, [t, toast]);
@@ -205,20 +219,22 @@ function SettingModal({ onClose }: { onClose: () => void }) {
       open
       onOpenChange={(o) => !o && onClose()}
       title={t('stmt.setTitle')}
-      description={t('stmt.setDesc')}
+      description={readOnly ? t('stmt.setReadOnly') : t('stmt.setDesc')}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
             {t('stmt.close')}
           </Button>
-          <Button variant="primary" loading={busy} disabled={!data} onClick={() => void save()}>
-            {t('stmt.save')}
-          </Button>
+          {!readOnly && (
+            <Button variant="primary" loading={busy} disabled={!data} onClick={() => void save()}>
+              {t('stmt.save')}
+            </Button>
+          )}
         </>
       }
     >
       {data && (
-        <div className={styles.form}>
+        <fieldset disabled={readOnly} className={styles.form}>
           <label>
             <span>{t('stmt.tossFeeCapital')}</span>
             <Input
@@ -252,6 +268,97 @@ function SettingModal({ onClose }: { onClose: () => void }) {
               onCheckedChange={(v) => setData({ ...data, tossFeeOnCanceled: v })}
             />
           </div>
+          <div className={styles.rates}>
+            <span>{t('stmt.tiers')}</span>
+            <small>{t('stmt.tiersHint')}</small>
+            {data.moveTiers.map((tier, i) => {
+              const last = i === data.moveTiers.length - 1;
+              const setTier = (patch: Partial<MoveTier>) =>
+                setData({
+                  ...data,
+                  moveTiers: data.moveTiers.map((x, k) => (k === i ? { ...x, ...patch } : x)),
+                });
+              return (
+                <div key={i} className={styles.rateRow}>
+                  <b>
+                    {last
+                      ? t('stmt.tierRest', {
+                          v0: won(data.moveTiers[i - 1]?.upTo ?? 0),
+                        })
+                      : t('stmt.tierUpTo')}
+                  </b>
+                  {!last && (
+                    <Input
+                      type="number"
+                      value={String(tier.upTo ?? '')}
+                      onChange={(e) => setTier({ upTo: Number(e.target.value) || 0 })}
+                    />
+                  )}
+                  <Input
+                    type="number"
+                    value={pct(tier.rate)}
+                    onChange={(e) => setTier({ rate: fromPct(e.target.value) })}
+                  />
+                  <span>%</span>
+                  <button
+                    type="button"
+                    aria-label={t('stmt.remove')}
+                    disabled={data.moveTiers.length <= 1}
+                    onClick={() => {
+                      const next = data.moveTiers.filter((_, k) => k !== i);
+                      next[next.length - 1] = { ...next[next.length - 1], upTo: null };
+                      setData({ ...data, moveTiers: next });
+                    }}
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              );
+            })}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                const prev = data.moveTiers.slice(0, -1);
+                const lastTier = data.moveTiers[data.moveTiers.length - 1];
+                const lastUpTo = prev[prev.length - 1]?.upTo ?? 0;
+                setData({
+                  ...data,
+                  moveTiers: [
+                    ...prev,
+                    { upTo: lastUpTo + 10000, rate: lastTier.rate },
+                    { upTo: null, rate: lastTier.rate },
+                  ],
+                });
+              }}
+            >
+              {t('stmt.addTier')}
+            </Button>
+          </div>
+          <label>
+            <span>{t('stmt.smallMoveLimit')}</span>
+            <Input
+              type="number"
+              value={String(data.smallMoveLimit)}
+              onChange={(e) => setData({ ...data, smallMoveLimit: Number(e.target.value) || 0 })}
+            />
+          </label>
+          <label>
+            <span>{t('stmt.smallMoveRate')}</span>
+            <Input
+              type="number"
+              value={pct(data.smallMoveRate)}
+              onChange={(e) => setData({ ...data, smallMoveRate: fromPct(e.target.value) })}
+            />
+            <small>{t('stmt.smallMoveHint')}</small>
+          </label>
+          <div className={styles.switchRow}>
+            <span>{t('stmt.moveVatExcluded')}</span>
+            <Switch
+              checked={data.moveVatExcluded}
+              onCheckedChange={(v) => setData({ ...data, moveVatExcluded: v })}
+            />
+          </div>
           <label>
             <span>{t('stmt.moveRate')}</span>
             <Input
@@ -261,6 +368,53 @@ function SettingModal({ onClose }: { onClose: () => void }) {
             />
             <small>{t('stmt.moveRateHint')}</small>
           </label>
+          <div className={styles.rates}>
+            <span>{t('stmt.productRates')}</span>
+            {Object.entries(data.productMoveRates).map(([code, r]) => (
+              <div key={code} className={styles.rateRow}>
+                <b>{products.find((x) => x.code === code)?.name ?? code}</b>
+                <Input
+                  type="number"
+                  value={pct(r)}
+                  onChange={(e) =>
+                    setData({
+                      ...data,
+                      productMoveRates: {
+                        ...data.productMoveRates,
+                        [code]: fromPct(e.target.value),
+                      },
+                    })
+                  }
+                />
+                <span>%</span>
+                <button
+                  type="button"
+                  aria-label={t('stmt.remove')}
+                  onClick={() => {
+                    const next = { ...data.productMoveRates };
+                    delete next[code];
+                    setData({ ...data, productMoveRates: next });
+                  }}
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            ))}
+            <Select
+              value=""
+              placeholder={t('stmt.addProduct')}
+              onValueChange={(code) =>
+                code &&
+                setData({
+                  ...data,
+                  productMoveRates: { ...data.productMoveRates, [code]: 0.15 },
+                })
+              }
+              options={products
+                .filter((x) => !(x.code in data.productMoveRates))
+                .map((x) => ({ value: x.code, label: x.name }))}
+            />
+          </div>
           <div className={styles.rates}>
             <span>{t('stmt.branchRates')}</span>
             {rates.map(([id, r]) => (
@@ -305,7 +459,7 @@ function SettingModal({ onClose }: { onClose: () => void }) {
                 .map((b) => ({ value: b.id, label: b.name }))}
             />
           </div>
-        </div>
+        </fieldset>
       )}
     </Modal>
   );
@@ -322,6 +476,7 @@ export default function BranchStatements() {
   const hub = usePageHub();
   const canIssue = can('SETTLEMENT.CREATE');
   const canUpdate = can('SETTLEMENT.UPDATE');
+  const canSetting = can('SETTLEMENT.SETTING');
   const [view, setView] = useState<'pending' | 'issued'>(canIssue ? 'pending' : 'issued');
   const [cutoff, setCutoff] = useState(today);
   const [pending, setPending] = useState<StatementSummary[]>([]);
@@ -660,7 +815,7 @@ export default function BranchStatements() {
         </Modal>
       )}
 
-      {setting && <SettingModal onClose={() => setSetting(false)} />}
+      {setting && <SettingModal readOnly={!canSetting} onClose={() => setSetting(false)} />}
       <ConfirmModal
         open={askAll}
         title={t('stmt.makeAll', { v0: pending.length })}
