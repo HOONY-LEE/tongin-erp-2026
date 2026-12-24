@@ -729,3 +729,27 @@
   margin: 0;
   white-space: pre-line;
 }
+
+/* 접수결과 링크 문자 미리보기 */
+.resultLink {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+}
+.resultLink small {
+  color: var(--ark-color-text-tertiary);
+}
+.resultLink pre {
+  margin: 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--ark-color-bg-subtle, #f3f2ef);
+  white-space: pre-wrap;
+  font-family: inherit;
+  line-height: 1.5;
+}
+.resultLinkProblem {
+  margin: 0;
+  color: var(--ark-color-danger-600, #d92d20);
+}

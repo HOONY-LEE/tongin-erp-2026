@@ -33,6 +33,7 @@ const DashboardTemplateSettings = lazy(() => import('./pages/DashboardTemplateSe
 const Leads = lazy(() => import('./pages/Leads'));
 const LeadWorkspace = lazy(() => import('./pages/LeadWorkspace'));
 const PublicSign = lazy(() => import('./pages/PublicSign'));
+const PublicLeadEdit = lazy(() => import('./pages/PublicLeadEdit'));
 const Estimates = lazy(() => import('./pages/Estimates'));
 const EstimateDetail = lazy(() => import('./pages/EstimateDetail'));
 const Contracts = lazy(() => import('./pages/Contracts'));
@@ -249,6 +250,11 @@ export default function App() {
             <Route
               path="/s/:token"
               element={<ErrorBoundary fullPage>{page(<PublicSign />)}</ErrorBoundary>}
+            />
+            {/* 고객이 문자로 받은 접수결과 링크 — 이사일·주소를 직접 고친다 */}
+            <Route
+              path="/r/:token"
+              element={<ErrorBoundary fullPage>{page(<PublicLeadEdit />)}</ErrorBoundary>}
             />
             <Route
               path="*"

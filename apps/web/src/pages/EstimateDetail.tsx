@@ -19,6 +19,7 @@ import {
 } from '../components/ui';
 import { SendEstimateModal } from '../components/estimate/SendEstimate';
 import { BranchTossModal } from '../components/estimate/BranchTossModal';
+import { ResultLinkModal } from '../components/estimate/ResultLinkModal';
 import { LEAD_STATUS } from '../lib/leadCodes';
 import { formatPhone } from '../lib/phone';
 import { fs } from '../lib/fontScale';
@@ -114,6 +115,7 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
   /** 지점에 넘기기 창(본사 접수·반려 건) */
   // 견적 토스(상담 전 접수) / 작업 토스(계약금 들어온 계약) 창
   const [tossOpen, setTossOpen] = useState<'consult' | 'estimate' | null>(null);
+  const [linkOpen, setLinkOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [approveOpen, setApproveOpen] = useState(false);
   /** 조직 이름·본사 id — 반려 버튼(지점 접수만)과 반려 안내에 쓴다 */
@@ -300,6 +302,13 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
           {t('toss.doEstimate')}
         </Button>
       )}
+      {can('LEAD.UPDATE') &&
+        data.lead &&
+        ['RECEIVED', 'CONSULT_TOSS', 'QUOTED'].includes(leadStatus ?? '') && (
+          <Button variant="outline" size="sm" onClick={() => setLinkOpen(true)}>
+            {t('rlink.send')}
+          </Button>
+        )}
       <Button variant="outline" size="sm" onClick={openDoc}>
         {t('estimate.document')}
       </Button>
@@ -537,6 +546,9 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
         onClose={() => setApproveOpen(false)}
         onConfirm={() => void approve()}
       />
+      {data.lead && (
+        <ResultLinkModal leadId={data.lead.id} open={linkOpen} onClose={() => setLinkOpen(false)} />
+      )}
       {data.lead && (
         <BranchTossModal
           leadId={data.lead.id}
