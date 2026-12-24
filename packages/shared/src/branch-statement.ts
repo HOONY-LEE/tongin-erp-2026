@@ -18,7 +18,8 @@ export interface SettlementSettingData {
 
 export const SETTLEMENT_SETTING_DEFAULT: SettlementSettingData = {
   tossFee: { capital: 50000, local: 30000 },
-  tossFeeOnCanceled: false,
+  // 토스수수료는 토스하는 순간 생긴다(계약·취소와 상관없음 — 가맹팀 답, 2026-12-18)
+  tossFeeOnCanceled: true,
   moveRate: 0.2,
   branchMoveRates: {},
 };

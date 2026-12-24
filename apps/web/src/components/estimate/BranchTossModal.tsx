@@ -54,6 +54,8 @@ interface Suggestions {
   planners: Planner[];
 }
 type Tab = 'near' | 'rank' | 'planner';
+/** 본사 직영점 — 이름에 '직영'(마감 캘린더와 같은 기준) */
+const isDirect = (b: { name: string }) => b.name.includes('직영');
 
 /** 추천 표시를 붙일 개수(마감 아닌 가까운 지점) */
 const PICKS = 3;
@@ -141,12 +143,16 @@ export function BranchTossModal({
     const list = data?.branches ?? [];
     if (tab !== 'rank') return list;
     // 그 지역 순위표의 가맹점이 먼저(지역 순위대로), 그 뒤에 전체 순위표
-    return list
+    const ranked = list
       .filter((b) => b.areaRank != null || b.rank != null)
       .sort(
         (a, b) => (a.areaRank ?? 1e9) - (b.areaRank ?? 1e9) || (a.rank ?? 1e9) - (b.rank ?? 1e9),
       );
-  }, [data, tab]);
+    if (mode !== 'estimate') return ranked;
+    // 작업 토스는 1순위 본사 직영팀(순위표에 없어도 맨 위), 그다음 가맹점 순위 — 본부장 답(2026-12-18)
+    const direct = list.filter(isDirect);
+    return [...direct, ...ranked.filter((b) => !isDirect(b))];
+  }, [data, tab, mode]);
   const term = q.trim();
   const shown = ordered.filter(
     (b) => !term || b.name.includes(term) || (b.addr ?? '').includes(term),
@@ -312,7 +318,9 @@ export function BranchTossModal({
                     onClick={() => setPicked(b.orgUnitId)}
                   >
                     <span className={styles.main}>
-                      {b.areaRank != null ? (
+                      {mode === 'estimate' && tab === 'rank' && isDirect(b) ? (
+                        <i className={styles.tagPick}>{t('toss.directFirst')}</i>
+                      ) : b.areaRank != null ? (
                         <i className={styles.tagPick}>{t('toss.areaRankN', { v0: b.areaRank })}</i>
                       ) : (
                         b.rank != null && (

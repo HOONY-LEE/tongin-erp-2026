@@ -57,7 +57,7 @@ export default defineNs({
       hqPlanner: '본사 소속 방문 견적 직원. 주로 비싼 이사를 맡아요.',
       branch:
         '본사 프랜차이즈를 낸 개인사업자. 가맹 플래너가 방문 견적을 봐요. 매달 가맹상호이용료를 내고, 토스수수료·이사수수료는 본사 정산서를 받을 때 한 번에 내요.',
-      direct: '본사가 가진 이사팀',
+      direct: '본사가 가진 이사팀. 지점처럼 관리해서 직영팀이 한 이사에도 수수료가 생겨요.',
       corp: '기업이사를 맡는 본사 직원',
       system:
         '사람 없이 시스템이 처리하는 단계(홈페이지·AI 접수 등록, 주말 자동 배정, 지방 자동 토스). 이사 날짜가 마감된 지점은 건너뛰어요.',
@@ -127,7 +127,7 @@ export default defineNs({
       },
       webLead: {
         t: '접수 자동 생성 (홈페이지)',
-        d: '상담원 없이 바로 접수가 생겨요. 접수 경로는 홈페이지로 남아요.',
+        d: '상담원 없이 바로 접수가 생겨요. 모두에게 전화하지는 않아요. 상담원이 접수 결과 링크를 문자로 보내 고객이 직접 고치게 하고, 고친 뒤에도 주소가 불분명하면 전화해요.',
       },
       aiCall: {
         t: 'AI 상담원이 전화 받음',
@@ -139,11 +139,11 @@ export default defineNs({
       },
       aiLead: {
         t: '접수 자동 생성 (AI접수)',
-        d: 'AI가 알아들은 날짜·주소로 바로 접수가 생겨요. 접수 경로는 AI접수로 남아요.',
+        d: 'AI가 알아들은 날짜·주소로 바로 접수가 생겨요. 이름이나 주소가 부정확하면 상담원이 전화해서 확인해요.',
       },
       aiCallback: {
         t: "콜백 목록에 'AI접수' 칩으로 남김",
-        d: "날짜·주소를 못 받은 건은 상담원 콜백 목록에 'AI접수' 칩과 AI 통화 요약을 붙여 남겨요.",
+        d: "날짜·주소를 못 받은 건은 콜백 목록에 'AI접수' 칩과 통화 요약을 붙여 남겨요. 콜백은 실시간으로 하고, 퇴근 뒤 들어온 건은 다음 날 출근하자마자 콜백해요.",
       },
       aiCb: {
         t: '상담원이 콜백',
@@ -182,7 +182,7 @@ export default defineNs({
       },
       wkAuto: {
         t: '본사 플래너 순위대로 자동 배정',
-        d: '주말에는 본사 플래너 1·2·3순위대로 상담을 자동 배정해요.',
+        d: '주말에는 본사 플래너 순위대로 상담을 자동 배정해요. 1순위가 안 되면 2순위로 넘겨요.',
       },
       dVip: {
         t: '비싼 집(VIP)인가?',
@@ -203,29 +203,32 @@ export default defineNs({
       },
       dWho: {
         t: '작업은 누가 하나?',
-        d: '계약된 건을 본사 직영팀이 할지 가맹점에 넘길지 정해요.',
+        d: '1순위 본사 직영팀, 2순위 작업이 우수한 가맹점이에요. 고객이 원하는 지점이 있으면 그 지점을 먼저 줘요.',
       },
       vipToss: {
         t: '가맹점에 작업 토스',
-        d: '[견적·작업 토스]의 작업 토스로 가맹점 순위를 보고 넘겨요. 그 이사 날짜가 마감된 지점은 고를 수 없어요.',
+        d: '[견적·작업 토스]의 작업 토스로 넘겨요. 직영팀이 맨 위에 나오고, 그다음 가맹점 순위예요. 그 이사 날짜가 마감된 지점은 고를 수 없어요.',
       },
       vipFinish: {
         t: '가맹점이 이사 마무리',
-        d: '넘겨받은 가맹점이 작업을 잡고 이사를 마무리해요.',
+        d: '넘겨받은 가맹점이 작업을 잡고 이사를 마무리해요. 잔금은 가맹점이 고객에게 직접 받아요.',
       },
       vipFee: {
         t: '이사수수료 정산',
-        d: '가맹점이 본사에 이사수수료를 내요. 전체 이사비의 10~25%이고, 본사가 미리 받은 계약금은 빼고 받아요.',
+        d: '가맹점이 본사에 이사수수료를 내요. CBM 단가(옵션 뺀 작업비 ÷ CBM)로 비율을 정해요: 3만~4만 원 15%, 4만~5만 원 18%, 5만~7만 원 20%, 7만 원 넘음 25%, 이사비 100만 원 미만은 10%. 본사가 미리 받은 계약금은 빼고 받아요.',
         m: '이사수수료 10~25% (계약금 빼고)',
       },
-      vipDirect: { t: '본사 직영팀 이사', d: '본사 직영팀이 이사를 진행해요.' },
+      vipDirect: {
+        t: '본사 직영팀 이사',
+        d: '본사 직영팀이 이사를 진행해요. 직영팀도 지점처럼 관리해서 이사수수료가 생겨요.',
+      },
       genAssign: {
         t: '가맹점에 견적 토스',
-        d: '본부장이 [견적·작업 토스]의 견적 토스로 가맹점 순위대로 넘겨요. 마감된 지점은 고를 수 없어요.',
+        d: '본부장이 [견적·작업 토스]의 견적 토스로 가맹점 순위대로 넘겨요. 순위는 서울·분당은 동 단위, 그 밖은 시군구 단위로 정해요. 순위표는 가맹팀이 만들고 대표님께 보고한 뒤 써요. 마감된 지점은 고를 수 없어요.',
       },
       genBranch: {
         t: '가맹점이 상담·견적·계약·이사',
-        d: '방문상담부터 이사까지 가맹점이 알아서 진행해요.',
+        d: '방문상담부터 이사까지 가맹점이 알아서 진행해요. 계약금도 잔금도 가맹점이 받아요.',
       },
       genFee: {
         t: '토스수수료 정산',
@@ -234,12 +237,12 @@ export default defineNs({
       },
       locToss: {
         t: '출발지 담당 가맹점에 견적 토스',
-        d: '지방이면 상담 단계부터 출발지 담당 가맹점으로 바로 넘겨요. 그날 마감된 지점은 건너뛰어요.',
+        d: '지방이면 상담 단계부터 출발지 담당 가맹점으로 바로 넘겨요. 그날 마감된 지점은 건너뛰어요. 토스수수료는 지역 등급(서울·수도권·광역시 등)에 따라 3만·3.5만·4만 원이고, 10억 원 넘는 아파트는 평수에 따라 3.5만~5만 원이에요.',
         m: '토스수수료 3~5만 원',
       },
       dReject: {
-        t: '가맹점이 12시간 안에 반려했나?',
-        d: '가맹점은 마감 등의 이유로 12시간 안에 반려할 수 있어요. 반려하면 토스수수료를 내지 않아요.',
+        t: '가맹점이 24시간 안에 반려했나?',
+        d: '가맹점은 마감 등의 이유로 24시간 안에 반려할 수 있어요. 반려하면 토스수수료를 내지 않아요. 24시간이 지나면 반려할 수 없고, 토스수수료는 토스하는 순간 생겨요(계약 여부와 상관없음). 수도권 일반 건도 같아요.',
       },
       locRe: {
         t: '본사가 가까운 다른 지점에 다시 넘김',
@@ -253,16 +256,31 @@ export default defineNs({
       locMove: { t: '가맹점 이사 진행', d: '가맹점이 이사를 진행해요.' },
       locHappy: {
         t: '본사 해피콜',
-        d: '작업이 끝나면 본사는 해피콜로 관리해요. 토스수수료는 정산서를 보낼 때 받아요.',
+        d: '작업이 끝나면 본사는 해피콜로 관리해요. AS·민원은 모두 가맹점이 처리해요. 본사로 들어오면 내용을 확인해 가맹점에 안내하고, 가맹점이 못 하면 본사가 고객과 가맹점 사이를 조율해요.',
       },
-      alCond: { t: '제휴 조건 적용', d: '제휴업체 조건에 따른 할인과 추가 상품이 있어요.' },
-      alVisit: { t: '본사 플래너 방문상담', d: '방문상담은 본사 플래너가 해요.' },
+      alCond: {
+        t: '제휴 조건 적용',
+        d: '일반 이사와 똑같이 진행하되, 제휴 내용에 따라 할인·추가 상품 등 일부가 달라져요.',
+      },
+      alVisit: {
+        t: '방문상담 (본사 플래너 또는 지역 가맹점)',
+        d: '본사 플래너는 토스받은 건을 견적·계약해요. 지방 고객이면 그 지역 가맹점이 진행해요.',
+      },
       alMove: { t: '가맹점 이사 진행', d: '이사는 가맹점이 진행해요.' },
-      exCond: { t: '전속 조건 적용', d: '전속업체 조건에 따른 할인과 추가 상품이 있어요.' },
+      exCond: {
+        t: '전속 조건 적용',
+        d: '전속은 이사 금액 자체를 전속 계약사(회사)가 내요. 이사가 끝나고 1~2개월 안에 본사로 입금되면 수수료를 빼고 가맹점에 지급해요.',
+      },
       exVisit: { t: '본사 플래너 방문상담', d: '방문상담은 본사 플래너가 해요.' },
-      exMove: { t: '본사 직영팀 이사 진행', d: '이사는 본사 직영팀이 진행해요.' },
+      exMove: {
+        t: '직영팀 또는 가맹점 이사 진행',
+        d: '계약된 전속 건은 직영팀과 가맹점에 나눠 줘요. 어디로든 작업 토스할 수 있어요.',
+      },
       coQuote: { t: '기업이전 담당 견적', d: '기업이사 담당 직원이 직접 견적을 내요.' },
-      coMove: { t: '직영팀 또는 가맹점 작업', d: '작업은 본사 직영팀이나 가맹점이 해요.' },
+      coMove: {
+        t: '가맹점(특수사업부) 작업',
+        d: '기업이전은 보통 가맹점(특수사업부)에 주고 수수료로 정산해요.',
+      },
     },
     p: {
       chatSubmit: {
@@ -401,7 +419,7 @@ export default defineNs({
       hqPlanner: 'HQ visiting estimator, mostly for expensive moves.',
       branch:
         'Franchise owner. Pays a monthly fee, and referral/move commissions when HQ sends a settlement.',
-      direct: 'HQ-owned moving team',
+      direct: 'HQ-owned moving team. Managed like a branch, so its moves also carry a fee.',
       corp: 'HQ staff for corporate moves',
       system:
         'Steps the system does on its own (web/AI lead creation, weekend auto-assignment, regional auto hand-off). Skips branches closed on the move date.',
@@ -469,7 +487,10 @@ export default defineNs({
         t: 'Web estimate request',
         d: 'The customer submits the date and address on the website.',
       },
-      webLead: { t: 'Lead created (website)', d: 'Created without an agent; source is Website.' },
+      webLead: {
+        t: 'Lead created (website)',
+        d: 'Created without an agent. Not every lead gets a call: an agent texts a link to the lead so the customer can fix it, and calls only if the address is still unclear.',
+      },
       aiCall: {
         t: 'AI agent answers',
         d: 'Outside business hours or when no agent is free, the AI agent answers the main number.',
@@ -480,11 +501,11 @@ export default defineNs({
       },
       aiLead: {
         t: 'Lead created (AI intake)',
-        d: 'Created from the date and address the AI understood.',
+        d: 'Created from the date and address the AI understood. If the name or address is wrong, an agent calls to check.',
       },
       aiCallback: {
-        t: "Left in callback list with an 'AI intake' chip",
-        d: "Calls without a date/address go to the callback list with an 'AI intake' chip and the AI summary.",
+        t: "Left in callbacks as 'AI intake'",
+        d: 'Leads without a date or address go to the callback list with the call summary. Callbacks happen in real time; after-hours ones are called first thing next morning.',
       },
       aiCb: { t: 'Agent calls back', d: 'The agent reads the AI summary and calls the customer.' },
       phCall: { t: 'Customer calls the main number', d: 'During business hours.' },
@@ -519,8 +540,8 @@ export default defineNs({
         d: 'On weekdays the division head decides; on weekends the system assigns by HQ planner ranking.',
       },
       wkAuto: {
-        t: 'Auto-assign by HQ planner ranking',
-        d: 'On weekends consultations go to HQ planners in ranking order.',
+        t: 'Auto-assign by HQ planner rank',
+        d: "On weekends consultations go to HQ planners by rank. If the 1st can't take it, it goes to the 2nd.",
       },
       dVip: {
         t: 'Expensive home (VIP)?',
@@ -533,26 +554,35 @@ export default defineNs({
         d: 'The customer pays the deposit to HQ.',
         m: 'Deposit → HQ',
       },
-      dWho: { t: 'Who does the move?', d: 'HQ direct team or a franchise.' },
+      dWho: {
+        t: 'Who does the move?',
+        d: '1st the HQ direct team, 2nd a franchise with good work. If the customer asked for a branch, that branch comes first.',
+      },
       vipToss: {
         t: 'Work hand-off to a franchise',
-        d: 'Via the work hand-off, using the branch ranking. Closed branches cannot be picked.',
+        d: "Use the work hand-off in [Estimate · work hand-off]. The direct team is listed first, then franchises by rank. Branches closed on that date can't be picked.",
       },
       vipFinish: {
-        t: 'Franchise completes the move',
-        d: 'The franchise books and completes the job.',
+        t: 'Franchise finishes the move',
+        d: 'The franchise schedules the job and finishes the move. The franchise collects the balance from the customer.',
       },
       vipFee: {
         t: 'Move commission settlement',
-        d: 'The franchise pays HQ 10–25% of the total, minus the deposit HQ already received.',
+        d: 'The franchise pays HQ a move commission. The rate depends on the CBM unit price (work cost without options ÷ CBM): 30–40k won 15%, 40–50k 18%, 50–70k 20%, over 70k 25%; moves under 1M won 10%. The deposit HQ already took is subtracted.',
         m: 'Commission 10–25% (minus deposit)',
       },
-      vipDirect: { t: 'HQ direct team moves', d: 'The HQ direct team does the move.' },
+      vipDirect: {
+        t: 'HQ direct team moves',
+        d: 'The HQ direct team does the move. It is managed like a branch, so a move commission applies.',
+      },
       genAssign: {
         t: 'Estimate hand-off to a franchise',
-        d: 'The division head hands off by branch ranking. Closed branches cannot be picked.',
+        d: "The division head hands off to franchises by rank. Ranks are by dong in Seoul and Bundang, by si/gun/gu elsewhere. The franchise team writes the rank table and reports it to the CEO. Closed branches can't be picked.",
       },
-      genBranch: { t: 'Franchise does everything', d: 'From the visit to the move.' },
+      genBranch: {
+        t: 'Franchise does everything',
+        d: 'From the visit to the move. The franchise collects both the deposit and the balance.',
+      },
       genFee: {
         t: 'Referral fee settlement',
         d: 'HQ only takes the referral fee, paid when HQ sends a settlement.',
@@ -560,12 +590,12 @@ export default defineNs({
       },
       locToss: {
         t: 'Hand off to the origin franchise',
-        d: 'Regional leads go straight to the franchise covering the origin. Closed branches are skipped.',
+        d: 'Outside the capital area the lead goes straight to the origin franchise. Branches closed that day are skipped. The referral fee is 30k/35k/40k won by region grade (Seoul, capital area, metro cities…), and 35k–50k won by size for apartments over 1B won.',
         m: 'Referral fee ₩30–50k',
       },
       dReject: {
-        t: 'Rejected within 12 hours?',
-        d: 'A franchise may reject within 12 hours (e.g. fully booked) and then pays no fee.',
+        t: 'Rejected within 24 hours?',
+        d: "A franchise may reject within 24 hours (e.g. fully booked) and then pays no referral fee. After 24 hours it can't reject; the referral fee is charged at the hand-off, contract or not. Same for capital-area leads.",
       },
       locRe: {
         t: 'HQ re-assigns to a nearby branch',
@@ -577,15 +607,33 @@ export default defineNs({
         m: 'Deposit → franchise',
       },
       locMove: { t: 'Franchise does the move', d: 'The franchise does the move.' },
-      locHappy: { t: 'HQ happy call', d: 'HQ follows up by happy call only.' },
-      alCond: { t: 'Partner terms apply', d: 'Partner discounts and extras.' },
-      alVisit: { t: 'HQ planner visit', d: 'An HQ planner does the visit.' },
+      locHappy: {
+        t: 'HQ happy call',
+        d: "After the move HQ follows up by happy call. All A/S and complaints are handled by the franchise; HQ guides the franchise and steps in to mediate if it can't.",
+      },
+      alCond: {
+        t: 'Partner terms apply',
+        d: 'Same as a normal move, with some differences (discounts, extras) by partner terms.',
+      },
+      alVisit: {
+        t: 'Visit (HQ planner or local franchise)',
+        d: 'HQ planners quote and contract handed-off leads. For customers outside the capital area the local franchise handles it.',
+      },
       alMove: { t: 'Franchise does the move', d: 'A franchise does the move.' },
-      exCond: { t: 'Exclusive terms apply', d: 'Exclusive-partner discounts and extras.' },
+      exCond: {
+        t: 'Exclusive terms apply',
+        d: 'The partner company pays the move itself. After it pays HQ (1–2 months after the move), HQ pays the franchise minus the fee.',
+      },
       exVisit: { t: 'HQ planner visit', d: 'An HQ planner does the visit.' },
-      exMove: { t: 'HQ direct team moves', d: 'The HQ direct team does the move.' },
+      exMove: {
+        t: 'Direct team or franchise moves',
+        d: 'Contracted exclusive moves are shared between the direct team and franchises; a work hand-off can go anywhere.',
+      },
       coQuote: { t: 'Corporate staff quotes', d: 'Corporate moves staff quote directly.' },
-      coMove: { t: 'Direct team or franchise', d: 'Done by the direct team or a franchise.' },
+      coMove: {
+        t: 'Franchise (special unit) does the work',
+        d: 'Corporate moves usually go to a franchise (special business unit) and are settled by fee.',
+      },
     },
     p: {
       chatSubmit: {
@@ -725,7 +773,7 @@ export default defineNs({
       director: '亲自查看所有首都圈受理，按出发地决定交给总部规划师或按排名交给加盟店。',
       hqPlanner: '总部上门报价员，主要负责高价搬家。',
       branch: '加盟店业主。每月缴纳加盟费，转单费和佣金在总部发结算单时一次缴纳。',
-      direct: '总部自有搬家队',
+      direct: '总部自有搬家队。按门店管理，直营队的搬家也产生手续费。',
       corp: '负责企业搬迁的总部员工',
       system:
         '系统自动处理的步骤(官网·AI受理登记、周末自动分配、地方自动转交)。跳过当天已截止的门店。',
@@ -790,16 +838,22 @@ export default defineNs({
         d: '按受理来源分路。官网和AI受理可不经客服直接受理。',
       },
       webForm: { t: '官网报价申请', d: '客户在官网填写搬家日期和地址。' },
-      webLead: { t: '自动生成受理(官网)', d: '无需客服直接生成，来源为官网。' },
+      webLead: {
+        t: '自动生成受理(官网)',
+        d: '无需客服直接生成。并非每单都打电话：客服用短信发送受理结果链接让客户自行修改，修改后地址仍不清楚才打电话。',
+      },
       aiCall: { t: 'AI客服接听', d: '非营业时间或无客服时由AI客服接听代表号码。' },
       dAiInfo: {
         t: '客户说出了日期和地址吗？',
         d: '说出则直接受理；否则作为“其他”留给客服回拨。',
       },
-      aiLead: { t: '自动生成受理(AI受理)', d: '用AI识别的日期和地址直接受理。' },
+      aiLead: {
+        t: '自动生成受理(AI受理)',
+        d: '用AI识别的日期和地址直接受理。姓名或地址不准确时客服打电话确认。',
+      },
       aiCallback: {
         t: '以“AI受理”标签留在回拨列表',
-        d: '未获得日期地址的来电带“AI受理”标签和AI通话摘要留在回拨列表。',
+        d: '未获得日期·地址的单留在回拨列表并附通话摘要。回拨实时进行，下班后进来的单次日上班后立即回拨。',
       },
       aiCb: { t: '客服回拨', d: '客服查看AI摘要后回拨客户。' },
       phCall: { t: '客户拨打代表号码', d: '营业时间内来电。' },
@@ -815,45 +869,84 @@ export default defineNs({
         t: '工作日还是周末？',
         d: '工作日由本部长判断，周末由系统按总部规划师排名自动分配。',
       },
-      wkAuto: { t: '按总部规划师排名自动分配', d: '周末按排名自动分配咨询。' },
+      wkAuto: {
+        t: '按总部规划师排名自动分配',
+        d: '周末按总部规划师排名自动分配咨询。第1名不行就转给第2名。',
+      },
       dVip: { t: '是高价住宅(VIP)吗？', d: '无固定标准，本部长凭出发地经验判断。' },
       vipPlanner: { t: '分配给总部规划师', d: '在“报价·作业转交”菜单中分配。' },
       vipVisit: { t: '上门报价·签约', d: '总部规划师上门报价并签约。' },
       vipDeposit: { t: '支付定金', d: '客户把定金付到总部账户。', m: '定金 → 总部' },
-      dWho: { t: '由谁搬家？', d: '决定由总部直营队还是加盟店作业。' },
-      vipToss: { t: '作业转交给加盟店', d: '按加盟店排名转交，已截止门店不可选。' },
-      vipFinish: { t: '加盟店完成搬家', d: '接手的加盟店安排作业并完成。' },
-      vipFee: {
-        t: '佣金结算',
-        d: '加盟店向总部支付总费用的10~25%，扣除总部已收定金。',
-        m: '佣金10~25%(扣定金)',
+      dWho: {
+        t: '由谁搬家？',
+        d: '第1优先总部直营队，第2优先作业优秀的加盟店。客户指定门店时优先给该门店。',
       },
-      vipDirect: { t: '总部直营队搬家', d: '由总部直营队搬家。' },
-      genAssign: { t: '报价转交给加盟店', d: '本部长按加盟店排名转交，已截止门店不可选。' },
-      genBranch: { t: '加盟店全程负责', d: '从上门咨询到搬家由加盟店负责。' },
+      vipToss: {
+        t: '作业转交给加盟店',
+        d: '用[报价·作业转交]的作业转交。直营队排在最前，其后按加盟店排名。该日已截止的门店不可选。',
+      },
+      vipFinish: {
+        t: '加盟店完成搬家',
+        d: '接手的加盟店安排作业并完成搬家。尾款由加盟店直接向客户收取。',
+      },
+      vipFee: {
+        t: '搬家手续费结算',
+        d: '加盟店向总部支付搬家手续费。按CBM单价(不含选项的作业费÷CBM)定比例：3万~4万韩元15%，4万~5万18%，5万~7万20%，超过7万25%；搬家费不足100万韩元10%。扣除总部已收的定金。',
+        m: '搬家手续费10~25%(扣定金)',
+      },
+      vipDirect: {
+        t: '总部直营队搬家',
+        d: '由总部直营队搬家。直营队也按门店管理，产生搬家手续费。',
+      },
+      genAssign: {
+        t: '报价转交给加盟店',
+        d: '本部长按加盟店排名转交。首尔·盆唐按洞，其他地区按市郡区定排名。排名表由加盟组制定并向代表报告后使用。已截止门店不可选。',
+      },
+      genBranch: {
+        t: '加盟店全程负责',
+        d: '从上门咨询到搬家由加盟店负责。定金和尾款都由加盟店收取。',
+      },
       genFee: {
         t: '转单费结算',
         d: '总部只收转单费，发结算单时一次缴纳。',
         m: '转单费(加盟店→总部)',
       },
       locToss: {
-        t: '转交给出发地负责加盟店',
-        d: '地方单从咨询阶段起直接转给出发地负责加盟店，跳过已截止门店。',
+        t: '转交给出发地加盟店',
+        d: '非首都圈从咨询阶段直接转给出发地加盟店，当天已截止的门店跳过。转单费按地区等级(首尔·首都圈·广域市等)为3万·3.5万·4万韩元，10亿韩元以上公寓按面积为3.5万~5万韩元。',
         m: '转单费3~5万韩元',
       },
-      dReject: { t: '加盟店12小时内退回了吗？', d: '可在12小时内退回，退回则不付转单费。' },
+      dReject: {
+        t: '加盟店24小时内退回了吗？',
+        d: '加盟店可因截止等原因在24小时内退回，退回则不付转单费。超过24小时不能退回；转单费在转交时即产生(与是否签约无关)。首都圈一般单也相同。',
+      },
       locRe: { t: '总部重新转给附近门店', d: '退回单回到总部，按推荐的附近门店重新转交。' },
       locVisit: { t: '加盟店上门咨询·签约', d: '定金也由加盟店收取。', m: '定金 → 加盟店' },
       locMove: { t: '加盟店搬家', d: '由加盟店搬家。' },
-      locHappy: { t: '总部回访', d: '作业结束后总部仅做回访。' },
-      alCond: { t: '适用合作条件', d: '合作方折扣和附加商品。' },
-      alVisit: { t: '总部规划师上门', d: '由总部规划师上门咨询。' },
+      locHappy: {
+        t: '总部回访',
+        d: '作业结束后总部做回访。售后·投诉全部由加盟店处理；总部接到后确认并通知加盟店，加盟店处理不了时由总部协调。',
+      },
+      alCond: { t: '适用合作条件', d: '与一般搬家相同，按合作内容部分不同(折扣·附加商品等)。' },
+      alVisit: {
+        t: '上门咨询(总部规划师或当地加盟店)',
+        d: '总部规划师负责转交来的单的报价·签约。非首都圈客户由当地加盟店负责。',
+      },
       alMove: { t: '加盟店搬家', d: '由加盟店搬家。' },
-      exCond: { t: '适用专属条件', d: '专属合作方折扣和附加商品。' },
+      exCond: {
+        t: '适用专属条件',
+        d: '专属搬家的费用由合作公司支付。搬家结束后1~2个月内汇入总部后，扣除手续费支付给加盟店。',
+      },
       exVisit: { t: '总部规划师上门', d: '由总部规划师上门咨询。' },
-      exMove: { t: '总部直营队搬家', d: '由总部直营队搬家。' },
+      exMove: {
+        t: '直营队或加盟店搬家',
+        d: '签约的专属单分给直营队和加盟店，可以作业转交给任何一方。',
+      },
       coQuote: { t: '企业搬迁负责人报价', d: '企业搬迁负责人直接报价。' },
-      coMove: { t: '直营队或加盟店作业', d: '由直营队或加盟店作业。' },
+      coMove: {
+        t: '加盟店(特殊事业部)作业',
+        d: '企业搬迁通常交给加盟店(特殊事业部)，按手续费结算。',
+      },
     },
     p: {
       chatSubmit: {

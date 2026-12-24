@@ -40,7 +40,8 @@ function normalize(raw: unknown): SettlementSettingData {
       capital: money(r.tossFee?.capital, d.tossFee.capital),
       local: money(r.tossFee?.local, d.tossFee.local),
     },
-    tossFeeOnCanceled: typeof r.tossFeeOnCanceled === 'boolean' ? r.tossFeeOnCanceled : false,
+    tossFeeOnCanceled:
+      typeof r.tossFeeOnCanceled === 'boolean' ? r.tossFeeOnCanceled : d.tossFeeOnCanceled,
     moveRate: rate(r.moveRate) ? Math.round(r.moveRate! * 10000) / 10000 : d.moveRate,
     branchMoveRates,
   };
