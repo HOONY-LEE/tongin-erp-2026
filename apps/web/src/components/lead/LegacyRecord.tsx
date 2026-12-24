@@ -48,7 +48,7 @@ interface OldRecord {
     items?: OldItem[];
     goods?: { name?: string; qty?: number; cbm?: number; amt?: number }[];
     notes?: { kind: string; day?: string; text: string }[];
-  };
+  } | null;
 }
 
 /**
@@ -109,7 +109,7 @@ export function LegacyRecord({ leadId }: { leadId: string }) {
     [t('oldcs.wish'), d.wish?.join(', ')],
     [t('oldcs.work'), d.work],
   ];
-  const memos: [string, string][] = [
+  const memos = [
     ...(old.memo ? [[t('oldcs.memo'), old.memo] as [string, string]] : []),
     ...items.flatMap((x) =>
       (
@@ -120,7 +120,17 @@ export function LegacyRecord({ leadId }: { leadId: string }) {
         ] as [string, string | undefined][]
       ).filter((m): m is [string, string] => !!m[1]),
     ),
-  ];
+    // 품목마다 같은 글이 되풀이되면 한 번만
+  ].filter((m, i, all) => all.findIndex((x) => x[1] === m[1]) === i) as [string, string][];
+  // 계약 품목이 접수 품목과 똑같으면 두 번 보여 주지 않는다
+  const key = (rows: { name: string; amt?: number }[]) =>
+    rows
+      .map((x) => `${x.name}|${x.amt ?? 0}`)
+      .sort()
+      .join('\n');
+  const itemKey = key(items.filter((x) => !x.off));
+  const sameAsItems = (c: OldContract) =>
+    key((c.lines ?? []).map((l) => ({ name: l.name, amt: l.amount }))) === itemKey;
 
   return (
     <section className={styles.card}>
@@ -176,15 +186,19 @@ export function LegacyRecord({ leadId }: { leadId: string }) {
           )}
           {Object.entries(old.contracts ?? {}).map(([no, c]) => (
             <div key={no}>
-              <Table title={`${t('oldcs.contract')} · ${no}`}>
-                {(c.lines ?? []).map((l, i) => (
-                  <tr key={i}>
-                    <td>{l.name}</td>
-                    <td className={styles.num}>{l.qty}</td>
-                    <td className={styles.num}>{won(l.amount)}</td>
-                  </tr>
-                ))}
-              </Table>
+              {!c.lines?.length || sameAsItems(c) ? (
+                <div className={styles.sub}>{`${t('oldcs.contract')} · ${no}`}</div>
+              ) : (
+                <Table title={`${t('oldcs.contract')} · ${no}`}>
+                  {c.lines.map((l, i) => (
+                    <tr key={i}>
+                      <td>{l.name}</td>
+                      <td className={styles.num}>{l.qty}</td>
+                      <td className={styles.num}>{won(l.amount)}</td>
+                    </tr>
+                  ))}
+                </Table>
+              )}
               {(c.depositDay || c.balanceDay) && (
                 <p className={styles.hint}>
                   {t('oldcs.payDays', { dep: c.depositDay ?? '-', bal: c.balanceDay ?? '-' })}

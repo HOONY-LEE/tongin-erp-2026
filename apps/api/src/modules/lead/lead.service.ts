@@ -252,7 +252,12 @@ export class LeadService {
   async legacyRecord(id: string, principal?: AuthPrincipal) {
     const lead = await this.findOne(id, principal);
     const legacy = (lead.attributes as { legacy?: Prisma.JsonObject } | null)?.legacy ?? null;
-    return { total: lead.expectedAmount == null ? null : Number(lead.expectedAmount), legacy };
+    if (!legacy) return { total: null, legacy: null };
+    const rest = await this.prisma.leadLegacyRecord.findUnique({ where: { leadId: id } });
+    return {
+      total: lead.expectedAmount == null ? null : Number(lead.expectedAmount),
+      legacy: { ...legacy, detail: rest?.data ?? null },
+    };
   }
 
   /** 케이스 뷰: 한 접수의 전체 여정(고객 + 견적·계약·결제·작업 문서흐름 + CS·AS 이력)을 한 번에. */
