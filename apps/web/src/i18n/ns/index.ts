@@ -57,6 +57,7 @@ import asset from './asset';
 import biz from './biz';
 import pay from './pay';
 import sign from './sign';
+import rlink from './rlink';
 import prod from './prod';
 import misc from './misc';
 import misc2 from './misc2';
@@ -89,6 +90,7 @@ export const NAMESPACES = {
   misc,
   prod,
   sign,
+  rlink,
   pay,
   biz,
   asset,

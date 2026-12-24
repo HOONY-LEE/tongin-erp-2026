@@ -561,6 +561,10 @@ model Lead {
   dupOf             Lead?           @relation("LeadDup", fields: [dupOfLeadId], references: [id], onDelete: SetNull)
   dupLeads          Lead[]          @relation("LeadDup")
   attributes        Json?
+  // 접수결과 링크(고객이 이사일·주소를 직접 고침) — 토큰·만료·고객이 마지막으로 고친 때
+  editToken         String?         @unique @map("edit_token")
+  editTokenExpires  DateTime?       @map("edit_token_expires_at") @db.Timestamptz(6)
+  customerEditedAt  DateTime?       @map("customer_edited_at") @db.Timestamptz(6)
   createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt         DateTime?       @updatedAt @map("updated_at") @db.Timestamptz(6)
   estimates         Estimate[]
