@@ -216,14 +216,14 @@ const N: FNode[] = [
   {
     id: 'exMove',
     kind: 'proc',
-    role: 'direct',
+    role: 'branch',
     next: 'endEx',
     qs: ['directTeam', 'exclusiveOverflow'],
   },
   { id: 'endEx', kind: 'end' },
 
   { id: 'coQuote', kind: 'proc', role: 'corp', next: 'coMove' },
-  { id: 'coMove', kind: 'proc', role: 'direct', next: 'endCo', qs: ['corpPick'] },
+  { id: 'coMove', kind: 'proc', role: 'branch', next: 'endCo', qs: ['corpPick'] },
   { id: 'endCo', kind: 'end' },
 ];
 

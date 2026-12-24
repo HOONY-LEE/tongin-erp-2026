@@ -422,7 +422,7 @@ export default function AssignRules() {
           <Switch
             size="sm"
             checked={rule.rejectHours != null}
-            onCheckedChange={(v: boolean) => setRule((r) => ({ ...r, rejectHours: v ? 12 : null }))}
+            onCheckedChange={(v: boolean) => setRule((r) => ({ ...r, rejectHours: v ? 24 : null }))}
             label={t('arule.rejectLimit')}
           />
           {rule.rejectHours != null && (

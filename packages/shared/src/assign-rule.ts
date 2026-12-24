@@ -72,7 +72,8 @@ export const ASSIGN_RULE_DEFAULT: AssignRuleData = {
   consultTabs: ['planner', 'rank', 'near'],
   estimateTabs: ['rank', 'near'],
   estimateNeedsDeposit: true,
-  rejectHours: null,
+  // 견적 토스를 받은 뒤 24시간 안에만 반려(가맹팀 답, 2026-12-18)
+  rejectHours: 24,
 };
 
 /** 'HH:MM' 또는 '24:00' */
