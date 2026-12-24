@@ -249,3 +249,49 @@
     gap: 4px;
   }
 }
+
+/* 기간 지정 — 한 줄에 시작·끝·출발지·자동/수동·메모 */
+.periodRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--ark-color-border);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.periodRow > :first-child,
+.periodRow > :nth-child(4) {
+  width: 140px;
+}
+.periodRow > :nth-child(2),
+.periodRow > :nth-child(5) {
+  width: 100px;
+}
+.periodRow > :nth-child(6) {
+  width: 110px;
+}
+.periodPast {
+  opacity: 0.55;
+}
+.periodMemo {
+  flex: 1;
+  min-width: 160px;
+}
+.iconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ark-color-text-tertiary);
+  cursor: pointer;
+}
+.iconBtn:hover {
+  background: var(--ark-color-bg-subtle);
+  color: var(--ark-color-text-primary);
+}

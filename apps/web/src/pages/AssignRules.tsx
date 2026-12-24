@@ -6,15 +6,24 @@ import {
   ASSIGN_DAYS,
   ASSIGN_RULE_DEFAULT,
   ASSIGN_SOURCES,
-  assignIsAutoAt,
+  assignAutoNow,
+  assignPeriodAt,
   type AssignDayKey,
+  type AssignPeriod,
   type AssignRuleData,
   type AssignSlot,
   type AssignSource,
   type AssignTargetRule,
   type TossTab,
 } from '@tongin/shared';
-import { DatePicker, PageCard, PageHeader, PageSkeleton, TimePicker } from '../components/ui';
+import {
+  DatePicker,
+  PageCard,
+  PageHeader,
+  PageSkeleton,
+  SegmentedControl,
+  TimePicker,
+} from '../components/ui';
 import { api, ApiError } from '../lib/api';
 import styles from './assignRules.module.css';
 
@@ -135,6 +144,23 @@ function OrderList<K extends string>({
  * 배정 관리 — 본사로 들어온 새 접수의 자동 배정(출발지 수도권·지방마다 요일별 시간·우선순위),
  * 견적·작업 토스 창의 탭 순서, 반려 가능 시간, 작업 토스 조건을 정한다. 시험해 보기로 결과를 미리 본다.
  */
+/** 한국 시간 날짜 'YYYY-MM-DD'(오늘에서 d일 뒤) */
+function kstDate(d = 0) {
+  return new Date(Date.now() + 9 * 3600_000 + d * 86400_000).toISOString().slice(0, 10);
+}
+/** 이번 주 금요일 18:00 ~ 월요일 00:00(옛 CS '주말기간 전국 시행'과 같은 모양) */
+function weekendPeriod(): AssignPeriod {
+  const dow = new Date(Date.now() + 9 * 3600_000).getUTCDay();
+  const toFri = (5 - dow + 7) % 7;
+  return {
+    from: `${kstDate(toFri)}T18:00`,
+    to: `${kstDate(toFri + 3)}T00:00`,
+    mode: 'AUTO',
+    target: 'all',
+    memo: '',
+  };
+}
+
 export default function AssignRules() {
   const { t } = useTranslation();
   const toast = useToast();
@@ -321,7 +347,8 @@ export default function AssignRules() {
 
   const targetCard = (k: TargetKey) => {
     const r = rule[k];
-    const auto = assignIsAutoAt(r, now);
+    const auto = assignAutoNow(rule, k, now);
+    const period = assignPeriodAt(rule.periods, k, now);
     const rest = ASSIGN_SOURCES.filter((s) => !r.order.includes(s));
     return (
       <PageCard
@@ -330,6 +357,7 @@ export default function AssignRules() {
         actions={
           <span className={auto ? styles.nowAuto : styles.nowManual}>
             {t('arule.now')} · {auto ? t('arule.nowAuto') : t('arule.nowManual')}
+            {period && ` · ${t('arule.byPeriod')}`}
           </span>
         }
       >
@@ -396,6 +424,114 @@ export default function AssignRules() {
           </>
         }
       />
+
+      <PageCard title={t('arule.periodTitle')}>
+        <div className={styles.stack}>
+          <p className={styles.hint}>{t('arule.periodHint')}</p>
+          {rule.periods.length === 0 && <p className={styles.hint}>{t('arule.periodEmpty')}</p>}
+          {rule.periods.map((p, i) => {
+            const set = (patch: Partial<AssignPeriod>) =>
+              setRule((r) => ({
+                ...r,
+                periods: r.periods.map((x, j) => (j === i ? { ...x, ...patch } : x)),
+              }));
+            const past = p.to <= new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 16);
+            return (
+              <div key={i} className={`${styles.periodRow} ${past ? styles.periodPast : ''}`}>
+                <DatePicker
+                  value={p.from.slice(0, 10)}
+                  onChange={(v) => v && set({ from: `${v}T${p.from.slice(11)}` })}
+                />
+                <TimePicker
+                  size="sm"
+                  value={p.from.slice(11)}
+                  onChange={(v) => v && set({ from: `${p.from.slice(0, 10)}T${v}` })}
+                />
+                <span>~</span>
+                <DatePicker
+                  value={p.to.slice(0, 10)}
+                  onChange={(v) => v && set({ to: `${v}T${p.to.slice(11)}` })}
+                />
+                <TimePicker
+                  size="sm"
+                  value={p.to.slice(11)}
+                  onChange={(v) => v && set({ to: `${p.to.slice(0, 10)}T${v}` })}
+                />
+                <Select
+                  value={p.target}
+                  onValueChange={(v) => set({ target: v as AssignPeriod['target'] })}
+                  options={(['all', 'capital', 'local'] as const).map((x) => ({
+                    value: x,
+                    label: t(`arule.periodTarget.${x}`),
+                  }))}
+                />
+                <SegmentedControl
+                  value={p.mode}
+                  onChange={(v) => set({ mode: v as AssignPeriod['mode'] })}
+                  options={[
+                    { value: 'AUTO', label: t('arule.periodAuto') },
+                    { value: 'MANUAL', label: t('arule.periodManual') },
+                  ]}
+                />
+                <Input
+                  value={p.memo ?? ''}
+                  placeholder={t('arule.periodMemo')}
+                  className={styles.periodMemo}
+                  onChange={(e) => set({ memo: e.target.value })}
+                />
+                {past && <span className={styles.hint}>{t('arule.periodEnded')}</span>}
+                <button
+                  type="button"
+                  className={styles.iconBtn}
+                  aria-label={t('arule.remove')}
+                  onClick={() =>
+                    setRule((r) => ({ ...r, periods: r.periods.filter((_, j) => j !== i) }))
+                  }
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            );
+          })}
+          <span className={styles.inline}>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={rule.periods.length >= 100}
+              onClick={() =>
+                setRule((r) => ({
+                  ...r,
+                  periods: [
+                    ...r.periods,
+                    {
+                      from: `${kstDate()}T18:00`,
+                      to: `${kstDate(1)}T00:00`,
+                      mode: 'AUTO',
+                      target: 'all',
+                      memo: '',
+                    },
+                  ],
+                }))
+              }
+            >
+              <Plus size={14} /> {t('arule.periodAdd')}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={rule.periods.length >= 100}
+              onClick={() =>
+                setRule((r) => ({
+                  ...r,
+                  periods: [...r.periods, { ...weekendPeriod(), memo: t('arule.weekendMemo') }],
+                }))
+              }
+            >
+              <Plus size={14} /> {t('arule.periodWeekend')}
+            </Button>
+          </span>
+        </div>
+      </PageCard>
 
       {TARGETS.map(targetCard)}
 

@@ -3,6 +3,19 @@ import { defineNs } from './define';
 
 export default defineNs({
   ko: {
+    periodTitle: '기간 지정',
+    periodHint:
+      '정한 날짜·시간에는 아래 요일별 시간표 대신 이 설정대로 해요. 예) 금 18:00 ~ 월 00:00 전국 자동, 명절 연휴 자동, 회의 시간 수동. 겹치면 수동이 먼저예요.',
+    periodEmpty: '지정한 기간이 없어요. 지금은 요일별 시간표대로 해요.',
+    periodAdd: '기간 추가',
+    periodWeekend: '이번 주말 전국 자동',
+    weekendMemo: '주말기간 전국 시행',
+    periodAuto: '자동',
+    periodManual: '수동',
+    periodMemo: '메모(예: 추석 연휴)',
+    periodEnded: '지난 기간',
+    periodTarget: { all: '전체', capital: '수도권', local: '지방' },
+    byPeriod: '기간 지정',
     title: '배정 관리',
     subtitle:
       '본사로 들어온 새 접수를 언제 자동으로 누구에게 넘길지, 견적·작업 토스를 어떻게 할지 정해요.',
@@ -81,6 +94,19 @@ export default defineNs({
     noOrigin: '출발지 시·도를 넣어 주세요',
   },
   en: {
+    periodTitle: 'Date ranges',
+    periodHint:
+      'During these dates and times, this setting is used instead of the weekly schedule below. E.g. Fri 18:00 – Mon 00:00 auto nationwide, holidays auto, meeting time manual. Manual wins when ranges overlap.',
+    periodEmpty: 'No date ranges. The weekly schedule is used.',
+    periodAdd: 'Add range',
+    periodWeekend: 'This weekend, auto nationwide',
+    weekendMemo: 'Weekend, nationwide',
+    periodAuto: 'Auto',
+    periodManual: 'Manual',
+    periodMemo: 'Memo (e.g. holiday)',
+    periodEnded: 'Ended',
+    periodTarget: { all: 'All', capital: 'Capital area', local: 'Regional' },
+    byPeriod: 'Date range',
     title: 'Assignment rules',
     subtitle:
       'Decide when new HQ leads are assigned automatically and to whom, and how hand-offs work.',
@@ -159,6 +185,19 @@ export default defineNs({
     noOrigin: 'Enter the origin province',
   },
   zh: {
+    periodTitle: '指定期间',
+    periodHint:
+      '在指定的日期和时间内，按此设置处理，而不是下方的每周时间表。例：周五 18:00 ~ 周一 00:00 全国自动、节假日自动、开会时间人工。重叠时人工优先。',
+    periodEmpty: '没有指定期间，按每周时间表处理。',
+    periodAdd: '添加期间',
+    periodWeekend: '本周末全国自动',
+    weekendMemo: '周末全国实行',
+    periodAuto: '自动',
+    periodManual: '人工',
+    periodMemo: '备注(例：中秋假期)',
+    periodEnded: '已结束',
+    periodTarget: { all: '全部', capital: '首都圈', local: '地方' },
+    byPeriod: '指定期间',
     title: '分配管理',
     subtitle: '设定总部新受理何时自动转交给谁，以及报价·作业转交方式。',
     loadFailed: '无法加载分配规则',
