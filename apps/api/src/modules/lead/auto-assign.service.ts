@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import {
   assignDayKey,
-  assignIsAutoAt,
+  assignAutoNow,
   isCapitalSido,
   type AssignDayKey,
   type AssignRuleData,
@@ -153,7 +153,7 @@ export class AutoAssignService {
     return {
       target,
       day,
-      auto: assignIsAutoAt(r, now),
+      auto: assignAutoNow(rule, target, now),
       candidates,
       chosen: i < 0 ? null : i,
     } as AssignPlan;

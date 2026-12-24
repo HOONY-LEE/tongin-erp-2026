@@ -39,6 +39,20 @@ export interface AssignTargetRule {
 
 export type TossTab = 'planner' | 'rank' | 'near';
 
+/**
+ * 기간 지정 — 요일별 시간표보다 먼저 본다(옛 CS AUTO_TOSS_TIME처럼 '금 18:00 ~ 일 24:00 전국 자동', 명절 연휴 등).
+ * from·to는 한국 시간 'YYYY-MM-DDTHH:MM'(to는 그 시각 전까지). 겹치면 수동이 이긴다.
+ */
+export interface AssignPeriod {
+  from: string;
+  to: string;
+  mode: 'AUTO' | 'MANUAL';
+  /** 어느 출발지에 — 전체·수도권·지방 */
+  target: 'all' | 'capital' | 'local';
+  memo?: string;
+}
+export const ASSIGN_PERIOD_RE = /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/;
+
 export interface AssignRuleData {
   /** 수도권(서울·경기·인천) 출발지 */
   capital: AssignTargetRule;
@@ -54,6 +68,8 @@ export interface AssignRuleData {
   estimateNeedsDeposit: boolean;
   /** 가맹점이 견적 토스를 받은 뒤 반려할 수 있는 시간(시간). null이면 제한 없음 */
   rejectHours: number | null;
+  /** 기간 지정(요일별 시간표보다 먼저) */
+  periods: AssignPeriod[];
 }
 
 const ALL_DAY: AssignSlot[] = [{ from: '00:00', to: '24:00' }];
@@ -74,6 +90,7 @@ export const ASSIGN_RULE_DEFAULT: AssignRuleData = {
   estimateNeedsDeposit: true,
   // 견적 토스를 받은 뒤 24시간 안에만 반려(가맹팀 답, 2026-12-18)
   rejectHours: 24,
+  periods: [],
 };
 
 /** 'HH:MM' 또는 '24:00' */
@@ -101,6 +118,32 @@ export function assignIsAutoAt(rule: AssignTargetRule, now = new Date()): boolea
   return (rule.auto[assignDayKey(now)] ?? []).some(
     (s) => min >= toMin(s.from) && min < toMin(s.to),
   );
+}
+
+/** 한국 시간 'YYYY-MM-DDTHH:MM' */
+const kstStamp = (now: Date) => new Date(now.getTime() + 9 * 3600_000).toISOString().slice(0, 16);
+
+/** 지금 걸려 있는 기간 지정(그 출발지에) — 겹치면 수동이 먼저 */
+export function assignPeriodAt(
+  periods: readonly AssignPeriod[] | undefined,
+  target: 'capital' | 'local',
+  now = new Date(),
+): AssignPeriod | null {
+  const t = kstStamp(now);
+  const hit = (periods ?? []).filter(
+    (p) => (p.target === 'all' || p.target === target) && p.from <= t && t < p.to,
+  );
+  return hit.find((p) => p.mode === 'MANUAL') ?? hit[0] ?? null;
+}
+
+/** 지금 그 출발지가 자동 배정인가 — 기간 지정이 있으면 그것, 없으면 요일별 시간표 */
+export function assignAutoNow(
+  rule: Pick<AssignRuleData, 'capital' | 'local' | 'periods'>,
+  target: 'capital' | 'local',
+  now = new Date(),
+): boolean {
+  const p = assignPeriodAt(rule.periods, target, now);
+  return p ? p.mode === 'AUTO' : assignIsAutoAt(rule[target], now);
 }
 
 /** 고객 요청사항에 자동으로 붙는 줄의 머리 — 이 머리로 시작하는 줄은 조건이 바뀌면 다시 쓴다 */

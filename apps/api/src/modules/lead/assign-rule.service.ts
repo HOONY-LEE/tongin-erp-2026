@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import {
   ASSIGN_DAYS,
+  ASSIGN_PERIOD_RE,
   ASSIGN_RULE_DEFAULT,
   ASSIGN_SOURCES,
   ASSIGN_TIME_RE,
@@ -73,7 +74,32 @@ export function normalizeAssignRule(input: unknown): AssignRuleData {
     estimateTabs: [...estimateTabs],
     estimateNeedsDeposit: x.estimateNeedsDeposit !== false,
     rejectHours: rh ?? null,
+    periods: periods(),
   };
+  function periods() {
+    const list = Array.isArray(x.periods) ? x.periods : [];
+    if (list.length > 100) throw new BadRequestException('기간 지정은 100개까지 넣을 수 있습니다.');
+    return list
+      .map((p, i) => {
+        const no = `기간 지정 ${i + 1}번째`;
+        if (!ASSIGN_PERIOD_RE.test(p?.from ?? '') || !ASSIGN_PERIOD_RE.test(p?.to ?? ''))
+          throw new BadRequestException(`${no}: 시작·끝 날짜와 시간을 넣어 주세요.`);
+        if (p.from >= p.to) throw new BadRequestException(`${no}: 끝이 시작보다 늦어야 합니다.`);
+        if (p.mode !== 'AUTO' && p.mode !== 'MANUAL')
+          throw new BadRequestException(`${no}: 자동·수동을 골라 주세요.`);
+        if (!['all', 'capital', 'local'].includes(p.target))
+          throw new BadRequestException(`${no}: 출발지(전체·수도권·지방)를 골라 주세요.`);
+        const memo = typeof p.memo === 'string' ? p.memo.trim().slice(0, 100) : '';
+        return {
+          from: p.from,
+          to: p.to,
+          mode: p.mode,
+          target: p.target,
+          ...(memo ? { memo } : {}),
+        };
+      })
+      .sort((a, b) => a.from.localeCompare(b.from));
+  }
 }
 
 export interface AssignPreviewInput {
