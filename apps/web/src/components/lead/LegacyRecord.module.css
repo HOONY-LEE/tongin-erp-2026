@@ -1,0 +1,116 @@
+/* 옛 CS 기록 카드 */
+.card {
+  border: 1px solid var(--ark-color-border);
+  border-radius: 10px;
+  background: var(--ark-color-bg);
+  font-size: calc(13px * var(--font-scale, 1));
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.total {
+  color: var(--ark-color-text-secondary);
+}
+.total strong {
+  color: var(--ark-color-text);
+  font-size: calc(15px * var(--font-scale, 1));
+}
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: var(--ark-color-text-secondary);
+}
+.up {
+  transform: rotate(180deg);
+}
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 16px 16px;
+}
+.hint {
+  margin: 0;
+  color: var(--ark-color-text-secondary);
+  font-size: calc(12px * var(--font-scale, 1));
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px 16px;
+  margin: 0;
+}
+.facts dt {
+  color: var(--ark-color-text-secondary);
+  font-size: calc(12px * var(--font-scale, 1));
+}
+.facts dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+.memo {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--ark-color-bg-muted, rgba(0, 0, 0, 0.03));
+}
+.memo span {
+  color: var(--ark-color-text-secondary);
+  font-size: calc(12px * var(--font-scale, 1));
+}
+.memo p {
+  margin: 2px 0 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.sub {
+  margin-bottom: 4px;
+  font-weight: 700;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.table th,
+.table td {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--ark-color-border);
+  text-align: left;
+  font-weight: 400;
+}
+.table th {
+  color: var(--ark-color-text-secondary);
+  font-size: calc(12px * var(--font-scale, 1));
+}
+.table .num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.table em,
+.table small {
+  margin-left: 6px;
+  color: var(--ark-color-text-secondary);
+  font-style: normal;
+  font-size: calc(12px * var(--font-scale, 1));
+}
+.off td {
+  color: var(--ark-color-text-tertiary);
+  text-decoration: line-through;
+}
+.off em {
+  display: inline-block;
+}

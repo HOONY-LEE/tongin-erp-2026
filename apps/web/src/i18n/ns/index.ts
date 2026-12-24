@@ -11,6 +11,7 @@ import signin from './signin';
 import ui from './ui';
 import leads from './leads';
 import leadDup from './leadDup';
+import oldcs from './oldcs';
 import asx from './asx';
 import devt from './devt';
 import terr from './terr';
@@ -124,6 +125,7 @@ export const NAMESPACES = {
   employees,
   leads,
   leadDup,
+  oldcs,
   asx,
   account,
   code,

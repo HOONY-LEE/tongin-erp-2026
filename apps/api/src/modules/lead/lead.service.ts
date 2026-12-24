@@ -74,6 +74,8 @@ export class LeadService {
         orgUnitId: ids === null ? filter.orgUnitId : { in: ids },
         ...(await this.dataAccess.where(principal, null)),
       },
+      // 옛 CS 기록은 상세에서만 — 목록에 실으면 무겁다
+      omit: { attributes: true },
       include: {
         customer: { select: { id: true, name: true, phonePrimary: true } },
         partner: { select: { id: true, name: true, type: true } },
@@ -195,6 +197,7 @@ export class LeadService {
     const [rows, byStatus, rejected, regions] = await Promise.all([
       this.prisma.lead.findMany({
         where,
+        omit: { attributes: true },
         include: {
           customer: { select: { id: true, name: true, phonePrimary: true } },
           partner: { select: { id: true, name: true, type: true } },
@@ -243,6 +246,13 @@ export class LeadService {
       throw new ForbiddenException('소속 조직의 리드만 조회할 수 있습니다.');
     }
     return lead;
+  }
+
+  /** 옛 CS에서 옮긴 기록 — 접수 상세·상담 콘솔의 '옛 CS 기록' 카드. 옛 접수가 아니면 legacy=null */
+  async legacyRecord(id: string, principal?: AuthPrincipal) {
+    const lead = await this.findOne(id, principal);
+    const legacy = (lead.attributes as { legacy?: Prisma.JsonObject } | null)?.legacy ?? null;
+    return { total: lead.expectedAmount == null ? null : Number(lead.expectedAmount), legacy };
   }
 
   /** 케이스 뷰: 한 접수의 전체 여정(고객 + 견적·계약·결제·작업 문서흐름 + CS·AS 이력)을 한 번에. */

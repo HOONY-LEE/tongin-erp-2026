@@ -249,8 +249,12 @@ export class EstimateController {
   /** 접수 상세 = 견적서 화면 — 접수의 견적(없으면 만들어서) id */
   @Post('for-lead/:leadId')
   @RequirePermissions('ESTIMATE.READ')
-  forLead(@CurrentUser() user: AuthPrincipal, @Param('leadId', ParseUUIDPipe) leadId: string) {
-    return this.estimateService.forLead(leadId, user);
+  forLead(
+    @CurrentUser() user: AuthPrincipal,
+    @Param('leadId', ParseUUIDPipe) leadId: string,
+    @Query('create') create?: string,
+  ) {
+    return this.estimateService.forLead(leadId, user, create === '1');
   }
 
   /** 계약서 수정 이력(누가·언제·무엇을, 결재 번호·상태) — 최근 것부터 */
