@@ -35,17 +35,22 @@ export class StatsService {
           fromSido: string | null;
           count: number;
           revenue: number;
+          due: number;
         }[]
       >`
         SELECT c.org_unit_id AS "orgUnitId", l.org_unit_id AS "leadOrgUnitId",
                l.from_sido AS "fromSido", count(*)::int AS "count",
-               coalesce(sum(c.total_amount), 0)::float8 AS "revenue"
+               coalesce(sum(c.total_amount), 0)::float8 AS "revenue",
+               coalesce(sum(c.total_amount) FILTER (WHERE c.legacy_no IS NULL
+                 OR l.status NOT IN ('DONE', 'UNCLOSED', 'CANCELED')), 0)::float8 AS "due"
         FROM contract c JOIN "lead" l ON l.id = c.lead_id
         WHERE c.status = 'SIGNED'
         GROUP BY 1, 2, 3`,
-      this.prisma.$queryRaw<{ orgUnitId: string; amount: number }[]>`
-        SELECT c.org_unit_id AS "orgUnitId", coalesce(sum(p.amount), 0)::float8 AS "amount"
-        FROM payment p JOIN contract c ON c.id = p.contract_id
+      this.prisma.$queryRaw<{ orgUnitId: string; amount: number; dueAmount: number }[]>`
+        SELECT c.org_unit_id AS "orgUnitId", coalesce(sum(p.amount), 0)::float8 AS "amount",
+               coalesce(sum(p.amount) FILTER (WHERE c.legacy_no IS NULL
+                 OR l.status NOT IN ('DONE', 'UNCLOSED', 'CANCELED')), 0)::float8 AS "dueAmount"
+        FROM payment p JOIN contract c ON c.id = p.contract_id JOIN "lead" l ON l.id = c.lead_id
         WHERE p.status = 'PAID'
         GROUP BY 1`,
       this.prisma.$queryRaw<
@@ -91,18 +96,22 @@ export class StatsService {
       countByStatus.set(l.status, (countByStatus.get(l.status) ?? 0) + n);
       leadTotal += n;
     }
-    const funnel = LEAD_STATUS.map((status) => ({
+    const funnel = LEAD_STATUS.filter((s) => s !== 'UNCLOSED').map((status) => ({
       status: status as LeadStatus,
       count: countByStatus.get(status) ?? 0,
     }));
 
     let contractCount = 0;
     let revenue = 0;
+    // 받을 돈 — 옛 CS에서 옮겨 온 끝난 계약은 뺀다(legacy-contract.ts)
+    let due = 0;
     for (const c of all.contracts) {
       if (!inScope(c.orgUnitId)) continue;
       contractCount += c.count;
       revenue += Number(c.revenue);
+      due += Number(c.due);
     }
+    for (const p of all.payments) if (inScope(p.orgUnitId)) due -= Number(p.dueAmount);
     const collected = all.payments
       .filter((p) => inScope(p.orgUnitId))
       .reduce((sum, p) => sum + Number(p.amount), 0);
@@ -148,7 +157,7 @@ export class StatsService {
         doneCount,
         revenue,
         collected,
-        outstanding: revenue - collected,
+        outstanding: due,
         conversionRate: leadTotal ? contractCount / leadTotal : 0,
       },
       byBranch: [...branch.entries()]

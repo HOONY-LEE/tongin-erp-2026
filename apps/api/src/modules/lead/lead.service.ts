@@ -8,6 +8,7 @@ import {
 import { Prisma } from '@prisma/client';
 import {
   canTransition,
+  CLOSED_LEAD_STATUS,
   LEAD_STATUS,
   LEAD_STATUS_LABEL,
   type AuthPrincipal,
@@ -51,6 +52,9 @@ export interface LeadSearch {
 const SEARCH_LIMIT = 1000;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+/** 검색에 걸린 고객이 이보다 많으면(성만 친 경우 등) 고객 목록 대신 조건을 그대로 건다 */
+const CUSTOMER_HIT_LIMIT = 2000;
+
 @Injectable()
 export class LeadService {
   constructor(
@@ -65,7 +69,7 @@ export class LeadService {
     const ids = await this.scope.orgScopeIds(principal);
     return this.prisma.lead.findMany({
       where: {
-        status: filter.status,
+        status: filter.status ?? { not: 'UNCLOSED' },
         source: filter.source,
         orgUnitId: ids === null ? filter.orgUnitId : { in: ids },
         ...(await this.dataAccess.where(principal, null)),
@@ -110,28 +114,38 @@ export class LeadService {
     and.push(await this.dataAccess.where(principal, q));
     if (q) {
       const digits = q.replace(/\D/g, '');
-      and.push({
+      const has = (v: string) => ({ contains: v, mode: 'insensitive' as const });
+      const customerWhere: Prisma.CustomerWhereInput = {
         OR: [
-          { leadNo: { contains: q, mode: 'insensitive' } },
-          { legacyNo: { contains: q, mode: 'insensitive' } },
-          { customer: { name: { contains: q, mode: 'insensitive' } } },
-          { customer: { phonePrimary: { contains: q } } },
+          { name: has(q) },
+          { phonePrimary: { contains: q } },
           // 하이픈 없이 친 번호(01012345678)도 — 저장값은 010-1234-5678
-          ...(digits.length >= 4 && digits !== q
-            ? [{ customer: { phonePrimary: { contains: digits } } }]
-            : []),
+          ...(digits.length >= 4 && digits !== q ? [{ phonePrimary: { contains: digits } }] : []),
           ...(digits.length >= 7 && /^\d+$/.test(q)
             ? [
                 {
-                  customer: {
-                    phonePrimary: {
-                      contains: digits.replace(/^(\d{2,3})(\d{3,4})(\d{4})$/, '$1-$2-$3'),
-                    },
+                  phonePrimary: {
+                    contains: digits.replace(/^(\d{2,3})(\d{3,4})(\d{4})$/, '$1-$2-$3'),
                   },
                 },
               ]
             : []),
-          { fromAddr: { contains: q, mode: 'insensitive' } },
+        ],
+      };
+      // 고객을 먼저 찾아 그 고객의 접수로 좁힌다 — 접수·고객 조건을 한 번에 걸면 접수 수십만 건을 다 훑는다
+      const customers = await this.prisma.customer.findMany({
+        where: customerWhere,
+        select: { id: true },
+        take: CUSTOMER_HIT_LIMIT + 1,
+      });
+      and.push({
+        OR: [
+          { leadNo: has(q) },
+          { legacyNo: has(q) },
+          { fromAddr: has(q) },
+          customers.length > CUSTOMER_HIT_LIMIT
+            ? { customer: customerWhere }
+            : { customerId: { in: customers.map((c) => c.id) } },
         ],
       });
     }
@@ -168,8 +182,16 @@ export class LeadService {
     if (f.contract === 'yes') and.push({ contracts: { some: {} } });
     if (f.contract === 'no') and.push({ contracts: { none: {} } });
 
+    // 옛 미종결(옛 CS에서 안 닫힌 지난 접수)은 그 상태를 고르거나 검색했을 때만 — 평소 목록에 섞지 않는다
+    const hideOld = !q && (!f.stage || f.stage === 'ALL');
     const base: Prisma.LeadWhereInput = { AND: and };
-    const where: Prisma.LeadWhereInput = { AND: [...and, this.stageWhere(f.stage)] };
+    const where: Prisma.LeadWhereInput = {
+      AND: [
+        ...and,
+        this.stageWhere(f.stage),
+        ...(hideOld ? [{ status: { not: 'UNCLOSED' } }] : []),
+      ],
+    };
     const [rows, byStatus, rejected, regions] = await Promise.all([
       this.prisma.lead.findMany({
         where,
@@ -200,7 +222,7 @@ export class LeadService {
     ]);
     const counts: Record<string, number> = { ALL: 0, REJECTED: rejected };
     for (const g of byStatus) {
-      counts.ALL += g._count._all;
+      if (q || g.status !== 'UNCLOSED') counts.ALL += g._count._all;
       const k = g.status === 'QUOTED' ? 'CONTRACT_PENDING' : g.status;
       counts[k] = (counts[k] ?? 0) + g._count._all;
     }
@@ -622,7 +644,7 @@ export class LeadService {
     const lead = await tx.lead.findUnique({ where: { id } });
     if (!lead) throw new NotFoundException(`리드를 찾을 수 없습니다: ${id}`);
     const from = lead.status as LeadStatus;
-    if (from === 'CANCELED' || from === 'DONE') {
+    if (CLOSED_LEAD_STATUS.includes(from)) {
       throw new BadRequestException(
         `${LEAD_STATUS_LABEL[from]}된 접수입니다 — ${LEAD_STATUS_LABEL[to]}(으)로 진행할 수 없습니다.`,
       );

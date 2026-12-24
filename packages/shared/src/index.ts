@@ -82,6 +82,7 @@ export const LEAD_STATUS = [
   'WORK_TOSS', // 작업토스(작업팀에 넘김 — 이사 당일까지)
   'DONE', // 완료
   'CANCELED', // 취소
+  'UNCLOSED', // 옛 미종결 — 옛 CS에서 이사일이 지나도록 완료·취소로 닫지 않은 접수(옮길 때만 붙는다)
 ] as const;
 export type LeadStatus = (typeof LEAD_STATUS)[number];
 /** 진행상태 라벨 — 화면과 견적서 문서가 같은 표기를 쓰도록 공용으로 둔다 */
@@ -94,7 +95,11 @@ export const LEAD_STATUS_LABEL: Record<LeadStatus, string> = {
   WORK_TOSS: '작업토스',
   DONE: '작업완료',
   CANCELED: '취소',
+  UNCLOSED: '옛 미종결',
 };
+
+/** 더 할 일이 없는 접수 — 진행 중 목록·할 일에서 뺀다 */
+export const CLOSED_LEAD_STATUS: LeadStatus[] = ['DONE', 'CANCELED', 'UNCLOSED'];
 
 // 리드 상태머신: 허용 전이만 가능 (부록 D-4). CANCELED는 종료 전 어디서든 가능.
 export const LEAD_TRANSITIONS: Record<LeadStatus, LeadStatus[]> = {
@@ -108,6 +113,8 @@ export const LEAD_TRANSITIONS: Record<LeadStatus, LeadStatus[]> = {
   WORK_TOSS: ['DONE', 'CANCELED'],
   DONE: [],
   CANCELED: [],
+  // 실제로는 끝났거나 취소된 건을 바로잡거나, 다시 진행할 때
+  UNCLOSED: ['RECEIVED', 'DONE', 'CANCELED'],
 };
 
 export function canTransition(from: LeadStatus, to: LeadStatus): boolean {

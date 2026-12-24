@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   ATTENDANCE_STATUS_LABEL,
   DASH_WIDGET_MAP,
+  CLOSED_LEAD_STATUS,
   LEAD_STATUS,
   LEAD_SOURCE_LABEL,
   LEAD_STATUS_LABEL,
@@ -24,6 +25,7 @@ import { AttendanceService } from '../attendance/attendance.service';
 import { LeaveService } from '../leave/leave.service';
 import { BranchAnomalyService } from '../stats/branch-anomaly.service';
 import { CrmService } from '../crm/crm.service';
+import { NOT_OLD_CLOSED } from '../contract/legacy-contract';
 
 const DAY = 86400_000;
 const KST = 9 * 3600_000;
@@ -33,7 +35,7 @@ const ym = (d: Date) => ymd(d).slice(0, 7);
 
 /** 계약까지 간 접수 단계 */
 const CONTRACTED: string[] = ['CONTRACTED', 'WORK_TOSS', 'IN_PROGRESS', 'DONE'];
-const OPEN_LEAD = { notIn: ['DONE', 'CANCELED'] };
+const OPEN_LEAD = { notIn: [...CLOSED_LEAD_STATUS] as string[] };
 
 const SOURCE_LABEL = LEAD_SOURCE_LABEL;
 const WORK_STATUS_LABEL: Record<string, string> = {
@@ -334,11 +336,11 @@ export class DashboardDataService {
       case 'kpi.collectionRate': {
         const [billed, paid] = await Promise.all([
           this.prisma.contract.aggregate({
-            where: { status: 'SIGNED', ...org },
+            where: { status: 'SIGNED', ...org, ...NOT_OLD_CLOSED },
             _sum: { totalAmount: true },
           }),
           this.prisma.payment.aggregate({
-            where: { status: 'PAID', contract: { status: 'SIGNED', ...org } },
+            where: { status: 'PAID', contract: { status: 'SIGNED', ...org, ...NOT_OLD_CLOSED } },
             _sum: { amount: true },
           }),
         ]);
@@ -411,11 +413,11 @@ export class DashboardDataService {
         // 그 단계에 '도달한' 접수 수(그 단계 이후에 있는 접수 포함) — 단계마다 얼마나 빠지는지 보인다
         const rows = await this.prisma.lead.groupBy({
           by: ['status'],
-          where: { ...org, ...since('createdAt'), status: { not: 'CANCELED' } },
+          where: { ...org, ...since('createdAt'), status: { notIn: ['CANCELED', 'UNCLOSED'] } },
           _count: true,
         });
         const m = new Map(rows.map((x) => [x.status, x._count]));
-        const stages = LEAD_STATUS.filter((s) => s !== 'CANCELED');
+        const stages = LEAD_STATUS.filter((s) => s !== 'CANCELED' && s !== 'UNCLOSED');
         let acc = 0;
         const reached = [...stages].reverse().map((s) => {
           acc += m.get(s) ?? 0;
@@ -648,7 +650,7 @@ export class DashboardDataService {
         );
       case 'payment.topOutstanding': {
         const contracts = await this.prisma.contract.findMany({
-          where: { ...org, status: 'SIGNED' },
+          where: { ...org, status: 'SIGNED', ...NOT_OLD_CLOSED },
           select: {
             id: true,
             contractNo: true,

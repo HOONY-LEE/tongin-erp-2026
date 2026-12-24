@@ -66,6 +66,7 @@ export default defineNs({
       WORK_TOSS: '작업토스',
       DONE: '작업완료',
       CANCELED: '취소',
+      UNCLOSED: '옛 미종결',
     },
     handling: {
       CARRY: '운반',
@@ -502,6 +503,7 @@ export default defineNs({
       WORK_TOSS: 'Work handoff',
       DONE: 'Work done',
       CANCELED: 'Canceled',
+      UNCLOSED: 'Unclosed (old system)',
     },
     handling: {
       CARRY: 'Carry',
@@ -938,6 +940,7 @@ export default defineNs({
       WORK_TOSS: '作业转交',
       DONE: '作业完成',
       CANCELED: '已取消',
+      UNCLOSED: '旧系统未结',
     },
     handling: {
       CARRY: '搬运',

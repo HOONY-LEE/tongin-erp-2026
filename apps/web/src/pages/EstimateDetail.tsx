@@ -195,7 +195,7 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
     );
 
   const leadStatus = data.meta.leadStatus;
-  const closed = leadStatus === 'DONE' || leadStatus === 'CANCELED';
+  const closed = ['DONE', 'CANCELED', 'UNCLOSED'].includes(leadStatus ?? '');
   /** 접수 취소 — 형태·사유를 남긴다 */
   const cancelLead = async (values: Record<string, unknown>) => {
     if (!data.lead) return;
@@ -230,7 +230,9 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
     !!hqId &&
     data.lead.orgUnitId !== hqId &&
     ['BRANCH', 'PARTNER'].includes(orgs.find((o) => o.id === data.lead!.orgUnitId)?.type ?? '') &&
-    !['CONTRACT_PENDING', 'CONTRACTED', 'WORK_TOSS', 'DONE', 'CANCELED'].includes(leadStatus ?? '');
+    !['CONTRACT_PENDING', 'CONTRACTED', 'WORK_TOSS', 'DONE', 'CANCELED', 'UNCLOSED'].includes(
+      leadStatus ?? '',
+    );
 
   // 계약이 성립했으면(서명 또는 계약금 입금) 작업을 잡는다 — 접수 화면에서 바로
   // 본사가 계약을 승인해야 작업을 잡는다(서명·계약금만으로는 '계약미승인')

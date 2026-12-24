@@ -16,7 +16,7 @@ import {
  */
 
 /** 회사 고정 정보(문서 바닥글) */
-const COMPANY = {
+export const COMPANY = {
   web: 'www.tonginexp.com',
   callCenter: '1899-0123',
   headOffice: '02-3678-0123',
@@ -191,6 +191,129 @@ function roomList(
   return `<div class="room"><div class="room-h"><b>${esc(r.name)}</b><span>${r.rows.length}개<i>·</i>${vol(total) || 0} ${unitText}</span></div><table class="grid"><colgroup><col style="width:10mm"><col style="width:56mm"><col><col style="width:22mm"><col style="width:20mm"></colgroup><thead><tr><th class="c-no">No</th><th class="c-nm">품목</th><th class="c-memo">메모</th><th class="c-hd">처리</th><th class="c-num">${unitText}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
+/** 계약서·견적서와 옛 계약서(estimate-legacy-document.ts)가 함께 쓰는 모양 */
+export const DOC_CSS = `@page{size:A4;margin:0}
+*{box-sizing:border-box}
+:root{--ink:#111827;--ink2:#374151;--mute:#6b7280;--faint:#9ca3af;--line:#e5e7eb;--soft:#f8fafc;--brand:#ef7b2b;--brand-soft:#fff4ec}
+body{margin:0;background:#e5e7eb;font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:var(--ink);font-size:10.5px;line-height:1.45;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-variant-numeric:tabular-nums}
+.toolbar{position:sticky;top:0;z-index:2;display:flex;justify-content:center;gap:8px;padding:10px;background:#111827}
+.toolbar button{font:inherit;font-size:13px;font-weight:700;padding:8px 18px;border-radius:8px;border:0;cursor:pointer;background:var(--brand);color:#fff}
+.page{position:relative;width:210mm;min-height:297mm;margin:16px auto;padding:14mm 14mm 22mm;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.12)}
+.page::before{content:'';position:absolute;top:0;left:0;right:0;height:3mm;background:var(--brand)}
+/* 머리 — 왼쪽 회사, 오른쪽 문서 이름과 번호 */
+.head{display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:5mm;margin-bottom:6mm;border-bottom:1px solid var(--ink)}
+.brand{display:flex;flex-direction:column;line-height:1.15}
+.brand-tag{font-size:8px;color:var(--brand);letter-spacing:.2px}
+.brand-name{font-size:20px;font-weight:900;color:var(--brand);letter-spacing:-.5px}
+.title{text-align:right}
+h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.8px}
+.title-meta{display:flex;gap:10px;justify-content:flex-end;margin-top:3px;font-size:9.5px;color:var(--mute)}
+.title-meta b{color:var(--ink);font-weight:700}
+.badge{display:inline-block;padding:1px 7px;border-radius:999px;font-size:9px;font-weight:700;background:var(--soft);color:var(--mute);border:1px solid var(--line)}
+.badge.ok{background:#ecfdf5;color:#047857;border-color:#a7f3d0}
+/* 구역 제목 — 번호 + 이름 */
+.sec{margin-bottom:5mm}
+.sec-h{display:flex;align-items:baseline;gap:6px;margin:0 0 2.5mm;font-size:11.5px;font-weight:800}
+.sec-h i{font-style:normal;color:var(--brand);font-size:10px;font-weight:800}
+.sec-h small{margin-left:auto;font-size:9px;font-weight:500;color:var(--mute)}
+/* 당사자 — 두 칸 카드 */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+.card{border:1px solid var(--line);border-radius:6px;padding:3mm 4mm}
+.card-k{font-size:9px;font-weight:700;color:var(--mute);margin-bottom:1.5mm}
+dl{margin:0}
+.kv{display:flex;gap:8px;padding:1mm 0}
+.kv dt{width:20mm;flex:none;color:var(--mute)}
+.kv dd{margin:0;font-weight:600}
+/* 출발지 → 도착지 */
+.route{display:grid;grid-template-columns:1fr 8mm 1fr;align-items:stretch}
+.arrow{display:grid;place-items:center;color:var(--brand);font-size:16px;font-weight:700}
+.place{border:1px solid var(--line);border-radius:6px;padding:3mm 4mm}
+.place-k{font-size:9px;font-weight:700;color:var(--mute)}
+.place-a{margin-top:1mm;font-size:11.5px;font-weight:700}
+.place-d{color:var(--ink2)}
+.place-m{display:flex;gap:6px;margin-top:2mm}
+.place-m span{padding:1px 7px;border-radius:4px;background:var(--soft);border:1px solid var(--line);font-size:9.5px;color:var(--ink2)}
+/* 일정 — 네 칸, 이사일 강조 */
+.dates{display:grid;grid-template-columns:repeat(4,1fr);margin-top:3mm;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.dates div{padding:2.2mm 4mm;border-left:1px solid var(--line)}
+.dates div:first-child{border-left:0}
+.dates div>span{display:block;font-size:9px;color:var(--mute)}
+.dates b{font-size:11.5px}
+.dates .hot{background:var(--brand-soft)}
+.dates .hot span{color:var(--brand);font-weight:700}
+/* 본문 두 칸 — 왼쪽 작업 내용, 오른쪽 금액 */
+.body{display:grid;grid-template-columns:1fr 82mm;gap:6mm}
+.note{min-height:26mm;padding:3mm 4mm;border-radius:6px;background:var(--soft);border:1px solid var(--line);white-space:pre-wrap;line-height:1.6}
+.empty{color:var(--faint)}
+.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.list li{display:flex;gap:8px;align-items:baseline;padding:1.8mm 0;border-bottom:1px solid var(--line)}
+.list li b{flex:1;font-weight:600}
+.list li span{color:var(--ink2)}
+.list li em{font-style:normal;color:var(--mute);min-width:18mm;text-align:right}
+.list li .q{font-weight:700}
+/* 금액표 — 항목은 가늘게, 합계는 묶어서 크게 */
+.price{width:100%;border-collapse:collapse}
+.price th,.price td{padding:1.8mm 0;border-bottom:1px solid var(--line);font-size:10.5px}
+.price th{text-align:left;font-weight:500;color:var(--ink2)}
+.price td{text-align:right;font-weight:600}
+.price tr.vol th,.price tr.vol td{color:var(--mute);font-weight:500}
+.won{margin-left:2px;font-size:9px;color:var(--mute);font-weight:500}
+.total{margin-top:3mm;border-radius:6px;overflow:hidden;border:1px solid var(--ink)}
+.total-main{display:flex;justify-content:space-between;align-items:baseline;padding:3mm 4mm;background:var(--ink);color:#fff}
+.total-main span{font-size:11px;font-weight:600}
+.total-main b{font-size:18px;font-weight:800;letter-spacing:-.3px}
+.total-main .won{color:#d1d5db}
+.total-sub{display:grid;grid-template-columns:1fr 1fr}
+.total-sub div{padding:2.2mm 4mm}
+.total-sub div+div{border-left:1px solid var(--line)}
+.total-sub div>span{display:block;font-size:9px;color:var(--mute)}
+.total-sub b{font-size:13px}
+.total-sub .bal b{color:var(--brand)}
+.vat{margin-top:1.5mm;text-align:right;font-size:9px;color:var(--mute)}
+/* 서명 — 동의 + 고객·회사 두 칸 */
+.agree{display:flex;align-items:center;gap:6px;margin-bottom:3mm;font-size:10.5px}
+.box{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;border:1.5px solid var(--brand);color:#fff;font-size:10px;line-height:1}
+.box.on{background:var(--brand)}
+.signs{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+.sign{position:relative;height:30mm;border:1px solid var(--line);border-radius:6px;padding:3mm 4mm}
+.sign-k{font-size:9px;font-weight:700;color:var(--mute)}
+.sign-n{position:absolute;left:4mm;right:4mm;bottom:3mm;display:flex;justify-content:space-between;align-items:flex-end;padding-top:2mm;border-top:1px dashed var(--line)}
+.sign-n b{font-size:11.5px}
+.sign-n span{font-size:9px;color:var(--mute)}
+.sign img{position:absolute;right:6mm;top:3mm;height:17mm;max-width:50mm;object-fit:contain}
+.legal{margin:2mm 0 0;font-size:8.5px;color:var(--mute);line-height:1.5}
+.foot{position:absolute;left:14mm;right:14mm;bottom:9mm;display:flex;justify-content:space-between;align-items:center;padding-top:3mm;border-top:1px solid var(--line);font-size:8.5px;color:var(--mute)}
+.foot-l{display:flex;gap:12px}
+.foot-l b{color:var(--ink)}
+/* 2쪽 — 요약 숫자 + 방별 표 */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm;margin-bottom:6mm}
+.stat{padding:3mm 4mm;border:1px solid var(--line);border-radius:6px}
+.stat>span{display:block;font-size:9px;color:var(--mute)}
+.stat b{font-size:16px;font-weight:800}
+.stat small{margin-left:2px;font-size:9.5px;color:var(--mute);font-weight:500}
+.stat.main{background:var(--ink);border-color:var(--ink);color:#fff}
+.stat.main span,.stat.main small{color:#d1d5db}
+.room{margin-bottom:5mm;break-inside:avoid}
+.room-h{display:flex;justify-content:space-between;align-items:center;padding:2mm 3mm;background:var(--soft);border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0}
+.room-h b{font-size:11.5px}
+.room-h span{font-size:9.5px;color:var(--mute)}
+.room-h i{font-style:normal;margin:0 4px;color:var(--faint)}
+.grid{width:100%;border-collapse:collapse;border:1px solid var(--line);border-top:0}
+.grid th,.grid td{padding:1.8mm 3mm;border-top:1px solid var(--line);font-size:10px;text-align:left}
+.grid th{font-size:9px;font-weight:600;color:var(--mute);background:#fff}
+.grid .c-no{text-align:center;color:var(--faint)}
+.grid td.c-nm{font-weight:600}
+.grid td.c-memo{color:var(--ink2)}
+.grid .c-hd{text-align:center}
+.grid .c-num{text-align:right}
+.grid td.c-num{font-weight:700}
+.tag{display:inline-block;padding:0 6px;border-radius:4px;font-size:9px;color:var(--mute);background:var(--soft);border:1px solid var(--line)}
+.tag.t-discard{color:#b91c1c;background:#fef2f2;border-color:#fecaca}
+.tag.t-transit{color:#1d4ed8;background:#eff6ff;border-color:#bfdbfe}
+.ls-empty{padding:20mm 0;text-align:center;color:var(--faint);font-size:12px}
+@media print{body{background:#fff}.toolbar{display:none}.page{margin:0;box-shadow:none;page-break-after:always}}
+`;
+
 export function renderEstimateDocument(d: EstimateDocInput): string {
   const m = d.meta;
   const unit = d.volumeUnit === 'TON' ? 'TON' : 'CBM';
@@ -313,127 +436,7 @@ export function renderEstimateDocument(d: EstimateDocInput): string {
   const shownPrices = priceRows.filter(([, a]) => a !== 0);
 
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>계약서·견적서 ${esc(serial)}</title><style>
-@page{size:A4;margin:0}
-*{box-sizing:border-box}
-:root{--ink:#111827;--ink2:#374151;--mute:#6b7280;--faint:#9ca3af;--line:#e5e7eb;--soft:#f8fafc;--brand:#ef7b2b;--brand-soft:#fff4ec}
-body{margin:0;background:#e5e7eb;font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:var(--ink);font-size:10.5px;line-height:1.45;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-variant-numeric:tabular-nums}
-.toolbar{position:sticky;top:0;z-index:2;display:flex;justify-content:center;gap:8px;padding:10px;background:#111827}
-.toolbar button{font:inherit;font-size:13px;font-weight:700;padding:8px 18px;border-radius:8px;border:0;cursor:pointer;background:var(--brand);color:#fff}
-.page{position:relative;width:210mm;min-height:297mm;margin:16px auto;padding:14mm 14mm 22mm;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.12)}
-.page::before{content:'';position:absolute;top:0;left:0;right:0;height:3mm;background:var(--brand)}
-/* 머리 — 왼쪽 회사, 오른쪽 문서 이름과 번호 */
-.head{display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:5mm;margin-bottom:6mm;border-bottom:1px solid var(--ink)}
-.brand{display:flex;flex-direction:column;line-height:1.15}
-.brand-tag{font-size:8px;color:var(--brand);letter-spacing:.2px}
-.brand-name{font-size:20px;font-weight:900;color:var(--brand);letter-spacing:-.5px}
-.title{text-align:right}
-h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.8px}
-.title-meta{display:flex;gap:10px;justify-content:flex-end;margin-top:3px;font-size:9.5px;color:var(--mute)}
-.title-meta b{color:var(--ink);font-weight:700}
-.badge{display:inline-block;padding:1px 7px;border-radius:999px;font-size:9px;font-weight:700;background:var(--soft);color:var(--mute);border:1px solid var(--line)}
-.badge.ok{background:#ecfdf5;color:#047857;border-color:#a7f3d0}
-/* 구역 제목 — 번호 + 이름 */
-.sec{margin-bottom:5mm}
-.sec-h{display:flex;align-items:baseline;gap:6px;margin:0 0 2.5mm;font-size:11.5px;font-weight:800}
-.sec-h i{font-style:normal;color:var(--brand);font-size:10px;font-weight:800}
-.sec-h small{margin-left:auto;font-size:9px;font-weight:500;color:var(--mute)}
-/* 당사자 — 두 칸 카드 */
-.cols{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
-.card{border:1px solid var(--line);border-radius:6px;padding:3mm 4mm}
-.card-k{font-size:9px;font-weight:700;color:var(--mute);margin-bottom:1.5mm}
-dl{margin:0}
-.kv{display:flex;gap:8px;padding:1mm 0}
-.kv dt{width:20mm;flex:none;color:var(--mute)}
-.kv dd{margin:0;font-weight:600}
-/* 출발지 → 도착지 */
-.route{display:grid;grid-template-columns:1fr 8mm 1fr;align-items:stretch}
-.arrow{display:grid;place-items:center;color:var(--brand);font-size:16px;font-weight:700}
-.place{border:1px solid var(--line);border-radius:6px;padding:3mm 4mm}
-.place-k{font-size:9px;font-weight:700;color:var(--mute)}
-.place-a{margin-top:1mm;font-size:11.5px;font-weight:700}
-.place-d{color:var(--ink2)}
-.place-m{display:flex;gap:6px;margin-top:2mm}
-.place-m span{padding:1px 7px;border-radius:4px;background:var(--soft);border:1px solid var(--line);font-size:9.5px;color:var(--ink2)}
-/* 일정 — 네 칸, 이사일 강조 */
-.dates{display:grid;grid-template-columns:repeat(4,1fr);margin-top:3mm;border:1px solid var(--line);border-radius:6px;overflow:hidden}
-.dates div{padding:2.2mm 4mm;border-left:1px solid var(--line)}
-.dates div:first-child{border-left:0}
-.dates div>span{display:block;font-size:9px;color:var(--mute)}
-.dates b{font-size:11.5px}
-.dates .hot{background:var(--brand-soft)}
-.dates .hot span{color:var(--brand);font-weight:700}
-/* 본문 두 칸 — 왼쪽 작업 내용, 오른쪽 금액 */
-.body{display:grid;grid-template-columns:1fr 82mm;gap:6mm}
-.note{min-height:26mm;padding:3mm 4mm;border-radius:6px;background:var(--soft);border:1px solid var(--line);white-space:pre-wrap;line-height:1.6}
-.empty{color:var(--faint)}
-.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-.list li{display:flex;gap:8px;align-items:baseline;padding:1.8mm 0;border-bottom:1px solid var(--line)}
-.list li b{flex:1;font-weight:600}
-.list li span{color:var(--ink2)}
-.list li em{font-style:normal;color:var(--mute);min-width:18mm;text-align:right}
-.list li .q{font-weight:700}
-/* 금액표 — 항목은 가늘게, 합계는 묶어서 크게 */
-.price{width:100%;border-collapse:collapse}
-.price th,.price td{padding:1.8mm 0;border-bottom:1px solid var(--line);font-size:10.5px}
-.price th{text-align:left;font-weight:500;color:var(--ink2)}
-.price td{text-align:right;font-weight:600}
-.price tr.vol th,.price tr.vol td{color:var(--mute);font-weight:500}
-.won{margin-left:2px;font-size:9px;color:var(--mute);font-weight:500}
-.total{margin-top:3mm;border-radius:6px;overflow:hidden;border:1px solid var(--ink)}
-.total-main{display:flex;justify-content:space-between;align-items:baseline;padding:3mm 4mm;background:var(--ink);color:#fff}
-.total-main span{font-size:11px;font-weight:600}
-.total-main b{font-size:18px;font-weight:800;letter-spacing:-.3px}
-.total-main .won{color:#d1d5db}
-.total-sub{display:grid;grid-template-columns:1fr 1fr}
-.total-sub div{padding:2.2mm 4mm}
-.total-sub div+div{border-left:1px solid var(--line)}
-.total-sub div>span{display:block;font-size:9px;color:var(--mute)}
-.total-sub b{font-size:13px}
-.total-sub .bal b{color:var(--brand)}
-.vat{margin-top:1.5mm;text-align:right;font-size:9px;color:var(--mute)}
-/* 서명 — 동의 + 고객·회사 두 칸 */
-.agree{display:flex;align-items:center;gap:6px;margin-bottom:3mm;font-size:10.5px}
-.box{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;border:1.5px solid var(--brand);color:#fff;font-size:10px;line-height:1}
-.box.on{background:var(--brand)}
-.signs{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
-.sign{position:relative;height:30mm;border:1px solid var(--line);border-radius:6px;padding:3mm 4mm}
-.sign-k{font-size:9px;font-weight:700;color:var(--mute)}
-.sign-n{position:absolute;left:4mm;right:4mm;bottom:3mm;display:flex;justify-content:space-between;align-items:flex-end;padding-top:2mm;border-top:1px dashed var(--line)}
-.sign-n b{font-size:11.5px}
-.sign-n span{font-size:9px;color:var(--mute)}
-.sign img{position:absolute;right:6mm;top:3mm;height:17mm;max-width:50mm;object-fit:contain}
-.legal{margin:2mm 0 0;font-size:8.5px;color:var(--mute);line-height:1.5}
-.foot{position:absolute;left:14mm;right:14mm;bottom:9mm;display:flex;justify-content:space-between;align-items:center;padding-top:3mm;border-top:1px solid var(--line);font-size:8.5px;color:var(--mute)}
-.foot-l{display:flex;gap:12px}
-.foot-l b{color:var(--ink)}
-/* 2쪽 — 요약 숫자 + 방별 표 */
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm;margin-bottom:6mm}
-.stat{padding:3mm 4mm;border:1px solid var(--line);border-radius:6px}
-.stat>span{display:block;font-size:9px;color:var(--mute)}
-.stat b{font-size:16px;font-weight:800}
-.stat small{margin-left:2px;font-size:9.5px;color:var(--mute);font-weight:500}
-.stat.main{background:var(--ink);border-color:var(--ink);color:#fff}
-.stat.main span,.stat.main small{color:#d1d5db}
-.room{margin-bottom:5mm;break-inside:avoid}
-.room-h{display:flex;justify-content:space-between;align-items:center;padding:2mm 3mm;background:var(--soft);border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0}
-.room-h b{font-size:11.5px}
-.room-h span{font-size:9.5px;color:var(--mute)}
-.room-h i{font-style:normal;margin:0 4px;color:var(--faint)}
-.grid{width:100%;border-collapse:collapse;border:1px solid var(--line);border-top:0}
-.grid th,.grid td{padding:1.8mm 3mm;border-top:1px solid var(--line);font-size:10px;text-align:left}
-.grid th{font-size:9px;font-weight:600;color:var(--mute);background:#fff}
-.grid .c-no{text-align:center;color:var(--faint)}
-.grid td.c-nm{font-weight:600}
-.grid td.c-memo{color:var(--ink2)}
-.grid .c-hd{text-align:center}
-.grid .c-num{text-align:right}
-.grid td.c-num{font-weight:700}
-.tag{display:inline-block;padding:0 6px;border-radius:4px;font-size:9px;color:var(--mute);background:var(--soft);border:1px solid var(--line)}
-.tag.t-discard{color:#b91c1c;background:#fef2f2;border-color:#fecaca}
-.tag.t-transit{color:#1d4ed8;background:#eff6ff;border-color:#bfdbfe}
-.ls-empty{padding:20mm 0;text-align:center;color:var(--faint);font-size:12px}
-@media print{body{background:#fff}.toolbar{display:none}.page{margin:0;box-shadow:none;page-break-after:always}}
-</style></head><body>
+${DOC_CSS}</style></head><body>
 <div class="toolbar"><button onclick="window.print()">인쇄 · PDF 저장</button></div>
 
 <section class="page">

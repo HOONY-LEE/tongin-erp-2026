@@ -65,6 +65,7 @@ const STAGES: { key: string; label: string }[] = [
   { key: 'WORK_TOSS', label: STATUS.WORK_TOSS.label },
   { key: 'DONE', label: STATUS.DONE.label },
   { key: 'CANCELED', label: STATUS.CANCELED.label },
+  { key: 'UNCLOSED', label: STATUS.UNCLOSED.label },
 ];
 /** 필터 값 → 서버 검색 주소 조건 */
 const searchParams = (flt: FilterValues, q: string) => {
