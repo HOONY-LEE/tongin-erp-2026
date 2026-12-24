@@ -29,7 +29,7 @@ export default function PlannerHome() {
   const today = todayKey();
 
   const { todays, upcoming, needVisit, todoCount } = useMemo(() => {
-    const live = (leads ?? []).filter((l) => l.status !== 'CANCELED' && l.status !== 'DONE');
+    const live = (leads ?? []).filter((l) => !['CANCELED', 'DONE', 'UNCLOSED'].includes(l.status));
     const byTime = (a: PlannerLead, b: PlannerLead) =>
       (a.visitDate ?? '').localeCompare(b.visitDate ?? '') ||
       (a.visitTime ?? '99').localeCompare(b.visitTime ?? '99');

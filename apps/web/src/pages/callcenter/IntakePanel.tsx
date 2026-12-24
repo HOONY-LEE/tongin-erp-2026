@@ -344,7 +344,8 @@ export function IntakePanel({
     });
   }, [readOnly, autoPartnerName, autoPartnerBenefit, v.fromSido]);
   // 이미 접수한 고객이 다시 전화하면 — 입력 칸 대신 진행 중인 접수를 보여 준다(새 접수가 필요하면 바꿔서 입력)
-  const openLead = recentLeads?.find((l) => !['DONE', 'CANCELED'].includes(l.status)) ?? null;
+  const openLead =
+    recentLeads?.find((l) => !['DONE', 'CANCELED', 'UNCLOSED'].includes(l.status)) ?? null;
   const shownLeadId = readOnly || pending ? null : (call.leadId ?? openLead?.id ?? null);
   const [newIntake, setNewIntake] = useState(false);
   const leadView = !!shownLeadId && !newIntake;

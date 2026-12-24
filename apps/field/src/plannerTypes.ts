@@ -56,6 +56,7 @@ export const STATUS_COLOR: Record<string, string> = {
   WORK_TOSS: '#0b7fd6',
   DONE: '#1e1e1e',
   CANCELED: '#7c8ba1',
+  UNCLOSED: '#7c8ba1',
 };
 
 export const statusKey = (l: Pick<PlannerLead, 'status' | 'rejected'>) =>

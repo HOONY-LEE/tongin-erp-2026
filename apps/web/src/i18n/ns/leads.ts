@@ -27,6 +27,7 @@ export default defineNs({
       WORK_TOSS: '작업토스',
       DONE: '작업완료',
       CANCELED: '취소',
+      UNCLOSED: '옛 미종결',
       REJECTED: '반려',
     },
     line: {
@@ -93,6 +94,7 @@ export default defineNs({
       WORK_TOSS: 'Work handoff',
       DONE: 'Work done',
       CANCELED: 'Canceled',
+      UNCLOSED: 'Unclosed (old system)',
       REJECTED: 'Rejected',
     },
     line: {
@@ -160,6 +162,7 @@ export default defineNs({
       WORK_TOSS: '转作业',
       DONE: '作业完成',
       CANCELED: '已取消',
+      UNCLOSED: '旧系统未结',
       REJECTED: '已驳回',
     },
     line: {

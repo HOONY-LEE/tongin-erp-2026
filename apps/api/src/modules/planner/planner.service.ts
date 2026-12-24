@@ -261,7 +261,7 @@ export class PlannerService {
     p: AuthPrincipal,
   ): Promise<PlannerLeadDetail> {
     const lead = await this.leadOf(id, p);
-    if (['DONE', 'CANCELED'].includes(lead.status))
+    if (['DONE', 'CANCELED', 'UNCLOSED'].includes(lead.status))
       throw new BadRequestException('끝났거나 취소된 접수는 방문 예약을 바꿀 수 없습니다.');
     const visitDate = input.visitDate ? new Date(input.visitDate) : null;
     if (visitDate && Number.isNaN(visitDate.getTime()))

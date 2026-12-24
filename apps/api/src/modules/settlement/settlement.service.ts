@@ -4,6 +4,7 @@ import type { AuthPrincipal, CustomerReceivable, MonthlyInflow } from '@tongin/s
 import { PrismaService } from '../../prisma/prisma.service';
 import { ScopeService } from '../../scope/scope.service';
 import { DataAccessService } from '../data-access/data-access.service';
+import { NOT_OLD_CLOSED } from '../contract/legacy-contract';
 import { PaymentQueryDto } from './dto/payment-query.dto';
 
 /**
@@ -68,6 +69,7 @@ export class SettlementService {
     const contracts = await this.prisma.contract.findMany({
       where: {
         status: 'SIGNED',
+        ...NOT_OLD_CLOSED,
         ...(ids === null ? {} : { orgUnitId: { in: ids } }),
         // 1년 지난 계약은 대표 승인 뒤에
         ...(await this.dataAccess.where(principal, null)),

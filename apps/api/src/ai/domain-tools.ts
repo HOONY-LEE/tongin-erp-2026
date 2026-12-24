@@ -28,7 +28,9 @@ const CONTRACTED_FROM = LEAD_STATUS.indexOf('CONTRACTED');
 /** 계약 전 단계(접수~견적완료) — "미계약" */
 const BEFORE_CONTRACT = LEAD_STATUS.slice(0, CONTRACTED_FROM) as LeadStatus[];
 /** 계약 이후 단계(계약~완료, 취소 제외) */
-const AFTER_CONTRACT = LEAD_STATUS.slice(CONTRACTED_FROM).filter((s) => s !== 'CANCELED');
+const AFTER_CONTRACT = LEAD_STATUS.slice(CONTRACTED_FROM).filter(
+  (s) => s !== 'CANCELED' && s !== 'UNCLOSED',
+);
 
 const SMS_MAX_RECIPIENTS = 300;
 const NAME_TOKEN = '{고객명}';

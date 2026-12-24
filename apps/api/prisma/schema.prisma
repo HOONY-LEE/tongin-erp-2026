@@ -188,6 +188,8 @@ model Customer {
 
   @@index([phonePrimary])
   @@index([legacyNo])
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "customer_name_trgm_idx")
+  @@index([phonePrimary(ops: raw("gin_trgm_ops"))], type: Gin, map: "customer_phone_primary_trgm_idx")
   @@map("customer")
 }
 
@@ -576,6 +578,12 @@ model Lead {
   @@index([orgUnitId])
   @@index([legacyNo])
   @@index([fromAddr, moveDate])
+  @@index([customerId])
+  @@index([createdAt])
+  @@index([moveDate])
+  @@index([fromAddr(ops: raw("gin_trgm_ops"))], type: Gin, map: "lead_from_addr_trgm_idx")
+  @@index([leadNo(ops: raw("gin_trgm_ops"))], type: Gin, map: "lead_lead_no_trgm_idx")
+  @@index([legacyNo(ops: raw("gin_trgm_ops"))], type: Gin, map: "lead_legacy_no_trgm_idx")
   @@map("lead")
 }
 
@@ -647,6 +655,7 @@ model Estimate {
   files            EstimateFile[]
 
   @@index([leadId])
+  @@index([customerId])
   @@map("estimate")
 }
 
@@ -784,6 +793,9 @@ model Contract {
 
   revisions ContractRevision[]
 
+  @@index([leadId])
+  @@index([customerId])
+  @@index([signedAt])
   @@map("contract")
 }
 
@@ -887,6 +899,7 @@ model WorkOrder {
   assignments   WorkAssignment[]
   photos        WorkPhoto[]
 
+  @@index([leadId])
   @@map("work_order")
 }
 
@@ -2343,6 +2356,7 @@ model CsCall {
   @@index([agentEmpId, status])
   @@index([agentEmpId, receivedAt])
   @@index([phone, draftAt])
+  @@index([customerId, receivedAt])
   @@map("cs_call")
 }
 
@@ -2580,6 +2594,7 @@ model CsSms {
 
   @@index([customerId, at])
   @@index([phone, at])
+  @@index([at])
   @@map("cs_sms")
 }
 

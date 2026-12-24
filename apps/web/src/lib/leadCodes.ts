@@ -12,6 +12,7 @@ export const LEAD_STATUS: StatusMap = {
   WORK_TOSS: { label: i18n.t('leads.st.WORK_TOSS'), color: 'primary' },
   DONE: { label: i18n.t('leads.st.DONE'), color: 'success' },
   CANCELED: { label: i18n.t('leads.st.CANCELED'), color: 'error' },
+  UNCLOSED: { label: i18n.t('leads.st.UNCLOSED'), color: 'neutral' }, // 옛 CS에서 안 닫힌 지난 접수
 };
 
 /** 접수 상태 칩 색 — 검정 계열. 진행될수록 진하게, 작업완료는 꽉 찬 검정, 반려·취소는 옅은 회색 */
@@ -25,6 +26,7 @@ export const LEAD_STATUS_COLOR: Record<string, string> = {
   WORK_TOSS: '#1D1D1F', // 작업토스
   DONE: '#1D1D1F', // 작업완료 — 꽉 찬 검정(LEAD_STATUS_SOLID)
   CANCELED: '#AEAEB2', // 취소
+  UNCLOSED: '#AEAEB2', // 옛 미종결
 };
 
 /** 꽉 찬(검정 바탕 흰 글자) 칩으로 보일 상태 */

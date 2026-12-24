@@ -37,6 +37,7 @@ import {
 } from './dto/estimate-child.dto';
 import { CreateCostLineDto } from './dto/cost-line.dto';
 import { SaveBasicDto, SaveItemsDto, SaveOptionsDto } from './dto/estimate-tabs.dto';
+import { renderLegacyContractDocument, type LegacyContractInfo } from './estimate-legacy-document';
 import { renderEstimateDocument } from './estimate-document';
 import { renderCorpDocument } from './estimate-corp-document';
 import { GeoService } from '../geo/geo.service';
@@ -69,6 +70,9 @@ const LIST_RULES: ListFilterRules = {
   createdAt: { date: { createdAt: ['createdAt', 'ts'] } },
   status: { in: 'status' },
 };
+
+/** 접수 attributes.legacy 중 옛 계약서를 그릴 때 쓰는 칸 */
+type LegacyAttributes = { contracts?: Record<string, LegacyContractInfo> };
 
 @Injectable()
 export class EstimateService implements OnModuleInit {
@@ -1411,11 +1415,45 @@ export class EstimateService implements OnModuleInit {
         lines: true,
         addons: { orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] },
         contract: {
-          select: { contractNo: true, signedAt: true, signatureImage: true, signerName: true },
+          select: {
+            contractNo: true,
+            legacyNo: true,
+            contractDate: true,
+            sentAt: true,
+            signedAt: true,
+            signatureImage: true,
+            signerName: true,
+          },
         },
+        lead: { select: { attributes: true } },
       },
     });
     if (!e) throw new NotFoundException(`견적을 찾을 수 없습니다: ${id}`);
+    // 옛 CS에서 옮긴 계약 — 새 시스템에서 다시 보내거나 서명받지 않았으면 옛 자료로 그린다
+    const old = e.contract;
+    if (old?.legacyNo && !old.sentAt && !old.signatureImage) {
+      const meta = await this.buildMeta(id);
+      const legacy = (e.lead.attributes as { legacy?: LegacyAttributes } | null)?.legacy;
+      return renderLegacyContractDocument({
+        contractNo: old.contractNo,
+        legacyNo: old.legacyNo,
+        contractDate: old.contractDate?.toISOString().slice(0, 10) ?? null,
+        customerName: meta.customerName,
+        customerPhone: meta.customerPhone,
+        orgUnitName: meta.orgUnitName,
+        fromAddr: e.fromAddr,
+        fromAddrDetail: e.fromAddrDetail,
+        toAddr: e.toAddr,
+        toAddrDetail: e.toAddrDetail,
+        receivedDate: meta.receivedDate,
+        consultDate: meta.consultDate,
+        workDate: meta.workDate,
+        totalAmount: Number(e.totalAmount ?? 0),
+        depositAmount: Number(e.depositAmount ?? 0),
+        balanceAmount: Number(e.balanceAmount ?? 0),
+        info: legacy?.contracts?.[old.legacyNo] ?? {},
+      });
+    }
     // 기업이전 상품 — 옛 '기업이전 견적서' 묶음(견적서·물품내역서·산출내역서)
     const form = await this.prisma.product.findUnique({
       where: { id: e.productId },

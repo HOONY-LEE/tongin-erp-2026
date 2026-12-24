@@ -24,14 +24,6 @@ export interface SalesQuery {
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const kst = (d: Date) => new Date(d.getTime() + 9 * 3600_000);
-const kstDay = (d: Date) => kst(d).toISOString().slice(0, 10);
-/** 그 주 월요일(한국 날짜) */
-const weekOf = (d: Date) => {
-  const k = kst(d);
-  const dow = (k.getUTCDay() + 6) % 7;
-  return new Date(k.getTime() - dow * 86_400_000).toISOString().slice(0, 10);
-};
 
 /**
  * 매출 통계(필터) — 기간·상품 종류(예: 기업이전 B2B_MOVING)·지점·거래처·접수 경로로 거르고
@@ -52,132 +44,89 @@ export class SalesStatsService {
     if (!(SALES_GROUP_BY as readonly string[]).includes(groupBy))
       throw new BadRequestException(`묶음(groupBy)은 ${SALES_GROUP_BY.join('·')} 중 하나입니다.`);
     const ids = await this.scope.orgScopeIds(p);
-    const range =
-      q.from || q.to
-        ? {
-            ...(q.from && { gte: new Date(`${q.from}T00:00:00+09:00`) }),
-            ...(q.to && { lt: new Date(Date.parse(`${q.to}T00:00:00+09:00`) + 86_400_000) }),
-          }
-        : undefined;
-    const orgFilter =
-      q.orgUnitId || ids !== null
-        ? {
-            orgUnitId: q.orgUnitId
-              ? ids === null || ids.includes(q.orgUnitId)
-                ? q.orgUnitId
-                : '00000000-0000-0000-0000-000000000000'
-              : { in: ids! },
-          }
-        : {};
-    const leadWhere: Prisma.LeadWhereInput = {
-      ...orgFilter,
-      ...(q.serviceLine && { serviceLine: q.serviceLine }),
-      ...(q.partnerId && { partnerId: q.partnerId }),
-      ...(q.source && { source: q.source }),
-    };
-    const [leads, contracts] = await Promise.all([
-      this.prisma.lead.findMany({
-        where: { ...leadWhere, ...(range && { createdAt: range }), status: { not: 'CANCELED' } },
-        select: {
-          createdAt: true,
-          orgUnitId: true,
-          partnerId: true,
-          serviceLine: true,
-          source: true,
-          fromSido: true,
-        },
-      }),
-      this.prisma.contract.findMany({
-        where: {
-          ...orgFilter,
-          status: 'SIGNED',
-          signedAt: range ?? { not: null },
-          lead: {
-            ...(q.serviceLine && { serviceLine: q.serviceLine }),
-            ...(q.partnerId && { partnerId: q.partnerId }),
-            ...(q.source && { source: q.source }),
-          },
-        },
-        select: {
-          signedAt: true,
-          totalAmount: true,
-          orgUnitId: true,
-          lead: { select: { partnerId: true, serviceLine: true, source: true, fromSido: true } },
-        },
-      }),
-    ]);
-
-    type Item = {
-      at: Date;
-      orgUnitId: string;
-      partnerId: string | null;
-      serviceLine: string | null;
-      source: string | null;
-      sido: string | null;
-    };
-    const keyOf = (x: Item): string => {
+    // 볼 수 있는 지점 — null이면 전체. 범위 밖 지점을 고르면 아무것도 안 나온다
+    const orgs = q.orgUnitId
+      ? ids === null || ids.includes(q.orgUnitId)
+        ? [q.orgUnitId]
+        : []
+      : ids;
+    const span = (col: Prisma.Sql) => Prisma.sql`
+      ${q.from ? Prisma.sql`AND ${col} >= ${new Date(`${q.from}T00:00:00+09:00`)}` : Prisma.empty}
+      ${q.to ? Prisma.sql`AND ${col} < ${new Date(Date.parse(`${q.to}T00:00:00+09:00`) + 86_400_000)}` : Prisma.empty}`;
+    const orgCond = (col: Prisma.Sql) =>
+      orgs === null ? Prisma.empty : Prisma.sql`AND ${col} = ANY(${orgs}::uuid[])`;
+    const leadCond = Prisma.sql`
+      ${q.serviceLine ? Prisma.sql`AND l.service_line = ${q.serviceLine}` : Prisma.empty}
+      ${q.partnerId ? Prisma.sql`AND l.partner_id = ${q.partnerId}::uuid` : Prisma.empty}
+      ${q.source ? Prisma.sql`AND l.source = ${q.source}` : Prisma.empty}`;
+    /** 묶는 값 — 날짜는 한국 시각으로(주는 월요일) */
+    const keyOf = (at: Prisma.Sql, org: Prisma.Sql): Prisma.Sql => {
+      const local = Prisma.sql`(${at} AT TIME ZONE 'Asia/Seoul')`;
       switch (groupBy) {
         case 'day':
-          return kstDay(x.at);
+          return Prisma.sql`to_char(${local}, 'YYYY-MM-DD')`;
         case 'week':
-          return weekOf(x.at);
+          return Prisma.sql`to_char(date_trunc('week', ${local}), 'YYYY-MM-DD')`;
         case 'month':
-          return kstDay(x.at).slice(0, 7);
+          return Prisma.sql`to_char(${local}, 'YYYY-MM')`;
         case 'branch':
-          return x.orgUnitId;
+          return Prisma.sql`${org}::text`;
         case 'partner':
-          return x.partnerId ?? '-';
+          return Prisma.sql`coalesce(l.partner_id::text, '-')`;
         case 'serviceLine':
-          return x.serviceLine ?? '-';
+          return Prisma.sql`coalesce(l.service_line, '-')`;
         case 'source':
-          return x.source ?? '-';
+          return Prisma.sql`coalesce(l.source, '-')`;
         case 'region':
-          return x.sido ?? '-';
+          return Prisma.sql`coalesce(l.from_sido, '-')`;
       }
     };
+    // 접수가 수십만 건이라 행을 다 읽지 않고 DB에서 묶어 받는다
+    const [leads, contracts] = await Promise.all([
+      this.prisma.$queryRaw<{ key: string; n: number }[]>`
+        SELECT ${keyOf(Prisma.sql`l.created_at`, Prisma.sql`l.org_unit_id`)} AS key, count(*)::int AS n
+        FROM "lead" l
+        WHERE l.status <> 'CANCELED' ${span(Prisma.sql`l.created_at`)}
+          ${orgCond(Prisma.sql`l.org_unit_id`)} ${leadCond}
+        GROUP BY 1`,
+      this.prisma.$queryRaw<{ key: string; n: number; revenue: number }[]>`
+        SELECT ${keyOf(Prisma.sql`c.signed_at`, Prisma.sql`c.org_unit_id`)} AS key, count(*)::int AS n,
+               coalesce(sum(c.total_amount), 0)::float8 AS revenue
+        FROM contract c JOIN "lead" l ON l.id = c.lead_id
+        WHERE c.status = 'SIGNED' AND c.signed_at IS NOT NULL ${span(Prisma.sql`c.signed_at`)}
+          ${orgCond(Prisma.sql`c.org_unit_id`)} ${leadCond}
+        GROUP BY 1`,
+    ]);
+
     const rows = new Map<string, SalesStatsRow>();
     const bump = (k: string) => {
       let r = rows.get(k);
       if (!r) rows.set(k, (r = { key: k, label: k, leads: 0, contracts: 0, revenue: 0 }));
       return r;
     };
-    for (const l of leads)
-      bump(
-        keyOf({
-          at: l.createdAt,
-          orgUnitId: l.orgUnitId,
-          partnerId: l.partnerId,
-          serviceLine: l.serviceLine,
-          source: l.source,
-          sido: l.fromSido,
-        }),
-      ).leads += 1;
+    let leadCount = 0;
+    for (const l of leads) {
+      leadCount += l.n;
+      bump(l.key).leads += l.n;
+    }
+    let contractCount = 0;
     let revenue = 0;
     for (const c of contracts) {
-      const amt = Number(c.totalAmount);
-      revenue += amt;
-      const r = bump(
-        keyOf({
-          at: c.signedAt!,
-          orgUnitId: c.orgUnitId,
-          partnerId: c.lead.partnerId,
-          serviceLine: c.lead.serviceLine,
-          source: c.lead.source,
-          sido: c.lead.fromSido,
-        }),
-      );
-      r.contracts += 1;
-      r.revenue += amt;
+      contractCount += c.n;
+      revenue += c.revenue;
+      const r = bump(c.key);
+      r.contracts += c.n;
+      r.revenue += c.revenue;
     }
 
     // 이름 붙이기
     const keys = [...rows.keys()].filter((k) => k !== '-');
     if (groupBy === 'branch' && keys.length) {
-      const orgs = await this.prisma.orgUnit.findMany({
+      const units = await this.prisma.orgUnit.findMany({
         where: { id: { in: keys } },
         select: { id: true, name: true },
       });
-      for (const o of orgs) rows.get(o.id)!.label = o.name;
+      for (const o of units) rows.get(o.id)!.label = o.name;
     } else if (groupBy === 'partner' && keys.length) {
       const ps = await this.prisma.partner.findMany({
         where: { id: { in: keys } },
@@ -213,11 +162,11 @@ export class SalesStatsService {
         groupBy,
       },
       total: {
-        leads: leads.length,
-        contracts: contracts.length,
+        leads: leadCount,
+        contracts: contractCount,
         revenue,
-        avgContract: contracts.length ? Math.round(revenue / contracts.length) : null,
-        conversion: leads.length ? contracts.length / leads.length : null,
+        avgContract: contractCount ? Math.round(revenue / contractCount) : null,
+        conversion: leadCount ? contractCount / leadCount : null,
       },
       rows: list,
     };
