@@ -113,6 +113,10 @@
 .form {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 .form label:first-child {
   margin-top: 0;
@@ -141,7 +145,8 @@
   min-width: 0;
   font-weight: 500;
 }
-.rateRow > :nth-child(2) {
+.rateRow > :nth-child(2),
+.rateRow > :nth-child(3) {
   width: 90px;
 }
 .rateRow button {
@@ -157,4 +162,13 @@
 }
 .rateRow button:hover {
   background: var(--ark-color-bg-muted);
+}
+
+.sub {
+  display: block;
+  font-size: calc(11px * var(--font-scale, 1));
+  color: var(--ark-color-text-tertiary);
+}
+.rates > small {
+  color: var(--ark-color-text-secondary);
 }

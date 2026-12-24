@@ -34,7 +34,7 @@ export class StatementController {
 
   /** 모양은 서비스가 맞춘다(잘못된 값은 기본값으로) */
   @Put('statement-setting')
-  @RequirePermissions('SETTLEMENT.UPDATE')
+  @RequirePermissions('SETTLEMENT.SETTING')
   saveSetting(@CurrentUser() user: AuthPrincipal, @Body() body: Record<string, unknown>) {
     return this.service.saveSetting(body, user);
   }
