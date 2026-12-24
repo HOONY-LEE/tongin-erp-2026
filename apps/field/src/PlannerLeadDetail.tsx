@@ -14,6 +14,7 @@ import { OptionsTab } from '@web/components/estimate/OptionsTab';
 import { SummaryTab } from '@web/components/estimate/SummaryTab';
 import { SendEstimateModal } from '@web/components/estimate/SendEstimate';
 import type { EstimateDetailData } from '@web/components/estimate/types';
+import { LegacyRecord } from '@web/components/lead/LegacyRecord';
 import { usePlanner } from './PlannerData';
 import {
   STATUS_COLOR,
@@ -164,6 +165,8 @@ export default function PlannerLeadDetail() {
   const [lead, setLead] = useState<Detail | null>(null);
   const [est, setEst] = useState<EstimateDetailData | null>(null);
   const [estError, setEstError] = useState<string | null>(null);
+  /** 옛 CS에서 끝난 접수 — 새 시스템에 견적이 없다 */
+  const [oldOnly, setOldOnly] = useState(false);
   const [loading, setLoading] = useState(true);
   const [visitOpen, setVisitOpen] = useState(false);
   const [sendOpen, setSendOpen] = useState(false);
@@ -185,9 +188,11 @@ export default function PlannerLeadDetail() {
   const loadEstimate = useCallback(async () => {
     try {
       // 접수의 견적(없으면 만들어서) — CS works '접수 상세 = 견적서'와 같은 견적
-      const { estimateId } = await api<{ estimateId: string }>(`/estimates/for-lead/${id}`, {
+      const { estimateId } = await api<{ estimateId: string | null }>(`/estimates/for-lead/${id}`, {
         method: 'POST',
       });
+      setOldOnly(!estimateId);
+      if (!estimateId) return;
       setEst(await api<EstimateDetailData>(`/estimates/${estimateId}`));
       setEstError(null);
     } catch (e) {
@@ -234,7 +239,7 @@ export default function PlannerLeadDetail() {
 
   if (!lead) return loading ? <PageSkeleton /> : null;
 
-  const closed = lead.status === 'DONE' || lead.status === 'CANCELED';
+  const closed = ['DONE', 'CANCELED', 'UNCLOSED'].includes(lead.status);
   const canEdit = can('ESTIMATE.UPDATE') && !closed;
   const canVisit = can('LEAD.UPDATE') && !closed;
 
@@ -373,6 +378,10 @@ export default function PlannerLeadDetail() {
               </div>
             </div>
           </>
+        ) : oldOnly ? (
+          <div className={s.muted} style={{ padding: 16 }}>
+            {t('oldcs.fieldNoEstimate')}
+          </div>
         ) : estError ? (
           <div className={s.empty}>
             <div className={s.emptyTitle}>{t('plan.estimateOpenFailed')}</div>
@@ -388,6 +397,9 @@ export default function PlannerLeadDetail() {
         ) : (
           <PageSkeleton />
         )}
+        <div style={{ marginTop: 14 }}>
+          <LegacyRecord leadId={lead.id} />
+        </div>
       </section>
 
       {visitOpen && (

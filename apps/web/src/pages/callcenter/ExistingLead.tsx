@@ -5,6 +5,7 @@ import { Button, Skeleton, useToast } from '../../components/ui';
 import { api } from '../../lib/api';
 import { openPopout } from '../../lib/popout';
 import { LEAD_STATUS, SERVICE_LINES, codeLabel } from '../../lib/leadCodes';
+import { LegacyRecord } from '../../components/lead/LegacyRecord';
 import styles from '../callcenter.module.css';
 
 interface CaseLead {
@@ -144,6 +145,7 @@ export function ExistingLead({
             <span>{t('cc.exist.request')}</span>
             <p>{lead.customerRequest || t('cc.exist.none')}</p>
           </div>
+          <LegacyRecord leadId={leadId} />
         </>
       )}
     </div>

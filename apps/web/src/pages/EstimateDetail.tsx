@@ -19,6 +19,7 @@ import {
 } from '../components/ui';
 import { SendEstimateModal } from '../components/estimate/SendEstimate';
 import { BranchTossModal } from '../components/estimate/BranchTossModal';
+import { LegacyRecord } from '../components/lead/LegacyRecord';
 import { ResultLinkModal } from '../components/estimate/ResultLinkModal';
 import { LEAD_STATUS } from '../lib/leadCodes';
 import { formatPhone } from '../lib/phone';
@@ -487,6 +488,9 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
           <b>{t('est.customerRequest')}</b> · {data.lead.customerRequest}
         </div>
       )}
+
+      {/* 옛 CS에서 옮긴 접수면 그때 금액·메모·품목 */}
+      {data.lead && <LegacyRecord leadId={data.lead.id} />}
 
       {data.estimateForm === 'B2B' ? (
         // 기업이전 — 옛 '기업이전 견적서'와 같은 3단계(기본정보·물품정보·산출내역서)

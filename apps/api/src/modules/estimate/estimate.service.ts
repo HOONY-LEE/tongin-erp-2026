@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
+  CLOSED_LEAD_STATUS,
   optionLabel,
   PERMISSION_WILDCARD,
   summarizeVolume,
@@ -299,17 +300,25 @@ export class EstimateService implements OnModuleInit {
    * (고객·지점·담당자·주소는 접수에서 그대로, 상품은 같은 서비스라인의 첫 상품 — 기본정보에서 바꾼다).
    */
   /** 같은 접수를 동시에 두 번 열어도(화면 이중 호출 등) 견적이 두 개 생기지 않게 진행 중인 요청을 함께 쓴다 */
-  private readonly opening = new Map<string, Promise<{ estimateId: string; created: boolean }>>();
+  private readonly opening = new Map<
+    string,
+    Promise<{ estimateId: string | null; created: boolean }>
+  >();
 
-  async forLead(leadId: string, principal?: AuthPrincipal) {
-    const running = this.opening.get(leadId);
+  async forLead(leadId: string, principal?: AuthPrincipal, force = false) {
+    const key = `${leadId}:${force}`;
+    const running = this.opening.get(key);
     if (running) return running;
-    const job = this.openForLead(leadId, principal).finally(() => this.opening.delete(leadId));
-    this.opening.set(leadId, job);
+    const job = this.openForLead(leadId, principal, force).finally(() => this.opening.delete(key));
+    this.opening.set(key, job);
     return job;
   }
 
-  private async openForLead(leadId: string, principal?: AuthPrincipal) {
+  private async openForLead(
+    leadId: string,
+    principal?: AuthPrincipal,
+    force = false,
+  ): Promise<{ estimateId: string | null; created: boolean }> {
     const lead = await this.prisma.lead.findUnique({ where: { id: leadId } });
     if (!lead) throw new NotFoundException(`접수를 찾을 수 없습니다: ${leadId}`);
     const ids = await this.scope.orgScopeIds(principal);
@@ -322,6 +331,11 @@ export class EstimateService implements OnModuleInit {
       select: { id: true },
     });
     if (existing) return { estimateId: existing.id, created: false };
+    // 옛 CS에서 끝난 접수는 열어 보기만 해도 빈 견적이 생기지 않게 — '견적 새로 쓰기'를 눌러야 만든다
+    const old = !!(lead.attributes as { legacy?: unknown } | null)?.legacy;
+    if (old && !force && (CLOSED_LEAD_STATUS as string[]).includes(lead.status)) {
+      return { estimateId: null, created: false };
+    }
     if (!lead.customerId) {
       throw new BadRequestException(
         '고객이 연결되지 않은 접수입니다 — 접수에 고객 연락처를 먼저 넣어 주세요.',

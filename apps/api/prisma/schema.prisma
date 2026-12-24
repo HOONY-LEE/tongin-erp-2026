@@ -503,76 +503,77 @@ model PriceCondition {
 
 // ── Phase 1: 리드(접수) — 이사 프로세스의 출발점 (DB스키마 §5) ──
 model Lead {
-  id                String          @id @default(uuid()) @db.Uuid
-  leadNo            String          @unique @map("lead_no") // 접수번호 RC+YYMMDD+일련 4자리(next_doc_no)
+  id                String            @id @default(uuid()) @db.Uuid
+  leadNo            String            @unique @map("lead_no") // 접수번호 RC+YYMMDD+일련 4자리(next_doc_no)
   /// 옛 시스템(통인 기존 전산)·시연 데이터의 원래 번호 — 화면엔 새 번호, 옛 번호로도 찾을 수 있게
-  legacyNo          String?         @map("legacy_no")
-  customerId        String?         @map("customer_id") @db.Uuid
-  customer          Customer?       @relation(fields: [customerId], references: [id])
-  orgUnitId         String          @map("org_unit_id") @db.Uuid // 담당 지점
-  orgUnit           OrgUnit         @relation(fields: [orgUnitId], references: [id])
-  ownerEmpId        String?         @map("owner_emp_id") @db.Uuid
-  ownerEmp          Employee?       @relation("LeadOwner", fields: [ownerEmpId], references: [id])
+  legacyNo          String?           @map("legacy_no")
+  customerId        String?           @map("customer_id") @db.Uuid
+  customer          Customer?         @relation(fields: [customerId], references: [id])
+  orgUnitId         String            @map("org_unit_id") @db.Uuid // 담당 지점
+  orgUnit           OrgUnit           @relation(fields: [orgUnitId], references: [id])
+  ownerEmpId        String?           @map("owner_emp_id") @db.Uuid
+  ownerEmp          Employee?         @relation("LeadOwner", fields: [ownerEmpId], references: [id])
   /// 견적 담당(본사 플래너) — 상담 담당(ownerEmp, 고객관리부)과 따로. 견적을 만들면 견적사원으로 들어간다
-  plannerEmpId      String?         @map("planner_emp_id") @db.Uuid
-  plannerEmp        Employee?       @relation("LeadPlanner", fields: [plannerEmpId], references: [id], onDelete: SetNull)
+  plannerEmpId      String?           @map("planner_emp_id") @db.Uuid
+  plannerEmp        Employee?         @relation("LeadPlanner", fields: [plannerEmpId], references: [id], onDelete: SetNull)
   /// 지점에 넘긴(토스) 때와 넘긴 사람 — 마지막 토스 기준
-  tossedAt          DateTime?       @map("tossed_at") @db.Timestamptz(6)
-  tossedByEmpId     String?         @map("tossed_by_emp_id") @db.Uuid
-  tossedByEmp       Employee?       @relation("LeadTossedBy", fields: [tossedByEmpId], references: [id], onDelete: SetNull)
-  partnerId         String?         @map("partner_id") @db.Uuid // 제휴/전속 출처
-  partner           Partner?        @relation(fields: [partnerId], references: [id])
+  tossedAt          DateTime?         @map("tossed_at") @db.Timestamptz(6)
+  tossedByEmpId     String?           @map("tossed_by_emp_id") @db.Uuid
+  tossedByEmp       Employee?         @relation("LeadTossedBy", fields: [tossedByEmpId], references: [id], onDelete: SetNull)
+  partnerId         String?           @map("partner_id") @db.Uuid // 제휴/전속 출처
+  partner           Partner?          @relation(fields: [partnerId], references: [id])
   source            String? // common_code: RECEIPT_PATH
-  serviceLine       String?         @map("service_line")
-  status            String          @default("RECEIVED") // 상태머신(shared LEAD_STATUS)
-  fromZipcode       String?         @map("from_zipcode")
-  fromAddr          String?         @map("from_addr") // 도로명주소(카카오/다음 우편번호)
-  fromAddrDetail    String?         @map("from_addr_detail") // 상세주소
-  fromSido          String?         @map("from_sido")
-  fromSigungu       String?         @map("from_sigungu")
+  serviceLine       String?           @map("service_line")
+  status            String            @default("RECEIVED") // 상태머신(shared LEAD_STATUS)
+  fromZipcode       String?           @map("from_zipcode")
+  fromAddr          String?           @map("from_addr") // 도로명주소(카카오/다음 우편번호)
+  fromAddrDetail    String?           @map("from_addr_detail") // 상세주소
+  fromSido          String?           @map("from_sido")
+  fromSigungu       String?           @map("from_sigungu")
   /// 출발지 법정동(잠실동 …) — 지역별 토스 순위가 동 단위인 곳에서 쓴다. 주소 검색이 채운다
-  fromDong          String?         @map("from_dong")
-  fromLat           Float?          @map("from_lat") // 위도(카카오 Local geocode)
-  fromLng           Float?          @map("from_lng") // 경도
-  toZipcode         String?         @map("to_zipcode")
-  toAddr            String?         @map("to_addr")
-  toAddrDetail      String?         @map("to_addr_detail")
-  toSido            String?         @map("to_sido")
-  toSigungu         String?         @map("to_sigungu")
-  toLat             Float?          @map("to_lat")
-  toLng             Float?          @map("to_lng")
-  moveDate          DateTime?       @map("move_date") @db.Date
-  visitDate         DateTime?       @map("visit_date") @db.Date
+  fromDong          String?           @map("from_dong")
+  fromLat           Float?            @map("from_lat") // 위도(카카오 Local geocode)
+  fromLng           Float?            @map("from_lng") // 경도
+  toZipcode         String?           @map("to_zipcode")
+  toAddr            String?           @map("to_addr")
+  toAddrDetail      String?           @map("to_addr_detail")
+  toSido            String?           @map("to_sido")
+  toSigungu         String?           @map("to_sigungu")
+  toLat             Float?            @map("to_lat")
+  toLng             Float?            @map("to_lng")
+  moveDate          DateTime?         @map("move_date") @db.Date
+  visitDate         DateTime?         @map("visit_date") @db.Date
   /// 방문 견적 시각(HH:mm) — 플래너 앱에서 고객과 잡은 방문 예약 시간
-  visitTime         String?         @map("visit_time")
-  expectedAmount    Decimal?        @map("expected_amount") @db.Decimal(14, 2)
+  visitTime         String?           @map("visit_time")
+  expectedAmount    Decimal?          @map("expected_amount") @db.Decimal(14, 2)
   /// 고객 요청사항(상담 중 받은 요청) — 상담 콘솔에서 접수할 때 함께 저장
-  customerRequest   String?         @map("customer_request")
-  productNote       String?         @map("product_note") // 상품 특이사항(제휴·전속 혜택·조건) — 접수 때 업체 내용을 옮겨 둔다
+  customerRequest   String?           @map("customer_request")
+  productNote       String?           @map("product_note") // 상품 특이사항(제휴·전속 혜택·조건) — 접수 때 업체 내용을 옮겨 둔다
   /// 지점 반려(마지막) — 지점이 처리할 수 없어 본사로 되돌린 형태·사유·지점
-  rejectKind        String?         @map("reject_kind")
-  rejectReason      String?         @map("reject_reason")
-  rejectedAt        DateTime?       @map("rejected_at") @db.Timestamptz(6)
-  rejectedFromOrgId String?         @map("rejected_from_org_id") @db.Uuid
+  rejectKind        String?           @map("reject_kind")
+  rejectReason      String?           @map("reject_reason")
+  rejectedAt        DateTime?         @map("rejected_at") @db.Timestamptz(6)
+  rejectedFromOrgId String?           @map("rejected_from_org_id") @db.Uuid
   /// 접수 취소 형태·사유
-  cancelKind        String?         @map("cancel_kind")
-  cancelReason      String?         @map("cancel_reason")
+  cancelKind        String?           @map("cancel_kind")
+  cancelReason      String?           @map("cancel_reason")
   /// 중복 접수 — 같은 출발지·같은 서비스 요청일로 먼저 들어온 접수(가족이 따로 전화한 경우 등).
   /// 새 접수로 진행하면 먼저 건은 '중복 접수'로 취소되고, 새 접수가 그 건을 가리킨다
-  dupOfLeadId       String?         @map("dup_of_lead_id") @db.Uuid
-  dupOf             Lead?           @relation("LeadDup", fields: [dupOfLeadId], references: [id], onDelete: SetNull)
-  dupLeads          Lead[]          @relation("LeadDup")
+  dupOfLeadId       String?           @map("dup_of_lead_id") @db.Uuid
+  dupOf             Lead?             @relation("LeadDup", fields: [dupOfLeadId], references: [id], onDelete: SetNull)
+  dupLeads          Lead[]            @relation("LeadDup")
   attributes        Json?
   // 접수결과 링크(고객이 이사일·주소를 직접 고침) — 토큰·만료·고객이 마지막으로 고친 때
-  editToken         String?         @unique @map("edit_token")
-  editTokenExpires  DateTime?       @map("edit_token_expires_at") @db.Timestamptz(6)
-  customerEditedAt  DateTime?       @map("customer_edited_at") @db.Timestamptz(6)
-  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt         DateTime?       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  editToken         String?           @unique @map("edit_token")
+  editTokenExpires  DateTime?         @map("edit_token_expires_at") @db.Timestamptz(6)
+  customerEditedAt  DateTime?         @map("customer_edited_at") @db.Timestamptz(6)
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime?         @updatedAt @map("updated_at") @db.Timestamptz(6)
   estimates         Estimate[]
   contracts         Contract[]
   workOrders        WorkOrder[]
   supportTickets    SupportTicket[]
+  legacyRecord      LeadLegacyRecord?
 
   @@index([status])
   @@index([orgUnitId])
@@ -585,6 +586,15 @@ model Lead {
   @@index([leadNo(ops: raw("gin_trgm_ops"))], type: Gin, map: "lead_lead_no_trgm_idx")
   @@index([legacyNo(ops: raw("gin_trgm_ops"))], type: Gin, map: "lead_legacy_no_trgm_idx")
   @@map("lead")
+}
+
+/// 옛 CS에서 옮긴 접수의 나머지 기록(품목·사다리차·메모·평수·AS 등) — 상세에서만 읽어 접수 표와 따로 둔다
+model LeadLegacyRecord {
+  leadId String @id @map("lead_id") @db.Uuid
+  data   Json
+  lead   Lead   @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@map("lead_legacy_record")
 }
 
 // ── Phase 1: 견적 (부록 E·F) — 헤더 + 구역 + 품목라인 ──

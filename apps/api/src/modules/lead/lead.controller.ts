@@ -97,6 +97,14 @@ export class LeadController {
     return this.leadService.findOne(id, user);
   }
 
+  /** 옛 CS에서 옮긴 기록(금액·메모·품목) — 옛 접수가 아니면 null */
+  @AccessLog('lead', 'VIEW')
+  @Get(':id/legacy')
+  @RequirePermissions('LEAD.READ')
+  legacyRecord(@CurrentUser() user: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.leadService.legacyRecord(id, user);
+  }
+
   @AccessLog('lead', 'VIEW')
   @Get(':id/case')
   @RequirePermissions('LEAD.READ')
