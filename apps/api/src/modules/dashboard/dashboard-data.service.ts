@@ -26,6 +26,7 @@ import { LeaveService } from '../leave/leave.service';
 import { BranchAnomalyService } from '../stats/branch-anomaly.service';
 import { CrmService } from '../crm/crm.service';
 import { NOT_OLD_CLOSED } from '../contract/legacy-contract';
+import { docName, leadName } from '../../common/lead-name';
 
 const DAY = 86400_000;
 const KST = 9 * 3600_000;
@@ -546,6 +547,7 @@ export class DashboardDataService {
             status: true,
             createdAt: true,
             moveDate: true,
+            customerName: true,
             customer: { select: { name: true } },
             orgUnit: { select: { name: true } },
           },
@@ -565,8 +567,8 @@ export class DashboardDataService {
           ],
           rows: leads.map((l) => ({
             id: l.id,
-            title: l.customer?.name ?? l.leadNo,
-            customer: l.customer?.name ?? '-',
+            title: leadName(l) ?? l.leadNo,
+            customer: leadName(l) ?? '-',
             status: LEAD_STATUS_LABEL[l.status as LeadStatus] ?? l.status,
             branch: l.orgUnit?.name ?? '-',
             createdAt: l.createdAt.toISOString(),
@@ -656,6 +658,7 @@ export class DashboardDataService {
             contractNo: true,
             totalAmount: true,
             customer: { select: { name: true } },
+            lead: { select: { customerName: true } },
             payments: { where: { status: 'PAID' }, select: { amount: true } },
           },
         });
@@ -664,8 +667,8 @@ export class DashboardDataService {
             const paid = c.payments.reduce((s, x) => s + num(x.amount), 0);
             return {
               id: c.id,
-              title: c.customer?.name ?? c.contractNo,
-              customer: c.customer?.name ?? '-',
+              title: docName(c) ?? c.contractNo,
+              customer: docName(c) ?? '-',
               contractNo: c.contractNo,
               total: num(c.totalAmount),
               outstanding: num(c.totalAmount) - paid,
@@ -753,7 +756,13 @@ export class DashboardDataService {
             status: true,
             scheduledDate: true,
             orgUnit: { select: { name: true } },
-            lead: { select: { customer: { select: { name: true } }, fromSigungu: true } },
+            lead: {
+              select: {
+                customerName: true,
+                customer: { select: { name: true } },
+                fromSigungu: true,
+              },
+            },
           },
         });
         return {
@@ -767,9 +776,9 @@ export class DashboardDataService {
           ],
           rows: rows.map((w) => ({
             id: w.id,
-            title: w.lead?.customer?.name ?? w.workNo,
+            title: (w.lead && leadName(w.lead)) ?? w.workNo,
             date: w.scheduledDate ? w.scheduledDate.toISOString() : null,
-            customer: w.lead?.customer?.name ?? '-',
+            customer: (w.lead && leadName(w.lead)) ?? '-',
             branch: w.orgUnit?.name ?? '-',
             status: WORK_STATUS_LABEL[w.status] ?? w.status,
           })),

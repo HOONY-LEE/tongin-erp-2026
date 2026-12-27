@@ -48,7 +48,12 @@ export class ContractService {
         ...(ids === null ? {} : { orgUnitId: { in: ids } }),
         // 1년 지난 데이터는 대표 승인 뒤에(전화번호·문서번호로 한 건 찾기는 그대로)
         ...(await this.dataAccess.where(principal, q)),
-        AND: listWhere(LIST_RULES, f, q, ['contractNo', 'legacyNo', 'customer.name']),
+        AND: listWhere(LIST_RULES, f, q, [
+          'contractNo',
+          'legacyNo',
+          'customer.name',
+          'lead.customerName',
+        ]),
       },
       orderBy: { createdAt: 'desc' },
       take: LIST_LIMIT,

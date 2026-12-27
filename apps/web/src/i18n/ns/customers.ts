@@ -4,6 +4,7 @@ import { defineNs } from './define';
 export default defineNs({
   ko: {
     flt: { createdAt: '등록일', region: '지역' },
+    otherNames: '다른 이름: {{names}}{{more}}',
     gradeNameReq: '등급 이름을 입력하세요',
     gradeDup: '같은 이름의 등급이 있습니다',
     gradeSaved: '고객 등급을 저장했습니다',
@@ -42,6 +43,7 @@ export default defineNs({
     },
     loading: '불러오는 중…',
     s: {
+      otherNames: '다른 이름',
       title: '고객 요약',
       firstAt: '처음 들어온 날',
       source: '유입 경로',
@@ -58,6 +60,7 @@ export default defineNs({
   },
   en: {
     flt: { createdAt: 'Created', region: 'Region' },
+    otherNames: 'also: {{names}}{{more}}',
     gradeNameReq: 'Enter a grade name',
     gradeDup: 'A grade with the same name exists',
     gradeSaved: 'Customer grades saved',
@@ -97,6 +100,7 @@ export default defineNs({
     },
     loading: 'Loading…',
     s: {
+      otherNames: 'Other names',
       title: 'Customer summary',
       firstAt: 'First contact',
       source: 'Source',
@@ -113,6 +117,7 @@ export default defineNs({
   },
   zh: {
     flt: { createdAt: '登记日', region: '地区' },
+    otherNames: '其他姓名：{{names}}{{more}}',
     gradeNameReq: '请输入等级名称',
     gradeDup: '已存在同名等级',
     gradeSaved: '客户等级已保存',
@@ -151,6 +156,7 @@ export default defineNs({
     },
     loading: '加载中…',
     s: {
+      otherNames: '其他姓名',
       title: '客户概要',
       firstAt: '首次接入',
       source: '来源渠道',

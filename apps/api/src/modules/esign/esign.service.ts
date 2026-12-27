@@ -17,6 +17,7 @@ import { ContractService } from '../contract/contract.service';
 import { StubPaymentProvider } from '../contract/payment-provider';
 import { EstimateService } from '../estimate/estimate.service';
 import { LeadService } from '../lead/lead.service';
+import { docName } from '../../common/lead-name';
 
 const WEB_APP_URL = (process.env.WEB_APP_URL ?? 'http://localhost:3002').replace(/\/$/, '');
 const CALL_CENTER = '1899-0123';
@@ -226,6 +227,7 @@ export class EsignService {
       where: { signToken: token },
       include: {
         customer: { select: { name: true } },
+        lead: { select: { customerName: true } },
         estimate: { select: { id: true, estimateNo: true, vatMode: true } },
         payments: { where: { kind: 'DEPOSIT' }, orderBy: { createdAt: 'desc' } },
       },
@@ -243,7 +245,7 @@ export class EsignService {
     const pay =
       c.payments.find((p) => p.status === 'PAID') ?? c.payments.find((p) => p.status === 'PENDING');
     return {
-      customerName: c.customer.name,
+      customerName: docName(c) ?? '',
       estimateNo: c.estimate.estimateNo,
       contractNo: c.contractNo,
       totalAmount: Number(c.totalAmount),
@@ -349,7 +351,7 @@ export class EsignService {
       where: { id: estimateId },
       include: {
         customer: { select: { name: true, phonePrimary: true } },
-        lead: { select: { moveDate: true } },
+        lead: { select: { moveDate: true, customerName: true } },
         contract: true,
         addons: { select: { amount: true } },
         product: { select: { estimateForm: true } },
@@ -389,7 +391,7 @@ export class EsignService {
       total,
       deposit,
       phone: e.customer?.phonePrimary ?? null,
-      customerName: e.customer?.name ?? '고객',
+      customerName: docName(e) ?? '고객',
       moveDate: e.lead?.moveDate ? kstDate(e.lead.moveDate) : null,
       problems,
     };

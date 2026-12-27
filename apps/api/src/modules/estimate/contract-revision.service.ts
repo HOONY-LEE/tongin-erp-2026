@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { ACCESS_LABEL, type AccessMethod } from '@tongin/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { FileStoreService } from '../../prisma/file-store.service';
+import { docName } from '../../common/lead-name';
 
 /** 고친 값 하나 — 이전 → 새 값. price = 금액에 관한 값(바꾸려면 승인) */
 export interface RevisionChange {
@@ -48,7 +49,7 @@ export class ContractRevisionService {
     const e = await this.prisma.estimate.findUnique({
       where: { id: estimateId },
       include: {
-        lead: { select: { moveDate: true, visitDate: true } },
+        lead: { select: { moveDate: true, visitDate: true, customerName: true } },
         customer: { select: { name: true, phonePrimary: true } },
         product: { select: { name: true } },
         addons: { orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] },
@@ -59,7 +60,7 @@ export class ContractRevisionService {
     const addr = (zip: string | null, a: string | null, d: string | null) =>
       a ? `${a}${d ? ` ${d}` : ''}${zip ? `(${zip})` : ''}` : '-';
     const f: Record<string, string> = {
-      고객명: text(e.customer?.name),
+      고객명: text(docName(e)),
       연락처: text(e.customer?.phonePrimary),
       상품: text(e.product?.name),
       상담일: day(e.lead?.visitDate),

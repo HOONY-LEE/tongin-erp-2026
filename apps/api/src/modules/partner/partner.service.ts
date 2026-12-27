@@ -5,6 +5,7 @@ import { createWithCode, normalizeName } from '../../common/util/master-code';
 import { CreatePartnerDto, type ImportPartnerRowDto } from './dto/create-partner.dto';
 import type { PartnerContractStatus } from '@tongin/shared';
 import { UpdatePartnerDto } from './dto/update-partner.dto';
+import { withLeadName } from '../../common/lead-name';
 
 @Injectable()
 export class PartnerService {
@@ -56,11 +57,12 @@ export class PartnerService {
         createdAt: true,
         moveDate: true,
         orgUnit: { select: { name: true } },
+        customerName: true,
         customer: { select: { name: true } },
       },
     });
     const total = await this.prisma.lead.count({ where: { partnerId: id } });
-    return { ...p, leadCount: total, recentLeads: leads };
+    return { ...p, leadCount: total, recentLeads: leads.map(withLeadName) };
   }
 
   /**

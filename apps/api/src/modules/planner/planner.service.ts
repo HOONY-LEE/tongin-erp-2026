@@ -13,6 +13,7 @@ import { ScopeService } from '../../scope/scope.service';
 import { EstimateService } from '../estimate/estimate.service';
 import { LeadService } from '../lead/lead.service';
 import type { CreateLeadDto } from '../lead/dto/create-lead.dto';
+import { leadName } from '../../common/lead-name';
 
 /** 플래너 앱 목록 한 줄 — 태블릿·폰에서 한눈에 볼 것만 */
 export interface PlannerLeadRow {
@@ -171,7 +172,7 @@ export class PlannerService {
       leadNo: l.leadNo,
       status: l.status,
       rejected: l.status === 'RECEIVED' && !!l.rejectedAt,
-      customerName: l.customer?.name ?? '',
+      customerName: leadName(l) ?? '',
       customerPhone: l.customer?.phonePrimary ?? null,
       serviceLine: l.serviceLine,
       fromAddr: l.fromAddr,

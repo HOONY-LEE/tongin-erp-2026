@@ -511,6 +511,8 @@ model Lead {
   legacyNo          String?           @map("legacy_no")
   customerId        String?           @map("customer_id") @db.Uuid
   customer          Customer?         @relation(fields: [customerId], references: [id])
+  /// 접수 때의 고객명 — 비어 있으면 고객 원장 이름과 같다. 원장 이름이 바뀌면 DB 트리거가 바뀌기 전 이름을 여기 남긴다(common/lead-name.ts)
+  customerName      String?           @map("customer_name")
   orgUnitId         String            @map("org_unit_id") @db.Uuid // 담당 지점
   orgUnit           OrgUnit           @relation(fields: [orgUnitId], references: [id])
   ownerEmpId        String?           @map("owner_emp_id") @db.Uuid
@@ -587,6 +589,7 @@ model Lead {
   @@index([moveDate])
   @@index([fromAddr(ops: raw("gin_trgm_ops"))], type: Gin, map: "lead_from_addr_trgm_idx")
   @@index([leadNo(ops: raw("gin_trgm_ops"))], type: Gin, map: "lead_lead_no_trgm_idx")
+  @@index([customerName(ops: raw("gin_trgm_ops"))], type: Gin, map: "lead_customer_name_trgm_idx")
   @@index([legacyNo(ops: raw("gin_trgm_ops"))], type: Gin, map: "lead_legacy_no_trgm_idx")
   @@map("lead")
 }

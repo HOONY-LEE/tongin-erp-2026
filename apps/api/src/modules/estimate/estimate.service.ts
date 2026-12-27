@@ -44,6 +44,7 @@ import { renderCorpDocument } from './estimate-corp-document';
 import { GeoService } from '../geo/geo.service';
 import { ContractRevisionService, type RevisionChange } from './contract-revision.service';
 import { ApprovalService } from '../approval/approval.service';
+import { docName } from '../../common/lead-name';
 
 /** 계약서를 고치는 저장 종류와 그 내용 */
 type ContractOp = {
@@ -98,7 +99,7 @@ export class EstimateService implements OnModuleInit {
         ...(ids === null ? {} : { orgUnitId: { in: ids } }),
         // 1년 지난 데이터는 대표 승인 뒤에(전화번호·문서번호로 한 건 찾기는 그대로)
         ...(await this.dataAccess.where(principal, q)),
-        AND: listWhere(LIST_RULES, f, q, ['estimateNo', 'customer.name']),
+        AND: listWhere(LIST_RULES, f, q, ['estimateNo', 'customer.name', 'lead.customerName']),
       },
       orderBy: { createdAt: 'desc' },
       take: LIST_LIMIT,
@@ -247,6 +248,7 @@ export class EstimateService implements OnModuleInit {
         lead: {
           select: {
             status: true,
+            customerName: true,
             createdAt: true,
             visitDate: true,
             moveDate: true,
@@ -268,7 +270,7 @@ export class EstimateService implements OnModuleInit {
     const day = (d?: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 
     return {
-      customerName: e.customer?.name ?? null,
+      customerName: docName(e),
       customerPhone: e.customer?.phonePrimary ?? null,
       contractId: e.contract?.id ?? null,
       contractNo: e.contract?.contractNo ?? null,
@@ -764,6 +766,8 @@ export class EstimateService implements OnModuleInit {
         },
       }),
     ]);
+    if (dto.customerName !== undefined)
+      await this.leadService.rename(estimate.leadId, dto.customerName, principal);
     // 주소가 바뀌었을 수 있으니 거리를 다시 잰다
     await this.refreshDistance(estimateId);
     return this.detail(estimateId, principal);
@@ -1098,7 +1102,7 @@ export class EstimateService implements OnModuleInit {
         contractNo: true,
         status: true,
         customer: { select: { name: true } },
-        lead: { select: { ownerEmpId: true } },
+        lead: { select: { ownerEmpId: true, customerName: true } },
         estimate: { select: { estimatorEmpId: true } },
       },
     });
@@ -1235,7 +1239,12 @@ export class EstimateService implements OnModuleInit {
 
   /** 담당자의 금액 변경 — 바로 고치지 않고 결재(계약 금액 변경)를 올린다 */
   private async requestPriceChange(
-    contract: { id: string; contractNo: string; customer: { name: string } | null },
+    contract: {
+      id: string;
+      contractNo: string;
+      customer: { name: string } | null;
+      lead: { customerName: string | null } | null;
+    },
     estimateId: string,
     op: ContractOp,
     principal: AuthPrincipal,
@@ -1250,7 +1259,7 @@ export class EstimateService implements OnModuleInit {
         `이미 결재 중인 금액 변경 요청이 있습니다(${pending.docNo}). 결재가 끝난 뒤 다시 요청해 주세요.`,
       );
     const changes = this.revisions.diff(before, predicted);
-    const name = contract.customer?.name ?? '';
+    const name = docName(contract) ?? '';
     const doc = await this.prisma.$transaction((tx) =>
       this.approvals.submit(tx, {
         docType: 'CONTRACT_PRICE',

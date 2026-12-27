@@ -24,6 +24,7 @@ import { DataAccessService } from '../data-access/data-access.service';
 import { CreateLeadDto } from './dto/create-lead.dto';
 import { UpdateLeadDto } from './dto/update-lead.dto';
 import { assignRule } from './assign-rule.state';
+import { leadName, withLeadName } from '../../common/lead-name';
 
 interface LeadFilter {
   status?: string;
@@ -68,7 +69,7 @@ export class LeadService {
 
   async findAll(filter: LeadFilter, principal?: AuthPrincipal) {
     const ids = await this.scope.orgScopeIds(principal);
-    return this.prisma.lead.findMany({
+    const rows = await this.prisma.lead.findMany({
       where: {
         status: filter.status ?? { not: 'UNCLOSED' },
         source: filter.source,
@@ -94,6 +95,7 @@ export class LeadService {
       orderBy: { createdAt: 'desc' },
       take: 200,
     });
+    return rows.map(withLeadName);
   }
 
   /** 화면 상태(탭) 조건 — 반려는 접수 상태 중 반려된 것, 계약미승인에는 견적완료(QUOTED)도 */
@@ -145,6 +147,7 @@ export class LeadService {
         OR: [
           { leadNo: has(q) },
           { legacyNo: has(q) },
+          { customerName: has(q) },
           { fromAddr: has(q) },
           customers.length > CUSTOMER_HIT_LIMIT
             ? { customer: customerWhere }
@@ -232,7 +235,7 @@ export class LeadService {
     }
     counts.RECEIVED = (counts.RECEIVED ?? 0) - rejected;
     return {
-      rows: rows.slice(0, SEARCH_LIMIT),
+      rows: rows.slice(0, SEARCH_LIMIT).map(withLeadName),
       limited: rows.length > SEARCH_LIMIT,
       counts,
       regions: regions.map((r) => r.fromSido as string),
@@ -324,7 +327,7 @@ export class LeadService {
           take: 20,
         })
       : [];
-    return { ...lead, supportTickets };
+    return { ...(lead && withLeadName(lead)), supportTickets };
   }
 
   /**
@@ -369,6 +372,7 @@ export class LeadService {
         moveDate: true,
         fromAddr: true,
         fromAddrDetail: true,
+        customerName: true,
         customer: { select: { name: true, phonePrimary: true } },
         orgUnit: { select: { name: true } },
         ownerEmp: { select: { name: true } },
@@ -383,7 +387,7 @@ export class LeadService {
       moveDate: r.moveDate,
       fromAddr: r.fromAddr,
       fromAddrDetail: r.fromAddrDetail,
-      customerName: r.customer?.name ?? null,
+      customerName: leadName(r),
       customerPhone: r.customer?.phonePrimary ?? null,
       orgName: r.orgUnit?.name ?? null,
       ownerName: r.ownerEmp?.name ?? null,
@@ -429,7 +433,7 @@ export class LeadService {
       if (existing) customerId = existing.id;
     }
     // 기존 고객(고른 고객·같은 번호 고객)인데 접수 화면에서 이름을 고쳐 적었으면 고객 이름도 바꾼다
-    // (예: 예전에 '테스트'로 저장된 번호 → 이번에 '홍길동'으로 접수). 견적서·통화 기록이 고객 이름을 따라간다
+    // (원장에는 가장 최근 이름을 보여 준다). 지난 접수에는 그때 이름이 남는다 — DB 트리거 keep_lead_customer_name
     const typedName = dto.customerName?.trim();
     if (customerId && typedName) {
       await this.prisma.customer.updateMany({
@@ -459,6 +463,7 @@ export class LeadService {
       leadNo: await this.docNo.next('RC'),
       orgUnitId: dto.orgUnitId,
       customerId,
+      customerName: typedName || undefined,
       ownerEmpId: superAdmin ? dto.ownerEmpId : (principal?.employeeId ?? dto.ownerEmpId),
       partnerId: dto.partnerId,
       source: dto.source,
@@ -577,6 +582,8 @@ export class LeadService {
         where: { id },
         data: {
           customerId: dto.customerId,
+          // 다른 고객으로 바꾸면 이름도 그 고객 것으로
+          customerName: dto.customerId && dto.customerId !== before.customerId ? null : undefined,
           ownerEmpId: dto.ownerEmpId,
           partnerId: dto.partnerId,
           source: dto.source,
@@ -643,6 +650,35 @@ export class LeadService {
       });
     }
     return updated;
+  }
+
+  /**
+   * 이 접수의 고객명만 고친다 — 같은 고객의 다른 접수는 그대로.
+   * 그 고객의 가장 최근 접수면 고객 원장(대표 이름)도 같이 바꾼다.
+   */
+  async rename(id: string, name: string, principal?: AuthPrincipal) {
+    const next = name.trim();
+    if (!next) throw new BadRequestException('고객명을 입력해 주세요.');
+    const lead = await this.prisma.lead.findUniqueOrThrow({
+      where: { id },
+      select: { customerId: true, customerName: true, customer: { select: { name: true } } },
+    });
+    if (leadName(lead) === next) return;
+    const can = (code: string) => !principal || principal.permissions.includes(code);
+    if (!can('*') && !can('CUSTOMER.UPDATE'))
+      throw new ForbiddenException('고객명을 고칠 권한이 없습니다.');
+    await this.prisma.$transaction(async (tx) => {
+      // 접수부터 — 원장을 먼저 바꾸면 이 접수에도 예전 이름이 남는다
+      await tx.lead.update({ where: { id }, data: { customerName: next } });
+      if (!lead.customerId) return;
+      const latest = await tx.lead.findFirst({
+        where: { customerId: lead.customerId },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true },
+      });
+      if (latest?.id === id)
+        await tx.customer.update({ where: { id: lead.customerId }, data: { name: next } });
+    });
   }
 
   /** 상태 전이(상태머신). 다른 모듈(계약·작업)에서도 호출. */
