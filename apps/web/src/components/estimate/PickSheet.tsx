@@ -1,20 +1,38 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Minus, Plus, Search, X, type LucideIcon } from 'lucide-react';
+import { Check, ChevronLeft, PencilLine, Plus, X, type LucideIcon } from 'lucide-react';
 import type { MoveItemDef } from '@tongin/shared';
 import { itemLook, roomLook } from './moveIcons';
+import { UnitField, type PadOptions } from './parts';
 import p from './PickSheet.module.css';
+
+/** 물품 부피·수량 바로 고르기 — 수량(톤 견적)은 1~5개, 부피는 0.5~3 CBM */
+export const itemPad = (isTon: boolean): PadOptions =>
+  isTon
+    ? { kind: 'int', presets: [1, 2, 3, 4, 5] }
+    : { kind: 'decimal', presets: [0.5, 1, 1.5, 2, 3] };
 
 /** 고르기 창 틀 — 폰은 아래에서 올라오고, 태블릿·PC는 가운데 뜬다 */
 function Sheet({
   title,
   onClose,
+  onBack,
   footer,
   children,
 }: {
   title: string;
   onClose: () => void;
+  /** 있으면 제목 앞에 뒤로 단추 — 바깥이나 Esc를 눌러도 닫지 않고 뒤로 간다 */
+  onBack?: () => void;
   footer?: ReactNode;
   children: ReactNode;
 }) {
@@ -29,10 +47,13 @@ function Sheet({
     };
   }, []);
 
+  const dismiss = onBack ?? onClose;
   const onKeyDown = (e: KeyboardEvent) => {
+    // 이 창 위에 뜬 숫자 계산기에서 온 키는 그쪽 일이다
+    if (!box.current?.contains(e.target as Node)) return;
     if (e.key === 'Escape' && !e.nativeEvent.isComposing) {
       e.stopPropagation();
-      onClose();
+      dismiss();
     }
     if (e.key !== 'Tab' || !box.current) return;
     const all = [...box.current.querySelectorAll<HTMLElement>('button:not(:disabled), input')];
@@ -44,7 +65,7 @@ function Sheet({
   };
 
   return createPortal(
-    <div className={p.overlay} onClick={onClose} onKeyDown={onKeyDown}>
+    <div className={p.overlay} onClick={dismiss} onKeyDown={onKeyDown}>
       <div
         ref={box}
         tabIndex={-1}
@@ -55,6 +76,11 @@ function Sheet({
         onClick={(e) => e.stopPropagation()}
       >
         <div className={p.head}>
+          {onBack && (
+            <button type="button" className={p.back} onClick={onBack} aria-label={t('est.back')}>
+              <ChevronLeft size={24} />
+            </button>
+          )}
           <h2>{title}</h2>
           <button type="button" className={p.close} onClick={onClose} aria-label={t('est.close')}>
             <X size={22} />
@@ -70,44 +96,27 @@ function Sheet({
 
 function Tile({
   name,
-  look: { icon: Icon, color },
+  icon: Icon,
   count = 0,
   onPick,
-  onUndo,
 }: {
   name: string;
-  look: { icon: LucideIcon; color: string };
-  /** 이 방에 이미 넣은 개수 */
+  icon: LucideIcon;
+  /** 이 방에 이미 넣은 개수 — 있으면 체크 */
   count?: number;
   onPick: () => void;
-  /** 방금 누른 것을 하나 뺀다 */
-  onUndo?: () => void;
 }) {
   const { t } = useTranslation();
   return (
-    <div className={p.tileBox}>
-      <button type="button" className={p.tile} data-on={count > 0 || undefined} onClick={onPick}>
-        <span className={p.icon} style={{ color }}>
-          <Icon size={26} aria-hidden />
-        </span>
-        {name}
-      </button>
+    <button type="button" className={p.tile} data-on={count > 0 || undefined} onClick={onPick}>
+      <Icon size={24} strokeWidth={1.8} aria-hidden />
+      <span className={p.tileName}>{name}</span>
       {count > 0 && (
-        <span className={p.count} aria-label={t('est.pickCount', { n: count })}>
-          {count}
+        <span className={p.check} role="img" aria-label={t('est.pickCount', { n: count })}>
+          {count > 1 ? count : <Check size={14} strokeWidth={3} aria-hidden />}
         </span>
       )}
-      {onUndo && (
-        <button
-          type="button"
-          className={p.undo}
-          onClick={onUndo}
-          aria-label={t('est.pickUndo', { name })}
-        >
-          <Minus size={16} aria-hidden />
-        </button>
-      )}
-    </div>
+    </button>
   );
 }
 
@@ -131,7 +140,7 @@ export function RoomSheet({
           <Tile
             key={r.code}
             name={r.name}
-            look={roomLook(r.code)}
+            icon={roomLook(r.code)}
             onPick={() => onPick(r.code, r.name)}
           />
         ))}
@@ -164,132 +173,240 @@ export function RoomSheet({
   );
 }
 
+/** 창에서 적는 물품 한 줄 */
+export interface ItemDraft {
+  itemName: string;
+  /** 톤 견적은 수량, 아니면 부피 */
+  value: string;
+  handling: string;
+  memo: string;
+}
+/** 한 번에 보여 주는 물품 — 3개씩 7줄에서 '직접 입력' 한 칸을 뺀 수 */
+const ITEM_TILES = 20;
+
 /**
- * 물품 추가 — 이 방에 자주 있는 물품이 먼저, 그 아래 나머지 물품. 여러 개를 이어서 누르고 완료로 닫는다.
- * 같은 물품을 또 누르면 한 줄 더 들어간다(침대 2개처럼). 목록에 없으면 찾기 칸에 적은 이름 그대로 넣는다.
+ * 물품 추가 — 물품을 누르면 같은 창에서 부피(수량)·처리방법·메모를 바로 적고, 추가하면 물품 고르기로 돌아온다.
+ * 이미 넣은 물품은 체크되어 있고, 누르면 적은 내용을 고치거나 빼거나 하나 더 넣는다.
  */
 export function ItemSheet({
   roomName,
   items,
   suggestIds,
   rows,
+  unitText,
+  isTon,
+  handlings,
   onAdd,
+  onChange,
   onRemove,
   onClose,
 }: {
   roomName: string;
   items: MoveItemDef[];
   suggestIds: string[];
-  /** 지금 이 방에 들어 있는 물품 */
-  rows: { uid: string; itemName: string }[];
-  /** 한 줄 넣고 그 줄 번호표를 돌려준다 */
-  onAdd: (item: MoveItemDef | string) => string;
-  onRemove: (uid: string) => void;
+  /** 지금 이 방에 들어 있는 물품(방 안 순서대로) */
+  rows: ItemDraft[];
+  unitText: string;
+  isTon: boolean;
+  handlings: { value: string; label: string }[];
+  onAdd: (draft: ItemDraft) => void;
+  /** at = 방 안에서 몇 번째 줄 */
+  onChange: (at: number, draft: ItemDraft) => void;
+  onRemove: (at: number) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const [q, setQ] = useState('');
-  /** 이 창에서 넣은 줄 — 잘못 누른 것을 뺄 때 쓴다(그사이 저장돼 번호표가 바뀐 줄은 화면에서 지운다) */
-  const [added, setAdded] = useState<{ uid: string; name: string }[]>([]);
-  const add = (item: MoveItemDef | string) => {
-    const uid = onAdd(item);
-    setAdded((a) => [...a, { uid, name: typeof item === 'string' ? item : item.name }]);
-  };
-  const undo = (uid: string) => {
-    onRemove(uid);
-    setAdded((a) => a.filter((x) => x.uid !== uid));
-  };
+  /** 적고 있는 물품 — at이 null이면 새로 넣는 것, custom이면 이름도 적는다 */
+  const [edit, setEdit] = useState<{ at: number | null; custom: boolean; d: ItemDraft } | null>(
+    null,
+  );
+  const listId = useId();
 
-  const tile = (name: string, pick: () => void) => {
-    const last = added.filter((a) => a.name === name && rows.some((r) => r.uid === a.uid)).pop();
-    return (
-      <Tile
-        key={name}
-        name={name}
-        look={itemLook(name)}
-        count={rows.filter((r) => r.itemName.trim() === name).length}
-        onPick={pick}
-        onUndo={last && (() => undo(last.uid))}
-      />
+  const fresh = (itemName: string): ItemDraft => ({
+    itemName,
+    value: isTon ? '1' : '',
+    handling: handlings[0]?.value ?? 'CARRY',
+    memo: '',
+  });
+  const sameName = (name: string) =>
+    rows.flatMap((r, at) => (r.itemName.trim() === name ? [at] : []));
+
+  // 이 방 추천 → 이미 넣은 다른 물품 → 남는 칸은 비슷한 종류의 물품으로
+  const names = useMemo(() => {
+    const byId = new Map(items.map((i) => [i.id, i]));
+    const suggest = suggestIds.map((id) => byId.get(id)).filter((i): i is MoveItemDef => !!i);
+    const near = (i: MoveItemDef) => suggest.filter((x) => x.category === i.category).length;
+    const must = new Set([
+      ...suggest.map((i) => i.name),
+      ...rows.map((r) => r.itemName.trim()).filter(Boolean),
+    ]);
+    const rest = items.filter((i) => !must.has(i.name)).sort((a, b) => near(b) - near(a));
+    return [...must, ...rest.slice(0, Math.max(0, ITEM_TILES - must.size)).map((i) => i.name)];
+  }, [items, suggestIds, rows]);
+
+  const pick = (name: string) => {
+    const at = sameName(name).pop();
+    setEdit(
+      at === undefined
+        ? { at: null, custom: false, d: fresh(name) }
+        : { at, custom: false, d: rows[at] },
     );
   };
-  const grid = (list: MoveItemDef[]) => (
-    <div className={p.grid}>{list.map((it) => tile(it.name, () => add(it)))}</div>
-  );
 
-  const word = q.trim();
-  const key = word.replace(/\s/g, '').toLowerCase();
-  const found = items.filter((i) =>
-    `${i.name}${i.nameEng ?? ''}`.replace(/\s/g, '').toLowerCase().includes(key),
-  );
-  const exact = items.find((i) => i.name === word);
-  const suggest = suggestIds
-    .map((id) => items.find((i) => i.id === id))
-    .filter((i): i is MoveItemDef => !!i);
-  const rest = items.filter((i) => !suggestIds.includes(i.id));
+  if (!edit)
+    return (
+      <Sheet
+        title={t('est.itemAddTo', { room: roomName })}
+        onClose={onClose}
+        footer={
+          <button type="button" className={p.done} onClick={onClose}>
+            {t('est.pickDone')}
+          </button>
+        }
+      >
+        <div className={`${p.grid} ${p.itemGrid}`}>
+          {names.map((n) => (
+            <Tile
+              key={n}
+              name={n}
+              icon={itemLook(n)}
+              count={sameName(n).length}
+              onPick={() => pick(n)}
+            />
+          ))}
+          <Tile
+            name={t('est.itemCustom')}
+            icon={PencilLine}
+            onPick={() => setEdit({ at: null, custom: true, d: fresh('') })}
+          />
+        </div>
+      </Sheet>
+    );
+
+  const { at, custom, d } = edit;
+  const set = (patch: Partial<ItemDraft>) => setEdit({ at, custom, d: { ...d, ...patch } });
+  const back = () => setEdit(null);
+  const name = d.itemName.trim();
+  const twins = custom ? [] : sameName(name);
+  const submit = () => {
+    if (!name) return;
+    if (at === null) onAdd({ ...d, itemName: name });
+    else onChange(at, d);
+    back();
+  };
 
   return (
     <Sheet
-      title={t('est.itemAddTo', { room: roomName })}
+      title={custom ? t('est.itemCustom') : name}
       onClose={onClose}
+      onBack={back}
       footer={
-        <button type="button" className={p.done} onClick={onClose}>
-          {added.length ? t('est.pickDoneN', { n: added.length }) : t('est.pickDone')}
-        </button>
+        <div className={p.actions}>
+          {at !== null && (
+            <button
+              type="button"
+              className={p.takeOut}
+              onClick={() => {
+                onRemove(at);
+                back();
+              }}
+            >
+              {t('est.itemTakeOut')}
+            </button>
+          )}
+          <button type="submit" form={`${listId}-form`} className={p.done} disabled={!name}>
+            {at === null ? t('est.itemPut') : t('est.save')}
+          </button>
+        </div>
       }
     >
       <form
-        className={p.search}
+        id={`${listId}-form`}
+        className={p.form}
         onSubmit={(e) => {
           e.preventDefault();
-          if (!word) return;
-          add(exact ?? (found.length === 1 ? found[0] : word));
-          setQ('');
+          submit();
         }}
       >
-        <Search size={18} aria-hidden />
-        <input
-          className={p.input}
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder={t('est.itemSearch')}
-          aria-label={t('est.itemSearch')}
-          maxLength={100}
-          enterKeyHint="done"
-        />
-      </form>
-      {word ? (
-        <>
-          {found.length > 0 && grid(found)}
-          {!exact && (
+        {twins.length > 0 && (
+          <div className={p.chips}>
+            {twins.map((x, i) => (
+              <button
+                key={x}
+                type="button"
+                className={p.chip}
+                aria-pressed={at === x}
+                onClick={() => setEdit({ at: x, custom, d: rows[x] })}
+              >
+                {t('est.itemNth', { n: i + 1 })}
+              </button>
+            ))}
             <button
               type="button"
-              className={p.direct}
-              onClick={() => {
-                add(word);
-                setQ('');
-              }}
+              className={p.chip}
+              aria-pressed={at === null}
+              onClick={() => setEdit({ at: null, custom, d: fresh(name) })}
             >
-              <Plus size={18} aria-hidden /> {t('est.itemDirect', { name: word })}
+              <Plus size={16} aria-hidden /> {t('est.itemOneMore')}
             </button>
-          )}
-        </>
-      ) : (
-        <>
-          {suggest.length > 0 && (
-            <>
-              <h3 className={p.group}>{t('est.roomSuggest')}</h3>
-              {grid(suggest)}
-            </>
-          )}
-          {rest.length > 0 && (
-            <>
-              {suggest.length > 0 && <h3 className={p.group}>{t('est.itemOthers')}</h3>}
-              {grid(rest)}
-            </>
-          )}
-        </>
-      )}
+          </div>
+        )}
+        {custom && (
+          <label className={p.field}>
+            <span>{t('est.itemName')}</span>
+            <input
+              className={p.input}
+              value={d.itemName}
+              list={listId}
+              onChange={(e) => set({ itemName: e.target.value })}
+              maxLength={100}
+            />
+            <datalist id={listId}>
+              {items.map((i) => (
+                <option key={i.id} value={i.name} />
+              ))}
+            </datalist>
+          </label>
+        )}
+        <div className={p.field}>
+          <span>{isTon ? t('est.qty') : t('est.volume')}</span>
+          <UnitField
+            // 다른 줄로 옮기면 새 칸으로
+            key={String(at)}
+            value={d.value}
+            unit={unitText}
+            ariaLabel={`${name || t('est.item')} ${isTon ? t('est.qty') : t('est.v')}`}
+            placeholder={isTon ? '1' : '0'}
+            pad={itemPad(isTon)}
+            onChange={(value) => set({ value })}
+          />
+        </div>
+        <div className={p.field}>
+          <span>{t('est.handling')}</span>
+          <div className={p.handlings}>
+            {handlings.map((h) => (
+              <button
+                key={h.value}
+                type="button"
+                className={p.chip}
+                aria-pressed={d.handling === h.value}
+                onClick={() => set({ handling: h.value })}
+              >
+                {h.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <label className={p.field}>
+          <span>{t('est.memo')}</span>
+          <input
+            className={p.input}
+            value={d.memo}
+            onChange={(e) => set({ memo: e.target.value })}
+            maxLength={500}
+          />
+        </label>
+      </form>
     </Sheet>
   );
 }

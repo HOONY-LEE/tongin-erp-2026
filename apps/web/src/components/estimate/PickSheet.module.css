@@ -62,89 +62,138 @@
 }
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
 }
-.group {
-  margin: 4px 0 -4px;
-  font-size: calc(14px * var(--font-scale, 1));
-  font-weight: 700;
-  color: var(--ark-color-text-secondary);
-}
-.tileBox {
-  position: relative;
+/* 물품 7줄이 스크롤 없이 다 보이게 — 화면이 낮으면 칸이 같이 낮아진다 */
+.itemGrid {
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-auto-rows: minmax(50px, 72px);
 }
 .tile {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  width: 100%;
-  height: 100%;
-  min-height: 98px;
-  padding: 12px 4px;
-  border: 2px solid transparent;
-  border-radius: 16px;
+  gap: 4px;
+  min-width: 0;
+  min-height: 0;
+  padding: 4px;
+  border: 1.5px solid transparent;
+  border-radius: 14px;
   background: var(--ark-color-bg-muted);
-  color: inherit;
+  color: var(--ark-color-text);
   font: inherit;
-  font-weight: 700;
-  line-height: 1.25;
-  word-break: keep-all;
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 600;
+  line-height: 1.2;
   cursor: pointer;
+}
+.grid:not(.itemGrid) .tile {
+  min-height: 72px;
+}
+.tile svg {
+  flex: none;
+}
+.tileName {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .tile:hover {
   background: var(--ark-color-gray-200, var(--ark-color-bg-muted));
 }
-.tile:active {
-  filter: brightness(0.95);
-}
 .tile[data-on] {
   border-color: var(--ark-color-primary-500, #f47b20);
 }
-.icon {
+.check {
+  position: absolute;
+  top: 5px;
+  right: 5px;
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  background: var(--ark-color-bg);
-}
-.count {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  min-width: 24px;
-  height: 24px;
-  padding: 0 6px;
-  border-radius: 12px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 3px;
+  border-radius: 10px;
   background: var(--ark-color-primary-500, #f47b20);
   color: #fff;
-  font-size: calc(13px * var(--font-scale, 1));
+  font-size: 12px;
   font-weight: 700;
-  line-height: 24px;
-  text-align: center;
-  pointer-events: none;
 }
-.undo {
-  position: absolute;
-  top: 0;
-  left: 0;
+.back {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
+  margin-left: -14px;
   border: none;
   background: none;
-  color: var(--ark-color-text);
+  color: inherit;
   cursor: pointer;
 }
-.undo svg {
-  box-sizing: content-box;
-  padding: 4px;
-  border-radius: 50%;
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.field > span:first-child {
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 600;
+  color: var(--ark-color-text-secondary);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.handlings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  background: var(--ark-color-bg-muted);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.chip[aria-pressed='true'] {
+  border-color: var(--ark-color-text);
   background: var(--ark-color-bg);
+}
+.actions {
+  display: flex;
+  gap: 8px;
+}
+.takeOut {
+  flex: none;
+  min-width: 96px;
+  height: 48px;
+  border: none;
+  border-radius: 12px;
+  background: var(--ark-color-bg-muted);
+  color: var(--ark-color-error-500, #d64545);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
 }
 .input {
   width: 100%;
@@ -167,19 +216,6 @@
   grid-template-columns: minmax(0, 1fr) 52px;
   gap: 8px;
 }
-.search {
-  position: relative;
-  flex: none;
-}
-.search svg {
-  position: absolute;
-  top: 15px;
-  left: 14px;
-  color: var(--ark-color-text-secondary);
-}
-.search .input {
-  padding-left: 40px;
-}
 .add,
 .done {
   display: grid;
@@ -194,28 +230,13 @@
   font-weight: 700;
   cursor: pointer;
 }
-.add:disabled {
+.add:disabled,
+.done:disabled {
   opacity: 0.45;
   cursor: default;
 }
 .done {
   width: 100%;
-}
-.direct {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 52px;
-  padding: 8px 14px;
-  border: 1.5px dashed var(--ark-color-gray-300, var(--ark-color-border));
-  border-radius: 14px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-  cursor: pointer;
 }
 @media (max-width: 767px) {
   .overlay {
@@ -224,6 +245,7 @@
   }
   .sheet {
     width: 100%;
+    max-height: 92dvh;
     border-radius: 20px 20px 0 0;
   }
   .body {
@@ -232,7 +254,25 @@
   .foot {
     padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
   }
-  .grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* 화면이 낮은 폰 — 아이콘·글자를 줄여 7줄이 이름까지 다 보이게 */
+@media (max-height: 760px) {
+  .itemGrid {
+    gap: 6px;
+    grid-auto-rows: minmax(46px, 72px);
+  }
+  .itemGrid .tile {
+    gap: 2px;
+    padding: 2px;
+    font-size: calc(13px * var(--font-scale, 1));
+  }
+  .itemGrid .tile svg {
+    width: 20px;
+    height: 20px;
+  }
+  .itemGrid .check svg {
+    width: 14px;
+    height: 14px;
   }
 }
