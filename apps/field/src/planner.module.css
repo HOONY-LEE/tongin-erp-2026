@@ -1886,6 +1886,45 @@ textarea.intakeInput {
   }
 }
 
+/* 기본정보 회색 칸 속 방문 예약 — 폰만(태블릿은 이름 줄에 있다) */
+.visitCell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.visitCell > span:first-child {
+  font-size: calc(13px * var(--font-scale, 1));
+  color: var(--ark-color-text-secondary);
+}
+.visitCell .visitWhen {
+  margin-top: 2px;
+  padding: 0;
+  gap: 5px;
+  font-size: inherit;
+  font-weight: 700;
+  color: inherit;
+}
+.visitCell .visitBtn {
+  margin-top: 4px;
+}
+@media (min-width: 768px) {
+  .visitCell {
+    display: none;
+  }
+}
+.paperForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ark-color-border);
+}
+.paperForm .fieldLabel i {
+  color: var(--ark-color-error-500);
+  font-style: normal;
+}
+
 /* 목록 불러오는 자리 */
 .skelList {
   display: flex;

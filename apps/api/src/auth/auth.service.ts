@@ -100,6 +100,7 @@ export class AuthService {
           select: {
             name: true,
             orgUnitId: true,
+            profileConfirmedAt: true,
             position: { select: { name: true } },
             concurrentOrgs: { select: { orgUnitId: true } },
           },
@@ -145,6 +146,7 @@ export class AuthService {
       partnerId: user.partnerId,
       positionName: user.employee?.position?.name ?? null,
       mustChangePassword: user.mustChangePassword || undefined,
+      needsProfile: (user.employee && !user.employee.profileConfirmedAt) || undefined,
       permissions,
       scopes,
     };

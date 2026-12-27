@@ -298,10 +298,10 @@ export default function PlannerLeadDetail() {
   const priceProps = { ...tabProps, canEdit: canEdit && !signedLock, lockedReason: signedLock };
 
   /** 계약서 만들기 — 적던 내용이 계약서에 들어간 뒤에 연다 */
-  const makeContract = () =>
+  const openPanel = (p: 'make' | 'paper') =>
     void saveFirst(() => {
       if (hasUnsaved()) toast({ type: 'warning', title: t('plan.ct.saveFirst') });
-      else setPanel('make');
+      else setPanel(p);
     });
   // 계약서 단추 — 마지막 단계에서 화면 아래에 고정(가정이사 4단계, 기업이전 산출내역서)
   const docActions = est && (
@@ -313,13 +313,13 @@ export default function PlannerLeadDetail() {
       )}
       {canEdit ? (
         <>
-          <button type="button" className={s.btn} onClick={() => setPanel('paper')}>
+          <button type="button" className={s.btn} onClick={() => openPanel('paper')}>
             {t('plan.ct.paper')}
           </button>
           <button
             type="button"
             className={`${s.btn} ${s.btnPrimary} ${s.contractMain}`}
-            onClick={makeContract}
+            onClick={() => openPanel('make')}
           >
             {t('plan.ct.make')}
           </button>
@@ -383,6 +383,13 @@ export default function PlannerLeadDetail() {
   const phoneVisit = visitChip && (
     <div className={s.phoneVisit}>
       <b>{t('plan.visitTitle')}</b>
+      {visitChip}
+    </div>
+  );
+  /** 가정이사는 기본정보 회색 칸 안(계약담당자 옆)에 */
+  const visitCell = visitChip && (
+    <div className={s.visitCell}>
+      <span>{t('plan.visitTitle')}</span>
       {visitChip}
     </div>
   );
@@ -457,8 +464,7 @@ export default function PlannerLeadDetail() {
               />
               <div className={s.estimateBody}>
                 <div className={s.estimatePanel} hidden={tab !== 'basic'}>
-                  {phoneVisit}
-                  <BasicTab {...tabProps} onDirtyChange={dirtyHandlers.basic} />
+                  <BasicTab {...tabProps} visit={visitCell} onDirtyChange={dirtyHandlers.basic} />
                   {phoneRequests}
                 </div>
                 <div className={s.estimatePanel} hidden={tab !== 'items'}>
@@ -547,10 +553,16 @@ export default function PlannerLeadDetail() {
       )}
       {est && panel === 'paper' && (
         <PaperSheet
-          estimateId={est.id}
+          data={est}
+          papers={oldDocs.docs?.papers ?? 0}
           canEdit={canEdit}
           onClose={() => setPanel(null)}
           onChange={() => void oldDocs.reload()}
+          onDone={() => {
+            setPanel(null);
+            void loadEstimate();
+            void loadLead().catch(() => undefined);
+          }}
         />
       )}
       {panel === 'old' && oldDocs.docs && (

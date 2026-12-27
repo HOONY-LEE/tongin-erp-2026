@@ -2,10 +2,12 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { FIELD_ROLES } from '@tongin/shared';
 import { ApiError, api, getToken, setToken } from '../lib/api';
 import { ForcePasswordChange } from '../components/account/ForcePasswordChange';
+import { ProfileSetup } from '../components/account/ProfileSetup';
 import { resetAiActivity } from '../lib/aiActivity';
 
 // 마지막으로 확인된 로그인 정보 — 신호 없는 현장에서 앱을 열어도 로그인 화면으로 튕기지 않도록
 const CACHED_ME = 'tongin_me';
+const SETUP_LATER = 'tongin_setup_later';
 
 export interface Principal {
   userId: string;
@@ -22,6 +24,8 @@ export interface Principal {
   positionName?: string | null;
   /** 임시 비밀번호로 들어온 상태 — 바꾸기 전에는 다른 화면을 열지 않는다 */
   mustChangePassword?: boolean;
+  /** 아직 자기 정보(연락처 등)를 확인하지 않은 직원 — 로그인 뒤 '내 정보 입력'을 먼저 보여 준다 */
+  needsProfile?: boolean;
   permissions: string[];
   scopes: {
     roleCode: string;
@@ -99,6 +103,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<Principal | null>(() => (getToken() ? readCachedMe() : null));
   const [loading, setLoading] = useState(() => !!getToken() && !readCachedMe());
 
+  // '나중에 하기' — 이번에 연 동안만 넘긴다(다음에 열면 다시 묻는다). 로그아웃하면 지워진다
+  const [setupLater, setSetupLater] = useState(() => {
+    try {
+      return !!sessionStorage.getItem(SETUP_LATER);
+    } catch {
+      return false;
+    }
+  });
+
   const loadMe = async () => {
     try {
       const me = await api<Principal>('/auth/me');
@@ -128,6 +141,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const onUnauth = () => {
       clearSession();
       setUser(null);
+      setSetupLater(false);
     };
     window.addEventListener('tongin:unauthorized', onUnauth);
     return () => window.removeEventListener('tongin:unauthorized', onUnauth);
@@ -150,6 +164,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => {
         clearSession();
         setUser(null);
+        setSetupLater(false);
       });
   };
 
@@ -161,6 +176,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {user?.mustChangePassword ? (
         // 임시 비밀번호 — 자기 비밀번호로 바꾸기 전에는 다른 화면을 열지 않는다
         <ForcePasswordChange loginId={user.loginId} onDone={loadMe} onLogout={logout} />
+      ) : user?.needsProfile && user.employeeId && !setupLater ? (
+        // 계정을 처음 받은 직원 — 자기 연락처 등을 확인·입력하고 시작한다
+        <ProfileSetup
+          employeeId={user.employeeId}
+          onDone={loadMe}
+          onLater={() => {
+            try {
+              sessionStorage.setItem(SETUP_LATER, '1');
+            } catch {
+              // 저장소가 막힌 브라우저 — 이 화면을 연 동안만 넘긴다
+            }
+            setSetupLater(true);
+          }}
+          onLogout={logout}
+        />
       ) : (
         children
       )}

@@ -55,6 +55,8 @@ export interface CorpDocInput {
   signedAt: Date | null;
   signatureImage?: string | null;
   signerName?: string | null;
+  /** 종이 계약서로 서명한 계약 */
+  paperSigned?: boolean;
   basic: {
     clientCompany: string | null;
     clientContact: string | null;
@@ -256,7 +258,7 @@ ${shownAddr.map((a, i) => route(a, i, shownAddr.length > 1)).join('')}
 <h2 class="sec-h"><i>04</i>견적 확인</h2>
 <div class="agree">상기와 같이 견적을 제시합니다. <small>We hereby submit Quotation as above.</small></div>
 <div class="signs">
-<div class="sign" data-sign-area data-sign><div class="sign-k">고객사 확인</div>${sigOk ? `<img src="${d.signatureImage}" alt="서명">` : ''}<div class="sign-n"><b>${esc(signed ? (d.signerName ?? b?.clientContact ?? '') : (b?.clientCompany ?? ''))}</b><span data-sign-text>${signed ? `전자서명 ${signedDate}` : '(서명)'}</span></div></div>
+<div class="sign" data-sign-area data-sign><div class="sign-k">고객사 확인</div>${sigOk ? `<img src="${d.signatureImage}" alt="서명">` : ''}<div class="sign-n"><b>${esc(signed ? (d.signerName ?? b?.clientContact ?? '') : (b?.clientCompany ?? ''))}</b><span data-sign-text>${signed ? `${d.paperSigned ? '종이 계약서' : '전자서명'} ${signedDate}` : '(서명)'}</span></div></div>
 <div class="sign"><div class="sign-k">회사</div><div class="sign-n"><b>${esc(COMPANY.legalName)}</b><span>담당 ${dash(b?.hqContact)}</span></div></div>
 </div>
 </div>

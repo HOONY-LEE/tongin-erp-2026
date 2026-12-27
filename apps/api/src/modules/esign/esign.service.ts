@@ -16,6 +16,7 @@ import { StubNotificationProvider } from '../../notifications/notification.provi
 import { ContractService } from '../contract/contract.service';
 import { StubPaymentProvider } from '../contract/payment-provider';
 import { ContractRevisionService } from '../estimate/contract-revision.service';
+import { PAPER_REF } from '../estimate/estimate-document';
 import { EstimateService } from '../estimate/estimate.service';
 import { LeadService } from '../lead/lead.service';
 import { docName } from '../../common/lead-name';
@@ -53,6 +54,12 @@ export interface UploadContractInput {
   signature?: SignatureInput;
   notifyCustomer: boolean;
   notifyPlanner: boolean;
+}
+/** 현장 앱 '직접 업로드' — 종이 계약서에 적힌 값 */
+export interface UploadPaperInput {
+  totalAmount: number;
+  depositAmount: number;
+  moveDate: string;
 }
 interface SmsOutcome {
   ok: boolean;
@@ -161,6 +168,93 @@ export class EsignService {
     const customer = dto.notifyCustomer ? await this.smsCustomer(ctx, contract, pay, signed) : null;
     const planner = dto.notifyPlanner ? await this.smsPlanner(ctx, contract, signed) : null;
     return { contractId: contract.id, contractNo: contract.contractNo, signed, customer, planner };
+  }
+
+  /**
+   * 종이 계약서 올리기 — 찍어 둔 사진(종이 계약서)과 적은 총 금액·계약금·이사일로 계약을 만들고
+   * 서명한 계약으로 본다(접수는 '계약미승인'). 총 금액은 종이에 적힌 값 — 옵션·부가세를 뺀 나머지를 이사비용으로 넣는다.
+   */
+  async uploadPaper(estimateId: string, dto: UploadPaperInput, principal: AuthPrincipal) {
+    const { e, contract: had } = await this.load(estimateId, principal, false);
+    if (had?.status === 'CANCELED') throw new BadRequestException('취소된 계약입니다');
+    if (had?.status === 'SIGNED')
+      throw new BadRequestException('이미 서명한 계약이 있습니다 — 사진만 더 올릴 수 있습니다');
+    const papers = await this.prisma.estimateFile.count({ where: { estimateId, kind: 'PAPER' } });
+    if (!papers) throw new BadRequestException('종이 계약서 사진을 먼저 올려 주세요');
+    if (dto.depositAmount > dto.totalAmount)
+      throw new BadRequestException('계약금이 총 금액보다 큽니다');
+
+    const b2b = e.product.estimateForm === 'B2B';
+    const vat =
+      e.vatMode === 'INCLUDED' ? Number(e.vatAmount ?? 0) || Math.round(dto.totalAmount / 11) : 0;
+    const move = round2(dto.totalAmount - e.addons.reduce((n, a) => n + Number(a.amount), 0) - vat);
+    // 기업이전 금액은 산출내역서에서 나온다 — 종이에 적힌 금액과 다르면 산출내역서를 먼저 맞춘다
+    if (b2b && Number(e.totalAmount ?? 0) !== dto.totalAmount)
+      throw new BadRequestException(
+        '총 금액이 산출내역서와 다릅니다 — 산출내역서 금액을 먼저 맞추고 저장하세요',
+      );
+    if (!b2b && move < 0)
+      throw new BadRequestException(
+        '총 금액이 옵션·부가세 합계보다 작습니다 — 옵션을 먼저 확인해 주세요',
+      );
+
+    if (e.lead?.moveDate?.toISOString().slice(0, 10) !== dto.moveDate)
+      await this.estimates.saveBasic(estimateId, { moveDate: dto.moveDate }, principal);
+    const balanceAmount = round2(dto.totalAmount - dto.depositAmount);
+    const sameDeposit = e.depositAmount != null && Number(e.depositAmount) === dto.depositAmount;
+    if (b2b) {
+      // 기업이전은 계약금·잔금만 — 가정이사 금액 규칙(이사비용+옵션)을 타면 총액이 0으로 다시 계산된다
+      if (!sameDeposit)
+        await this.prisma.estimate.update({
+          where: { id: estimateId },
+          data: { depositAmount: dto.depositAmount, balanceAmount },
+        });
+    } else if (Number(e.totalAmount ?? 0) !== dto.totalAmount || !sameDeposit) {
+      const r = await this.estimates.updateAmounts(
+        estimateId,
+        {
+          moveAmount: move,
+          ...(vat ? { vatAmount: vat } : {}),
+          depositAmount: dto.depositAmount,
+          balanceAmount,
+        },
+        principal,
+      );
+      // 이미 보낸 계약의 금액을 담당자가 바꾸면 결재부터 — 승인된 뒤 다시 올린다
+      if (r && 'approvalRequested' in r) return { approvalRequested: true, message: r.message };
+    }
+
+    const ctx = await this.load(estimateId, principal);
+    if (ctx.problems.length) throw new BadRequestException(ctx.problems.join(' / '));
+    const { contract } = await this.prepare(ctx, false);
+    await this.contracts.sign(contract.id);
+    await this.prisma.contract.update({
+      where: { id: contract.id },
+      data: { esignRef: PAPER_REF, signerName: ctx.customerName.slice(0, 40) },
+    });
+    const t = await this.prisma.$transaction((tx) =>
+      this.leads.advanceInTx(tx, contract.leadId, 'CONTRACT_PENDING'),
+    );
+    await this.leads.emitTransition(t, 'CONTRACT_PENDING');
+    await this.revisions.record({
+      contractId: contract.id,
+      kind: 'UPLOAD',
+      summary: `종이 계약서 업로드 · 사진 ${papers}장`,
+      html: await this.estimates.document(estimateId, principal),
+      byEmpId: principal.employeeId ?? null,
+    });
+    await this.eventBus.record({
+      aggregateType: 'estimate',
+      aggregateId: estimateId,
+      eventType: 'estimate.contract_uploaded',
+      payload: {
+        estimateNo: ctx.e.estimateNo,
+        contractNo: contract.contractNo,
+        paper: true,
+        by: principal.employeeId ?? null,
+      },
+    });
+    return { approvalRequested: false, contractId: contract.id, contractNo: contract.contractNo };
   }
 
   /** 견적 발송 표시·계약(서명 전)·계약금 결제(입금 대기)를 만들거나 금액을 맞춘다 */

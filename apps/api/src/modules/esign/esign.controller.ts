@@ -11,9 +11,13 @@ import {
 import { Type } from 'class-transformer';
 import {
   IsBoolean,
+  IsDateString,
+  IsNumber,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
+  Min,
   MinLength,
   ValidateNested,
 } from 'class-validator';
@@ -53,6 +57,22 @@ export class UploadContractDto {
   notifyPlanner!: boolean;
 }
 
+export class UploadPaperDto {
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(1)
+  @Max(999_999_999_999)
+  totalAmount!: number;
+
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(999_999_999_999)
+  depositAmount!: number;
+
+  @IsDateString()
+  @MaxLength(10)
+  moveDate!: string;
+}
+
 /** 견적서 보내기(직원) */
 @Controller('estimates')
 export class EsignController {
@@ -80,6 +100,17 @@ export class EsignController {
     @Body() dto: UploadContractDto,
   ) {
     return this.esign.upload(id, dto, user);
+  }
+
+  /** 종이 계약서 올리기 — 사진은 /estimates/:id/files 로 먼저 올린다 */
+  @Post(':id/upload-paper')
+  @RequirePermissions('ESTIMATE.UPDATE')
+  uploadPaper(
+    @CurrentUser() user: AuthPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UploadPaperDto,
+  ) {
+    return this.esign.uploadPaper(id, dto, user);
   }
 
   /** 시연: 고객 계좌이체를 흉내 내 자동 입금확인 흐름을 태운다 */

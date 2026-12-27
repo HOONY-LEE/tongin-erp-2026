@@ -107,6 +107,8 @@ model Employee {
   photoBytes        Bytes?            @map("photo_bytes")
   photoKey          String?           @map("photo_key")
   photoAt           DateTime?         @map("photo_at") @db.Timestamptz(6)
+  /// 본인이 자기 정보(연락처 등)를 확인·입력한 시각 — 비어 있으면 로그인 뒤 '내 정보 입력'을 보여 준다
+  profileConfirmedAt DateTime?        @map("profile_confirmed_at") @db.Timestamptz(6)
   createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
   appUsers          AppUser[]
   ownedLeads        Lead[]            @relation("LeadOwner")

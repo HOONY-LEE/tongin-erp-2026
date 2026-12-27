@@ -21,7 +21,7 @@ export const formatDuration = (min: number | null) =>
       : i18n.t('est.dur.m', { v0: min });
 
 /** 거리 할증 — 무료 거리를 넘는 km × km당 금액(천 원 단위 반올림) */
-export function distanceSurcharge(km: number | null, rule: DistanceRule) {
+function distanceSurcharge(km: number | null, rule: DistanceRule) {
   if (km == null) return 0;
   const over = Math.max(0, Math.ceil(km - rule.freeKm));
   return Math.round((over * rule.perKm) / 1000) * 1000;
@@ -34,11 +34,9 @@ export function distanceSurcharge(km: number | null, rule: DistanceRule) {
 export function DistanceCard({
   data,
   onRuleSaved,
-  compact,
 }: {
   data: EstimateDetailData;
   onRuleSaved?: () => void;
-  compact?: boolean;
 }) {
   const { t } = useTranslation();
   const { can } = useAuth();
@@ -78,7 +76,7 @@ export function DistanceCard({
   };
 
   return (
-    <div className={[styles.distCard, compact ? styles.distCompact : ''].join(' ')}>
+    <div className={styles.distCard}>
       <div className={styles.distMain}>
         <span className={styles.infoLabel}>{t('est.distance')}</span>
         {km != null ? (

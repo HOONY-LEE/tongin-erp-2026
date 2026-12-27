@@ -692,9 +692,6 @@
   border-radius: 12px;
   background: var(--ark-color-bg-subtle);
 }
-.distCompact {
-  padding: 10px 14px;
-}
 .distMain,
 .distFee {
   display: flex;

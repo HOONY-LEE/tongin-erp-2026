@@ -47,7 +47,7 @@ export class EmployeeController {
     return this.employeeService.profile(id, p);
   }
 
-  /** 내 프로필 고치기 — 본인만(연락처·이메일·주소) */
+  /** 내 프로필 고치기 — 본인만(연락처·이메일·주소·생년월일·비상 연락처) */
   @Patch(':id/profile')
   updateMyProfile(
     @CurrentUser() p: AuthPrincipal,

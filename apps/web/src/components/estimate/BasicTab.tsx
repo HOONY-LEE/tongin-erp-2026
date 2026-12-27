@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../../lib/api';
 import { formatPhone } from '../../lib/phone';
 import { useAuth } from '../../auth/AuthContext';
@@ -52,7 +52,7 @@ const derive = (d: EstimateDetailData): BasicForm => {
   };
 };
 
-function Info({ label, value }: { label: string; value?: string | null }) {
+function Info({ label, value }: { label: string; value?: ReactNode }) {
   return (
     <div>
       <div className={styles.infoLabel}>{label}</div>
@@ -62,7 +62,16 @@ function Info({ label, value }: { label: string; value?: string | null }) {
 }
 
 /** 1. 기본정보 — 견적서 머리 정보. 회색 칸은 다른 단계에서 정해지는 값이라 읽기만 한다. */
-export function BasicTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
+export function BasicTab({
+  data,
+  canEdit,
+  onSaved,
+  onDirtyChange,
+  visit,
+}: TabProps & {
+  /** 현장 앱(폰) — 계약담당자 옆 '방문 예약' 칸 */
+  visit?: ReactNode;
+}) {
   const { t } = useTranslation();
   const toast = useToast();
   const { can } = useAuth();
@@ -157,11 +166,13 @@ export function BasicTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
     <div className={styles.panel} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div className={styles.infoBox}>
         <Info label={t('est.estimator')} value={m.estimatorName} />
+        {visit}
+        {visit && <Info label={t('est.branchName')} value={m.orgUnitName} />}
         <Info
           label={t('est.estimatorPhone')}
           value={m.estimatorPhone ? formatPhone(m.estimatorPhone) : m.estimatorPhone}
         />
-        <Info label={t('est.branchName')} value={m.orgUnitName} />
+        {!visit && <Info label={t('est.branchName')} value={m.orgUnitName} />}
       </div>
 
       <div className={styles.row2}>

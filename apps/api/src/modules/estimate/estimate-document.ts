@@ -17,6 +17,9 @@ import {
  */
 
 /** 회사 고정 정보(문서 바닥글) */
+/** contract.esignRef 값 — 종이 계약서로 서명한 계약 */
+export const PAPER_REF = 'paper';
+
 export const COMPANY = {
   web: 'www.tonginexp.com',
   callCenter: '1899-0123',
@@ -60,6 +63,8 @@ export interface EstimateDocInput {
   /** 고객이 링크에서 그린 서명(PNG data URL) */
   signatureImage?: string | null;
   signerName?: string | null;
+  /** 종이 계약서로 서명한 계약 — 서명 칸에 '종이 계약서'라고 적는다 */
+  paperSigned?: boolean;
   meta: EstimateMeta;
   fromAddr: string | null;
   fromAddrDetail: string | null;
@@ -421,7 +426,7 @@ export function renderEstimateDocument(d: EstimateDocInput): string {
   const serial = d.contractNo ?? d.estimateNo;
   const signed = !!d.signedAt;
   const signedText = signed
-    ? `${esc(d.signerName ?? m.customerName ?? '')} · 전자서명 ${d.signedAt!.toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })}`
+    ? `${esc(d.signerName ?? m.customerName ?? '')} · ${d.paperSigned ? '종이 계약서' : '전자서명'} ${d.signedAt!.toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })}`
     : '';
   const sigOk =
     !!d.signatureImage && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(d.signatureImage);
