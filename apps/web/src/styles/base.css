@@ -399,6 +399,13 @@ html[data-font-size='xl'] {
   background-color: color-mix(in srgb, var(--ark-color-info-500) 8%, transparent);
   color: var(--ark-color-info-600);
 }
+/* 태블릿(손가락) — 펼침 목록 줄을 누르기 좋은 크기로. 폰은 아래에서 올라오는 창(components/ui/Select) */
+@media (min-width: 768px) and (pointer: coarse) {
+  [role='listbox'] [role='option'][data-radix-collection-item] {
+    min-height: 44px;
+    font-size: calc(16px * var(--font-scale, 1));
+  }
+}
 
 /* 텍스트 입력류 포커스 링도 검색·필터와 같은 블루로 통일 — akron 기본은 primary(주황)라
    브랜드 컬러와 "지금 입력 중" 표시가 같은 색이 된다.

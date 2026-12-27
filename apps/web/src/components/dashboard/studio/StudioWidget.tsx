@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight } from 'lucide-react';
-import { Select } from '@sunghoon_lee/akron-ui';
+import { Select } from '../../ui/Select';
 import {
   STUDIO_COLS,
   STUDIO_DATASET_MAP,

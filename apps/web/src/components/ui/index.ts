@@ -11,6 +11,7 @@ export { PhoneInput } from './PhoneInput';
 export { DatePicker } from './DatePicker';
 export { NumberPad, usesNumberPad, koreanAmount, type NumberPadKind } from './NumberPad';
 export { ColorPicker } from './ColorPicker';
+export { Select } from './Select';
 export { TimePicker } from './TimePicker';
 export { Skeleton, SkeletonText, TableSkeleton, PageSkeleton } from './Skeleton';
 export { FormModal } from './FormModal';
@@ -39,7 +40,6 @@ export {
   Textarea,
   Input,
   PasswordInput,
-  Select,
   Modal,
   Spinner,
   Table,

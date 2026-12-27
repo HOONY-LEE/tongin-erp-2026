@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, ChevronUp, Plus, X } from 'lucide-react';
-import { Button, Input, Select, Switch, useToast } from '@sunghoon_lee/akron-ui';
+import { Button, Input, Switch, useToast } from '@sunghoon_lee/akron-ui';
+import { Select } from '../components/ui/Select';
 import {
   ASSIGN_DAYS,
   ASSIGN_RULE_DEFAULT,

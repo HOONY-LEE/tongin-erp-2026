@@ -13,12 +13,14 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { isSonEomneunNal } from '../../lib/sonEomneunNal';
+import { TOUCH_PHONE_Q, useMediaQuery } from '../../lib/useMediaQuery';
 import styles from './DatePicker.module.css';
 
 /**
  * 날짜 고르기 — 브라우저 기본 달력 대신 앱 공통(애플 느낌) 달력.
  * 값은 브라우저 date 입력과 같은 글자: 'YYYY-MM-DD'(mode='month'면 'YYYY-MM'), 비우면 ''.
  * 입력칸 모양은 공통 Input과 같고, 누르면 아래(자리가 없으면 위)에 달력이 뜬다.
+ * 폰에서는 기기(iOS·안드로이드)가 주는 날짜 선택 창을 연다 — 손 없는 날은 고른 뒤 칸 안에 알려 준다.
  */
 export interface DatePickerProps {
   value: string | null | undefined;
@@ -53,6 +55,11 @@ const parse = (v: string | null | undefined) => {
   return m ? { y: Number(m[1]), m: Number(m[2]) - 1, d: m[3] ? Number(m[3]) : 1 } : null;
 };
 
+/** 폰 — 고른 날이 손 없는 날이면 날짜 옆에 */
+function SonTag({ date, label }: { date: Date; label: string }) {
+  return isSonEomneunNal(date) ? <span className={styles.sonTag}>{label}</span> : null;
+}
+
 export function DatePicker({
   value,
   onChange,
@@ -81,9 +88,11 @@ export function DatePicker({
   const btnId = id ?? (label ? autoId : undefined);
   const btn = useRef<HTMLButtonElement>(null);
   const pop = useRef<HTMLDivElement>(null);
+  const nativeInput = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const cur = parse(value);
+  const native = useMediaQuery(TOUCH_PHONE_Q);
   const today = new Date();
   // 보고 있는 달(날짜 모드) · 해(월 모드)
   const [view, setView] = useState(() => ({
@@ -93,8 +102,19 @@ export function DatePicker({
   /** 키보드로 옮겨 다니는 날 */
   const [focusDay, setFocusDay] = useState<string | null>(null);
 
+  /** 기기 날짜 창 열기 — 지원하지 않는 브라우저는 포커스로 연다 */
+  const openNative = () => {
+    const el = nativeInput.current;
+    try {
+      if (el?.showPicker) el.showPicker();
+      else el?.focus();
+    } catch {
+      el?.focus(); // 이미 열렸거나 막힌 브라우저 — 기본 동작에 맡긴다
+    }
+  };
   const openPicker = () => {
     if (disabled) return;
+    if (native) return openNative(); // 이름(label)을 눌렀을 때도 기기 창으로
     const c = parse(value);
     if (months > 1) {
       // 오늘이 있는 달부터 — 고른 날이 그 범위 밖이면 고른 달부터
@@ -254,6 +274,8 @@ export function DatePicker({
           // date-picker__trigger: 앱별 규격(현장 앱 높이 등)을 덧입히는 고정 이름
           className={`date-picker__trigger ${styles.trigger} ${open ? styles.triggerOpen : ''}`}
           disabled={disabled}
+          tabIndex={native ? -1 : undefined}
+          aria-hidden={native && !disabled ? true : undefined}
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-label={
@@ -270,9 +292,32 @@ export function DatePicker({
         >
           <span className={shown ? styles.value : styles.placeholder}>
             {shown || placeholder || (mode === 'month' ? 'YYYY-MM' : 'YYYY-MM-DD')}
+            {native && sonEomneun && mode === 'date' && cur && (
+              <SonTag date={new Date(cur.y, cur.m, cur.d)} label={t('picker.son')} />
+            )}
           </span>
           <CalendarDays size={15} className={styles.icon} aria-hidden />
         </button>
+        {native && !disabled && (
+          // 투명한 기기 날짜 입력을 칸 위에 덮는다 — 누르면 기기 창이 열린다
+          <input
+            ref={nativeInput}
+            type={mode}
+            className={styles.native}
+            value={shown}
+            min={min}
+            max={max}
+            aria-label={
+              ariaLabel ?? (mode === 'month' ? t('picker.pickMonth') : t('picker.pickDate'))
+            }
+            onClick={openNative}
+            onChange={(e) => {
+              const v = e.target.value;
+              // 아이폰은 min·max 밖의 날도 고를 수 있어 여기서 거른다
+              if (v ? inRange(v) : clearable) onChange(v);
+            }}
+          />
+        )}
       </span>
       {open &&
         createPortal(

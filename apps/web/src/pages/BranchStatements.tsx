@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Plus, Printer, Settings2, X } from 'lucide-react';
-import { Badge, Button, Input, Modal, Select, Switch, useToast } from '@sunghoon_lee/akron-ui';
+import { Badge, Button, Input, Modal, Switch, useToast } from '@sunghoon_lee/akron-ui';
+import { Select } from '../components/ui/Select';
 import type {
   MoveTier,
   SettlementSettingData,

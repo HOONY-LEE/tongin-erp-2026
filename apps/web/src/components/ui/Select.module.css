@@ -1,0 +1,114 @@
+/* 폰 드롭다운 — 아래에서 올라오는 목록(숫자 계산기 창과 같은 모양) */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: flex-end;
+  background: rgb(0 0 0 / 0.5);
+  /* 창(Modal)이 바깥 누름을 막아 두어도 여기는 눌린다 */
+  pointer-events: auto;
+  animation: fade 0.15s ease-out;
+}
+.sheet {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 75dvh;
+  border-radius: 20px 20px 0 0;
+  background: var(--ark-color-bg);
+  color: var(--ark-color-text);
+  animation: rise 0.2s ease-out;
+}
+.head {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 16px 16px 8px 20px;
+}
+.head b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(18px * var(--font-scale, 1));
+}
+.close {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background: var(--ark-color-bg-muted);
+  color: var(--ark-color-text-secondary);
+}
+.list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 4px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+.group {
+  padding: 12px 12px 4px;
+  font-size: calc(13px * var(--font-scale, 1));
+  font-weight: 600;
+  color: var(--ark-color-text-secondary);
+}
+/* 전역 listbox 규칙(파란 강조, base.css)을 이기도록 특이도를 올린다 */
+.list .row.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ark-color-text);
+  font: inherit;
+  font-size: calc(17px * var(--font-scale, 1));
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.list .row.row[aria-selected='true'],
+.list .row.row:active {
+  background: var(--ark-color-bg-muted);
+}
+.list .row.row[aria-selected='true'] {
+  font-weight: 700;
+}
+.list .row.row:focus-visible:not([aria-selected='true']) {
+  background: var(--ark-color-bg-subtle);
+}
+.list .row.row:disabled {
+  color: var(--ark-color-text-disabled);
+}
+.row svg {
+  flex-shrink: 0;
+  color: var(--ark-color-primary-500);
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .sheet {
+    animation: none;
+  }
+}
