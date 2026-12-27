@@ -681,7 +681,7 @@
   background: var(--ark-color-success-500, #34c759);
 }
 
-/* ── 이사 거리 · 거리 할증 ── */
+/* ── 이사 거리 ── */
 .distCard {
   display: flex;
   flex-wrap: wrap;
@@ -692,8 +692,7 @@
   border-radius: 12px;
   background: var(--ark-color-bg-subtle);
 }
-.distMain,
-.distFee {
+.distMain {
   display: flex;
   flex-direction: column;
   gap: 2px;

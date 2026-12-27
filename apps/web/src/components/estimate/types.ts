@@ -1,12 +1,6 @@
 import i18n from '../../i18n';
 import type { EstimateMeta, EstimateOptionDef, MoveCatalog, VolumeUnit } from '@tongin/shared';
 
-/** 거리 할증 기준 — 무료 거리(km)·넘는 1km마다 금액(원) */
-export interface DistanceRule {
-  freeKm: number;
-  perKm: number;
-}
-
 /** GET /estimates/:id 응답(견적 상세 화면에서 쓰는 부분) */
 export interface EstimateZone {
   id: string;
@@ -77,7 +71,6 @@ export interface EstimateDetailData {
   distanceKm: string | number | null;
   durationMin: number | null;
   distanceSource: 'KAKAO' | 'STRAIGHT' | 'NONE' | null;
-  distanceRule: DistanceRule;
   fromPyeong: number | null;
   toPyeong: number | null;
   fromAccess: string;

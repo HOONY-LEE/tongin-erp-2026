@@ -235,14 +235,7 @@ export function BasicTab({
       />
 
       {/* 저장된 주소 기준 거리 — 주소를 바꾸면 저장할 때 다시 잰다 */}
-      <DistanceCard
-        data={data}
-        onRuleSaved={() =>
-          void api<EstimateDetailData>(`/estimates/${data.id}`)
-            .then(onSaved)
-            .catch(() => undefined)
-        }
-      />
+      <DistanceCard data={data} />
 
       <div className={styles.divider} />
 
