@@ -100,6 +100,7 @@ export class BillingService {
         revenue,
         outsourceCost,
         margin: revenue - outsourceCost,
+        workOrderId: c.workOrder?.id ?? null,
       };
     });
     return {

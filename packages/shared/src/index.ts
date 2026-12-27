@@ -1080,6 +1080,8 @@ export interface ContractMargin {
   revenue: number; // 매출
   outsourceCost: number; // 전속원가(billedCost)
   margin: number; // 매출 − 전속원가
+  /** 작업오더가 있으면 그 id — 전속 원가를 넣을 대상(없으면 아직 작업으로 안 넘어간 계약) */
+  workOrderId?: string | null;
 }
 
 // 거래처별 미수금: 청구(ISSUED+COLLECTED) − 수금

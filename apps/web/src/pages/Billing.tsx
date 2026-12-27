@@ -2,6 +2,7 @@ import i18n from '../i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api';
+import { useAuth } from '../auth/AuthContext';
 import { filterQuery, LIST_LIMIT } from '../lib/serverFilter';
 import { useOptions } from '../lib/useOptions';
 import { useDetailParam } from '../lib/useDetailParam';
@@ -81,6 +82,8 @@ interface PartnerRecv extends Row {
 export default function Billing() {
   const { t } = useTranslation();
   const toast = useToast();
+  const { can } = useAuth();
+  const [costRow, setCostRow] = useState<Row | null>(null);
   // 청구 대상은 기업고객·제휴사만 — 전속업체는 우리가 지급하는 쪽이라 작업오더 전속원가로 관리한다
   const partners = useOptions('/partners', 'name', 'id', (r) => r.type !== 'OUTSOURCE');
   const orgs = useOptions('/org-units', 'name');
@@ -257,6 +260,23 @@ export default function Billing() {
     invFlt,
     (i) => (i.status !== 'CANCELED' && Number(i.amount) - collectedOf(i) > 0 ? 'yes' : 'no'),
   );
+
+  /** 전속 원가 입력 — 마진 줄을 눌러 그 계약 작업의 원가(전속업체에 주는 돈)를 넣는다 */
+  const saveCost = async (values: Record<string, unknown>) => {
+    if (!costRow) return;
+    try {
+      await api(`/billing/work-orders/${String(costRow.workOrderId)}/outsource-cost`, {
+        method: 'PUT',
+        body: JSON.stringify({ billedCost: Number(values.billedCost) }),
+      });
+      toast({ type: 'success', title: t('billing.costSaved') });
+      setCostRow(null);
+      setMargin(await api<MarginResult>('/billing/margins'));
+    } catch (e) {
+      toast({ type: 'error', title: e instanceof ApiError ? e.message : t('billing.costFailed') });
+      throw e;
+    }
+  };
 
   const marginCols: Column[] = [
     { title: t('billing.contractNo'), dataIndex: 'contractNo' },
@@ -469,7 +489,33 @@ export default function Billing() {
             </Badge>
           </div>
         )}
-        <DataTable columns={marginCols} rows={margin?.lines ?? []} />
+        <DataTable
+          columns={marginCols}
+          rows={(margin?.lines ?? []) as unknown as Row[]}
+          onRowClick={
+            can('BILLING.UPDATE')
+              ? (r) => {
+                  if (r.workOrderId) setCostRow(r);
+                  else toast({ type: 'warning', title: t('billing.costNoWork') });
+                }
+              : undefined
+          }
+        />
+        <FormModal
+          open={!!costRow}
+          onOpenChange={(o) => !o && setCostRow(null)}
+          title={t('billing.costTitle', { v0: String(costRow?.contractNo ?? '') })}
+          fields={[
+            {
+              name: 'billedCost',
+              label: t('billing.outsourceCost'),
+              type: 'number',
+              required: true,
+            },
+          ]}
+          initialValues={{ billedCost: String(costRow?.outsourceCost ?? '') }}
+          onSubmit={saveCost}
+        />
       </PageCard>
 
       <PageCard
