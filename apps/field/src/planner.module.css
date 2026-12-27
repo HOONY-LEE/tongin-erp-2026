@@ -1726,3 +1726,70 @@ textarea.intakeInput {
   margin: 2px 0 0;
   white-space: pre-line;
 }
+
+/* 견적 메모 — 오른쪽 아래 떠 있는 단추(폰·태블릿 모두) */
+.memoFab {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(var(--pl-tabbar-h) + max(12px, env(safe-area-inset-bottom, 0px)));
+  z-index: 27;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border: none;
+  border-radius: 50%;
+  background: var(--pl-brand);
+  color: #fff;
+  box-shadow: 0 6px 20px rgb(15 23 42 / 0.2);
+  cursor: pointer;
+}
+.memoFab:active {
+  filter: brightness(0.94);
+}
+/* 적힌 메모가 있다는 표시 */
+.memoFabDot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--ark-color-bg);
+  border-radius: 50%;
+  background: #e5484d;
+}
+/* 저장 단추·마지막 줄이 떠 있는 단추에 가리지 않게 */
+.withMemoFab {
+  padding-bottom: 76px;
+}
+.memoPad {
+  width: 100%;
+  min-height: min(40dvh, 320px);
+  padding: 14px;
+  border: 1px solid var(--pl-line);
+  border-radius: 12px;
+  background: var(--ark-color-bg);
+  color: var(--ark-color-text);
+  font: inherit;
+  font-size: calc(16px * var(--font-scale, 1));
+  line-height: 1.6;
+  resize: none;
+}
+.memoPad:focus {
+  outline: 2px solid var(--pl-brand);
+  outline-offset: -1px;
+}
+.memoHint {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: -8px;
+  color: var(--ark-color-text-secondary);
+  font-size: calc(13px * var(--font-scale, 1));
+}
+@media (max-width: 767px) {
+  .memoFab {
+    bottom: calc(var(--pl-tabbar-h) + 12px);
+  }
+}
