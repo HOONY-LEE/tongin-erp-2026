@@ -34,6 +34,7 @@ export function CorpEstimate({
   priceLocked,
   onSaved,
   extra,
+  basicTop,
   panelClassName,
 }: {
   estimateId: string;
@@ -44,6 +45,8 @@ export function CorpEstimate({
   onSaved?: () => void;
   /** 탭 아래에 붙일 것(견적서 보기·보내기 등) — 탭 키별 */
   extra?: Partial<Record<Key, ReactNode>>;
+  /** 기본정보 탭 맨 위에 붙일 것(방문 예약) */
+  basicTop?: ReactNode;
   panelClassName?: string;
 }) {
   const { t } = useTranslation();
@@ -127,6 +130,7 @@ export function CorpEstimate({
         dirty={dirty}
       />
       <div className={panelClassName} hidden={tab !== 'basic'}>
+        {basicTop}
         <CorpBasicTab {...props} onDirtyChange={handlers.basic} />
         {extra?.basic}
       </div>

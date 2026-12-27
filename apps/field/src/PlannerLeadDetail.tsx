@@ -364,18 +364,14 @@ export default function PlannerLeadDetail() {
       )}
     </div>
   );
-  /** 폰 — 기본정보 맨 아래에 붙는 방문 예약과 고객 요청사항(위쪽 이름 줄 대신) */
-  const phoneExtra = (
-    <div className={s.phoneBasic}>
-      {visitChip && (
-        <div className={s.phoneVisit}>
-          <b>{t('plan.visitTitle')}</b>
-          {visitChip}
-        </div>
-      )}
-      {requests}
+  /** 폰 — 위쪽 이름 줄 대신: 방문 예약은 기본정보 맨 위, 고객 요청사항은 맨 아래 */
+  const phoneVisit = visitChip && (
+    <div className={s.phoneVisit}>
+      <b>{t('plan.visitTitle')}</b>
+      {visitChip}
     </div>
   );
+  const phoneRequests = requests && <div className={s.phoneBasic}>{requests}</div>;
 
   return (
     <AutoSaveProvider value={auto}>
@@ -428,7 +424,8 @@ export default function PlannerLeadDetail() {
             canEdit={canEdit}
             priceLocked={!!signedLock}
             panelClassName={s.estimatePanel}
-            extra={{ basic: phoneExtra, cost: docActions }}
+            basicTop={phoneVisit}
+            extra={{ basic: phoneRequests, cost: docActions }}
             onSaved={() => {
               void loadEstimate();
               void loadLead().catch(() => undefined);
@@ -444,8 +441,9 @@ export default function PlannerLeadDetail() {
             />
             <div className={s.estimateBody}>
               <div className={s.estimatePanel} hidden={tab !== 'basic'}>
+                {phoneVisit}
                 <BasicTab {...tabProps} onDirtyChange={dirtyHandlers.basic} />
-                {phoneExtra}
+                {phoneRequests}
               </div>
               <div className={s.estimatePanel} hidden={tab !== 'items'}>
                 <ItemsTab {...tabProps} unitPref={unitPref} onDirtyChange={dirtyHandlers.items} />

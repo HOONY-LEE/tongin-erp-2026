@@ -55,8 +55,6 @@ export default defineNs({
     memoHas: '적힌 메모 있음',
     workNote: '작업 지시사항',
     workNotePh: '예: 피아노 조심, 에어컨 먼저 철거',
-    workNoteHint:
-      "고객 계약서의 '작업 내용'과 작업팀 화면에 나옵니다. 내부 메모는 '메모'에 적어 주세요.",
     approveQ: '계약을 승인할까요?',
     approveHelp1:
       "계약금 입금을 확인했다면 승인하세요. 승인하면 접수가 '계약'이 되고 작업을 잡을 수",
@@ -74,7 +72,6 @@ export default defineNs({
     nameReq: '고객명을 입력하세요.',
     basicSaved: '기본정보를 저장했습니다',
     saveFailed: '저장하지 못했습니다',
-    contractNo: '계약번호',
     beforeContract: '계약 전',
     estimator: '계약담당자',
     estimatorPhone: '담당자연락처',
@@ -90,7 +87,6 @@ export default defineNs({
     consultDate: '상담일',
     contractDate: '계약일',
     moveDate: '이사일',
-    basicHint: '주소·상담일·이사일은 접수에도 같이 반영됩니다.',
     dur: {
       hm: '{{v0}}시간 {{v1}}분',
       m: '{{v0}}분',
@@ -336,8 +332,6 @@ export default defineNs({
     memoHas: 'has a note',
     workNote: 'Work instructions',
     workNotePh: 'e.g. Handle the piano with care, remove the AC first',
-    workNoteHint:
-      'Shown under “Work details” on the customer contract and to the crew. Put internal notes in Memo.',
     approveQ: 'Approve the contract?',
     approveHelp1:
       "Approve once the deposit is confirmed. The lead becomes 'Contracted' and work can be",
@@ -355,7 +349,6 @@ export default defineNs({
     nameReq: 'Enter the customer name.',
     basicSaved: 'Basic info saved',
     saveFailed: 'Could not save',
-    contractNo: 'Contract no.',
     beforeContract: 'Not contracted',
     estimator: 'Contract owner',
     estimatorPhone: 'Owner phone',
@@ -372,7 +365,6 @@ export default defineNs({
     consultDate: 'Consultation',
     contractDate: 'Contract date',
     moveDate: 'Moving day',
-    basicHint: 'Address, consultation date, and moving day are also updated on the lead.',
     dur: {
       hm: '{{v0}}h {{v1}}m',
       m: '{{v0}}m',
@@ -618,7 +610,6 @@ export default defineNs({
     memoHas: '已有备注',
     workNote: '作业指示',
     workNotePh: '例：钢琴轻放，先拆空调',
-    workNoteHint: '会显示在客户合同的“作业内容”和作业组画面上。内部备注请写在“备注”。',
     approveQ: '要批准合同吗？',
     approveHelp1: '确认定金到账后再批准。批准后受理变为“已签约”，即可安排',
     approveHelp2: '作业。',
@@ -635,7 +626,6 @@ export default defineNs({
     nameReq: '请输入客户名。',
     basicSaved: '基本信息已保存',
     saveFailed: '保存失败',
-    contractNo: '合同编号',
     beforeContract: '签约前',
     estimator: '合同负责人',
     estimatorPhone: '负责人电话',
@@ -651,7 +641,6 @@ export default defineNs({
     consultDate: '咨询日',
     contractDate: '签约日',
     moveDate: '搬家日',
-    basicHint: '地址、咨询日、搬家日也会同步到受理。',
     dur: {
       hm: '{{v0}}小时{{v1}}分',
       m: '{{v0}}分钟',
