@@ -10,7 +10,6 @@ import { StepTabs, type StepDef } from '@web/components/estimate/parts';
 import { BasicTab } from '@web/components/estimate/BasicTab';
 import { ItemsTab } from '@web/components/estimate/ItemsTab';
 import { MemoFab } from './MemoFab';
-import { RoomSheet } from './RoomSheet';
 import { usePhoneTitle, useShell } from './AppShell';
 import { AutoSaveProvider, useAutoSaveHost } from '@web/components/estimate/autoSave';
 import { useUnitPref } from './unitPref';
@@ -450,12 +449,7 @@ export default function PlannerLeadDetail() {
                 {phoneExtra}
               </div>
               <div className={s.estimatePanel} hidden={tab !== 'items'}>
-                <ItemsTab
-                  {...tabProps}
-                  unitPref={unitPref}
-                  roomPicker={(p) => <RoomSheet {...p} />}
-                  onDirtyChange={dirtyHandlers.items}
-                />
+                <ItemsTab {...tabProps} unitPref={unitPref} onDirtyChange={dirtyHandlers.items} />
               </div>
               <div className={s.estimatePanel} hidden={tab !== 'options'}>
                 <OptionsTab
