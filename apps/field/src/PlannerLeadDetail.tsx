@@ -181,8 +181,8 @@ export default function PlannerLeadDetail() {
   const [dirty, setDirty] = useState<Record<string, boolean>>({});
   const unitPref = useUnitPref();
   const [params, setParams] = useSearchParams();
-  // 폰 위쪽 줄 — 메뉴 이름 대신 접수번호
-  usePhoneTitle(lead?.leadNo ?? '');
+  // 폰 위쪽 줄 — 메뉴 이름 대신 고객명(접수번호)
+  usePhoneTitle(lead ? lead.customerName || '-' : '', lead?.leadNo);
   // 기업이전 목록에서 왔으면 그 목록으로 돌아간다
   const { state: navState } = useLocation();
   const backTo = (navState as { from?: string } | null)?.from === '/corp' ? '/corp' : '/leads';

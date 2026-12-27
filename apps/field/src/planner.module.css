@@ -386,9 +386,20 @@
     font-size: calc(18px * var(--font-scale, 1));
     font-weight: 600;
     letter-spacing: -0.02em;
+    display: flex;
+    align-items: baseline;
+    white-space: nowrap;
+  }
+  .phoneTitle > span {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
+  }
+  .phoneTitle > small {
+    flex: none;
+    font-size: calc(15px * var(--font-scale, 1));
+    font-weight: 500;
+    color: var(--ark-color-text-secondary);
   }
 
   /* 출퇴근 등 — 위쪽 줄 아래 가운데(같이 올라간다) */
