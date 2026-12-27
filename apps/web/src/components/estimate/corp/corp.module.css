@@ -159,7 +159,6 @@
 .spaceHead {
   display: flex;
   align-items: center;
-  gap: 6px;
   padding-right: 10px;
 }
 .spaceToggle {
@@ -175,6 +174,13 @@
   color: inherit;
   text-align: left;
   cursor: pointer;
+}
+.toggleName {
+  flex: 0 1 auto;
+}
+.toggleRest {
+  justify-content: flex-end;
+  padding-left: 0;
 }
 .spaceIcon {
   display: grid;

@@ -16,9 +16,9 @@ import {
 } from 'lucide-react';
 import { api, ApiError } from '../../../lib/api';
 import { ConfirmModal, useToast } from '../../ui';
-import { ItemLine, MinusButton, SaveBar } from '../parts';
+import { ItemLine, MinusButton, RenameButton, SaveBar } from '../parts';
 import styles from '../estimate.module.css';
-import { RoomSheet } from '../PickSheet';
+import { RenameSheet, RoomSheet } from '../PickSheet';
 import c from './corp.module.css';
 import { CorpItemSheet, type CorpItemDraft } from './CorpItemSheet';
 import { SheetPager } from './SheetPager';
@@ -89,6 +89,8 @@ export function CorpItemsTab({
   const [spacePick, setSpacePick] = useState(false);
   /** 지울지 묻고 있는 공간 */
   const [removing, setRemoving] = useState<SpaceF | null>(null);
+  /** 이름을 바꾸는 공간 — 저장으로 번호표가 바뀌어도 창이 닫히지 않게 함께 담는다 */
+  const [renaming, setRenaming] = useState<string[]>([]);
   /** 물품 추가 창을 연 공간 — 창을 연 채 저장되면 새 번호표도 같이 담아 창이 닫히지 않게 */
   const [itemPickFor, setItemPickFor] = useState<string[]>([]);
   /** 창을 열자마자 고칠 물품 — 없으면 물품 고르기부터 */
@@ -163,10 +165,12 @@ export function CorpItemsTab({
       // 저장하면 uid가 새로 매겨진다 — 펼쳐 둔 공간은 펼친 채로
       const fresh = derive(next);
       if (fresh.spaces.length === form.spaces.length) {
-        setItemPickFor((o) => [
+        const follow = (o: string[]) => [
           ...o,
           ...form.spaces.flatMap((s, i) => (o.includes(s.uid) ? [fresh.spaces[i].uid] : [])),
-        ]);
+        ];
+        setItemPickFor(follow);
+        setRenaming(follow);
         setOpen((o) => {
           const n = new Set(o);
           form.spaces.forEach((s, i) => o.has(s.uid) && n.add(fresh.spaces[i].uid));
@@ -190,6 +194,7 @@ export function CorpItemsTab({
     setItemPickFor([spaceUid]);
   };
   const pickSpace = editable ? form.spaces.find((s) => itemPickFor.includes(s.uid)) : undefined;
+  const renameSpace = editable ? form.spaces.find((s) => renaming.includes(s.uid)) : undefined;
   const sheetCbm = spaces.reduce((a, s) => a + spaceCbm(s), 0);
   const sheetQty = spaces.reduce((a, s) => a + spaceQty(s), 0);
 
@@ -228,7 +233,7 @@ export function CorpItemsTab({
             <div className={c.spaceHead}>
               <button
                 type="button"
-                className={c.spaceToggle}
+                className={`${c.spaceToggle} ${c.toggleName}`}
                 onClick={() => toggle(s.uid)}
                 aria-expanded={isOpen}
               >
@@ -239,6 +244,19 @@ export function CorpItemsTab({
                   <b>{s.name || '-'}</b>
                   {eng && <small>/{eng}</small>}
                 </span>
+              </button>
+              {isOpen && editable && (
+                <RenameButton
+                  label={t('corp.renameSpaceOf', { name: s.name })}
+                  onClick={() => setRenaming([s.uid])}
+                />
+              )}
+              <button
+                type="button"
+                className={`${c.spaceToggle} ${c.toggleRest}`}
+                onClick={() => toggle(s.uid)}
+                aria-expanded={isOpen}
+              >
                 <span className={`${c.pill} ${c.pillQty}`}>
                   {t('corp.itemCount', { n: spaceQty(s) })}
                 </span>
@@ -270,14 +288,7 @@ export function CorpItemsTab({
                         unit="CBM"
                         handling={handlingName.get(i.handling) ?? i.handling}
                         canEdit={editable}
-                        removeLabel={t('corp.removeItem', { name: i.name })}
                         onOpen={() => openItems(s.uid, at)}
-                        onRemove={() =>
-                          patchSpace(s.uid, (x) => ({
-                            ...x,
-                            items: x.items.filter((y) => y.uid !== i.uid),
-                          }))
-                        }
                       />
                     ))}
                   </div>
@@ -312,6 +323,14 @@ export function CorpItemsTab({
           iconOf={(code) => SPACE_ICON[code] ?? Box}
           onPick={addSpace}
           onClose={() => setSpacePick(false)}
+        />
+      )}
+      {renameSpace && (
+        <RenameSheet
+          title={t('corp.renameSpace')}
+          name={renameSpace.name}
+          onSave={(name) => patchSpace(renameSpace.uid, (x) => ({ ...x, name }))}
+          onClose={() => setRenaming([])}
         />
       )}
       {pickSpace && (

@@ -282,6 +282,26 @@
   text-align: left;
   cursor: pointer;
 }
+/* 펼친 방은 머리줄이 둘로 나뉜다 — [아이콘·이름] 연필 [개수·화살표] */
+.headName {
+  flex: 0 1 auto;
+}
+.headRest {
+  justify-content: flex-end;
+  padding-left: 0;
+}
+.renameBtn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ark-color-text-tertiary);
+  cursor: pointer;
+}
 .roomName {
   font-size: var(--ark-font-size-md);
   font-weight: 700;
@@ -311,7 +331,10 @@
 .itemLineRow {
   display: flex;
   align-items: center;
-  padding-right: 10px;
+}
+.memoGap {
+  flex: none;
+  width: 44px;
 }
 .itemLineMain {
   flex: 1;
@@ -320,7 +343,7 @@
   align-items: center;
   gap: 10px;
   min-height: 50px;
-  padding: 8px 6px 8px 16px;
+  padding: 8px 16px;
   border: none;
   background: transparent;
   font: inherit;
@@ -367,7 +390,11 @@
   text-align: center;
   white-space: nowrap;
 }
+.itemLineMain:not(:only-child) {
+  padding-right: 4px;
+}
 .memoBtn {
+  margin-right: 8px;
   display: grid;
   flex: none;
   place-items: center;

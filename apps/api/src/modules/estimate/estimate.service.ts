@@ -1497,7 +1497,7 @@ export class EstimateService implements OnModuleInit {
       select: { estimateForm: true },
     });
     if (form?.estimateForm === 'B2B') return this.corpDocument(e);
-    const [meta, catalog, rooms, handlings] = await Promise.all([
+    const [meta, catalog, handlings] = await Promise.all([
       this.buildMeta(id),
       this.prisma.addonService.findMany({
         where: {
@@ -1505,16 +1505,6 @@ export class EstimateService implements OnModuleInit {
         },
         orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
         select: { id: true, name: true, groupCode: true, kind: true, variants: true },
-      }),
-      this.prisma.roomTemplate.findMany({
-        where: { isActive: true },
-        orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
-        include: {
-          items: {
-            orderBy: { sortOrder: 'asc' },
-            select: { cbmItem: { select: { id: true, name: true } } },
-          },
-        },
       }),
       this.prisma.handlingMethod.findMany({ select: { code: true, name: true, bucket: true } }),
     ]);
@@ -1528,12 +1518,6 @@ export class EstimateService implements OnModuleInit {
       catalog: catalog.map((c) => ({
         ...c,
         variants: (c.variants as { value: string; label: string }[] | null) ?? null,
-      })),
-      rooms: rooms.map((r) => ({
-        code: r.code,
-        name: r.name,
-        extraSlots: r.extraSlots,
-        items: r.items.map((i) => i.cbmItem),
       })),
       handlings,
     });

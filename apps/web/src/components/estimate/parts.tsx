@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, MessageSquareText, Minus } from 'lucide-react';
+import { Check, MessageSquareText, Minus, Pencil } from 'lucide-react';
 import { Button, NumberPad, usesNumberPad, type NumberPadKind } from '../ui';
 import { PHONE_Q, useMediaQuery } from '../../lib/useMediaQuery';
 import { useAutoSaveStep, type SaveFn } from './autoSave';
@@ -77,7 +77,7 @@ export interface PadOptions {
   title?: string;
 }
 
-/** 빨간 동그라미 안 빼기(−) 단추 — 방·물품 빼기 */
+/** 빨간 동그라미 안 빼기(−) 단추 — 방·공간 빼기 */
 export function MinusButton({
   label,
   disabled,
@@ -125,7 +125,7 @@ export function VolumeStrip({
 }
 
 /**
- * 넣은 물품 한 줄 — 이름 · 부피(수량) · 처리방법 · 빼기. 줄을 누르면 고치는 창이 열린다.
+ * 넣은 물품 한 줄 — 이름 · 부피(수량) · 처리방법. 줄을 누르면 고치거나 지우는 창이 열린다.
  * 메모가 있으면 메모 단추가 붙고, 누르면 아래로 펼쳐 바로 고친다.
  */
 export function ItemLine({
@@ -134,10 +134,9 @@ export function ItemLine({
   unit,
   handling,
   canEdit,
-  removeLabel,
   onOpen,
-  onRemove,
   memo = '',
+  memoSlot,
   onMemo,
 }: {
   name: ReactNode;
@@ -145,10 +144,10 @@ export function ItemLine({
   unit: string;
   handling: string;
   canEdit: boolean;
-  removeLabel: string;
   onOpen: () => void;
-  onRemove: () => void;
   memo?: string;
+  /** 같은 방에 메모 단추가 있는 줄이 있으면, 없는 줄도 그만큼 비워 처리방법 줄을 맞춘다 */
+  memoSlot?: boolean;
   onMemo?: (memo: string) => void;
 }) {
   const { t } = useTranslation();
@@ -170,7 +169,7 @@ export function ItemLine({
           </span>
           <span className={styles.itemLineHand}>{handling}</span>
         </button>
-        {(memo || memoOpen) && (
+        {memo || memoOpen ? (
           <button
             type="button"
             className={styles.memoBtn}
@@ -181,8 +180,9 @@ export function ItemLine({
           >
             <MessageSquareText size={19} aria-hidden />
           </button>
+        ) : (
+          memoSlot && <span className={styles.memoGap} aria-hidden />
         )}
-        {canEdit && <MinusButton label={removeLabel} onClick={onRemove} />}
       </div>
       {memoOpen && (
         <input
@@ -358,5 +358,14 @@ export function SaveBar({
         {saving ? t('est.saving') : t('est.save')}
       </Button>
     </div>
+  );
+}
+
+/** 방(공간) 이름 옆 연필 — 이름 바꾸기 */
+export function RenameButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type="button" className={styles.renameBtn} aria-label={label} onClick={onClick}>
+      <Pencil size={15} aria-hidden />
+    </button>
   );
 }

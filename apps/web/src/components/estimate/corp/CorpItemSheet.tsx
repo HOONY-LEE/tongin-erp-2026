@@ -2,16 +2,8 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PencilLine } from 'lucide-react';
 import { corpItemLook } from '../moveIcons';
-import { usesNumberPad } from '../../ui';
-import {
-  AmountField,
-  cleanAmount,
-  HandlingPick,
-  ItemFoot,
-  Sheet,
-  Tile,
-  TwinChips,
-} from '../PickSheet';
+import { usesNumberPad, useToast } from '../../ui';
+import { AmountField, cleanAmount, HandlingPick, ItemFoot, Sheet, Tile } from '../PickSheet';
 import p from '../PickSheet.module.css';
 import { cbm, num, type CorpCatalog } from './types';
 
@@ -28,7 +20,8 @@ export interface CorpItemDraft {
 
 /**
  * 기업이전 물품 추가 — 가정이사와 같은 방식. 분류를 누르면 그 물품만 보이고, 물품을 누르면
- * 같은 창에서 수량·처리방법을 적는다. 이미 넣은 물품은 체크(2개 이상이면 수량)되어 있고 누르면 고친다.
+ * 수량 → 다음 → 처리방법 순서로 적는다. 한 공간에 같은 물품은 한 줄(개수는 수량으로) — 이미 넣은 물품은
+ * 체크(2개 이상이면 수량)되어 있고 누르면 고친다.
  */
 export function CorpItemSheet({
   spaceName,
@@ -62,7 +55,10 @@ export function CorpItemSheet({
   );
   /** 직접 입력에서 숫자판으로 적는 칸 */
   const [field, setField] = useState<'unitCbm' | 'qty'>('unitCbm');
+  /** 1 수량 → 2 처리방법 */
+  const [step, setStep] = useState<1 | 2>(1);
   const pad = usesNumberPad();
+  const toast = useToast();
   const formId = useId();
 
   const inCat = (k: string) => rows.filter((r) => r.category === k).length;
@@ -120,6 +116,7 @@ export function CorpItemSheet({
               count={same(n).reduce((a, at) => a + Math.max(1, num(rows[at].qty)), 0)}
               onPick={() => {
                 const at = same(n).pop() ?? null;
+                setStep(1);
                 setEdit({ at, d: at === null ? fresh(n) : rows[at] });
               }}
             />
@@ -127,7 +124,10 @@ export function CorpItemSheet({
           <Tile
             name={t('est.itemCustom')}
             icon={PencilLine}
-            onPick={() => setEdit({ at: null, d: fresh('') })}
+            onPick={() => {
+              setStep(1);
+              setEdit({ at: null, d: fresh('') });
+            }}
           />
         </div>
       </Sheet>
@@ -137,21 +137,21 @@ export function CorpItemSheet({
   const { at, d } = edit;
   const set = (patch: Partial<CorpItemDraft>) =>
     setEdit((e) => e && { ...e, d: { ...e.d, ...patch } });
-  const back = () => setEdit(null);
+  const back = step === 2 ? () => setStep(1) : startAt === null ? () => setEdit(null) : undefined;
   const custom = d.b2bItemId === null;
   const name = d.name.trim();
   const canPut = !!name && num(d.qty) > 0;
-  /** 상품관리 물품은 이름이 정해져 있어 같은 물품끼리 묶는다. 직접 입력은 한 줄씩 */
-  const twins = custom ? [] : same(d.name);
 
   return (
     <Sheet
-      title={custom ? t('est.itemCustom') : `${d.category} · ${d.name}`}
+      title={custom && step === 1 ? t('est.itemCustom') : `${d.category} · ${name}`}
+      icon={custom && step === 1 ? PencilLine : corpItemLook(d.category, name)}
       onClose={onClose}
-      onBack={startAt === null ? back : undefined}
+      onBack={back}
       footer={
         <ItemFoot
           formId={formId}
+          step={step}
           disabled={!canPut}
           onRemove={
             at === null
@@ -170,6 +170,15 @@ export function CorpItemSheet({
         onSubmit={(e) => {
           e.preventDefault();
           if (!canPut) return;
+          if (step === 1) {
+            // 한 공간에 같은 물품은 한 줄 — 직접 적은 이름이 겹칠 때만 막는다
+            if ((at === null || rows[at].name.trim() !== name) && same(name).length) {
+              toast({ type: 'warning', title: t('est.itemDup', { name }) });
+              return;
+            }
+            setStep(2);
+            return;
+          }
           const draft = {
             ...d,
             name,
@@ -181,74 +190,75 @@ export function CorpItemSheet({
           onClose();
         }}
       >
-        <TwinChips
-          twins={twins}
-          at={at}
-          onPick={(x) => setEdit({ at: x, d: x === null ? fresh(d.name) : rows[x] })}
-        />
-        {custom && (
+        {step === 1 ? (
           <>
-            <label className={p.field}>
-              {!pad && <span>{t('corp.itemName')}</span>}
-              <input
-                className={p.input}
-                value={d.name}
-                placeholder={t('corp.itemNamePh')}
-                aria-label={t('corp.itemName')}
-                onChange={(e) => set({ name: e.target.value })}
-                maxLength={100}
+            {custom && (
+              <>
+                <label className={p.field}>
+                  {!pad && <span>{t('corp.itemName')}</span>}
+                  <input
+                    className={p.input}
+                    value={d.name}
+                    placeholder={t('corp.itemNamePh')}
+                    aria-label={t('corp.itemName')}
+                    onChange={(e) => set({ name: e.target.value })}
+                    maxLength={100}
+                  />
+                </label>
+                {/* 숫자판은 하나 — 부피와 수량 중 고른 것을 적는다 */}
+                {pad && (
+                  <div className={p.pair}>
+                    {(['unitCbm', 'qty'] as const).map((k) => (
+                      <button
+                        key={k}
+                        type="button"
+                        className={p.chip}
+                        aria-pressed={field === k}
+                        onClick={() => setField(k)}
+                      >
+                        {k === 'qty'
+                          ? `${t('corp.qty')} ${d.qty || 0}${t('corp.ea')}`
+                          : `${t('corp.unitCbm')} ${d.unitCbm || 0} CBM`}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+            {custom && (!pad || field === 'unitCbm') && (
+              <AmountField
+                key="cbm"
+                label={t('corp.unitCbm')}
+                value={d.unitCbm}
+                unit="CBM"
+                isInt={false}
+                onChange={(unitCbm) => set({ unitCbm })}
               />
-            </label>
-            {/* 숫자판은 하나 — 부피와 수량 중 고른 것을 적는다 */}
-            {pad && (
-              <div className={p.pair}>
-                {(['unitCbm', 'qty'] as const).map((k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    className={p.chip}
-                    aria-pressed={field === k}
-                    onClick={() => setField(k)}
-                  >
-                    {k === 'qty'
-                      ? `${t('corp.qty')} ${d.qty || 0}${t('corp.ea')}`
-                      : `${t('corp.unitCbm')} ${d.unitCbm || 0} CBM`}
-                  </button>
-                ))}
-              </div>
+            )}
+            {(!custom || !pad || field === 'qty') && (
+              <AmountField
+                key="qty"
+                label={t('corp.qty')}
+                value={d.qty}
+                unit={t('corp.ea')}
+                isInt
+                onChange={(v) => set({ qty: v.replace(/\D/g, '') })}
+              />
+            )}
+            {!(custom && pad) && (
+              <small className={p.calc}>
+                {cbm(num(d.unitCbm))} CBM × {num(d.qty)} ={' '}
+                <b>{cbm(num(d.unitCbm) * num(d.qty))} CBM</b>
+              </small>
             )}
           </>
-        )}
-        {custom && (!pad || field === 'unitCbm') && (
-          <AmountField
-            key="cbm"
-            label={t('corp.unitCbm')}
-            value={d.unitCbm}
-            unit="CBM"
-            isInt={false}
-            onChange={(unitCbm) => set({ unitCbm })}
+        ) : (
+          <HandlingPick
+            value={d.handling}
+            options={catalog.handlings.map((h) => ({ value: h.code, label: h.name }))}
+            onChange={(handling) => set({ handling })}
           />
         )}
-        {(!custom || !pad || field === 'qty') && (
-          <AmountField
-            key={`q${at}`}
-            label={t('corp.qty')}
-            value={d.qty}
-            unit={t('corp.ea')}
-            isInt
-            onChange={(v) => set({ qty: v.replace(/\D/g, '') })}
-          />
-        )}
-        {!(custom && pad) && (
-          <small className={p.calc}>
-            {cbm(num(d.unitCbm))} CBM × {num(d.qty)} = <b>{cbm(num(d.unitCbm) * num(d.qty))} CBM</b>
-          </small>
-        )}
-        <HandlingPick
-          value={d.handling}
-          options={catalog.handlings.map((h) => ({ value: h.code, label: h.name }))}
-          onChange={(handling) => set({ handling })}
-        />
       </form>
     </Sheet>
   );

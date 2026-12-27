@@ -5,9 +5,9 @@ import { ChevronDown, ChevronUp, Plus } from 'lucide-react';
 import { summarizeVolume, type VolumeUnit } from '@tongin/shared';
 import { api, ApiError } from '../../lib/api';
 import { ConfirmModal, SegmentedControl, useToast } from '../ui';
-import { ItemLine, MinusButton, SaveBar, UnitField, VolumeStrip } from './parts';
+import { ItemLine, MinusButton, RenameButton, SaveBar, UnitField, VolumeStrip } from './parts';
 import { roomLook } from './moveIcons';
-import { ItemSheet, RoomSheet, type ItemDraft } from './PickSheet';
+import { ItemSheet, RenameSheet, RoomSheet, type ItemDraft } from './PickSheet';
 import { useTabForm } from './useTabForm';
 import { toNum, type EstimateDetailData, type EstimateLine, type TabProps } from './types';
 import styles from './estimate.module.css';
@@ -139,6 +139,8 @@ export function ItemsTab({
   const [picking, setPicking] = useState(false);
   /** 지울지 묻고 있는 방 */
   const [removing, setRemoving] = useState<RoomForm | null>(null);
+  /** 이름을 바꾸는 방 — 창을 연 채 저장돼도 닫히지 않게 새 번호표도 담는다 */
+  const [renaming, setRenaming] = useState<string[]>([]);
   /** 물품 추가 창을 연 방 — 창을 연 채 저장되면 새 번호표도 같이 담아 창이 닫히지 않게 */
   const [itemRoom, setItemRoom] = useState<string[]>([]);
   /** 창을 열자마자 고칠 물품(방 안에서 몇 번째) — 없으면 물품 고르기부터 */
@@ -275,10 +277,12 @@ export function ItemsTab({
       // 저장하면 방 번호표(uid)가 새로 매겨진다 — 펼쳐 둔 방은 펼친 채로
       const fresh = derive(next).rooms;
       if (fresh.length === form.rooms.length) {
-        setItemRoom((s) => [
+        const follow = (s: string[]) => [
           ...s,
           ...fresh.filter((_, i) => s.includes(form.rooms[i].uid)).map((f) => f.uid),
-        ]);
+        ];
+        setItemRoom(follow);
+        setRenaming(follow);
         setOpen((s) => {
           const n = new Set(s);
           form.rooms.forEach((r, i) => s.has(r.uid) && n.add(fresh[i].uid));
@@ -298,6 +302,7 @@ export function ItemsTab({
   };
 
   const pickRoom = canEdit ? form.rooms.find((r) => itemRoom.includes(r.uid)) : undefined;
+  const renameRoom = canEdit ? form.rooms.find((r) => renaming.includes(r.uid)) : undefined;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -362,7 +367,7 @@ export function ItemsTab({
             <div className={styles.roomHeadRow}>
               <button
                 type="button"
-                className={styles.roomHead}
+                className={`${styles.roomHead} ${styles.headName}`}
                 onClick={() => toggle(room.uid)}
                 aria-expanded={isOpen}
               >
@@ -372,6 +377,19 @@ export function ItemsTab({
                 <span style={{ minWidth: 0 }}>
                   <div className={styles.roomName}>{room.name || t('est.roomName')}</div>
                 </span>
+              </button>
+              {isOpen && canEdit && (
+                <RenameButton
+                  label={t('est.roomRenameOf', { v0: room.name || t('est.roomName') })}
+                  onClick={() => setRenaming([room.uid])}
+                />
+              )}
+              <button
+                type="button"
+                className={`${styles.roomHead} ${styles.headRest}`}
+                onClick={() => toggle(room.uid)}
+                aria-expanded={isOpen}
+              >
                 <span className={[styles.cbmPill, count ? styles.cbmPillOn : ''].join(' ')}>
                   {count ? t('est.countDot', { v0: count }) : ''}
                   {roomTotal} {unitText}
@@ -399,9 +417,8 @@ export function ItemsTab({
                     memo={row.memo}
                     onMemo={(memo) => patchRow(room.uid, row.uid, { memo })}
                     canEdit={canEdit}
-                    removeLabel={t('est.itemDeleteOf', { v0: row.itemName || t('est.item') })}
+                    memoSlot={room.rows.some((r) => r.memo)}
                     onOpen={() => openItems(room.uid, at)}
-                    onRemove={() => removeRow(room.uid, row.uid)}
                   />
                 ))}
                 {canEdit && (
@@ -434,6 +451,14 @@ export function ItemsTab({
             setPicking(false);
           }}
           onClose={() => setPicking(false)}
+        />
+      )}
+      {renameRoom && (
+        <RenameSheet
+          title={t('est.roomRename')}
+          name={renameRoom.name}
+          onSave={(name) => patchRoom(renameRoom.uid, (r) => ({ ...r, name }))}
+          onClose={() => setRenaming([])}
         />
       )}
       {pickRoom && (
