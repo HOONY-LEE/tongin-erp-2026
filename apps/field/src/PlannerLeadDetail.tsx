@@ -434,6 +434,7 @@ export default function PlannerLeadDetail() {
             key={est.id}
             estimateId={est.id}
             memo={est.memo}
+            onContract={est.estimateForm !== 'B2B'}
             canEdit={can('ESTIMATE.UPDATE')}
             onSaved={(memo) => setEst((e) => e && { ...e, memo })}
           />

@@ -50,6 +50,9 @@ export default defineNs({
     customerRequest: '고객 요청사항',
     memoTitle: '메모',
     memoStaffOnly: '직원만 봅니다',
+    memoOnContract: '고객 계약서에 나옵니다',
+    memoContractPh:
+      '예: 9시 시작, 직원 8명 / 안마의자·대리석 식탁 주의\n적은 그대로 고객 계약서 1쪽 왼쪽 칸에 나옵니다',
     memoPh: '고객 특이사항, 통화 내용, 주의할 점 등을 적어 두세요',
     memoSaved: '메모를 저장했습니다.',
     memoSave: '메모 저장',
@@ -319,6 +322,9 @@ export default defineNs({
     customerRequest: 'Customer request',
     memoTitle: 'Memo',
     memoStaffOnly: 'Staff only',
+    memoOnContract: 'Shown on the customer contract',
+    memoContractPh:
+      'e.g. Start at 9, crew of 8 / careful with the massage chair\nPrinted as written on page 1 of the customer contract',
     memoPh: 'Notes about the customer, calls, or anything to watch for',
     memoSaved: 'Memo saved.',
     memoSave: 'Save memo',
@@ -588,6 +594,9 @@ export default defineNs({
     customerRequest: '客户需求',
     memoTitle: '备注',
     memoStaffOnly: '仅员工可见',
+    memoOnContract: '会显示在客户合同上',
+    memoContractPh:
+      '例：9点开始，员工8名 / 注意按摩椅、大理石餐桌\n内容会原样显示在客户合同第1页左侧',
     memoPh: '记录客户特别事项、通话内容、注意事项等',
     memoSaved: '备注已保存。',
     memoSave: '保存备注',

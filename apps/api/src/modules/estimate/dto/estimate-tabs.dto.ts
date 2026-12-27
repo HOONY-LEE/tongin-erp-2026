@@ -54,7 +54,7 @@ export class SaveBasicDto extends MoveAddressDto {
   workInstructions?: string;
 }
 
-/** 직원만 보는 메모 — 비우면 지운다 */
+/** 메모(고객 계약서 왼쪽 칸에 나온다) — 비우면 지운다 */
 export class SaveMemoDto {
   @IsString()
   @MaxLength(4000)

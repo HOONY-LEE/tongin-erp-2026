@@ -7,12 +7,16 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
+import type { Prisma } from '@prisma/client';
 import type { AuthPrincipal } from '@tongin/shared';
 import { DocNoService } from '../../prisma/doc-no.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ScopeService } from '../../scope/scope.service';
 import { EventBusService } from '../../events/event-bus.service';
-import { StubNotificationProvider } from '../../notifications/notification.provider';
+import {
+  StubNotificationProvider,
+  type SendResult,
+} from '../../notifications/notification.provider';
 import { ContractService } from '../contract/contract.service';
 import { StubPaymentProvider } from '../contract/payment-provider';
 import { ContractRevisionService } from '../estimate/contract-revision.service';
@@ -20,7 +24,7 @@ import { PAPER_REF } from '../estimate/estimate-document';
 import { EstimateService } from '../estimate/estimate.service';
 import { LeadService } from '../lead/lead.service';
 import { docName } from '../../common/lead-name';
-import { ContractPhotoService } from './contract-photo.service';
+import { ContractPhotoService, type PhotoSize } from './contract-photo.service';
 
 const WEB_APP_URL = (process.env.WEB_APP_URL ?? 'http://localhost:3002').replace(/\/$/, '');
 /** 플래너 문자에 넣는 현장 앱 주소(로그인해야 열린다) */
@@ -31,6 +35,15 @@ const FIELD_APP_URL = (process.env.FIELD_APP_URL ?? 'https://tongin-field.vercel
 const CALL_CENTER = '1899-0123';
 /** 서명 링크 유효 기간 */
 const LINK_DAYS = 30;
+/** 문자 배달 결과를 다시 물어보는 간격 — 45번(3분)까지 */
+const FOLLOW_EVERY_MS = 4_000;
+/** 사진 때문일 수 있는 실패 — 이때만 사진을 줄이거나 빼고 다시 보낸다(없는 번호·전원 꺼짐 등은 다시 안 보냄) */
+const PHOTO_FAULTS = new Set([
+  'invalid_message',
+  'invalid_data',
+  'message_too_large',
+  'service_not_permitted',
+]);
 
 const won = (v: number) => `${Math.round(v).toLocaleString('ko-KR')}원`;
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -62,6 +75,14 @@ export interface UploadPaperInput {
   totalAmount: number;
   depositAmount: number;
   moveDate: string;
+}
+/** 고객 문자 한 번 보낸 결과 */
+interface SentTry {
+  size: PhotoSize | null;
+  sent: number;
+  message: string;
+  result: SendResult;
+  row: { id: string; payload: Prisma.JsonValue };
 }
 interface SmsOutcome {
   ok: boolean;
@@ -114,6 +135,35 @@ export class EsignService {
       uploadProblems: ctx.problems,
       planner: ctx.planner,
     };
+  }
+
+  /**
+   * 보낸 문자가 정말 나갔는지 지켜본다 — 발송사는 먼저 접수만 하고, 통신사가 나중에 버릴 수 있다.
+   * 실패면 기록을 '실패'로 고치고, 사진 때문이면 작은 사진 → 글만 순서로 다시 보낸다
+   * (앞 문자가 실패로 확인된 뒤에만 보내므로 두 번 가지 않는다).
+   */
+  private async follow(first: SentTry, attempt: (size: PhotoSize | null) => Promise<SentTry>) {
+    let now = first;
+    for (;;) {
+      if (!now.result.id) return;
+      let done: Awaited<ReturnType<StubNotificationProvider['result']>> = null;
+      for (let i = 0; i < 45 && !done; i++) {
+        await new Promise((r) => setTimeout(r, FOLLOW_EVERY_MS));
+        done = await this.sms.result(now.result.id);
+      }
+      if (!done || done.ok) return;
+      this.logger.warn(`문자 배달 실패(사진 ${now.sent}장): ${done.code} ${done.reason ?? ''}`);
+      await this.prisma.notification.update({
+        where: { id: now.row.id },
+        data: {
+          status: 'FAILED',
+          payload: { ...(now.row.payload as Prisma.JsonObject), reason: done.reason ?? null },
+        },
+      });
+      if (!now.sent || !PHOTO_FAULTS.has(done.code ?? '')) return;
+      now = await attempt(now.size === 'large' ? 'small' : null);
+      if (!now.result.ok && now.result.rejected && now.sent) now = await attempt(null);
+    }
   }
 
   private get canPhoto() {
@@ -364,12 +414,16 @@ export class EsignService {
   private async photoLinks(
     estimateId: string,
     token: string | null,
+    size: PhotoSize,
   ): Promise<{ images: string[]; whole: boolean }> {
     const none = { images: [], whole: false };
     if (!token || !this.canPhoto) return none;
     try {
-      const { photos, whole } = await this.photo.photos(await this.estimates.document(estimateId));
-      const at = `${WEB_APP_URL}/api/public/sign/${token}/photo`;
+      const { photos, whole } = await this.photo.photos(
+        await this.estimates.document(estimateId),
+        size,
+      );
+      const at = `${WEB_APP_URL}/api/public/sign/${token}/photo${size === 'small' ? '/small' : ''}`;
       return { images: photos.map((_, i) => `${at}/${i + 1}.jpg`), whole };
     } catch (err) {
       this.logger.warn(`계약서 사진 실패 → 글만 보냄: ${err instanceof Error ? err.message : err}`);
@@ -440,39 +494,54 @@ export class EsignService {
   ) {
     const { e } = ctx;
     const link = `${WEB_APP_URL}/s/${contract.signToken}`;
-    const { images, whole } = photo
-      ? await this.photoLinks(e.id, contract.signToken)
-      : { images: [], whole: false };
-    // 사진에 다 들어 있고 더 하실 일(서명)이 없으면 링크를 빼서 스팸처럼 보이지 않게 한다
-    const text = (count: number) =>
-      this.customerText(ctx, pay, signed, count, signed && whole && count ? null : link).join('\n');
     const title = signed ? '이사 계약서' : '이사 견적서';
-    const opts = { title, transactional: true };
-    let sent = images.length;
-    let message = text(sent);
-    let result = await this.sms.send('SMS', ctx.phone, message, { ...opts, images });
-    if (!result.ok && result.rejected && sent) {
-      // 사진 문자를 발송사가 안 받으면 글만이라도 보낸다
-      this.logger.warn(`사진 문자 거절 → 글만 다시 보냄: ${result.reason ?? ''}`);
-      sent = 0;
-      message = text(0);
-      result = await this.sms.send('SMS', ctx.phone, message, opts);
-    }
-    await this.prisma.notification.create({
-      data: {
-        channel: 'SMS',
-        eventType: 'estimate.sent',
-        recipient: ctx.phone,
-        message,
-        status: result.ok ? 'SENT' : 'FAILED',
-        payload: {
-          estimateId: e.id,
-          contractId: contract.id,
-          photos: sent,
-          reason: result.reason ?? null,
+    const attempt = async (size: PhotoSize | null) => {
+      const { images, whole } = size
+        ? await this.photoLinks(e.id, contract.signToken, size)
+        : { images: [], whole: false };
+      const count = images.length;
+      // 사진에 다 들어 있고 더 하실 일(서명)이 없으면 링크를 빼서 스팸처럼 보이지 않게 한다
+      const message = this.customerText(
+        ctx,
+        pay,
+        signed,
+        count,
+        signed && whole && count ? null : link,
+      ).join('\n');
+      const result = await this.sms.send('SMS', ctx.phone, message, {
+        title,
+        transactional: true,
+        images,
+      });
+      const row = await this.prisma.notification.create({
+        data: {
+          channel: 'SMS',
+          eventType: 'estimate.sent',
+          recipient: ctx.phone,
+          message,
+          status: result.ok ? 'SENT' : 'FAILED',
+          payload: {
+            estimateId: e.id,
+            contractId: contract.id,
+            photos: count,
+            reason: result.reason ?? null,
+          },
         },
-      },
-    });
+        select: { id: true, payload: true },
+      });
+      return { size, sent: count, message, result, row };
+    };
+    let now = await attempt(photo ? 'large' : null);
+    if (!now.result.ok && now.result.rejected && now.sent) {
+      // 사진 문자를 발송사가 안 받으면 글만이라도 보낸다
+      this.logger.warn(`사진 문자 거절 → 글만 다시 보냄: ${now.result.reason ?? ''}`);
+      now = await attempt(null);
+    }
+    const { sent, message, result } = now;
+    if (result.ok && result.id)
+      void this.follow(now, attempt).catch((err) =>
+        this.logger.warn(`문자 결과 확인 실패: ${err instanceof Error ? err.message : err}`),
+      );
     if (result.ok) {
       await this.prisma.contract.update({
         where: { id: contract.id },
@@ -582,10 +651,10 @@ export class EsignService {
     return this.estimates.document(c.estimate.id);
   }
 
-  async publicPhoto(token: string, page: number): Promise<Buffer> {
+  async publicPhoto(token: string, page: number, size: PhotoSize = 'large'): Promise<Buffer> {
     const c = await this.byToken(token);
     if (!this.photo.available) throw new NotFoundException('사진이 없습니다.');
-    const { photos } = await this.photo.photos(await this.estimates.document(c.estimate.id));
+    const { photos } = await this.photo.photos(await this.estimates.document(c.estimate.id), size);
     if (!photos[page - 1]) throw new NotFoundException('없는 쪽입니다.');
     return photos[page - 1];
   }

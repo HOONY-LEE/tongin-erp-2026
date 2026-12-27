@@ -658,7 +658,7 @@ model Estimate {
   depositAmount    Decimal?               @map("deposit_amount") @db.Decimal(14, 2) // 계약금
   balanceAmount    Decimal?               @map("balance_amount") @db.Decimal(14, 2) // 잔금
   workInstructions String?                @map("work_instructions") // 작업 지시사항 — 고객 계약서 '작업 내용'과 작업팀 화면에 나온다
-  memo             String? // 직원만 보는 메모 — 고객 문서에는 절대 넣지 않는다
+  memo             String? // 메모 — 고객 계약서(1쪽 왼쪽 칸)에 나온다. 기업이전 문서에는 나오지 않는다
   status           String                 @default("DRAFT") // DRAFT | QUOTED
   createdAt        DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
   zones            EstimateZone[]

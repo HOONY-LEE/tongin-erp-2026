@@ -397,6 +397,7 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
       <EstimateMemo
         estimateId={data.id}
         memo={data.memo}
+        onContract={data.estimateForm !== 'B2B'}
         canEdit={can('ESTIMATE.UPDATE')}
         onSaved={(memo) => setData((d) => d && { ...d, memo })}
       />

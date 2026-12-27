@@ -37,7 +37,7 @@ import {
   UpdateConditionsDto,
 } from './dto/estimate-child.dto';
 import { CreateCostLineDto } from './dto/cost-line.dto';
-import { SaveBasicDto, SaveItemsDto, SaveOptionsDto } from './dto/estimate-tabs.dto';
+import { SaveBasicDto, SaveItemsDto, SaveMemoDto, SaveOptionsDto } from './dto/estimate-tabs.dto';
 import { renderLegacyContractDocument, type LegacyContractInfo } from './estimate-legacy-document';
 import { PAPER_REF, renderEstimateDocument } from './estimate-document';
 import { renderCorpDocument } from './estimate-corp-document';
@@ -48,7 +48,7 @@ import { docName } from '../../common/lead-name';
 
 /** 계약서를 고치는 저장 종류와 그 내용 */
 type ContractOp = {
-  op: 'basic' | 'items' | 'options' | 'conditions' | 'amounts';
+  op: 'basic' | 'memo' | 'items' | 'options' | 'conditions' | 'amounts';
   body: unknown;
 };
 /** 담당자의 금액 변경 — 결재를 올렸다는 응답 */
@@ -1063,13 +1063,15 @@ export class EstimateService implements OnModuleInit {
       this.applyBasic(estimateId, dto, principal),
     );
   }
-  /** 직원만 보는 메모 — 계약 내용이 아니라서 계약 뒤에도 수정 이력·승인 없이 고친다 */
-  async saveMemo(estimateId: string, memo: string, principal?: AuthPrincipal) {
-    await this.findOne(estimateId, principal); // 조직 범위
-    return this.prisma.estimate.update({
-      where: { id: estimateId },
-      data: { memo: memo.trim() || null },
-      select: { id: true, memo: true },
+  /** 메모 — 고객 계약서 왼쪽 칸에 나오므로 계약 뒤에는 다른 칸처럼 수정 이력을 남긴다 */
+  saveMemo(estimateId: string, dto: SaveMemoDto, principal?: AuthPrincipal) {
+    return this.tracked(estimateId, principal, { op: 'memo', body: dto }, async () => {
+      await this.findOne(estimateId, principal); // 조직 범위
+      return this.prisma.estimate.update({
+        where: { id: estimateId },
+        data: { memo: dto.memo.trim() || null },
+        select: { id: true, memo: true },
+      });
     });
   }
   saveItems(estimateId: string, dto: SaveItemsDto, principal?: AuthPrincipal) {

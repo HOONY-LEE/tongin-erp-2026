@@ -8,17 +8,20 @@ import s from './planner.module.css';
 /**
  * 견적 메모 — 오른쪽 아래에 떠 있는 단추를 누르면 메모장이 열리고, 저장을 누르면 저장하고 닫힌다
  * (바깥을 눌러 닫거나 앱을 내려도 적던 글을 잃지 않게 저장한다).
- * 직원만 본다(고객 견적서·계약서에 나오지 않는다). 저장이 안 되면 적던 글을 그대로 둔 채 다시 연다.
+ * 고객 계약서 1쪽 왼쪽 칸에 나온다(기업이전 문서에는 나오지 않는다). 저장이 안 되면 적던 글을 그대로 둔 채 다시 연다.
  */
 export function MemoFab({
   estimateId,
   memo,
   canEdit,
+  onContract,
   onSaved,
 }: {
   estimateId: string;
   memo: string | null;
   canEdit: boolean;
+  /** 고객 계약서에 나오는 견적인가(기업이전이 아니면) */
+  onContract: boolean;
   onSaved: (memo: string | null) => void;
 }) {
   const { t } = useTranslation();
@@ -142,7 +145,7 @@ export function MemoFab({
               maxLength={4000}
               value={text}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder={t('est.memoPh')}
+              placeholder={t(onContract ? 'est.memoContractPh' : 'est.memoPh')}
               aria-label={t('est.memoTitle')}
               readOnly={!canEdit}
               // 이미 적힌 메모는 먼저 읽게 두고(자판이 가리지 않게), 빈 메모면 바로 적게

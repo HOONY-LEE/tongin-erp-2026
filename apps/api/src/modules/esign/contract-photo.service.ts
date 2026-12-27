@@ -9,6 +9,12 @@ export const MAX_PHOTOS = 3;
 const MAX_BYTES = 290_000;
 /** A4 한 쪽(96dpi) */
 const PAGE = { width: 794, height: 1123 };
+/**
+ * 사진 문자는 용량뿐 아니라 가로·세로도 한도가 있다(넘으면 통신사가 '메시지 형식 오류'로 버린다).
+ * large = 1500×1440 안(1016×1437), small = 1000×1000 안(705×997) — large가 실패했을 때 다시 보낼 크기.
+ */
+const SCALE = { large: 1.28, small: 0.888 };
+export type PhotoSize = keyof typeof SCALE;
 const TIMEOUT = 25_000;
 const KEEP_MS = 24 * 3_600_000;
 const KEEP_MAX = 20;
@@ -34,21 +40,21 @@ export class ContractPhotoService {
   readonly available = !!this.browser && existsSync(this.browser);
 
   /** 같은 문서는 하루 동안 다시 그리지 않는다 */
-  photos(html: string): Promise<ContractPhotos> {
-    const key = createHash('sha256').update(html).digest('hex');
+  photos(html: string, size: PhotoSize = 'large'): Promise<ContractPhotos> {
+    const key = `${size}:${createHash('sha256').update(html).digest('hex')}`;
     const now = Date.now();
     for (const [k, v] of this.cache)
       if (now - v.at > KEEP_MS || (this.cache.size >= KEEP_MAX && k !== key)) this.cache.delete(k);
     const had = this.cache.get(key);
     if (had) return had.photos;
-    const photos = this.queue.then(() => this.draw(html));
+    const photos = this.queue.then(() => this.draw(html, size));
     this.queue = photos.catch(() => undefined);
     this.cache.set(key, { at: now, photos });
     photos.catch(() => this.cache.delete(key));
     return photos;
   }
 
-  private async draw(html: string): Promise<ContractPhotos> {
+  private async draw(html: string, size: PhotoSize): Promise<ContractPhotos> {
     if (!this.available) throw new Error('크롬이 없습니다(CHROMIUM_PATH)');
     const started = Date.now();
     const browser = await launch({
@@ -67,7 +73,7 @@ export class ContractPhotoService {
         const inside = r.url().startsWith('data:') || r.url() === 'about:blank';
         void (inside ? r.continue() : r.abort());
       });
-      await page.setViewport({ ...PAGE, deviceScaleFactor: 2 });
+      await page.setViewport({ ...PAGE, deviceScaleFactor: SCALE[size] });
       await page.setContent(html, { waitUntil: 'load' });
       await page.addStyleTag({
         content:
@@ -77,7 +83,7 @@ export class ContractPhotoService {
       const pages = await page.$$('.page');
       for (const el of pages.slice(0, MAX_PHOTOS)) {
         let shot: Buffer | null = null;
-        for (const quality of [82, 70, 58, 46, 34]) {
+        for (const quality of [90, 80, 70, 58, 46]) {
           shot = Buffer.from(await el.screenshot({ type: 'jpeg', quality }));
           if (shot.length <= MAX_BYTES) break;
         }
@@ -86,7 +92,7 @@ export class ContractPhotoService {
       }
       if (!out.length) throw new Error('문서에 쪽이 없습니다');
       this.logger.log(
-        `계약서 사진 ${out.map((b) => `${Math.round(b.length / 1024)}KB`).join('·')} ${Date.now() - started}ms`,
+        `계약서 사진(${size}) ${out.map((b) => `${Math.round(b.length / 1024)}KB`).join('·')} ${Date.now() - started}ms`,
       );
       return { photos: out, whole: pages.length <= MAX_PHOTOS };
     } finally {
