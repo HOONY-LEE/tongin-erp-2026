@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CalendarDays, Inbox, Plus, RotateCcw } from 'lucide-react';
@@ -23,6 +23,25 @@ function StatusBadge({ lead }: { lead: PlannerLead }) {
     <span className={s.badge} style={{ background: STATUS_COLOR[statusKey(lead)] ?? '#7c8ba1' }}>
       {statusLabel(lead)}
     </span>
+  );
+}
+
+/** 떠 있는 현장접수 단추 — 맨 위에서는 +만, 목록을 내리면 글자까지 펼친다 */
+function AddFab({ label, onClick }: { label: string; onClick: () => void }) {
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const read = () => setWide(window.scrollY > 24);
+    read();
+    window.addEventListener('scroll', read, { passive: true });
+    return () => window.removeEventListener('scroll', read);
+  }, []);
+  return (
+    <button type="button" className={s.fab} data-wide={wide} onClick={onClick} aria-label={label}>
+      <Plus size={24} aria-hidden />
+      <span className={s.fabLabel}>
+        <span>{label}</span>
+      </span>
+    </button>
   );
 }
 
@@ -181,10 +200,7 @@ export default function PlannerLeads({ line }: { line?: string } = {}) {
         {/* 현장접수 — 현장에서 바로 받은 고객을 접수로 올린다(담당 플래너 = 나). 폰은 메뉴바 위에 떠 있는 단추 */}
         {can('LEAD.CREATE') &&
           (phone ? (
-            <button type="button" className={s.fab} onClick={() => navigate(addPath)}>
-              <Plus size={22} />
-              {addLabel}
-            </button>
+            <AddFab label={addLabel} onClick={() => navigate(addPath)} />
           ) : (
             <button
               type="button"
@@ -255,26 +271,24 @@ export default function PlannerLeads({ line }: { line?: string } = {}) {
               <button key={l.id} type="button" className={s.leadCard} onClick={() => open(l)}>
                 <div className={s.leadCardTop}>
                   <span className={s.leadCardName}>{l.customerName || '-'}</span>
+                  {l.site && (
+                    <span className={`${s.badge} ${s.badgeSite}`}>{t('plan.siteBadge')}</span>
+                  )}
                   <StatusBadge lead={l} />
                 </div>
-                <div className={s.muted}>
+                <div className={s.leadCardPhone}>
                   {dash(l.customerPhone && formatPhone(l.customerPhone))}
                 </div>
                 <div className={s.leadCardDates}>
-                  <div>
-                    <span>{t('plan.short.received')}</span>
-                    {l.receivedDate.slice(5)}
-                  </div>
-                  <div>
-                    <span>{t('plan.short.visit')}</span>
-                    {dash(
-                      l.visitDate && [l.visitDate.slice(5), l.visitTime].filter(Boolean).join(' '),
-                    )}
-                  </div>
-                  <div>
-                    <span>{t('plan.short.move')}</span>
-                    {dash(l.moveDate?.slice(5) ?? null)}
-                  </div>
+                  <span>
+                    {t('plan.short.received')} {l.receivedDate}
+                  </span>
+                  <span>
+                    {t('plan.short.visit')} {dash(l.visitDate)}
+                  </span>
+                  <span>
+                    {t('plan.short.move')} {dash(l.moveDate)}
+                  </span>
                 </div>
               </button>
             ))}
