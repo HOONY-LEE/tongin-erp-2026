@@ -218,6 +218,8 @@ export default function HrPolicies() {
       ? [
           {
             title: '',
+            width: 96,
+            minWidth: 96,
             render: (r: Row) => (
               <Button
                 variant="ghost"
