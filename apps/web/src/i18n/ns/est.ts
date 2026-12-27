@@ -15,6 +15,7 @@ export default defineNs({
       options: '옵션선택',
       summary: '견적·계약서',
     },
+    tabShort: { basic: '기본', items: '물품', options: '옵션', summary: '계약서' },
     flow: {
       received: '접수',
       sent: '견적서 발송',
@@ -282,6 +283,7 @@ export default defineNs({
       options: 'Options',
       summary: 'Estimate · Contract',
     },
+    tabShort: { basic: 'Basic', items: 'Items', options: 'Options', summary: 'Contract' },
     flow: {
       received: 'Received',
       sent: 'Estimate sent',
@@ -550,6 +552,7 @@ export default defineNs({
       options: '选择选项',
       summary: '报价·合同',
     },
+    tabShort: { basic: '基本', items: '物品', options: '选项', summary: '合同' },
     flow: {
       received: '受理',
       sent: '发送报价单',

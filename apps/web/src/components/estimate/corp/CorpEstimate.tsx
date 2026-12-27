@@ -110,7 +110,11 @@ export function CorpEstimate({
   if (error) return <div className={styles.sub}>{error}</div>;
   if (!data || !catalog) return <Skeleton height={320} />;
 
-  const steps: StepDef[] = KEYS.map((k) => ({ key: k, label: t(`corp.tab.${k}`) }));
+  const steps: StepDef[] = KEYS.map((k) => ({
+    key: k,
+    label: t(`corp.tab.${k}`),
+    short: t(`corp.tabShort.${k}`),
+  }));
   const props = { estimateId, data, catalog, canEdit, priceLocked, onSaved: saved };
   return (
     <>

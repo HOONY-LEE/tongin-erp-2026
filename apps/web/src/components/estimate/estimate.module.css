@@ -438,20 +438,16 @@
   .volValue {
     font-size: calc(18px * var(--font-scale, 1));
   }
-  /* 단계 탭 — 이름이 잘리지 않게 번호를 윗줄로 올리고 두 줄로 쓴다 */
-  .step {
-    height: auto;
-    min-height: 48px;
-    padding: 6px 4px;
-    white-space: normal;
-    word-break: keep-all;
-    line-height: 1.25;
-    font-size: calc(12px * var(--font-scale, 1));
+  /* 단계 탭 — 줄인 이름으로 늘 한 줄에 */
+  .steps {
+    gap: 4px;
   }
-  .stepNo {
-    display: block;
-    font-size: calc(11px * var(--font-scale, 1));
-    opacity: 0.8;
+  .step {
+    padding: 0 2px;
+    font-size: calc(13px * var(--font-scale, 1));
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    text-overflow: clip;
   }
   /* 물품 한 줄을 세 줄로: [물품명 · 삭제] / [메모] / [부피 · 처리방법] */
   .itemGrid {
@@ -785,5 +781,9 @@
     padding: 0;
     border: none;
     border-radius: 0;
+  }
+  :global(html[data-app='planner']) .panel + .panel {
+    padding-top: 20px;
+    border-top: 1px solid var(--ark-color-border);
   }
 }
