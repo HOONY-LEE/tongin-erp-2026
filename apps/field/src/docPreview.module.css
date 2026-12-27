@@ -210,32 +210,6 @@
 .signSpot[data-signed] {
   background: color-mix(in srgb, var(--pl-brand, #ef7b2b) 7%, transparent);
 }
-.floatRow {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  justify-content: center;
-  height: 0;
-}
-.signFab {
-  position: absolute;
-  bottom: 14px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 50px;
-  padding: 0 22px;
-  border: none;
-  border-radius: 999px;
-  background: var(--pl-brand, #ef7b2b);
-  color: #fff;
-  font: inherit;
-  font-size: 16px;
-  font-weight: 800;
-  white-space: nowrap;
-  box-shadow: 0 6px 20px rgb(15 23 42 / 0.24);
-  cursor: pointer;
-}
 .foot {
   flex: none;
   padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
@@ -272,19 +246,49 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
   width: min(640px, 100%);
   margin: 0 auto;
   padding: 18px 16px;
 }
-.signBody label > span:first-child {
+.terms {
+  flex: 1 1 260px;
+  min-height: 200px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px;
+  border: 1px solid var(--ark-color-border);
+  border-radius: 10px;
+  background: var(--ark-color-bg-muted, #f5f5f7);
+  color: var(--ark-color-text-secondary);
+  font-size: calc(13.5px * var(--font-scale, 1));
+  line-height: 1.6;
+}
+.terms h3,
+.terms h4,
+.terms p {
+  margin: 0;
+}
+.terms h3 {
+  margin-top: 20px;
+  color: var(--ark-color-text);
+  font-size: calc(15px * var(--font-scale, 1));
   font-weight: 700;
 }
-.signName {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 15px;
+.terms h4 {
+  margin-top: 12px;
+  color: var(--ark-color-text);
+  font-size: inherit;
+  font-weight: 600;
+}
+.terms section:first-child h4 {
+  margin-top: 0;
+}
+.terms p {
+  margin-top: 4px;
+}
+.terms p[data-sub] {
+  padding-left: 14px;
 }
 .notice {
   margin: 0;
