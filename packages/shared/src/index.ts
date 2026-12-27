@@ -1006,6 +1006,8 @@ export interface AuthPrincipal {
   }[];
   /** 직책·직급(표시용 — 권한과는 별개) */
   positionName?: string | null;
+  /** 임시 비밀번호로 들어온 상태 — 자기 비밀번호로 바꾸기 전에는 다른 화면·API를 쓸 수 없다 */
+  mustChangePassword?: boolean;
 }
 
 // ── SET-01: 입금/미수금 관리 (레거시 입금-고객입금관리/고객별미수금/월별금액 대체) ──

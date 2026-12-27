@@ -304,7 +304,15 @@ export class CustomerHistoryService {
           push(at, {
             kind: 'lead',
             title: `접수 취소 (${String(p.kind ?? '')})`,
-            detail: [leadNo.get(e.aggregateId), p.reason].filter(Boolean).join(' · '),
+            detail: [
+              leadNo.get(e.aggregateId),
+              p.reason,
+              Number(p.refundDue) > 0
+                ? `받은 돈 ${Number(p.refundDue).toLocaleString('ko-KR')}원 환불 확인 필요`
+                : null,
+            ]
+              .filter(Boolean)
+              .join(' · '),
             ...by,
             link: `/leads/${e.aggregateId}`,
           });

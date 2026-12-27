@@ -3,6 +3,14 @@ import { defineNs } from './define';
 /** 계정 — 비밀번호 변경 */
 export default defineNs({
   ko: {
+    force: {
+      title: '비밀번호를 새로 정해 주세요',
+      desc: '{{v0}} 계정은 임시 비밀번호로 들어왔습니다. 나만 아는 비밀번호로 바꾼 뒤에 쓸 수 있습니다.',
+      temp: '받은 임시 비밀번호',
+      rule: '8자 이상, 영문과 숫자를 함께 넣어 주세요',
+      save: '바꾸고 시작하기',
+      logout: '로그아웃',
+    },
     pw: {
       title: '비밀번호 변경',
       descVerify: '먼저 지금 비밀번호를 확인합니다.',
@@ -32,6 +40,14 @@ export default defineNs({
     },
   },
   en: {
+    force: {
+      title: 'Set a new password',
+      desc: 'You signed in to {{v0}} with a temporary password. Change it to your own password to continue.',
+      temp: 'Temporary password you received',
+      rule: 'At least 8 characters with letters and numbers',
+      save: 'Change and start',
+      logout: 'Sign out',
+    },
     pw: {
       title: 'Change password',
       descVerify: 'First, confirm your current password.',
@@ -61,6 +77,14 @@ export default defineNs({
     },
   },
   zh: {
+    force: {
+      title: '请设置新密码',
+      desc: '{{v0}} 账号使用临时密码登录。请改成只有自己知道的密码后再使用。',
+      temp: '收到的临时密码',
+      rule: '至少8位，需包含字母和数字',
+      save: '修改并开始',
+      logout: '退出登录',
+    },
     pw: {
       title: '修改密码',
       descVerify: '请先确认当前密码。',

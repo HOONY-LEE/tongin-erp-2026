@@ -9,7 +9,7 @@ import {
   type PrincipalType,
 } from '@tongin/shared';
 import { PrismaService } from '../prisma/prisma.service';
-import { PUBLIC_DEFAULT_PASSWORDS } from '../common/util/demo-mode';
+import { PUBLIC_DEFAULT_PASSWORDS, isDemoMode } from '../common/util/demo-mode';
 import { LoginDto } from './dto/login.dto';
 import { PrincipalCache } from './principal-cache.service';
 
@@ -56,8 +56,9 @@ export class AuthService {
     }
     await this.prisma.appUser.update({
       where: { id: userId },
-      data: { passwordHash: await bcrypt.hash(next, 10) },
+      data: { passwordHash: await bcrypt.hash(next, 10), mustChangePassword: false },
     });
+    this.cache.invalidateUser(userId);
     return { ok: true };
   }
 
@@ -68,6 +69,12 @@ export class AuthService {
     }
     const ok = await bcrypt.compare(dto.password, user.passwordHash);
     if (!ok) throw new UnauthorizedException('아이디 또는 비밀번호가 올바르지 않습니다.');
+    // 실운영(시연 모드 꺼짐)에서는 누구나 아는 기본 비밀번호로 못 들어온다 — 관리자가 임시 비밀번호를 내줘야 한다
+    if (!isDemoMode() && PUBLIC_DEFAULT_PASSWORDS.includes(dto.password)) {
+      throw new UnauthorizedException(
+        '기본 비밀번호로는 로그인할 수 없습니다. 관리자에게 임시 비밀번호를 받아 주세요.',
+      );
+    }
 
     const payload: JwtPayload = { sub: user.id, loginId: user.loginId };
     const accessToken = await this.jwt.signAsync(payload);
@@ -137,6 +144,7 @@ export class AuthService {
       concurrentOrgUnitIds: user.employee?.concurrentOrgs.map((c) => c.orgUnitId) ?? [],
       partnerId: user.partnerId,
       positionName: user.employee?.position?.name ?? null,
+      mustChangePassword: user.mustChangePassword || undefined,
       permissions,
       scopes,
     };

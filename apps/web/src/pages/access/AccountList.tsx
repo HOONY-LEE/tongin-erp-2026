@@ -100,6 +100,7 @@ export default function AccountList() {
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState<Account | 'new' | null>(null);
   const [resetting, setResetting] = useState<Account | null>(null);
+  const [bulkTemp, setBulkTemp] = useState(false);
   const { id: detailId, open: openDetail, close: closeDetail } = useDetailParam();
   const orgs = useOptions('/org-units', 'name');
   /** 검색 옆 필터 — 소속·직책·권한 그룹·상태·사용 */
@@ -423,13 +424,28 @@ export default function AccountList() {
         loading={loading}
         onRowClick={(r) => openDetail(String(r.id))}
         toolbarActions={
-          can('USER.CREATE') ? (
-            <Button variant="primary" size="sm" onClick={() => setEditing('new')}>
-              {t('acc.createBtn')}
-            </Button>
+          can('USER.CREATE') || isWildcard ? (
+            <>
+              {isWildcard && (
+                <Button variant="outline" size="sm" onClick={() => setBulkTemp(true)}>
+                  {t('acc.temp.btn')}
+                </Button>
+              )}
+              {can('USER.CREATE') && (
+                <Button variant="primary" size="sm" onClick={() => setEditing('new')}>
+                  {t('acc.createBtn')}
+                </Button>
+              )}
+            </>
           ) : undefined
         }
       />
+      {bulkTemp && (
+        <TempPasswordModal
+          accounts={rows.filter((r) => r.isActive && r.id !== user?.userId)}
+          onClose={() => setBulkTemp(false)}
+        />
+      )}
       {modal}
     </>
   );
@@ -439,6 +455,160 @@ export default function AccountList() {
  * 비밀번호 재설정(관리자) — 비밀번호를 잊은 직원 계정에 새 비밀번호를 정한다.
  * 새 비밀번호는 화면에서 본인에게 따로 알려 주고, 받은 사람은 '내 비밀번호 바꾸기'로 다시 바꾼다.
  */
+/** 헷갈리는 글자(0·O·1·l·I)를 뺀 임시 비밀번호 10자 — 영문·숫자가 꼭 하나씩 들어간다 */
+function tempPassword(): string {
+  const A = 'abcdefghjkmnpqrstuvwxyz';
+  const N = '23456789';
+  const pick = (set: string) => {
+    const buf = new Uint32Array(1);
+    crypto.getRandomValues(buf);
+    return set[buf[0] % set.length];
+  };
+  const chars = [pick(A), pick(N), ...Array.from({ length: 8 }, () => pick(A + N))];
+  for (let i = chars.length - 1; i > 0; i--) {
+    const buf = new Uint32Array(1);
+    crypto.getRandomValues(buf);
+    const j = buf[0] % (i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join('');
+}
+
+/**
+ * 누구나 아는 기본 비밀번호를 아직 쓰는 계정에 임시 비밀번호를 한꺼번에 내준다(전체관리자).
+ * 1) 기본 비밀번호인 계정을 찾고 2) 계정마다 임시 비밀번호로 바꾼 뒤 3) 목록을 파일로 받는다.
+ * 임시 비밀번호는 서버에 남지 않아 파일을 잃으면 다시 내줘야 한다. 받은 사람은 첫 로그인 때 바꾼다.
+ */
+function TempPasswordModal({ accounts, onClose }: { accounts: Account[]; onClose: () => void }) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const [step, setStep] = useState<'idle' | 'scan' | 'found' | 'issue' | 'done'>('idle');
+  const [progress, setProgress] = useState(0);
+  const [targets, setTargets] = useState<Account[]>([]);
+  const [issued, setIssued] = useState<{ a: Account; pw: string }[]>([]);
+  const [failed, setFailed] = useState(0);
+
+  const scan = async () => {
+    setStep('scan');
+    setProgress(0);
+    const hit = new Set<string>();
+    try {
+      for (let i = 0; i < accounts.length; i += 20) {
+        const r = await api<{ ids: string[] }>('/accounts/default-password/check', {
+          method: 'POST',
+          body: JSON.stringify({ ids: accounts.slice(i, i + 20).map((a) => a.id) }),
+        });
+        r.ids.forEach((id) => hit.add(id));
+        setProgress(Math.min(accounts.length, i + 20));
+      }
+      setTargets(accounts.filter((a) => hit.has(a.id)));
+      setStep('found');
+    } catch (e) {
+      toast({ type: 'error', title: e instanceof ApiError ? e.message : t('acc.loadFailed') });
+      setStep('idle');
+    }
+  };
+
+  const download = (list: { a: Account; pw: string }[]) => {
+    const cell = (v: string) => `"${v.replace(/"/g, '""')}"`;
+    const lines = [
+      [t('acc.temp.colOrg'), t('acc.temp.colName'), t('acc.temp.colId'), t('acc.temp.colPw')],
+      ...list.map(({ a, pw }) => [
+        a.orgUnitName ?? '',
+        a.employeeName ?? a.partnerName ?? '',
+        a.loginId,
+        pw,
+      ]),
+    ];
+    const blob = new Blob(['\uFEFF' + lines.map((l) => l.map(cell).join(',')).join('\r\n')], {
+      type: 'text/csv;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `temp-passwords-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const issue = async () => {
+    setStep('issue');
+    setProgress(0);
+    const done: { a: Account; pw: string }[] = [];
+    let bad = 0;
+    for (const a of targets) {
+      const pw = tempPassword();
+      try {
+        await api(`/accounts/${a.id}/password`, {
+          method: 'PUT',
+          body: JSON.stringify({ password: pw }),
+        });
+        done.push({ a, pw });
+      } catch {
+        bad += 1;
+      }
+      setProgress(done.length + bad);
+    }
+    setIssued(done);
+    setFailed(bad);
+    if (done.length) download(done);
+    setStep('done');
+  };
+
+  const busy = step === 'scan' || step === 'issue';
+  return (
+    <Modal
+      open
+      onOpenChange={(o) => !o && !busy && onClose()}
+      title={t('acc.temp.title')}
+      footer={
+        <>
+          <Button variant="ghost" disabled={busy} onClick={onClose}>
+            {step === 'done' ? t('acc.temp.close') : t('acc.cancel')}
+          </Button>
+          {step === 'idle' && (
+            <Button variant="primary" onClick={() => void scan()}>
+              {t('acc.temp.scan')}
+            </Button>
+          )}
+          {step === 'found' && targets.length > 0 && (
+            <Button variant="primary" onClick={() => void issue()}>
+              {t('acc.temp.issue', { v0: targets.length })}
+            </Button>
+          )}
+          {step === 'done' && issued.length > 0 && (
+            <Button variant="primary" onClick={() => download(issued)}>
+              {t('acc.temp.again')}
+            </Button>
+          )}
+        </>
+      }
+    >
+      <div className={styles.section}>
+        <span className={styles.hint}>{t('acc.temp.help')}</span>
+        {step === 'scan' && (
+          <span>{t('acc.temp.scanning', { v0: progress, v1: accounts.length })}</span>
+        )}
+        {step === 'found' && (
+          <span>
+            {targets.length ? t('acc.temp.found', { v0: targets.length }) : t('acc.temp.none')}
+          </span>
+        )}
+        {step === 'issue' && (
+          <span>{t('acc.temp.issuing', { v0: progress, v1: targets.length })}</span>
+        )}
+        {step === 'done' && (
+          <>
+            <span>{t('acc.temp.done', { v0: issued.length })}</span>
+            {failed > 0 && <span>{t('acc.temp.failed', { v0: failed })}</span>}
+            <span className={styles.hint}>{t('acc.temp.keep')}</span>
+          </>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
 function ResetPasswordModal({ account, onClose }: { account: Account; onClose: () => void }) {
   const { t } = useTranslation();
   const toast = useToast();

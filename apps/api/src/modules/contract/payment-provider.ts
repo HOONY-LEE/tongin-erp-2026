@@ -73,6 +73,19 @@ export class StubPaymentProvider {
     return this.tossKey ? 'TOSS' : 'MANUAL';
   }
 
+  /**
+   * 입금 계좌를 내줄 수 있는지 미리 본다 — 견적서를 '보냄'으로 바꾸기 전에 불러, 계좌가 없어 멈출 일이면 아무것도 바꾸지 않고 멈춘다.
+   */
+  assertReady(): void {
+    if (this.tossKey) return;
+    const fixed = (process.env.DEPOSIT_ACCOUNT ?? '').trim();
+    if (!fixed && (process.env.DEMO_SEED ?? '').toLowerCase() === 'off') {
+      throw new ServiceUnavailableException(
+        '입금 계좌가 설정되지 않았습니다. 관리자에게 DEPOSIT_ACCOUNT(예: "국민 123456-01-234567") 설정을 요청하세요.',
+      );
+    }
+  }
+
   async issueVirtualAccount(amount: number, ctx: IssueContext = {}): Promise<IssuedAccount> {
     const orderId = ctx.orderId ?? `TI-${Date.now()}-${randomBytes(3).toString('hex')}`;
     if (!this.tossKey) return this.manualAccount(orderId);

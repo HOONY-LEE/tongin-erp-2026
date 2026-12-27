@@ -753,11 +753,47 @@ export class LeadService {
   /** 접수 취소 — 형태·사유를 남긴다 */
   async cancel(id: string, input: { kind: string; reason: string }, principal?: AuthPrincipal) {
     await this.findOne(id, principal);
-    const result = await this.transitionInTx(this.prisma, id, 'CANCELED');
     const reason = input.reason.trim();
-    const updated = await this.prisma.lead.update({
-      where: { id },
-      data: { cancelKind: input.kind, cancelReason: reason },
+    // 접수만 취소되고 계약·입금 대기·작업이 살아 있으면 미수금·매출·작업팀 화면에 계속 남는다 — 한 번에 같이 닫는다
+    const { result, updated, refundDue } = await this.prisma.$transaction(async (tx) => {
+      const working = await tx.workOrder.count({ where: { leadId: id, status: 'IN_PROGRESS' } });
+      if (working) {
+        throw new BadRequestException(
+          '작업이 진행 중인 접수는 취소할 수 없습니다. 작업을 먼저 마치거나 작업팀에 확인해 주세요.',
+        );
+      }
+      const result = await this.transitionInTx(tx, id, 'CANCELED');
+      const updated = await tx.lead.update({
+        where: { id },
+        data: { cancelKind: input.kind, cancelReason: reason },
+      });
+      const contracts = await tx.contract.findMany({
+        where: { leadId: id, status: { in: ['DRAFT', 'SIGNED'] } },
+        select: { id: true },
+      });
+      const contractIds = contracts.map((c) => c.id);
+      let refundDue = 0;
+      if (contractIds.length) {
+        await tx.contract.updateMany({
+          where: { id: { in: contractIds } },
+          data: { status: 'CANCELED' },
+        });
+        // 아직 안 들어온 입금 요청은 닫는다(고객이 뒤늦게 넣지 않게). 이미 받은 돈은 그대로 두고 환불할 금액으로 알린다
+        await tx.payment.updateMany({
+          where: { contractId: { in: contractIds }, status: 'PENDING' },
+          data: { status: 'CANCELED' },
+        });
+        const paid = await tx.payment.aggregate({
+          where: { contractId: { in: contractIds }, status: 'PAID' },
+          _sum: { amount: true },
+        });
+        refundDue = Number(paid._sum.amount ?? 0);
+      }
+      await tx.workOrder.updateMany({
+        where: { leadId: id, status: 'ASSIGNED' },
+        data: { status: 'CANCELED' },
+      });
+      return { result, updated, refundDue };
     });
     await this.emitTransition(result, 'CANCELED', principal?.employeeId);
     await this.eventBus.record({
@@ -768,10 +804,11 @@ export class LeadService {
         leadNo: updated.leadNo,
         kind: input.kind,
         reason,
+        refundDue,
         by: principal?.employeeId ?? null,
       },
     });
-    return updated;
+    return { ...updated, refundDue };
   }
 
   async remove(id: string, principal?: AuthPrincipal) {

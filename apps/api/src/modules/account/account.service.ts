@@ -185,7 +185,14 @@ export class AccountService {
           : null;
         const employeeId = emp?.id ?? dto.employeeId ?? null;
         const user = await tx.appUser.create({
-          data: { loginId, passwordHash, principalType: 'HUMAN', employeeId },
+          data: {
+            loginId,
+            passwordHash,
+            principalType: 'HUMAN',
+            employeeId,
+            // 관리자가 정해 준 비밀번호 — 첫 로그인 때 본인이 바꾼다
+            mustChangePassword: true,
+          },
         });
         return { user, createdEmployeeId: emp?.id ?? null };
       }),
@@ -321,9 +328,35 @@ export class AccountService {
     }
     await this.prisma.appUser.update({
       where: { id },
-      data: { passwordHash: await bcrypt.hash(password, 10) },
+      // 관리자가 정해 준 비밀번호는 임시 — 본인이 로그인해 바로 바꾸게 한다
+      data: { passwordHash: await bcrypt.hash(password, 10), mustChangePassword: true },
     });
+    this.principals.invalidateUser(id);
     return { id };
+  }
+
+  /**
+   * 누구나 아는 기본 비밀번호를 아직 쓰는 계정 찾기(전체관리자만) — 실운영 전에 임시 비밀번호를 내주려고.
+   * 비밀번호 견주기가 느려(계정마다 0.1초쯤) 화면이 계정을 나눠서 묻는다(한 번에 40개까지).
+   */
+  async defaultPasswordIds(ids: string[], actor: AuthPrincipal) {
+    if (!actor.permissions.includes(PERMISSION_WILDCARD)) {
+      throw new ForbiddenException('전체관리자만 볼 수 있습니다.');
+    }
+    const users = await this.prisma.appUser.findMany({
+      where: { id: { in: ids }, principalType: 'HUMAN', passwordHash: { not: null } },
+      select: { id: true, passwordHash: true },
+    });
+    const hit: string[] = [];
+    for (const u of users) {
+      for (const pw of [...PUBLIC_DEFAULT_PASSWORDS].reverse()) {
+        if (await bcrypt.compare(pw, u.passwordHash!)) {
+          hit.push(u.id);
+          break;
+        }
+      }
+    }
+    return { ids: hit };
   }
 
   /**

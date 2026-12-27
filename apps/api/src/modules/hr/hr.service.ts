@@ -102,7 +102,10 @@ export class HrService {
     return { year, month, targetType, targets };
   }
 
-  /** 지표별 실적을 대상(지점 또는 사원)별로 합산. */
+  /**
+   * 지표별 실적을 대상(지점 또는 사원)별로 합산.
+   * 옛 CS에서 옮겨 온 계약·입금·작업(legacyNo가 있는 것)은 뺀다 — 옛 시스템에서 이미 정산된 실적에 수당이 또 붙지 않게.
+   */
   private async metricBase(
     metric: HrMetric,
     start: Date,
@@ -117,7 +120,7 @@ export class HrService {
 
     if (metric === 'CONTRACT_REVENUE' || metric === 'CONTRACT_COUNT') {
       const rows = await this.prisma.contract.findMany({
-        where: { status: 'SIGNED', signedAt: { gte: start, lt: end } },
+        where: { status: 'SIGNED', signedAt: { gte: start, lt: end }, legacyNo: null },
         select: {
           orgUnitId: true,
           totalAmount: true,
@@ -130,7 +133,7 @@ export class HrService {
       }
     } else if (metric === 'PAID_REVENUE') {
       const rows = await this.prisma.payment.findMany({
-        where: { status: 'PAID', paidAt: { gte: start, lt: end } },
+        where: { status: 'PAID', paidAt: { gte: start, lt: end }, contract: { legacyNo: null } },
         select: {
           amount: true,
           contract: { select: { orgUnitId: true, estimate: { select: { estimatorEmpId: true } } } },
@@ -142,7 +145,7 @@ export class HrService {
       }
     } else if (metric === 'DONE_COUNT') {
       const rows = await this.prisma.workOrder.findMany({
-        where: { status: 'DONE', scheduledDate: { gte: start, lt: end } },
+        where: { status: 'DONE', scheduledDate: { gte: start, lt: end }, legacyNo: null },
         select: { orgUnitId: true },
       });
       for (const r of rows) add(r.orgUnitId, 1);

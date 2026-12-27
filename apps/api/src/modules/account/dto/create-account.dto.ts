@@ -104,6 +104,14 @@ export class UpdateAccountDto {
   isActive?: boolean;
 }
 
+/** 계정 여러 개를 한 번에 가리킨다(기본 비밀번호 확인) */
+export class AccountIdsDto {
+  @IsArray()
+  @ArrayMaxSize(40)
+  @IsUUID('all', { each: true })
+  ids!: string[];
+}
+
 /** 관리자가 남의 비밀번호를 다시 정한다 — 규칙은 계정 만들 때와 같다(6~100자) */
 export class ResetAccountPasswordDto {
   @IsString()
