@@ -10,7 +10,7 @@ import '@web/i18n';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
-import { IS_IOS } from './device';
+import { IS_IOS } from '@web/lib/device';
 import { installErrorReporter } from '@web/lib/reportError';
 
 // 화면 오류를 관리자 '시스템 로그'로 보낸다

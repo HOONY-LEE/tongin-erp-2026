@@ -1,34 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronLeft, FileText, Image as ImageIcon, X } from 'lucide-react';
+import { FileText, Image as ImageIcon, X } from 'lucide-react';
 import { api, ApiError } from '@web/lib/api';
 import { fmtDateTime } from '@web/lib/dateFormat';
 import { formatPhone } from '@web/lib/phone';
 import { EstimateFiles } from '@web/components/estimate/EstimateFiles';
 import { UnitField } from '@web/components/estimate/parts';
-import {
-  CONTRACT_NOTICES,
-  MOVING_TERMS,
-  MOVING_TERMS_TITLE,
-} from '@web/components/estimate/contractTerms';
-import { SignaturePad } from '@web/components/estimate/SignaturePad';
+import { DocPreview } from '@web/components/estimate/doc/DocPreview';
+import { SignPage, type Had, type Signature } from '@web/components/estimate/doc/SignPage';
 import type { EstimateDetailData } from '@web/components/estimate/types';
 import { tDyn } from '@web/i18n';
-import { DocPreview } from './DocPreview';
 import { Checkbox, ConfirmModal, DatePicker, useToast } from './ui';
-import p from './docPreview.module.css';
 import s from './planner.module.css';
 
-interface Signature {
-  signature: string;
-  signerName: string;
-  agree: boolean;
-}
-/** 받은 서명 — 문서에 들어 있는 것이나 방금 받은 것 */
-interface Had {
-  image: string;
-  text: string;
-}
 interface Sms {
   ok: boolean;
   reason: string | null;
@@ -69,129 +53,6 @@ function signatureIn(html: string): Had | null {
   const name = cell?.querySelector('.sign-n b')?.textContent;
   const text = cell?.querySelector('[data-sign-text]')?.textContent ?? '';
   return { image: src, text: [name, text].filter(Boolean).join(' · ') };
-}
-
-/** 약관 글 — 상자 안에서 위아래로 넘겨 읽는다 */
-function Terms() {
-  const { t } = useTranslation();
-  return (
-    <div className={p.terms} role="region" aria-label={t('plan.ct.terms')} tabIndex={0}>
-      {CONTRACT_NOTICES.map((x) => (
-        <section key={x.title}>
-          <h4>{x.title}</h4>
-          <p>{x.body}</p>
-        </section>
-      ))}
-      <h3>{MOVING_TERMS_TITLE}</h3>
-      {MOVING_TERMS.map((x, i) =>
-        x.kind === 'chapter' ? (
-          <h3 key={i}>{x.text}</h3>
-        ) : x.kind === 'article' ? (
-          <h4 key={i}>{x.text}</h4>
-        ) : (
-          <p key={i} data-sub={x.kind === 'sub' || undefined}>
-            {x.text}
-          </p>
-        ),
-      )}
-    </div>
-  );
-}
-
-/** 고객 서명 화면 — 약관에 동의하고 서명한다. 받은 서명이 있으면 먼저 보여 주고, 원하면 다시 받는다 */
-function SignPage({
-  name,
-  had,
-  canSign,
-  onClose,
-  onDone,
-}: {
-  /** 서명하는 사람 — 접수의 고객명을 그대로 쓴다 */
-  name: string;
-  had: Had | null;
-  canSign: boolean;
-  onClose: () => void;
-  onDone: (sig: Signature) => void;
-}) {
-  const { t } = useTranslation();
-  const [again, setAgain] = useState(!had);
-  const [agree, setAgree] = useState(false);
-  const [signature, setSignature] = useState<string | null>(null);
-  return (
-    <section
-      className={p.signPage}
-      role="dialog"
-      aria-modal="true"
-      aria-label={t('plan.ct.signTitle')}
-      onKeyDown={(e) => {
-        e.stopPropagation();
-        if (e.key === 'Escape') onClose();
-      }}
-    >
-      <header className={p.bar}>
-        <button
-          type="button"
-          className={p.round}
-          onClick={onClose}
-          aria-label={t('plan.back')}
-          autoFocus
-        >
-          <ChevronLeft size={24} />
-        </button>
-        <h2>{t('plan.ct.signTitle')}</h2>
-      </header>
-      <div className={p.signBody}>
-        {had && !again && (
-          <figure className={p.had}>
-            <b>{t('plan.ct.nowSign')}</b>
-            <img src={had.image} alt={t('plan.ct.nowSign')} />
-            <span>{had.text}</span>
-          </figure>
-        )}
-        {again && (
-          <>
-            <Checkbox
-              checked={agree}
-              onCheckedChange={(v) => setAgree(v === true)}
-              label={t('sign.agree')}
-            />
-            <Terms />
-            <SignaturePad onChange={setSignature} />
-            <p className={p.notice}>{t('sign.depositNotice')}</p>
-          </>
-        )}
-      </div>
-      {canSign && (
-        <footer className={p.signFoot}>
-          {again ? (
-            <>
-              {had && (
-                <button type="button" className={s.btn} onClick={() => setAgain(false)}>
-                  {t('plan.ct.keep')}
-                </button>
-              )}
-              <button
-                type="button"
-                className={`${s.btn} ${s.btnPrimary}`}
-                disabled={!signature || !agree}
-                onClick={() => signature && onDone({ signature, signerName: name, agree: true })}
-              >
-                {t('plan.ct.signDone')}
-              </button>
-            </>
-          ) : (
-            <button
-              type="button"
-              className={`${s.btn} ${s.btnPrimary}`}
-              onClick={() => setAgain(true)}
-            >
-              {t('plan.ct.again')}
-            </button>
-          )}
-        </footer>
-      )}
-    </section>
-  );
 }
 
 /** 아래에서 올라오는 창 틀 */
@@ -259,10 +120,12 @@ function UploadSheet({
     to: string | null;
     planner: { name: string; phone: string | null } | null;
     uploadProblems: string[];
+    canPhoto: boolean;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [customer, setCustomer] = useState(false);
   const [planner, setPlanner] = useState(false);
+  const [photo, setPhoto] = useState(true);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     let alive = true;
@@ -279,17 +142,18 @@ function UploadSheet({
     setBusy(true);
     setError(null);
     try {
-      const r = await api<{ customer: Sms | null; planner: Sms | null }>(
-        `/estimates/${estimateId}/upload`,
-        {
-          method: 'POST',
-          body: JSON.stringify({
-            signature: signature ?? undefined,
-            notifyCustomer: customer,
-            notifyPlanner: planner,
-          }),
-        },
-      );
+      const r = await api<{
+        customer: (Sms & { photoFailed?: boolean }) | null;
+        planner: Sms | null;
+      }>(`/estimates/${estimateId}/upload`, {
+        method: 'POST',
+        body: JSON.stringify({
+          signature: signature ?? undefined,
+          notifyCustomer: customer,
+          notifyPlanner: planner,
+          photo: customer && photo && !!info?.canPhoto,
+        }),
+      });
       const failed = [
         { who: t('plan.ct.customer'), r: r.customer },
         { who: t('plan.ct.planner'), r: r.planner },
@@ -300,6 +164,7 @@ function UploadSheet({
             type: 'warning',
             title: t('plan.ct.smsFailed', { who: x.who, why: x.r?.reason ?? '-' }),
           });
+      else if (r.customer?.photoFailed) toast({ type: 'warning', title: t('est.photoFailed') });
       else toast({ type: 'success', title: t('plan.ct.done') });
       onUploaded();
     } catch (e) {
@@ -342,6 +207,15 @@ function UploadSheet({
           null,
           info?.to,
           t('plan.ct.noCustomer'),
+        )}
+        {customer && info?.canPhoto && (
+          <div className={s.smsRow} style={{ paddingLeft: 30 }}>
+            <Checkbox
+              checked={photo}
+              onCheckedChange={(v) => setPhoto(v === true)}
+              label={t('est.photoToo')}
+            />
+          </div>
         )}
         {row(
           t('plan.ct.toPlanner'),

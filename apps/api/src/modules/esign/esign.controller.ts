@@ -5,8 +5,10 @@ import {
   Header,
   HttpCode,
   Param,
+  ParseIntPipe,
   ParseUUIDPipe,
   Post,
+  StreamableFile,
 } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import {
@@ -55,6 +57,18 @@ export class UploadContractDto {
 
   @IsBoolean()
   notifyPlanner!: boolean;
+
+  /** 고객 문자에 계약서 사진도 붙인다 */
+  @IsOptional()
+  @IsBoolean()
+  photo?: boolean;
+}
+
+export class SendEstimateDto {
+  /** 고객 문자에 계약서 사진도 붙인다 */
+  @IsOptional()
+  @IsBoolean()
+  photo?: boolean;
 }
 
 export class UploadPaperDto {
@@ -87,8 +101,12 @@ export class EsignController {
   /** 고객에게 견적서 보내기 — 문자(견적서·서명 링크 + 계약금 계좌) */
   @Post(':id/send')
   @RequirePermissions('ESTIMATE.UPDATE')
-  send(@CurrentUser() user: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
-    return this.esign.send(id, user);
+  send(
+    @CurrentUser() user: AuthPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SendEstimateDto,
+  ) {
+    return this.esign.send(id, user, dto?.photo);
   }
 
   /** 현장에서 계약서 올리기 — 고객 서명(있으면)·이력 저장, 문자는 고른 사람에게만 */
@@ -138,6 +156,15 @@ export class PublicSignController {
   @Header('Content-Security-Policy', HTML_DOC_CSP)
   document(@Param('token') token: string) {
     return this.esign.publicDocument(token);
+  }
+
+  /** 계약서 사진(쪽마다 JPG) — 문자 발송사가 받아 간다 */
+  @Public()
+  @Get('sign/:token/photo/:page.jpg')
+  @Header('Content-Type', 'image/jpeg')
+  @Header('Cache-Control', 'private, max-age=300')
+  async photo(@Param('token') token: string, @Param('page', ParseIntPipe) page: number) {
+    return new StreamableFile(await this.esign.publicPhoto(token, page));
   }
 
   @Public()

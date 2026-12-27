@@ -225,6 +225,38 @@
 .foot button {
   width: 100%;
 }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 18px;
+  border: 1px solid var(--ark-color-gray-200);
+  border-radius: 12px;
+  background: var(--ark-color-bg);
+  color: inherit;
+  font: inherit;
+  font-size: calc(15.5px * var(--font-scale, 1));
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.btnPrimary {
+  border-color: var(--pl-brand, #ef7b2b);
+  background: var(--pl-brand, #ef7b2b);
+  color: #fff;
+}
+.error {
+  margin: 0;
+  color: var(--ark-color-error-600, #dc2626);
+  font-size: 14px;
+  font-weight: 600;
+}
 /* 고객 서명 — 화면 전체 */
 .signPage {
   position: fixed;

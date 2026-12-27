@@ -3,6 +3,7 @@ import { StubNotificationProvider } from '../../notifications/notification.provi
 import { ContractModule } from '../contract/contract.module';
 import { EstimateModule } from '../estimate/estimate.module';
 import { LeadModule } from '../lead/lead.module';
+import { ContractPhotoService } from './contract-photo.service';
 import { EsignController, PublicSignController } from './esign.controller';
 import { EsignService } from './esign.service';
 
@@ -10,6 +11,6 @@ import { EsignService } from './esign.service';
 @Module({
   imports: [ContractModule, EstimateModule, LeadModule],
   controllers: [EsignController, PublicSignController],
-  providers: [EsignService, StubNotificationProvider],
+  providers: [EsignService, ContractPhotoService, StubNotificationProvider],
 })
 export class EsignModule {}

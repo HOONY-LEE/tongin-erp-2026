@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { api, ApiError } from '../../lib/api';
 import { formatPhone } from '../../lib/phone';
-import { Button, Modal, Spinner, useToast } from '../ui';
+import { Button, Checkbox, Modal, Spinner, useToast } from '../ui';
 import type { EstimateDetailData } from './types';
 import styles from './estimate.module.css';
 
@@ -17,6 +17,7 @@ interface Preview {
   paymentMode: { provider: 'TOSS' | 'MANUAL'; autoConfirm: boolean };
   smsVendor: string | null;
   problems: string[];
+  canPhoto: boolean;
 }
 interface SendResult {
   ok: boolean;
@@ -26,6 +27,8 @@ interface SendResult {
   link: string;
   account: string | null;
   message: string;
+  photos: number;
+  photoFailed: boolean;
 }
 
 const won = (v: number) => i18n.t('est.won', { v0: Math.round(v).toLocaleString() });
@@ -53,6 +56,7 @@ export function SendEstimateModal({
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<SendResult | null>(null);
   const [copied, setCopied] = useState(false);
+  const [photo, setPhoto] = useState(true);
 
   useEffect(() => {
     if (!open) return;
@@ -69,13 +73,18 @@ export function SendEstimateModal({
   const send = async () => {
     setSending(true);
     try {
-      const r = await api<SendResult>(`/estimates/${data.id}/send`, { method: 'POST' });
+      const r = await api<SendResult>(`/estimates/${data.id}/send`, {
+        method: 'POST',
+        body: JSON.stringify({ photo: photo && !!preview?.canPhoto }),
+      });
       setResult(r);
       onSent();
       toast(
-        r.ok
-          ? { type: 'success', title: t('est.sent') }
-          : { type: 'warning', title: t('est.smsFailed', { v0: r.reason ?? '' }) },
+        r.ok && r.photoFailed
+          ? { type: 'warning', title: t('est.photoFailed') }
+          : r.ok
+            ? { type: 'success', title: t('est.sent') }
+            : { type: 'warning', title: t('est.smsFailed', { v0: r.reason ?? '' }) },
       );
     } catch (e) {
       toast({ type: 'error', title: e instanceof ApiError ? e.message : t('est.sendFailed') });
@@ -184,6 +193,13 @@ export function SendEstimateModal({
             <span>{t('est.deposit')}</span>
             <b>{won(preview.depositAmount)}</b>
           </div>
+          {preview.canPhoto && (
+            <Checkbox
+              checked={photo}
+              onCheckedChange={(v) => setPhoto(v === true)}
+              label={t('est.photoToo')}
+            />
+          )}
           <ul className={styles.sendList}>
             <li>{t('est.sendNote1')}</li>
             <li>{t('est.sendNote2')}</li>

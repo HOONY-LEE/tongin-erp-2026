@@ -10,7 +10,7 @@ import { StepTabs, type StepDef } from '@web/components/estimate/parts';
 import { BasicTab } from '@web/components/estimate/BasicTab';
 import { ItemsTab } from '@web/components/estimate/ItemsTab';
 import { ContractMaker, OldDocsSheet, PaperSheet, useOldDocs } from './ContractMaker';
-import { DocPreview } from './DocPreview';
+import { DocPreview } from '@web/components/estimate/doc/DocPreview';
 import { MemoFab } from './MemoFab';
 import { usePhoneTitle, useShell } from './AppShell';
 import { AutoSaveProvider, useAutoSaveHost } from '@web/components/estimate/autoSave';
