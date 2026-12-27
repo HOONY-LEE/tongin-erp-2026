@@ -2,12 +2,12 @@ import i18n from '../../i18n';
 import { useTranslation } from 'react-i18next';
 import { useMemo, useState, useRef } from 'react';
 import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react';
-import { summarizeVolume, type MoveItemDef, type VolumeUnit } from '@tongin/shared';
+import { summarizeVolume, type VolumeUnit } from '@tongin/shared';
 import { api, ApiError } from '../../lib/api';
 import { Button, SegmentedControl, Select, useToast } from '../ui';
 import { SaveBar, UnitField } from './parts';
 import { roomLook } from './moveIcons';
-import { ItemSheet, RoomSheet } from './PickSheet';
+import { itemPad, ItemSheet, RoomSheet, type ItemDraft } from './PickSheet';
 import { useTabForm } from './useTabForm';
 import { toNum, type EstimateDetailData, type EstimateLine, type TabProps } from './types';
 import styles from './estimate.module.css';
@@ -152,7 +152,6 @@ export function ItemsTab({
     value: h.code,
     label: h.isActive ? h.name : t('est.inactive', { v0: h.name }),
   }));
-  const firstHandling = catalog.handlings[0]?.code ?? 'CARRY';
   // 물품을 저장한 적 없는 견적만 앱 설정의 단위를 따른다 — 적어 둔 견적의 물량이 바뀌지 않게
   const blank = !data.lines.length && !Number(data.totalTon ?? 0);
   const unit = (blank && unitPref) || form.unit;
@@ -204,28 +203,23 @@ export function ItemsTab({
     });
   };
 
-  /** 물품 한 줄 추가 — 사전에 있는 물품이면 이어 붙이고, 아니면 적은 이름 그대로. 줄 번호표를 돌려준다 */
-  const addRow = (roomUid: string, item: MoveItemDef | string) => {
-    const def = typeof item === 'string' ? itemByName.get(item) : item;
-    const uid = newUid(roomUid);
+  /** 창에서 적은 내용 → 줄. 사전에 있는 물품이면 이어 붙이고, 아니면 적은 이름 그대로 */
+  const fromDraft = (d: ItemDraft) => {
+    const def = itemByName.get(d.itemName);
+    return {
+      cbmItemId: def?.id ?? null,
+      itemName: d.itemName,
+      itemNameEng: def?.nameEng ?? '',
+      [valueKey]: d.value,
+      handling: d.handling,
+      memo: d.memo,
+    };
+  };
+  const addRow = (roomUid: string, d: ItemDraft) =>
     patchRoom(roomUid, (r) => ({
       ...r,
-      rows: [
-        ...r.rows,
-        {
-          uid,
-          cbmItemId: def?.id ?? null,
-          itemName: def?.name ?? (item as string),
-          itemNameEng: def?.nameEng ?? '',
-          cbm: '',
-          qty: '1',
-          handling: firstHandling,
-          memo: '',
-        },
-      ],
+      rows: [...r.rows, { cbm: '', qty: '1', ...fromDraft(d), uid: newUid(roomUid) }],
     }));
-    return uid;
-  };
   const removeRow = (roomUid: string, rowUid: string) =>
     patchRoom(roomUid, (r) => ({ ...r, rows: r.rows.filter((x) => x.uid !== rowUid) }));
 
@@ -372,7 +366,7 @@ export function ItemsTab({
 
       {form.rooms.map((room) => {
         const isOpen = open.has(room.uid);
-        const look = roomLook(room.roomKey);
+        const RoomIcon = roomLook(room.roomKey);
         const roomTotal = summarizeVolume(room.rows, { buckets, unit }).total;
         const count = room.rows.length;
         return (
@@ -391,8 +385,8 @@ export function ItemsTab({
               onClick={() => toggle(room.uid)}
               aria-expanded={isOpen}
             >
-              <span className={styles.roomNo} style={{ color: look.color }}>
-                <look.icon size={18} aria-hidden />
+              <span className={styles.roomIcon}>
+                <RoomIcon size={20} aria-hidden />
               </span>
               <span style={{ minWidth: 0 }}>
                 <div className={styles.roomName}>{room.name || t('est.roomName')}</div>
@@ -461,12 +455,7 @@ export function ItemsTab({
                       unit={unitText}
                       ariaLabel={`${row.itemName || t('est.item')} ${isTon ? t('est.qty') : t('est.v')}`}
                       placeholder={isTon ? '1' : '0'}
-                      // 옛 앱과 같은 바로 고르기 — 수량(톤 견적)은 1~5개, 부피는 0.5~3 CBM
-                      pad={
-                        isTon
-                          ? { kind: 'int', presets: [1, 2, 3, 4, 5] }
-                          : { kind: 'decimal', presets: [0.5, 1, 1.5, 2, 3] }
-                      }
+                      pad={itemPad(isTon)}
                       disabled={!canEdit}
                       onChange={(v) => patchRow(room.uid, row.uid, { [valueKey]: v })}
                     />
@@ -524,9 +513,18 @@ export function ItemsTab({
           roomName={pickRoom.name.trim() || t('est.roomName')}
           items={catalog.items}
           suggestIds={(pickRoom.roomKey && roomDefByCode.get(pickRoom.roomKey)?.itemIds) || []}
-          rows={pickRoom.rows}
-          onAdd={(item) => addRow(pickRoom.uid, item)}
-          onRemove={(uid) => removeRow(pickRoom.uid, uid)}
+          rows={pickRoom.rows.map((row) => ({
+            itemName: row.itemName,
+            value: row[valueKey],
+            handling: row.handling,
+            memo: row.memo,
+          }))}
+          unitText={unitText}
+          isTon={isTon}
+          handlings={handlingOptions}
+          onAdd={(d) => addRow(pickRoom.uid, d)}
+          onChange={(at, d) => patchRow(pickRoom.uid, pickRoom.rows[at].uid, fromDraft(d))}
+          onRemove={(at) => removeRow(pickRoom.uid, pickRoom.rows[at].uid)}
           onClose={() => setItemRoom([])}
         />
       )}

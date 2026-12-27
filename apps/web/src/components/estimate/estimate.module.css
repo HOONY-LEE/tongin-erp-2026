@@ -246,18 +246,6 @@
   text-align: left;
   cursor: pointer;
 }
-.roomNo {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: var(--ark-color-bg-muted);
-  font-size: calc(13px * var(--font-scale, 1));
-  font-weight: 700;
-  color: var(--ark-color-text-secondary);
-}
 .roomName {
   font-size: var(--ark-font-size-md);
   font-weight: 700;
@@ -809,4 +797,12 @@
   width: 100%;
   min-height: 48px;
   font-size: calc(15px * var(--font-scale, 1));
+}
+
+.roomIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  color: var(--ark-color-text);
 }
