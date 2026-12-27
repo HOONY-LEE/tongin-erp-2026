@@ -9,6 +9,7 @@ import { api, ApiError } from '../lib/api';
 import { filterQuery, LIST_LIMIT } from '../lib/serverFilter';
 import { useUpdatedAt } from '../lib/useUpdatedAt';
 import { useDetailParam } from '../lib/useDetailParam';
+import { useDemoLogin } from '../lib/demoAccounts';
 import {
   Badge,
   Button,
@@ -97,6 +98,8 @@ function DocLink({
 export default function PaymentConfirm() {
   const { t } = useTranslation();
   const toast = useToast();
+  /** 입금 시뮬레이션은 시연 서버에서만 보인다(실운영 서버는 받지도 않는다) */
+  const demo = useDemoLogin();
   const navigate = useNavigate();
   const { can } = useAuth();
   // 입금처리는 입금 수정 권한이 있는 사람만(없으면 상태만 본다)
@@ -344,11 +347,14 @@ export default function PaymentConfirm() {
               <Button variant="outline" size="sm" onClick={() => navigate(`/leads/${d.leadId}`)}>
                 {t('pay.viewLead')}
               </Button>
-              {!d.depositPaid && Boolean(d.depositAccount) && d.depositProvider !== 'TOSS' && (
-                <Button variant="outline" size="sm" onClick={() => simulate(d)}>
-                  {t('pay.simulate')}
-                </Button>
-              )}
+              {demo &&
+                !d.depositPaid &&
+                Boolean(d.depositAccount) &&
+                d.depositProvider !== 'TOSS' && (
+                  <Button variant="outline" size="sm" onClick={() => simulate(d)}>
+                    {t('pay.simulate')}
+                  </Button>
+                )}
               {!d.depositPaid && (
                 <Button variant="primary" size="sm" onClick={() => confirm(d, 'deposit')}>
                   {t('pay.confirmDeposit')}

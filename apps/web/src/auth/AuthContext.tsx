@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { FIELD_ROLES } from '@tongin/shared';
 import { ApiError, api, getToken, setToken } from '../lib/api';
+import { ForcePasswordChange } from '../components/account/ForcePasswordChange';
 import { resetAiActivity } from '../lib/aiActivity';
 
 // 마지막으로 확인된 로그인 정보 — 신호 없는 현장에서 앱을 열어도 로그인 화면으로 튕기지 않도록
@@ -19,6 +20,8 @@ export interface Principal {
   partnerId: string | null;
   /** 직책·직급(표시용) */
   positionName?: string | null;
+  /** 임시 비밀번호로 들어온 상태 — 바꾸기 전에는 다른 화면을 열지 않는다 */
+  mustChangePassword?: boolean;
   permissions: string[];
   scopes: {
     roleCode: string;
@@ -153,5 +156,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const can = (permission: string) =>
     !!user && (user.permissions.includes('*') || user.permissions.includes(permission));
 
-  return <Ctx.Provider value={{ user, loading, login, logout, can }}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={{ user, loading, login, logout, can }}>
+      {user?.mustChangePassword ? (
+        // 임시 비밀번호 — 자기 비밀번호로 바꾸기 전에는 다른 화면을 열지 않는다
+        <ForcePasswordChange loginId={user.loginId} onDone={loadMe} onLogout={logout} />
+      ) : (
+        children
+      )}
+    </Ctx.Provider>
+  );
 }

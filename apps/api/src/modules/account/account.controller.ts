@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -12,6 +13,7 @@ import {
 import { AccountService } from './account.service';
 import {
   AccountEmployeeDto,
+  AccountIdsDto,
   CheckLoginIdDto,
   CreateAccountDto,
   ResetAccountPasswordDto,
@@ -79,6 +81,14 @@ export class AccountController {
     @Body() dto: AccountEmployeeDto,
   ) {
     return this.accountService.setProfile(id, dto, user);
+  }
+
+  /** 기본 비밀번호를 아직 쓰는 계정(전체관리자) — 한 번에 40개까지 */
+  @Post('default-password/check')
+  @HttpCode(200)
+  @RequirePermissions('USER.UPDATE')
+  defaultPassword(@CurrentUser() user: AuthPrincipal, @Body() dto: AccountIdsDto) {
+    return this.accountService.defaultPasswordIds(dto.ids, user);
   }
 
   /** 비밀번호 재설정(관리자) — 본인 계정은 '내 비밀번호 바꾸기'로 */

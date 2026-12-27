@@ -3,6 +3,27 @@ import { defineNs } from './define';
 
 export default defineNs({
   ko: {
+    temp: {
+      btn: '임시 비밀번호 한꺼번에',
+      title: '기본 비밀번호 계정에 임시 비밀번호 내주기',
+      help: '처음 만들 때의 기본 비밀번호를 아직 쓰는 계정을 찾아, 계정마다 다른 임시 비밀번호로 바꿉니다. 받은 사람은 첫 로그인 때 자기 비밀번호로 바꿔야 합니다. 지금 로그인한 내 계정은 빼고 합니다.',
+      scan: '기본 비밀번호 계정 찾기',
+      scanning: '찾는 중… {{v0}} / {{v1}}',
+      found:
+        '기본 비밀번호를 쓰는 계정이 {{v0}}개 있습니다. 내주면 이 계정들은 기본 비밀번호로 더는 들어올 수 없습니다.',
+      none: '기본 비밀번호를 쓰는 계정이 없습니다.',
+      issue: '{{v0}}개 계정에 내주고 목록 받기',
+      issuing: '내주는 중… {{v0}} / {{v1}}',
+      done: '{{v0}}개 계정의 임시 비밀번호를 정하고 목록 파일을 내려받았습니다.',
+      failed: '{{v0}}개 계정은 바꾸지 못했습니다. 다시 찾아서 내주세요.',
+      keep: '임시 비밀번호는 서버에 남지 않습니다. 이 창을 닫기 전에 파일을 잘 보관하고, 각자에게 따로 알려 주세요.',
+      again: '목록 다시 받기',
+      close: '닫기',
+      colOrg: '소속',
+      colName: '이름',
+      colId: '아이디',
+      colPw: '임시 비밀번호',
+    },
     flt: { org: '소속', position: '직책', group: '권한 그룹', status: '상태', active: '사용' },
     scope: {
       OWN: '본인 담당',
@@ -194,6 +215,27 @@ export default defineNs({
     posAddBtn: '+ 직책 추가',
   },
   en: {
+    temp: {
+      btn: 'Temporary passwords',
+      title: 'Issue temporary passwords to default-password accounts',
+      help: 'Finds accounts still using the initial default password and gives each a different temporary password. Each person must set their own password at first sign-in. Your own account is skipped.',
+      scan: 'Find default-password accounts',
+      scanning: 'Checking… {{v0}} / {{v1}}',
+      found:
+        '{{v0}} accounts still use the default password. After issuing, they can no longer sign in with it.',
+      none: 'No account uses the default password.',
+      issue: 'Issue to {{v0}} accounts and download list',
+      issuing: 'Issuing… {{v0}} / {{v1}}',
+      done: 'Set temporary passwords for {{v0}} accounts and downloaded the list.',
+      failed: '{{v0}} accounts could not be changed. Find and issue again.',
+      keep: 'Temporary passwords are not kept on the server. Keep the file safe before closing and tell each person separately.',
+      again: 'Download list again',
+      close: 'Close',
+      colOrg: 'Unit',
+      colName: 'Name',
+      colId: 'Login ID',
+      colPw: 'Temporary password',
+    },
     flt: {
       org: 'Organization',
       position: 'Position',
@@ -394,6 +436,26 @@ export default defineNs({
     posAddBtn: '+ Add position',
   },
   zh: {
+    temp: {
+      btn: '批量临时密码',
+      title: '为使用默认密码的账号发放临时密码',
+      help: '查找仍在使用初始默认密码的账号，并为每个账号设置不同的临时密码。本人首次登录时必须改成自己的密码。当前登录的本人账号除外。',
+      scan: '查找默认密码账号',
+      scanning: '查找中… {{v0}} / {{v1}}',
+      found: '有 {{v0}} 个账号仍在使用默认密码。发放后这些账号将无法再用默认密码登录。',
+      none: '没有使用默认密码的账号。',
+      issue: '为 {{v0}} 个账号发放并下载名单',
+      issuing: '发放中… {{v0}} / {{v1}}',
+      done: '已为 {{v0}} 个账号设置临时密码并下载了名单文件。',
+      failed: '有 {{v0}} 个账号未能修改，请重新查找后发放。',
+      keep: '临时密码不会保存在服务器上。关闭窗口前请妥善保管文件，并分别告知本人。',
+      again: '重新下载名单',
+      close: '关闭',
+      colOrg: '所属',
+      colName: '姓名',
+      colId: '账号',
+      colPw: '临时密码',
+    },
     flt: { org: '所属', position: '职位', group: '权限组', status: '状态', active: '启用' },
     scope: {
       OWN: '本人负责',

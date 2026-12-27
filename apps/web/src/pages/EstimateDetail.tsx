@@ -201,8 +201,17 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
   const cancelLead = async (values: Record<string, unknown>) => {
     if (!data.lead) return;
     try {
-      await api(`/leads/${data.lead.id}/cancel`, { method: 'POST', body: JSON.stringify(values) });
-      toast({ type: 'success', title: t('est.canceled') });
+      const r = await api<{ refundDue?: number }>(`/leads/${data.lead.id}/cancel`, {
+        method: 'POST',
+        body: JSON.stringify(values),
+      });
+      // 이미 받은 돈이 있으면 환불을 챙기라고 알린다(계약·입금 대기·작업은 같이 취소된다)
+      toast({
+        type: r.refundDue ? 'warning' : 'success',
+        title: r.refundDue
+          ? `${t('est.canceled')} — ${t('est.canceledRefund', { v0: r.refundDue.toLocaleString() })}`
+          : t('est.canceled'),
+      });
       await load();
     } catch (e) {
       toast({ type: 'error', title: e instanceof ApiError ? e.message : t('common.saveFailed') });

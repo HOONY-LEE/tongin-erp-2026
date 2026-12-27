@@ -77,6 +77,8 @@ export class EsignService {
   async send(estimateId: string, principal?: AuthPrincipal) {
     const ctx = await this.load(estimateId, principal);
     if (ctx.problems.length) throw new BadRequestException(ctx.problems.join(' / '));
+    // 계좌를 못 내줄 상황이면 견적 상태·계약을 건드리기 전에 멈춘다
+    this.payments.assertReady();
     const { e, total, deposit } = ctx;
     const balance = round2(total - deposit);
     const expires = new Date(Date.now() + LINK_DAYS * 86_400_000);
