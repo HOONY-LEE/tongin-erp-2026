@@ -9,7 +9,16 @@ import s from './planner.module.css';
  * 내 프로필 단추 — 누르면 설정·CS works 열기·로그아웃 메뉴가 펼쳐진다.
  * 폰(위 오른쪽)은 둥근 단추만, 태블릿·PC는 이름까지. 자리가 없으면 위로 펼친다(사이드바 아래쪽).
  */
-export function ProfileMenu({ round, onSettings }: { round?: boolean; onSettings: () => void }) {
+export function ProfileMenu({
+  round,
+  onSettings,
+  beforeLogout,
+}: {
+  round?: boolean;
+  onSettings: () => void;
+  /** 로그아웃하기 전에 적던 내용을 저장한다 — false면 머문다 */
+  beforeLogout: () => Promise<boolean>;
+}) {
   const { t } = useTranslation();
   const { user, logout, can } = useAuth();
   const btn = useRef<HTMLButtonElement>(null);
@@ -123,7 +132,12 @@ export function ProfileMenu({ round, onSettings }: { round?: boolean; onSettings
                 {t('plan.set.toErp')}
               </button>
             )}
-            <button type="button" role="menuitem" data-danger="" onClick={run(logout)}>
+            <button
+              type="button"
+              role="menuitem"
+              data-danger=""
+              onClick={run(() => void beforeLogout().then((ok) => ok && logout()))}
+            >
               <LogOut size={20} aria-hidden />
               {t('plan.set.logout')}
             </button>

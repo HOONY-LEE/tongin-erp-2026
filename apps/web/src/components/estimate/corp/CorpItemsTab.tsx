@@ -140,7 +140,7 @@ export function CorpItemsTab({
     setSpacePick(false);
   };
 
-  const save = async () => {
+  const save = async (quiet = false): Promise<boolean> => {
     setSaving(true);
     try {
       const next = await api<CorpData>(`/estimates/${estimateId}/corp/items`, {
@@ -161,11 +161,21 @@ export function CorpItemsTab({
           })),
         }),
       });
-      accept(next);
+      // 저장하면 uid가 새로 매겨진다 — 펼쳐 둔 공간은 펼친 채로
+      const fresh = derive(next);
+      if (fresh.spaces.length === form.spaces.length)
+        setOpen((o) => {
+          const n = new Set(o);
+          form.spaces.forEach((s, i) => o.has(s.uid) && n.add(fresh.spaces[i].uid));
+          return n;
+        });
+      accept(next, fresh);
       onSaved(next);
-      toast({ type: 'success', title: t('corp.saved') });
+      if (!quiet) toast({ type: 'success', title: t('corp.saved') });
+      return true;
     } catch (e) {
       toast({ type: 'error', title: e instanceof ApiError ? e.message : t('corp.saveFailed') });
+      return false;
     } finally {
       setSaving(false);
     }
@@ -352,10 +362,11 @@ export function CorpItemsTab({
       />
 
       <SaveBar
+        step="items"
         dirty={dirty}
         saving={saving}
         canEdit={canEdit}
-        onSave={() => void save()}
+        onSave={save}
         onReset={reset}
       />
     </div>

@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { CalendarClock, ChevronLeft, FileText, Send, X } from 'lucide-react';
 import i18n from '@web/i18n';
 import { api, ApiError, openDocument } from '@web/lib/api';
 import { useAuth } from '@web/auth/AuthContext';
-import { DatePicker, PageSkeleton, useToast } from './ui';
+import { ConfirmModal, DatePicker, PageSkeleton, useToast } from './ui';
 import { StepTabs, type StepDef } from '@web/components/estimate/parts';
 import { BasicTab } from '@web/components/estimate/BasicTab';
 import { ItemsTab } from '@web/components/estimate/ItemsTab';
 import { MemoFab } from './MemoFab';
-import { usePhoneTitle } from './AppShell';
+import { RoomSheet } from './RoomSheet';
+import { usePhoneTitle, useShell } from './AppShell';
+import { AutoSaveProvider, useAutoSaveHost } from '@web/components/estimate/autoSave';
 import { useUnitPref } from './unitPref';
 import { CorpEstimate } from '@web/components/estimate/corp/CorpEstimate';
 import { OptionsTab } from '@web/components/estimate/OptionsTab';
@@ -162,7 +164,6 @@ export default function PlannerLeadDetail() {
   const { id } = useParams<{ id: string }>();
   const { t } = useTranslation();
   const toast = useToast();
-  const navigate = useNavigate();
   const { can } = useAuth();
   const { patch } = usePlanner();
   const [lead, setLead] = useState<Detail | null>(null);
@@ -183,6 +184,33 @@ export default function PlannerLeadDetail() {
   const backTo = (navState as { from?: string } | null)?.from === '/corp' ? '/corp' : '/leads';
   const tab = (STEPS.find((x) => x.key === params.get('tab'))?.key ?? 'basic') as StepKey;
   const setTab = (key: string) => setParams({ tab: key }, { replace: true, state: navState });
+
+  // 계약이 만들어지기 전에는 단계를 옮기거나 화면을 나갈 때 저절로 저장한다.
+  // 계약 뒤에는 저장마다 수정 이력이 남고 금액 변경은 결재로 올라가서, 버튼을 눌러 저장한다
+  const autoOn = !!est && !est.meta.contractNo;
+  const { value: auto, flush, hasUnsaved, discard } = useAutoSaveHost(autoOn);
+  const [leaveAsk, setLeaveAsk] = useState<{ answer: (leave: boolean) => void } | null>(null);
+  const { guard, go } = useShell();
+  useEffect(() => {
+    guard.current = async () => {
+      if (autoOn) await flush();
+      if (!hasUnsaved()) return true;
+      return new Promise((answer) => setLeaveAsk({ answer }));
+    };
+    return () => {
+      guard.current = null;
+    };
+  }, [guard, autoOn, flush, hasUnsaved]);
+  // 단계를 옮기면 맨 위부터 — 탭이 위에 고정돼 있어 내려간 자리에 남지 않게
+  const shownTab = params.get('tab');
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [shownTab]);
+  /** 견적서를 보거나 보내기 전에 — 적던 내용이 견적서에 들어가게 */
+  const saveFirst = async (then: () => void) => {
+    if (autoOn && (await flush())) return;
+    then();
+  };
 
   const loadLead = useCallback(async () => {
     const next = await api<Detail>(`/planner/leads/${id}`);
@@ -251,7 +279,7 @@ export default function PlannerLeadDetail() {
 
   // 기본정보 탭에서 방문일·이사일·주소를 고치면 왼쪽 요약도 같이 맞춘다
   const onSaved = (next: EstimateDetailData) => {
-    setEst(next);
+    setEst((e) => (e?.id === next.id ? next : e));
     void loadLead().catch(() => undefined);
   };
   const tabProps = { data: est as EstimateDetailData, canEdit, onSaved };
@@ -266,11 +294,14 @@ export default function PlannerLeadDetail() {
         type="button"
         className={s.btn}
         onClick={() =>
-          void openDocument(`/estimates/${est.id}/document`).catch((e) =>
-            toast({
-              type: 'error',
-              title: e instanceof ApiError ? e.message : t('est.docError'),
-            }),
+          void saveFirst(
+            () =>
+              void openDocument(`/estimates/${est.id}/document`).catch((e) =>
+                toast({
+                  type: 'error',
+                  title: e instanceof ApiError ? e.message : t('est.docError'),
+                }),
+              ),
           )
         }
       >
@@ -281,7 +312,7 @@ export default function PlannerLeadDetail() {
         <button
           type="button"
           className={`${s.btn} ${s.btnPrimary}`}
-          onClick={() => setSendOpen(true)}
+          onClick={() => void saveFirst(() => setSendOpen(true))}
         >
           <Send size={20} />
           {est.meta.sentAt || est.meta.signedAt ? t('plan.resendDoc') : t('plan.sendDoc')}
@@ -290,13 +321,72 @@ export default function PlannerLeadDetail() {
     </div>
   );
 
+  // 상담(방문) 예약 — 예약 전엔 '방문 예약 잡기' 단추, 예약 뒤엔 날짜만(눌러서 바꾸기)
+  const visitChip = lead.visitDate ? (
+    canVisit ? (
+      <button
+        type="button"
+        className={s.visitWhen}
+        onClick={() => setVisitOpen(true)}
+        aria-label={`${t('plan.visitChange')} — ${visitShort(lead)}`}
+      >
+        <CalendarClock size={16} aria-hidden />
+        {visitShort(lead)}
+      </button>
+    ) : (
+      <span className={s.visitWhen}>
+        <CalendarClock size={16} aria-hidden />
+        {visitShort(lead)}
+      </span>
+    )
+  ) : (
+    canVisit && (
+      <button
+        type="button"
+        className={`${s.btn} ${s.btnPrimary} ${s.visitBtn}`}
+        onClick={() => setVisitOpen(true)}
+      >
+        {t('plan.visitSet')}
+      </button>
+    )
+  );
+  const requests = (lead.customerRequest || lead.productNote) && (
+    <div className={s.requestBox}>
+      {lead.customerRequest && (
+        <div>
+          <b>{t('est.customerRequest')}</b>
+          <p>{lead.customerRequest}</p>
+        </div>
+      )}
+      {lead.productNote && (
+        <div>
+          <b>{t('plan.productNote')}</b>
+          <p>{lead.productNote}</p>
+        </div>
+      )}
+    </div>
+  );
+  /** 폰 — 기본정보 맨 아래에 붙는 방문 예약과 고객 요청사항(위쪽 이름 줄 대신) */
+  const phoneExtra = (
+    <div className={s.phoneBasic}>
+      {visitChip && (
+        <div className={s.phoneVisit}>
+          <b>{t('plan.visitTitle')}</b>
+          {visitChip}
+        </div>
+      )}
+      {requests}
+    </div>
+  );
+
   return (
-    <>
-      <div className={s.detailHead}>
+    <AutoSaveProvider value={auto}>
+      {/* 폰은 이름 줄 없이 위쪽 줄 바로 아래에 단계 탭 — 이름·상태는 기본정보에 있다 */}
+      <div className={`${s.detailHead} ${est ? s.headTablet : ''}`}>
         <button
           type="button"
           className={`${s.iconBtn} ${s.tabletUp}`}
-          onClick={() => navigate(backTo)}
+          onClick={() => go(backTo)}
           aria-label={t('plan.back')}
         >
           <ChevronLeft size={26} />
@@ -311,34 +401,7 @@ export default function PlannerLeadDetail() {
         <span className={`${s.detailNo} ${s.tabletUp}`}>{lead.leadNo}</span>
         {/* 상담(방문) 예약 — 이름 줄. 예약 전엔 '방문 예약 잡기' 단추 하나, 예약 뒤엔 날짜만(눌러서 바꾸기).
             예약하면 기본정보 상담일도 같이 바뀐다 */}
-        {lead.visitDate ? (
-          canVisit ? (
-            <button
-              type="button"
-              className={s.visitWhen}
-              onClick={() => setVisitOpen(true)}
-              aria-label={`${t('plan.visitChange')} — ${visitShort(lead)}`}
-            >
-              <CalendarClock size={16} aria-hidden />
-              {visitShort(lead)}
-            </button>
-          ) : (
-            <span className={s.visitWhen}>
-              <CalendarClock size={16} aria-hidden />
-              {visitShort(lead)}
-            </span>
-          )
-        ) : (
-          canVisit && (
-            <button
-              type="button"
-              className={`${s.btn} ${s.btnPrimary} ${s.visitBtn}`}
-              onClick={() => setVisitOpen(true)}
-            >
-              {t('plan.visitSet')}
-            </button>
-          )
-        )}
+        {visitChip}
       </div>
       {lead.status === 'CANCELED' && (
         <div className={s.offline}>
@@ -347,23 +410,8 @@ export default function PlannerLeadDetail() {
         </div>
       )}
 
-      {/* 상담 때 받은 요청·업체 특이사항 — 현장에서 바로 보게 */}
-      {(lead.customerRequest || lead.productNote) && (
-        <div className={s.requestBox}>
-          {lead.customerRequest && (
-            <div>
-              <b>{t('est.customerRequest')}</b>
-              <p>{lead.customerRequest}</p>
-            </div>
-          )}
-          {lead.productNote && (
-            <div>
-              <b>{t('plan.productNote')}</b>
-              <p>{lead.productNote}</p>
-            </div>
-          )}
-        </div>
-      )}
+      {/* 상담 때 받은 요청·업체 특이사항 — 폰은 기본정보 맨 아래에 */}
+      {requests && <div className={est ? s.headTablet : ''}>{requests}</div>}
       {est && (
         <MemoFab
           key={est.id}
@@ -382,7 +430,7 @@ export default function PlannerLeadDetail() {
             canEdit={canEdit}
             priceLocked={!!signedLock}
             panelClassName={s.estimatePanel}
-            extra={{ cost: docActions }}
+            extra={{ basic: phoneExtra, cost: docActions }}
             onSaved={() => {
               void loadEstimate();
               void loadLead().catch(() => undefined);
@@ -390,13 +438,24 @@ export default function PlannerLeadDetail() {
           />
         ) : est ? (
           <>
-            <StepTabs steps={STEPS} value={tab} onChange={setTab} dirty={dirty} />
+            <StepTabs
+              steps={STEPS}
+              value={tab}
+              onChange={(k) => auto.move(k, setTab)}
+              dirty={dirty}
+            />
             <div className={s.estimateBody}>
               <div className={s.estimatePanel} hidden={tab !== 'basic'}>
                 <BasicTab {...tabProps} onDirtyChange={dirtyHandlers.basic} />
+                {phoneExtra}
               </div>
               <div className={s.estimatePanel} hidden={tab !== 'items'}>
-                <ItemsTab {...tabProps} unitPref={unitPref} onDirtyChange={dirtyHandlers.items} />
+                <ItemsTab
+                  {...tabProps}
+                  unitPref={unitPref}
+                  roomPicker={(p) => <RoomSheet {...p} />}
+                  onDirtyChange={dirtyHandlers.items}
+                />
               </div>
               <div className={s.estimatePanel} hidden={tab !== 'options'}>
                 <OptionsTab
@@ -460,6 +519,22 @@ export default function PlannerLeadDetail() {
           }}
         />
       )}
-    </>
+      <ConfirmModal
+        open={!!leaveAsk}
+        title={t('plan.leaveTitle')}
+        message={t('plan.leaveAsk')}
+        confirmLabel={t('plan.leaveGo')}
+        danger
+        onConfirm={() => {
+          discard();
+          leaveAsk?.answer(true);
+          setLeaveAsk(null);
+        }}
+        onClose={() => {
+          leaveAsk?.answer(false);
+          setLeaveAsk(null);
+        }}
+      />
+    </AutoSaveProvider>
   );
 }

@@ -1,11 +1,12 @@
 import i18n from '../../i18n';
 import { useTranslation } from 'react-i18next';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useRef, type ReactNode } from 'react';
 import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react';
 import { summarizeVolume, type MoveItemDef, type VolumeUnit } from '@tongin/shared';
 import { api, ApiError } from '../../lib/api';
 import { Button, SegmentedControl, Select, useToast } from '../ui';
 import { SaveBar, UnitField } from './parts';
+import { roomLook } from './roomIcons';
 import { useTabForm } from './useTabForm';
 import { toNum, type EstimateDetailData, type EstimateLine, type TabProps } from './types';
 import styles from './estimate.module.css';
@@ -126,7 +127,14 @@ export function ItemsTab({
   onSaved,
   onDirtyChange,
   unitPref,
+  roomPicker,
 }: TabProps & {
+  /** 방 추가 창을 화면이 따로 그린다(통인 FIELD — 아래에서 올라오는 창). 주면 '방 추가' 단추만 보인다 */
+  roomPicker?: (p: {
+    rooms: { code: string; name: string }[];
+    onPick: (code: string | null, name: string) => void;
+    onClose: () => void;
+  }) => ReactNode;
   /** 앱 설정에서 고른 단위 — 주면 이 화면에 CBM·톤 고르기를 띄우지 않는다(통인 FIELD) */
   unitPref?: VolumeUnit;
 }) {
@@ -135,6 +143,9 @@ export function ItemsTab({
   const { form, setForm, dirty, reset, accept } = useTabForm(data, derive, onDirtyChange);
   const [saving, setSaving] = useState(false);
   const [newRoomName, setNewRoomName] = useState('');
+  const [picking, setPicking] = useState(false);
+  /** 방금 넣은 방 — 화면 가운데로 데려온다 */
+  const added = useRef<string | null>(null);
   const catalog = data.moveCatalog;
   const itemByName = useMemo(() => new Map(catalog.items.map((i) => [i.name, i])), [catalog]);
   const itemById = useMemo(() => new Map(catalog.items.map((i) => [i.id, i])), [catalog]);
@@ -230,6 +241,7 @@ export function ItemsTab({
       { uid, roomKey, name: roomKey ? nextRoomName(name, rooms) : name, rows: [] },
     ]);
     setOpen((s) => new Set(s).add(uid));
+    if (roomPicker) added.current = uid;
   };
   const removeRoom = (roomUid: string) =>
     setRooms((rooms) => rooms.filter((r) => r.uid !== roomUid));
@@ -239,10 +251,10 @@ export function ItemsTab({
   const unnamedRoom = form.rooms.some((r) => !r.name.trim());
   const canSave = !unnamedItem && !unnamedRoom;
 
-  const save = async () => {
+  const save = async (quiet = false): Promise<boolean> => {
     if (unnamedItem || unnamedRoom) {
       toast({ type: 'warning', title: t(unnamedRoom ? 'est.roomNameReq' : 'est.itemNameReq') });
-      return;
+      return false;
     }
     setSaving(true);
     try {
@@ -269,11 +281,21 @@ export function ItemsTab({
           })),
         }),
       });
+      // 저장하면 방 번호표(uid)가 새로 매겨진다 — 펼쳐 둔 방은 펼친 채로
+      const fresh = derive(next).rooms;
+      if (fresh.length === form.rooms.length)
+        setOpen((s) => {
+          const n = new Set(s);
+          form.rooms.forEach((r, i) => s.has(r.uid) && n.add(fresh[i].uid));
+          return n;
+        });
       accept(next);
       onSaved(next);
-      toast({ type: 'success', title: t('est.itemsSaved') });
+      if (!quiet) toast({ type: 'success', title: t('est.itemsSaved') });
+      return true;
     } catch (e) {
       toast({ type: 'error', title: e instanceof ApiError ? e.message : t('est.saveFailed') });
+      return false;
     } finally {
       setSaving(false);
     }
@@ -345,6 +367,7 @@ export function ItemsTab({
 
       {form.rooms.map((room, ri) => {
         const isOpen = open.has(room.uid);
+        const look = roomLook(room.roomKey);
         const roomTotal = summarizeVolume(room.rows, { buckets, unit }).total;
         const count = room.rows.length;
         const def = room.roomKey ? roomDefByCode.get(room.roomKey) : undefined;
@@ -354,14 +377,28 @@ export function ItemsTab({
           .map((id) => itemById.get(id))
           .filter((it): it is MoveItemDef => !!it);
         return (
-          <section key={room.uid} className={styles.room}>
+          <section
+            key={room.uid}
+            className={styles.room}
+            ref={(el) => {
+              if (!el || added.current !== room.uid) return;
+              added.current = null;
+              el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            }}
+          >
             <button
               type="button"
               className={styles.roomHead}
               onClick={() => toggle(room.uid)}
               aria-expanded={isOpen}
             >
-              <span className={styles.roomNo}>{ri + 1}</span>
+              {roomPicker ? (
+                <span className={styles.roomNo} style={{ color: look.color }}>
+                  <look.icon size={18} aria-hidden />
+                </span>
+              ) : (
+                <span className={styles.roomNo}>{ri + 1}</span>
+              )}
               <span style={{ minWidth: 0 }}>
                 <div className={styles.roomName}>{room.name || t('est.roomName')}</div>
               </span>
@@ -485,7 +522,23 @@ export function ItemsTab({
         );
       })}
 
-      {canEdit && (
+      {canEdit && roomPicker && (
+        <>
+          <button type="button" className={styles.roomAddBtn} onClick={() => setPicking(true)}>
+            <Plus size={20} aria-hidden /> {t('est.roomAdd')}
+          </button>
+          {picking &&
+            roomPicker({
+              rooms: catalog.rooms,
+              onPick: (code, name) => {
+                addRoom(code, name);
+                setPicking(false);
+              },
+              onClose: () => setPicking(false),
+            })}
+        </>
+      )}
+      {canEdit && !roomPicker && (
         <div className={styles.roomAdd}>
           <div className={styles.suggest}>
             <span className={styles.suggestLabel}>{t('est.roomQuick')}</span>
@@ -529,6 +582,7 @@ export function ItemsTab({
       )}
 
       <SaveBar
+        step="items"
         dirty={dirty}
         saving={saving}
         canEdit={canEdit}

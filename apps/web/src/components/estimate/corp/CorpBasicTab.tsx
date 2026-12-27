@@ -94,10 +94,10 @@ export function CorpBasicTab({ estimateId, data, canEdit, onSaved, onDirtyChange
     !!form.workDate1 &&
     !!form.quoteDate;
 
-  const save = async () => {
+  const save = async (quiet = false): Promise<boolean> => {
     if (!ok) {
       toast({ type: 'warning', title: t('corp.needBasic') });
-      return;
+      return false;
     }
     setSaving(true);
     try {
@@ -113,9 +113,11 @@ export function CorpBasicTab({ estimateId, data, canEdit, onSaved, onDirtyChange
       });
       accept(next);
       onSaved(next);
-      toast({ type: 'success', title: t('corp.saved') });
+      if (!quiet) toast({ type: 'success', title: t('corp.saved') });
+      return true;
     } catch (e) {
       toast({ type: 'error', title: e instanceof ApiError ? e.message : t('corp.saveFailed') });
+      return false;
     } finally {
       setSaving(false);
     }
@@ -290,10 +292,12 @@ export function CorpBasicTab({ estimateId, data, canEdit, onSaved, onDirtyChange
       </fieldset>
 
       <SaveBar
+        step="basic"
+        soft
         dirty={dirty}
         saving={saving}
         canEdit={canEdit}
-        onSave={() => void save()}
+        onSave={save}
         onReset={reset}
         canSave={ok}
       />

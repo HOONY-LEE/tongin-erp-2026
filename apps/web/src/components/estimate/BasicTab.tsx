@@ -101,7 +101,7 @@ export function BasicTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
   // 고객명을 고칠 수 있으면 비워 둔 채 저장할 수 없다
   const canSave = !canEditCustomer || !!form.customerName.trim();
 
-  const save = async () => {
+  const save = async (quiet = false): Promise<boolean> => {
     setSaving(true);
     try {
       const base = derive(data);
@@ -136,12 +136,14 @@ export function BasicTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
       });
       accept(next);
       onSaved(next);
-      toast({ type: 'success', title: t('est.basicSaved') });
+      if (!quiet) toast({ type: 'success', title: t('est.basicSaved') });
+      return true;
     } catch (e) {
       toast({
         type: 'error',
         title: e instanceof ApiError || e instanceof Error ? e.message : t('est.saveFailed'),
       });
+      return false;
     } finally {
       setSaving(false);
     }
@@ -272,6 +274,7 @@ export function BasicTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
       </label>
 
       <SaveBar
+        step="basic"
         dirty={dirty}
         saving={saving}
         canEdit={canEdit}

@@ -84,7 +84,7 @@ export function SummaryTab({ data, canEdit, onSaved, onDirtyChange, lockedReason
   const set = <K extends keyof AmountForm>(k: K, v: AmountForm[K]) =>
     setForm((f) => ({ ...f, [k]: v }));
 
-  const save = async () => {
+  const save = async (quiet = false): Promise<boolean> => {
     setSaving(true);
     try {
       const n = (v: string) => (v === '' ? undefined : toNum(v));
@@ -105,13 +105,12 @@ export function SummaryTab({ data, canEdit, onSaved, onDirtyChange, lockedReason
         !requested && next.meta ? next : await api<EstimateDetailData>(`/estimates/${data.id}`);
       accept(fresh);
       onSaved(fresh);
-      toast(
-        requested
-          ? { type: 'info', title: requested }
-          : { type: 'success', title: t('est.amountSaved') },
-      );
+      if (requested) toast({ type: 'info', title: requested });
+      else if (!quiet) toast({ type: 'success', title: t('est.amountSaved') });
+      return true;
     } catch (e) {
       toast({ type: 'error', title: e instanceof ApiError ? e.message : t('est.saveFailed') });
+      return false;
     } finally {
       setSaving(false);
     }
@@ -317,6 +316,7 @@ export function SummaryTab({ data, canEdit, onSaved, onDirtyChange, lockedReason
           부품·서버는 그대로 두었으니 이 자리에 <EstimateFiles estimateId={data.id} canEdit={canEdit || !!lockedReason} /> 를 다시 넣으면 된다 */}
 
       <SaveBar
+        step="summary"
         lockedReason={lockedReason}
         dirty={dirty}
         saving={saving}

@@ -1,7 +1,9 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Check } from 'lucide-react';
 import { Button, NumberPad, usesNumberPad, type NumberPadKind } from '../ui';
 import { PHONE_Q, useMediaQuery } from '../../lib/useMediaQuery';
+import { useAutoSaveStep, type SaveFn } from './autoSave';
 import styles from './estimate.module.css';
 
 export interface StepDef {
@@ -155,6 +157,8 @@ export function UnitField({
 
 /** 탭 맨 아래에 붙어 따라오는 저장 바 */
 export function SaveBar({
+  step,
+  soft = false,
   dirty,
   saving,
   canEdit,
@@ -164,10 +168,14 @@ export function SaveBar({
   lockedReason,
   canSave = true,
 }: {
+  /** 단계 이름 — 자동 저장이 저장 못 한 단계로 되돌릴 때 쓴다 */
+  step: string;
+  /** 필수 칸이 비었어도 다른 단계로 옮길 수 있다(저장은 채운 뒤에) */
+  soft?: boolean;
   dirty: boolean;
   saving: boolean;
   canEdit: boolean;
-  onSave: () => void;
+  onSave: SaveFn;
   onReset: () => void;
   hint?: ReactNode;
   /** 권한은 있지만 지금은 고칠 수 없는 이유(예: 고객 서명 완료) */
@@ -176,10 +184,39 @@ export function SaveBar({
   canSave?: boolean;
 }) {
   const { t } = useTranslation();
+  const auto = useAutoSaveStep(
+    step,
+    { dirty, canSave, soft, save: onSave },
+    saving,
+    canEdit && !lockedReason,
+  );
   if (!canEdit || lockedReason) {
     return (
       <div className={styles.saveBar}>
         <span className={styles.saveHint}>{lockedReason ?? t('est.readonly')}</span>
+      </div>
+    );
+  }
+  if (auto.enabled) {
+    return (
+      <div className={styles.saveBar}>
+        <span className={styles.saveHint}>
+          {saving
+            ? t('est.saving')
+            : dirty
+              ? t(canSave ? 'est.autoPending' : 'est.autoNeed')
+              : hint}
+        </span>
+        {auto.saved && !saving && (
+          <span className={styles.autoSaved} role="status">
+            <Check size={15} aria-hidden /> {t('est.autoSaved')}
+          </span>
+        )}
+        {dirty && (
+          <Button variant="ghost" onClick={onReset} disabled={saving}>
+            {t('est.revert')}
+          </Button>
+        )}
       </div>
     );
   }
@@ -191,7 +228,11 @@ export function SaveBar({
           {t('est.revert')}
         </Button>
       )}
-      <Button variant="primary" onClick={onSave} disabled={!dirty || !canSave || saving}>
+      <Button
+        variant="primary"
+        onClick={() => void onSave()}
+        disabled={!dirty || !canSave || saving}
+      >
         {saving ? t('est.saving') : t('est.save')}
       </Button>
     </div>

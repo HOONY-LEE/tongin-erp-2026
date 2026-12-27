@@ -148,7 +148,7 @@ export function OptionsTab({
       options: { ...f.options, [id]: { ...f.options[id], selected: false } },
     }));
 
-  const save = async () => {
+  const save = async (quiet = false): Promise<boolean> => {
     setSaving(true);
     try {
       const side = (s: SideCondition) => ({
@@ -188,13 +188,12 @@ export function OptionsTab({
       const fresh = requested ? await api<EstimateDetailData>(`/estimates/${data.id}`) : next;
       accept(fresh);
       onSaved(fresh);
-      toast(
-        requested
-          ? { type: 'info', title: requested }
-          : { type: 'success', title: t('est.optionsSaved') },
-      );
+      if (requested) toast({ type: 'info', title: requested });
+      else if (!quiet) toast({ type: 'success', title: t('est.optionsSaved') });
+      return true;
     } catch (e) {
       toast({ type: 'error', title: e instanceof ApiError ? e.message : t('est.saveFailed') });
+      return false;
     } finally {
       setSaving(false);
     }
@@ -377,6 +376,7 @@ export function OptionsTab({
       )}
 
       <SaveBar
+        step="options"
         lockedReason={lockedReason}
         dirty={dirty}
         saving={saving}

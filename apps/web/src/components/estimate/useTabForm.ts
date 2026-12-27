@@ -30,10 +30,14 @@ export function useTabForm<T>(
 
   const reset = useCallback(() => setForm(base), [base]);
   /** 저장 직후 — 서버가 돌려준 값이 곧 새 기준이므로 폼도 그 값으로 맞춘다 */
-  const accept = useCallback((next: EstimateDetailData) => {
+  // 저장을 시작한 뒤 더 고친 내용이 있으면 덮지 않는다(그대로 '저장 안 됨'으로 남는다)
+  const formRef = useRef(form);
+  formRef.current = form;
+  const accept = (next: EstimateDetailData) => {
+    if (formRef.current !== form) return;
     dirtyRef.current = false;
     setForm(deriveRef.current(next));
-  }, []);
+  };
 
   return { form, setForm, dirty, reset, accept };
 }

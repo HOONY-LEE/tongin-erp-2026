@@ -203,7 +203,7 @@ export function CorpCostTab({
       return { ...s, rows };
     });
 
-  const save = async () => {
+  const save = async (quiet = false): Promise<boolean> => {
     setSaving(true);
     try {
       const next = await api<CorpData>(`/estimates/${estimateId}/corp/cost`, {
@@ -232,9 +232,11 @@ export function CorpCostTab({
       });
       accept(next);
       onSaved(next);
-      toast({ type: 'success', title: t('corp.saved') });
+      if (!quiet) toast({ type: 'success', title: t('corp.saved') });
+      return true;
     } catch (e) {
       toast({ type: 'error', title: e instanceof ApiError ? e.message : t('corp.saveFailed') });
+      return false;
     } finally {
       setSaving(false);
     }
@@ -429,11 +431,12 @@ export function CorpCostTab({
       )}
 
       <SaveBar
+        step="cost"
         dirty={dirty}
         saving={saving}
         canEdit={canEdit}
         hint={priceLocked ? t('est.signedPriceHint') : undefined}
-        onSave={() => void save()}
+        onSave={save}
         onReset={reset}
       />
     </div>

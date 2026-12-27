@@ -27,9 +27,13 @@ export function useCorpForm<T>(
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
 
   const reset = useCallback(() => setForm(base), [base]);
-  const accept = useCallback((next: CorpData) => {
+  // 저장을 시작한 뒤 더 고친 내용이 있으면 덮지 않는다(그대로 '저장 안 됨'으로 남는다)
+  const formRef = useRef(form);
+  formRef.current = form;
+  const accept = (next: CorpData, derived?: T) => {
+    if (formRef.current !== form) return;
     dirtyRef.current = false;
-    setForm(deriveRef.current(next));
-  }, []);
+    setForm(derived ?? deriveRef.current(next));
+  };
   return { form, setForm, dirty, reset, accept };
 }
