@@ -1,0 +1,149 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Lock, NotebookPen, X } from 'lucide-react';
+import { api, ApiError } from '@web/lib/api';
+import { useToast } from './ui';
+import s from './planner.module.css';
+
+/**
+ * 견적 메모 — 오른쪽 아래에 떠 있는 단추를 누르면 메모장이 열리고, 닫으면 저절로 저장된다.
+ * 직원만 본다(고객 견적서·계약서에 나오지 않는다). 저장이 안 되면 적던 글을 그대로 둔 채 다시 연다.
+ */
+export function MemoFab({
+  estimateId,
+  memo,
+  canEdit,
+  onSaved,
+}: {
+  estimateId: string;
+  memo: string | null;
+  canEdit: boolean;
+  onSaved: (memo: string | null) => void;
+}) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  /** 적던 글 — 손대지 않았으면 null(서버 메모를 그대로 보여 준다) */
+  const [draft, setDraft] = useState<string | null>(null);
+  const text = draft ?? memo ?? '';
+
+  // 저장은 한 번에 하나씩 차례로 — 늦게 끝난 옛 저장이 새 글을 덮지 않게
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const latest = useRef({ draft, memo, onSaved });
+  latest.current = { draft, memo, onSaved };
+  const alive = useRef(true);
+  /** 마지막으로 저장을 맡긴 글 — 같은 글을 두 번 보내지 않게 */
+  const sent = useRef<string | null>(null);
+
+  const save = useCallback(
+    (quiet = false) => {
+      const { draft: now, memo: before } = latest.current;
+      if (now === null || now === sent.current) return;
+      if (sent.current === null && now.trim() === (before ?? '')) {
+        setDraft(null);
+        return;
+      }
+      sent.current = now;
+      queue.current = queue.current.then(async () => {
+        try {
+          const r = await api<{ memo: string | null }>(`/estimates/${estimateId}/memo`, {
+            method: 'PUT',
+            body: JSON.stringify({ memo: now }),
+            // 앱을 내리거나 화면을 떠나도 끝까지 보낸다
+            keepalive: true,
+          });
+          if (sent.current === now) sent.current = null;
+          latest.current.onSaved(r.memo);
+          setDraft((d) => (d === now ? null : d));
+          if (!quiet) toast({ type: 'success', title: t('est.memoSaved') });
+        } catch (e) {
+          if (sent.current === now) sent.current = null;
+          toast({ type: 'error', title: e instanceof ApiError ? e.message : t('est.saveFailed') });
+          if (alive.current) setOpen(true);
+        }
+      });
+    },
+    [estimateId, t, toast],
+  );
+  const saveRef = useRef(save);
+  saveRef.current = save;
+
+  const close = () => {
+    setOpen(false);
+    save();
+  };
+
+  // 메모장을 연 채로 앱을 내리거나 다른 화면으로 가도 저장한다
+  useEffect(() => {
+    alive.current = true;
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') saveRef.current(true);
+    };
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      alive.current = false;
+      document.removeEventListener('visibilitychange', onHide);
+      saveRef.current(true);
+    };
+  }, []);
+
+  if (!canEdit && !memo) return null;
+  return (
+    <>
+      <button
+        type="button"
+        className={s.memoFab}
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
+        aria-label={memo ? `${t('est.memoTitle')} — ${t('est.memoHas')}` : t('est.memoTitle')}
+      >
+        <NotebookPen size={24} aria-hidden />
+        {memo && <span className={s.memoFabDot} aria-hidden />}
+      </button>
+      {open && (
+        <div
+          className={s.overlay}
+          onClick={close}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && !e.nativeEvent.isComposing) close();
+          }}
+        >
+          <div
+            className={s.sheet}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('est.memoTitle')}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={s.sheetHead}>
+              <h2 className={s.sheetTitle}>{t('est.memoTitle')}</h2>
+              <button
+                type="button"
+                className={s.iconBtn}
+                onClick={close}
+                aria-label={t('plan.close')}
+              >
+                <X size={22} />
+              </button>
+            </div>
+            <textarea
+              className={s.memoPad}
+              maxLength={4000}
+              value={text}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder={t('est.memoPh')}
+              aria-label={t('est.memoTitle')}
+              readOnly={!canEdit}
+              // 이미 적힌 메모는 먼저 읽게 두고(자판이 가리지 않게), 빈 메모면 바로 적게
+              autoFocus={canEdit && !text}
+            />
+            <div className={s.memoHint}>
+              <Lock size={13} aria-hidden /> {t('est.memoStaffOnly')}
+              {canEdit && ` · ${t('est.memoAuto')}`}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

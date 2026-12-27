@@ -9,9 +9,9 @@ import { DatePicker, PageSkeleton, useToast } from './ui';
 import { StepTabs, type StepDef } from '@web/components/estimate/parts';
 import { BasicTab } from '@web/components/estimate/BasicTab';
 import { ItemsTab } from '@web/components/estimate/ItemsTab';
+import { MemoFab } from './MemoFab';
 import { usePhoneTitle } from './AppShell';
 import { useUnitPref } from './unitPref';
-import { EstimateMemo } from '@web/components/estimate/EstimateMemo';
 import { CorpEstimate } from '@web/components/estimate/corp/CorpEstimate';
 import { OptionsTab } from '@web/components/estimate/OptionsTab';
 import { SummaryTab } from '@web/components/estimate/SummaryTab';
@@ -365,7 +365,8 @@ export default function PlannerLeadDetail() {
         </div>
       )}
       {est && (
-        <EstimateMemo
+        <MemoFab
+          key={est.id}
           estimateId={est.id}
           memo={est.memo}
           canEdit={can('ESTIMATE.UPDATE')}
@@ -373,7 +374,7 @@ export default function PlannerLeadDetail() {
         />
       )}
 
-      <section className={s.estimate}>
+      <section className={`${s.estimate} ${s.withMemoFab}`}>
         {est?.estimateForm === 'B2B' ? (
           // 기업이전 — 옛 '기업이전 견적서'와 같은 3단계(기본정보·물품정보·산출내역서)
           <CorpEstimate
