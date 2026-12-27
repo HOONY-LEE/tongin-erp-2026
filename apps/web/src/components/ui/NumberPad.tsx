@@ -91,6 +91,7 @@ function appendKey(cur: string, key: string, money: boolean): string {
 /**
  * 창 없이 화면 안에 바로 놓는 숫자판 — 물품 추가 창처럼 다른 칸과 함께 쓸 때.
  * 누를 때마다 바로 값이 바뀐다(확인 없음). 처음 누른 숫자는 있던 값을 덮어쓴다.
+ * 소수(decimal)는 지우기 키가 자리에 없어 창 아래 단추줄에 EraseButton을 함께 놓는다.
  */
 export function InlineNumberPad({
   value,
@@ -112,8 +113,17 @@ export function InlineNumberPad({
   // 화면이 다시 그려지기 전에 연달아 눌러도 빠지지 않게 방금 값을 들고 있는다
   const now = useRef(value);
   now.current = value;
+  // 밖(창 아래 지우기 단추)에서 바뀐 값은 이어 쓴다
+  const mine = useRef(value);
+  useEffect(() => {
+    if (value !== mine.current) {
+      mine.current = value;
+      touched.current = true;
+    }
+  }, [value]);
   const put = (v: string) => {
     touched.current = true;
+    mine.current = v;
     now.current = v;
     onChange(v);
   };
@@ -143,16 +153,6 @@ export function InlineNumberPad({
         <span className={styles.inlineLabel}>{label}</span>
         <output className={styles.value}>{value || '0'}</output>
         <span className={styles.unit}>{unit}</span>
-        {kind === 'decimal' && (
-          <button
-            type="button"
-            className={styles.inlineBack}
-            onClick={() => press('back')}
-            aria-label={t('numpad.back')}
-          >
-            <Delete size={24} />
-          </button>
-        )}
       </div>
       {!!presets?.length && (
         <div className={styles.chips}>
@@ -162,6 +162,7 @@ export function InlineNumberPad({
               type="button"
               className={styles.chip}
               onClick={() => {
+                mine.current = String(v);
                 onChange(String(v));
                 // 고른 뒤 숫자를 누르면 이어 쓰지 않고 새로 쓴다
                 touched.current = false;
@@ -193,6 +194,21 @@ export function InlineNumberPad({
         ))}
       </div>
     </div>
+  );
+}
+
+/** 숫자 한 자리 지우기 — 숫자판이 있는 창의 아래 단추줄 왼쪽 */
+export function EraseButton({ onClick }: { onClick: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <button
+      type="button"
+      className={`${styles.backBtn} ${styles.erase}`}
+      onClick={onClick}
+      aria-label={t('numpad.back')}
+    >
+      <Delete size={26} />
+    </button>
   );
 }
 

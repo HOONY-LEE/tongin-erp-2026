@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { Check, ChevronLeft, PencilLine, Plus, X, type LucideIcon } from 'lucide-react';
 import type { MoveItemDef } from '@tongin/shared';
 import { itemLook, roomLook } from './moveIcons';
-import { InlineNumberPad, usesNumberPad, useToast } from '../ui';
+import { EraseButton, InlineNumberPad, usesNumberPad, useToast } from '../ui';
 import { UnitField, type PadOptions } from './parts';
 import p from './PickSheet.module.css';
 
@@ -243,16 +243,20 @@ export function ItemFoot({
   step,
   disabled,
   onRemove,
+  onErase,
 }: {
   formId: string;
   step: 1 | 2;
   disabled: boolean;
   /** 이미 넣은 물품일 때만 */
   onRemove?: () => void;
+  /** 소수 숫자판(부피)을 적는 중일 때만 — 숫자 한 자리 지우기 */
+  onErase?: () => void;
 }) {
   const { t } = useTranslation();
   return (
     <div className={p.actions}>
+      {onErase && usesNumberPad() && <EraseButton onClick={onErase} />}
       {onRemove && (
         <button type="button" className={p.takeOut} onClick={onRemove}>
           {t('est.itemTakeOut')}
@@ -492,6 +496,11 @@ export function ItemSheet({
           formId={`${listId}-form`}
           step={step}
           disabled={!name}
+          onErase={
+            step === 1 && !isTon
+              ? () => setEdit((e) => e && { ...e, d: { ...e.d, value: e.d.value.slice(0, -1) } })
+              : undefined
+          }
           onRemove={
             at === null
               ? undefined

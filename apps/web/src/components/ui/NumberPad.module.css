@@ -193,6 +193,11 @@
 .resetBtn {
   color: var(--ark-color-text-secondary);
 }
+/* 물품 추가 창 아래 — '다음' 단추와 높이를 맞춘다 */
+.erase {
+  flex: 0 0 34%;
+  height: 48px;
+}
 .okBtn {
   flex: 2;
   height: 56px;
@@ -212,11 +217,12 @@
 /* 창 없이 화면 안에 놓는 숫자판 — 다른 칸과 같이 한 화면에 들어가게 낮다 */
 .inline .display {
   align-items: center;
-  margin-bottom: 8px;
-  padding: 6px 14px;
+  min-height: 72px;
+  margin-bottom: 10px;
+  padding: 8px 16px;
 }
 .inline .value {
-  font-size: calc(26px * var(--font-scale, 1));
+  font-size: calc(34px * var(--font-scale, 1));
 }
 .inlineLabel {
   margin-right: auto;
@@ -224,26 +230,13 @@
   font-weight: 600;
   color: var(--ark-color-text-secondary);
 }
-.inlineBack {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 36px;
-  margin-right: -8px;
-  border: none;
-  background: none;
-  color: var(--ark-color-text-secondary);
-  cursor: pointer;
-}
 .inline .chips {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 .inline .chip {
-  justify-content: center;
-  padding: 0 4px;
+  height: 30px;
+  padding: 0 11px;
+  font-size: calc(13px * var(--font-scale, 1));
 }
 .inline .keys {
   gap: 6px;
@@ -257,10 +250,11 @@
 }
 @media (max-height: 740px) {
   .inline .display {
-    padding: 2px 14px;
+    min-height: 58px;
+    padding: 4px 16px;
   }
   .inline .chip {
-    height: 32px;
+    height: 28px;
   }
   .inline .key {
     height: 38px;
