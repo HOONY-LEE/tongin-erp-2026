@@ -1,6 +1,12 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
+import {
+  Outlet,
+  useLocation,
+  useNavigate,
+  useNavigationType,
+  useOutletContext,
+} from 'react-router-dom';
 import { ChevronLeft, PanelLeftClose, PanelLeftOpen, type LucideIcon } from 'lucide-react';
 import { ErrorBoundary } from '@web/components/ErrorBoundary';
 import { AppSettings } from './AppSettings';
@@ -9,6 +15,16 @@ import { PORTRAIT_Q, SIDEBAR_Q, useMediaQuery } from './ui/useMediaQuery';
 import s from './planner.module.css';
 
 const SIDE_KEY = 'field.sideCollapsed';
+
+type SetTitle = (title: string | null) => void;
+/** 폰 위쪽 줄 제목을 메뉴 이름 대신 바꾼다(상세 화면). 화면을 나가면 메뉴 이름으로 돌아간다 */
+export function usePhoneTitle(title: string) {
+  const setTitle = useOutletContext<SetTitle>();
+  useLayoutEffect(() => {
+    setTitle(title);
+    return () => setTitle(null);
+  }, [title, setTitle]);
+}
 
 export interface ShellTab {
   key: string;
@@ -50,6 +66,8 @@ export function AppShell({
     if (moved !== 'POP') window.scrollTo(0, 0);
   }, [pathname, moved]);
   const [settings, setSettings] = useState(false);
+  /** 상세 화면이 메뉴 이름 대신 띄우는 제목(접수번호) */
+  const [title, setTitle] = useState<string | null>(null);
   const [online, setOnline] = useState(() => navigator.onLine);
 
   useEffect(() => {
@@ -169,7 +187,9 @@ export function AppShell({
               <ChevronLeft size={28} />
             </button>
           )}
-          <h1 className={s.phoneTitle}>{tabs.find((tab) => tab.key === current)?.label}</h1>
+          <h1 className={s.phoneTitle}>
+            {title ?? tabs.find((tab) => tab.key === current)?.label}
+          </h1>
           <ProfileMenu round onSettings={() => setSettings(true)} />
         </header>
       )}
@@ -178,7 +198,7 @@ export function AppShell({
       <main className={s.main}>
         {!online && <div className={s.offline}>{t('plan.offline')}</div>}
         <ErrorBoundary>
-          <Outlet />
+          <Outlet context={setTitle satisfies SetTitle} />
         </ErrorBoundary>
       </main>
 

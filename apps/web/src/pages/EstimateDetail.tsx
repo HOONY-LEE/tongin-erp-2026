@@ -42,10 +42,10 @@ import { MOVE_KIND_LABEL } from '../i18n/codes';
 
 /** 견적서 작성 순서 — 현장 견적사원이 실제로 채워 가는 순서 그대로 */
 const STEPS: StepDef[] = [
-  { key: 'basic', label: i18n.t('est.tab.basic') },
-  { key: 'items', label: i18n.t('est.tab.items') },
-  { key: 'options', label: i18n.t('est.tab.options') },
-  { key: 'summary', label: i18n.t('est.tab.summary') },
+  { key: 'basic', label: i18n.t('est.tab.basic'), short: i18n.t('est.tabShort.basic') },
+  { key: 'items', label: i18n.t('est.tab.items'), short: i18n.t('est.tabShort.items') },
+  { key: 'options', label: i18n.t('est.tab.options'), short: i18n.t('est.tabShort.options') },
+  { key: 'summary', label: i18n.t('est.tab.summary'), short: i18n.t('est.tabShort.summary') },
 ];
 type StepKey = 'basic' | 'items' | 'options' | 'summary';
 

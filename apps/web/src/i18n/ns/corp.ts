@@ -4,6 +4,7 @@ import { defineNs } from './define';
 export default defineNs({
   ko: {
     tab: { basic: '기본정보', items: '물품정보', cost: '산출내역서' },
+    tabShort: { basic: '기본', items: '물품', cost: '산출내역' },
     loadFailed: '기업이전 견적을 불러오지 못했습니다.',
     saved: '저장했습니다.',
     saveFailed: '저장하지 못했습니다.',
@@ -96,6 +97,7 @@ export default defineNs({
   },
   en: {
     tab: { basic: 'Basic info', items: 'Items', cost: 'Cost sheet' },
+    tabShort: { basic: 'Basic', items: 'Items', cost: 'Cost' },
     loadFailed: 'Could not load the office relocation estimate.',
     saved: 'Saved.',
     saveFailed: 'Could not save.',
@@ -189,6 +191,7 @@ export default defineNs({
   },
   zh: {
     tab: { basic: '基本信息', items: '物品信息', cost: '费用明细' },
+    tabShort: { basic: '基本', items: '物品', cost: '费用' },
     loadFailed: '无法加载企业搬迁报价。',
     saved: '已保存。',
     saveFailed: '保存失败。',

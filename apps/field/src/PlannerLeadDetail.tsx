@@ -9,6 +9,8 @@ import { DatePicker, PageSkeleton, useToast } from './ui';
 import { StepTabs, type StepDef } from '@web/components/estimate/parts';
 import { BasicTab } from '@web/components/estimate/BasicTab';
 import { ItemsTab } from '@web/components/estimate/ItemsTab';
+import { usePhoneTitle } from './AppShell';
+import { useUnitPref } from './unitPref';
 import { EstimateMemo } from '@web/components/estimate/EstimateMemo';
 import { CorpEstimate } from '@web/components/estimate/corp/CorpEstimate';
 import { OptionsTab } from '@web/components/estimate/OptionsTab';
@@ -29,10 +31,10 @@ import s from './planner.module.css';
 
 /** 견적서 작성 순서 — CS works·옛 플래너 앱과 같은 4단계 */
 const STEPS: StepDef[] = [
-  { key: 'basic', label: i18n.t('est.tab.basic') },
-  { key: 'items', label: i18n.t('est.tab.items') },
-  { key: 'options', label: i18n.t('est.tab.options') },
-  { key: 'summary', label: i18n.t('est.tab.summary') },
+  { key: 'basic', label: i18n.t('est.tab.basic'), short: i18n.t('est.tabShort.basic') },
+  { key: 'items', label: i18n.t('est.tab.items'), short: i18n.t('est.tabShort.items') },
+  { key: 'options', label: i18n.t('est.tab.options'), short: i18n.t('est.tabShort.options') },
+  { key: 'summary', label: i18n.t('est.tab.summary'), short: i18n.t('est.tabShort.summary') },
 ];
 type StepKey = 'basic' | 'items' | 'options' | 'summary';
 
@@ -172,7 +174,10 @@ export default function PlannerLeadDetail() {
   const [visitOpen, setVisitOpen] = useState(false);
   const [sendOpen, setSendOpen] = useState(false);
   const [dirty, setDirty] = useState<Record<string, boolean>>({});
+  const unitPref = useUnitPref();
   const [params, setParams] = useSearchParams();
+  // 폰 위쪽 줄 — 메뉴 이름 대신 접수번호
+  usePhoneTitle(lead?.leadNo ?? '');
   // 기업이전 목록에서 왔으면 그 목록으로 돌아간다
   const { state: navState } = useLocation();
   const backTo = (navState as { from?: string } | null)?.from === '/corp' ? '/corp' : '/leads';
@@ -303,7 +308,7 @@ export default function PlannerLeadDetail() {
         >
           {statusLabel(lead)}
         </span>
-        <span className={s.detailNo}>{lead.leadNo}</span>
+        <span className={`${s.detailNo} ${s.tabletUp}`}>{lead.leadNo}</span>
         {/* 상담(방문) 예약 — 이름 줄. 예약 전엔 '방문 예약 잡기' 단추 하나, 예약 뒤엔 날짜만(눌러서 바꾸기).
             예약하면 기본정보 상담일도 같이 바뀐다 */}
         {lead.visitDate ? (
@@ -390,7 +395,7 @@ export default function PlannerLeadDetail() {
                 <BasicTab {...tabProps} onDirtyChange={dirtyHandlers.basic} />
               </div>
               <div className={s.estimatePanel} hidden={tab !== 'items'}>
-                <ItemsTab {...tabProps} onDirtyChange={dirtyHandlers.items} />
+                <ItemsTab {...tabProps} unitPref={unitPref} onDirtyChange={dirtyHandlers.items} />
               </div>
               <div className={s.estimatePanel} hidden={tab !== 'options'}>
                 <OptionsTab

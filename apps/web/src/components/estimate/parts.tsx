@@ -1,11 +1,14 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, NumberPad, usesNumberPad, type NumberPadKind } from '../ui';
+import { PHONE_Q, useMediaQuery } from '../../lib/useMediaQuery';
 import styles from './estimate.module.css';
 
 export interface StepDef {
   key: string;
   label: string;
+  /** 폰에서 한 줄에 다 들어가게 줄인 이름 */
+  short?: string;
 }
 
 /**
@@ -24,6 +27,7 @@ export function StepTabs({
   dirty: Record<string, boolean>;
 }) {
   const { t } = useTranslation();
+  const phone = useMediaQuery(PHONE_Q);
   const onKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
     e.preventDefault();
@@ -44,6 +48,7 @@ export function StepTabs({
             role="tab"
             id={`est-tab-${s.key}`}
             aria-selected={active}
+            aria-label={`${i + 1}. ${s.label}${dirty[s.key] ? ` · ${t('est.unsaved')}` : ''}`}
             aria-controls={`est-panel-${s.key}`}
             tabIndex={active ? 0 : -1}
             className={[styles.step, active ? styles.stepActive : ''].filter(Boolean).join(' ')}
@@ -51,8 +56,8 @@ export function StepTabs({
             onKeyDown={(e) => onKey(e, i)}
           >
             <span className={styles.stepNo}>{i + 1}.</span>
-            {s.label}
-            {dirty[s.key] && <span className={styles.dirtyDot} aria-label={t('est.unsaved')} />}
+            {(phone && s.short) || s.label}
+            {dirty[s.key] && <span className={styles.dirtyDot} aria-hidden />}
           </button>
         );
       })}

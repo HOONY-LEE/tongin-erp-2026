@@ -120,7 +120,16 @@ const newUid = (p: string) => `${p}:new${++seq}`;
  * 2. 물품정보 — 방을 넣고(기본 방이 깔려 있음), 방마다 물품을 추가해 부피(또는 수량)·처리방법·메모를 적는다.
  * 방 종류마다 추천 물품을 단추로 보여 준다(상품관리 › 방). 넣은 물품·방만 견적서에 나온다.
  */
-export function ItemsTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
+export function ItemsTab({
+  data,
+  canEdit,
+  onSaved,
+  onDirtyChange,
+  unitPref,
+}: TabProps & {
+  /** 앱 설정에서 고른 단위 — 주면 이 화면에 CBM·톤 고르기를 띄우지 않는다(통인 FIELD) */
+  unitPref?: VolumeUnit;
+}) {
   const { t } = useTranslation();
   const toast = useToast();
   const { form, setForm, dirty, reset, accept } = useTabForm(data, derive, onDirtyChange);
@@ -139,7 +148,9 @@ export function ItemsTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
     label: h.isActive ? h.name : t('est.inactive', { v0: h.name }),
   }));
   const firstHandling = catalog.handlings[0]?.code ?? 'CARRY';
-  const unit = form.unit;
+  // 물품을 저장한 적 없는 견적만 앱 설정의 단위를 따른다 — 적어 둔 견적의 물량이 바뀌지 않게
+  const blank = !data.lines.length && !Number(data.totalTon ?? 0);
+  const unit = (blank && unitPref) || form.unit;
   const isTon = unit === 'TON';
   // 톤 견적은 물품마다 수량(개)을 적고, 톤은 합계에서 한 번만
   const unitText = isTon ? t('est.ea') : VOLUME_UNIT_LABEL[unit];
@@ -282,16 +293,18 @@ export function ItemsTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
           <h3 className={styles.panelTitle} style={{ marginBottom: 0 }}>
             {t('est.total')} <span className={styles.sub}>/Total Amount</span>
           </h3>
-          <SegmentedControl
-            value={unit}
-            onChange={(v) => setForm((f) => ({ ...f, unit: v as VolumeUnit }))}
-            options={[
-              { value: 'CBM', label: t('est.unit.CBM') },
-              { value: 'TON', label: t('est.unit.TON') },
-            ]}
-            size="sm"
-            disabled={!canEdit}
-          />
+          {!unitPref && (
+            <SegmentedControl
+              value={unit}
+              onChange={(v) => setForm((f) => ({ ...f, unit: v as VolumeUnit }))}
+              options={[
+                { value: 'CBM', label: t('est.unit.CBM') },
+                { value: 'TON', label: t('est.unit.TON') },
+              ]}
+              size="sm"
+              disabled={!canEdit}
+            />
+          )}
         </div>
         <div className={styles.volGrid}>
           {(
