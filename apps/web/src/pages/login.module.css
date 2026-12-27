@@ -368,6 +368,9 @@
 .demoOpen .demoChevron {
   transform: rotate(180deg);
 }
+.demoHead {
+  display: none;
+}
 .demoSearch {
   position: sticky;
   top: -6px;
@@ -575,11 +578,50 @@
   }
 }
 
-/* 모바일: 드롭다운은 아래로 펼쳐도 화면이 길어 아래가 넉넉하다 */
+/* 모바일: 화면 전체 목록 — 자판이 올라오면 Login.tsx가 --demo-h를 남은 높이로 맞춘다 */
 @media (max-width: 767px) {
   .demoMenu {
+    position: fixed;
+    z-index: 100;
+    top: var(--demo-top, 0);
     bottom: auto;
-    top: calc(100% + 6px);
+    height: var(--demo-h, 100dvh);
+    max-height: none;
+    box-sizing: border-box;
+    padding: 0 12px calc(16px + env(safe-area-inset-bottom));
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .demoSearch {
+    top: 0;
+    margin: 0 -12px 4px;
+    padding: calc(8px + env(safe-area-inset-top)) 16px 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .demoHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    font-size: calc(18px * var(--font-scale, 1));
+  }
+  .demoClose {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-right: -10px;
+    border: 0;
+    background: none;
+    color: var(--content);
+    cursor: pointer;
+  }
+  .demoMenu .demoItem.demoItem {
+    flex-wrap: wrap;
+    min-height: 48px;
   }
   .switchers {
     position: static;

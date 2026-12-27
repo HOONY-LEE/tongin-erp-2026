@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { SearchInput } from '../components/ui/SearchInput';
 import { useTranslation } from 'react-i18next';
-import { Check, ChevronDown, UserRound } from 'lucide-react';
+import { Check, ChevronDown, UserRound, X } from 'lucide-react';
 import { PRODUCT_NAME } from '@tongin/shared';
 import { useToast } from '../components/ui';
 import { useAuth } from '../auth/AuthContext';
@@ -18,7 +18,13 @@ import {
 } from '../lib/demoAccounts';
 import styles from './login.module.css';
 
-/** 데모 계정 드롭다운 — 고르면 아이디·비밀번호를 채우고 바로 로그인한다 */
+/** 폰 너비 — login.module.css의 모바일 기준과 같다 */
+const isPhone = () => window.matchMedia('(max-width: 767px)').matches;
+
+/**
+ * 데모 계정 드롭다운 — 고르면 아이디·비밀번호를 채우고 바로 로그인한다.
+ * 폰에서는 화면 전체 목록으로 연다(버튼 아래로 펼치면 화면 끝과 자판에 잘린다).
+ */
 function DemoAccountMenu({
   disabled,
   selected,
@@ -32,6 +38,30 @@ function DemoAccountMenu({
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const box = useRef<HTMLDivElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+
+  // 폰: 자판이 올라오면 남은 높이에 맞춘다(목록 끝까지 자판 위에서 볼 수 있게)
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!open || !vv || !isPhone()) return;
+    // 아이디 칸에서 올라와 있던 자판은 내린다 — 검색칸을 누를 때만 다시 올라온다
+    (document.activeElement as HTMLElement | null)?.blur();
+    const fit = () => {
+      menu.current?.style.setProperty('--demo-h', `${vv.height}px`);
+      menu.current?.style.setProperty('--demo-top', `${vv.offsetTop}px`);
+    };
+    fit();
+    vv.addEventListener('resize', fit);
+    vv.addEventListener('scroll', fit);
+    // 뒤의 로그인 화면이 같이 밀리지 않게
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      vv.removeEventListener('resize', fit);
+      vv.removeEventListener('scroll', fit);
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -67,13 +97,24 @@ function DemoAccountMenu({
         <ChevronDown size={18} className={styles.demoChevron} />
       </button>
       {open && (
-        <div className={styles.demoMenu} role="listbox" aria-label={t('signin.demo')}>
+        <div ref={menu} className={styles.demoMenu} role="listbox" aria-label={t('signin.demo')}>
           <div className={styles.demoSearch}>
+            <div className={styles.demoHead}>
+              <b>{t('signin.demoPick')}</b>
+              <button
+                type="button"
+                className={styles.demoClose}
+                onClick={() => setOpen(false)}
+                aria-label={t('signin.demoClose')}
+              >
+                <X size={22} />
+              </button>
+            </div>
             <SearchInput
               value={q}
               onChange={setQ}
               placeholder={t('signin.demoSearch')}
-              autoFocus
+              autoFocus={!isPhone()}
               style={{ width: '100%' }}
             />
           </div>
