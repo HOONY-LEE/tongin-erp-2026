@@ -320,8 +320,11 @@ export function SaveBar({
     );
   }
   if (auto.enabled) {
+    // 고칠 것이 없을 때의 안내는 화면 아래에 붙어 따라다니지 않게 제자리에
+    const idle = !dirty && !saving && !auto.saved;
+    if (idle && !hint) return null;
     return (
-      <div className={styles.saveBar}>
+      <div className={idle ? styles.saveNote : styles.saveBar}>
         <span className={styles.saveHint}>
           {saving
             ? t('est.saving')

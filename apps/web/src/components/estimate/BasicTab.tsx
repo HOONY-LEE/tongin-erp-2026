@@ -156,7 +156,6 @@ export function BasicTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
   return (
     <div className={styles.panel} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div className={styles.infoBox}>
-        <Info label={t('est.contractNo')} value={m.contractNo ?? t('est.beforeContract')} />
         <Info label={t('est.estimator')} value={m.estimatorName} />
         <Info
           label={t('est.estimatorPhone')}
@@ -273,7 +272,6 @@ export function BasicTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
           placeholder={t('est.workNotePh')}
           disabled={!canEdit}
         />
-        <span className={styles.sub}>{t('est.workNoteHint')}</span>
       </label>
 
       <SaveBar
@@ -284,7 +282,6 @@ export function BasicTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
         canSave={canSave}
         onSave={save}
         onReset={reset}
-        hint={t('est.basicHint')}
       />
     </div>
   );

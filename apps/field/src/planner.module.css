@@ -1805,7 +1805,8 @@ textarea.intakeInput {
 }
 
 /* 견적 상세(폰) — 위쪽 줄 바로 아래에 단계 탭을 고정한다 */
-.phoneBasic {
+.phoneBasic,
+.phoneVisit {
   display: none;
 }
 @media (max-width: 767px) {
@@ -1831,6 +1832,7 @@ textarea.intakeInput {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
+    margin-bottom: 14px;
     font-size: calc(15px * var(--font-scale, 1));
   }
 }
