@@ -753,3 +753,37 @@
   margin: 0;
   color: var(--ark-color-danger-600, #d92d20);
 }
+
+/* ── 견적 메모(직원만) ── */
+.memoBox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.memoHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: calc(15px * var(--font-scale, 1));
+}
+.memoOnly {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: calc(12.5px * var(--font-scale, 1));
+  color: var(--ark-color-text-secondary);
+}
+.memoFoot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* 통인 FIELD 폰 — 상자 테두리 없이 바로 펼친다 */
+@media (max-width: 767px) {
+  :global(html[data-app='planner']) .panel {
+    padding: 0;
+    border: none;
+    border-radius: 0;
+  }
+}

@@ -747,7 +747,12 @@ export class EstimateService implements OnModuleInit {
     await this.prisma.$transaction([
       this.prisma.estimate.update({
         where: { id: estimateId },
-        data: { productId: dto.productId, ...address },
+        data: {
+          productId: dto.productId,
+          ...address,
+          workInstructions:
+            dto.workInstructions === undefined ? undefined : dto.workInstructions.trim() || null,
+        },
       }),
       this.prisma.lead.update({
         where: { id: estimate.leadId },
@@ -1053,6 +1058,15 @@ export class EstimateService implements OnModuleInit {
     return this.tracked(estimateId, principal, { op: 'basic', body: dto }, () =>
       this.applyBasic(estimateId, dto, principal),
     );
+  }
+  /** 직원만 보는 메모 — 계약 내용이 아니라서 계약 뒤에도 수정 이력·승인 없이 고친다 */
+  async saveMemo(estimateId: string, memo: string, principal?: AuthPrincipal) {
+    await this.findOne(estimateId, principal); // 조직 범위
+    return this.prisma.estimate.update({
+      where: { id: estimateId },
+      data: { memo: memo.trim() || null },
+      select: { id: true, memo: true },
+    });
   }
   saveItems(estimateId: string, dto: SaveItemsDto, principal?: AuthPrincipal) {
     return this.tracked(estimateId, principal, { op: 'items', body: dto }, () =>

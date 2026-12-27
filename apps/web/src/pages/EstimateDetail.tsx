@@ -36,6 +36,7 @@ import { ItemsTab } from '../components/estimate/ItemsTab';
 import { CorpEstimate } from '../components/estimate/corp/CorpEstimate';
 import { OptionsTab } from '../components/estimate/OptionsTab';
 import { SummaryTab } from '../components/estimate/SummaryTab';
+import { EstimateMemo } from '../components/estimate/EstimateMemo';
 import type { EstimateDetailData } from '../components/estimate/types';
 import { MOVE_KIND_LABEL } from '../i18n/codes';
 
@@ -497,6 +498,13 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
           <b>{t('est.customerRequest')}</b> · {data.lead.customerRequest}
         </div>
       )}
+
+      <EstimateMemo
+        estimateId={data.id}
+        memo={data.memo}
+        canEdit={can('ESTIMATE.UPDATE')}
+        onSaved={(memo) => setData((d) => d && { ...d, memo })}
+      />
 
       {/* 옛 CS에서 옮긴 접수면 그때 금액·메모·품목 */}
       {data.lead && <LegacyRecord leadId={data.lead.id} />}

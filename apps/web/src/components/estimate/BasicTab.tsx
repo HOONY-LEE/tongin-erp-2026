@@ -12,7 +12,7 @@ import { useTabForm } from './useTabForm';
 import type { EstimateDetailData, TabProps } from './types';
 import styles from './estimate.module.css';
 import { LEAD_STATUS_LABEL } from '../../i18n/codes';
-import { DatePicker } from '../ui';
+import { DatePicker, Textarea } from '../ui';
 
 interface ProductRow {
   id: string;
@@ -27,6 +27,7 @@ interface BasicForm {
   productId: string;
   visitDate: string;
   moveDate: string;
+  workInstructions: string;
   /** 주소 — AddressField 키(fromZipcode, toAddr …) 그대로 */
   addr: Record<string, string>;
 }
@@ -46,6 +47,7 @@ const derive = (d: EstimateDetailData): BasicForm => {
     productId: d.productId,
     visitDate: d.lead?.visitDate ?? '',
     moveDate: d.lead?.moveDate ?? '',
+    workInstructions: d.workInstructions ?? '',
     addr,
   };
 };
@@ -129,6 +131,7 @@ export function BasicTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
           // 비우면 날짜를 지운다('' → 서버에서 null)
           visitDate: form.visitDate,
           moveDate: form.moveDate,
+          workInstructions: form.workInstructions,
         }),
       });
       accept(next);
@@ -254,6 +257,19 @@ export function BasicTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
           />
         </label>
       </div>
+
+      <label className={styles.field}>
+        <span className={styles.fieldLabel}>{t('est.workNote')}</span>
+        <Textarea
+          rows={3}
+          maxLength={2000}
+          value={form.workInstructions}
+          onChange={(e) => set('workInstructions', e.target.value)}
+          placeholder={t('est.workNotePh')}
+          disabled={!canEdit}
+        />
+        <span className={styles.sub}>{t('est.workNoteHint')}</span>
+      </label>
 
       <SaveBar
         dirty={dirty}

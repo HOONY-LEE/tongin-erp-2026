@@ -9,6 +9,7 @@ import { DatePicker, PageSkeleton, useToast } from './ui';
 import { StepTabs, type StepDef } from '@web/components/estimate/parts';
 import { BasicTab } from '@web/components/estimate/BasicTab';
 import { ItemsTab } from '@web/components/estimate/ItemsTab';
+import { EstimateMemo } from '@web/components/estimate/EstimateMemo';
 import { CorpEstimate } from '@web/components/estimate/corp/CorpEstimate';
 import { OptionsTab } from '@web/components/estimate/OptionsTab';
 import { SummaryTab } from '@web/components/estimate/SummaryTab';
@@ -339,6 +340,32 @@ export default function PlannerLeadDetail() {
           {t('plan.canceledNote')}:{' '}
           {[lead.cancelKind, lead.cancelReason].filter(Boolean).join(' · ')}
         </div>
+      )}
+
+      {/* 상담 때 받은 요청·업체 특이사항 — 현장에서 바로 보게 */}
+      {(lead.customerRequest || lead.productNote) && (
+        <div className={s.requestBox}>
+          {lead.customerRequest && (
+            <div>
+              <b>{t('est.customerRequest')}</b>
+              <p>{lead.customerRequest}</p>
+            </div>
+          )}
+          {lead.productNote && (
+            <div>
+              <b>{t('plan.productNote')}</b>
+              <p>{lead.productNote}</p>
+            </div>
+          )}
+        </div>
+      )}
+      {est && (
+        <EstimateMemo
+          estimateId={est.id}
+          memo={est.memo}
+          canEdit={can('ESTIMATE.UPDATE')}
+          onSaved={(memo) => setEst((e) => e && { ...e, memo })}
+        />
       )}
 
       <section className={s.estimate}>

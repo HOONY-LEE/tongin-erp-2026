@@ -178,16 +178,12 @@ export default function PlannerLeads({ line }: { line?: string } = {}) {
           ))}
         </div>
         {!phone && <span className={s.spacer} />}
-        {/* 현장접수 — 현장에서 바로 받은 고객을 접수로 올린다(담당 플래너 = 나). 폰은 + 단추만 */}
+        {/* 현장접수 — 현장에서 바로 받은 고객을 접수로 올린다(담당 플래너 = 나). 폰은 메뉴바 위에 떠 있는 단추 */}
         {can('LEAD.CREATE') &&
           (phone ? (
-            <button
-              type="button"
-              className={`${s.squareBtn} ${s.squareDark}`}
-              onClick={() => navigate(addPath)}
-              aria-label={addLabel}
-            >
-              <Plus size={24} />
+            <button type="button" className={s.fab} onClick={() => navigate(addPath)}>
+              <Plus size={22} />
+              {addLabel}
             </button>
           ) : (
             <button
@@ -254,7 +250,7 @@ export default function PlannerLeads({ line }: { line?: string } = {}) {
             ))}
           </div>
 
-          <div className={s.cards}>
+          <div className={`${s.cards} ${s.withFab}`}>
             {rows.map((l) => (
               <button key={l.id} type="button" className={s.leadCard} onClick={() => open(l)}>
                 <div className={s.leadCardTop}>

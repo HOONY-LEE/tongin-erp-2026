@@ -40,6 +40,19 @@ export class SaveBasicDto extends MoveAddressDto {
   @ValidateIf((_, v) => v !== '' && v !== null)
   @IsDateString()
   moveDate?: string | null; // 이사일
+
+  /** 작업 지시사항 — 고객 계약서 '작업 내용'과 작업팀 화면에 나온다. 비우면 지운다 */
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  workInstructions?: string;
+}
+
+/** 직원만 보는 메모 — 비우면 지운다 */
+export class SaveMemoDto {
+  @IsString()
+  @MaxLength(4000)
+  memo!: string;
 }
 
 export class ItemLineInput {

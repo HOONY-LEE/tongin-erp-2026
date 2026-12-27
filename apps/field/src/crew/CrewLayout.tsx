@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { CalendarDays, Home, Truck } from 'lucide-react';
 import { useAuth } from '@web/auth/AuthContext';
 import { ClockButton } from '@web/components/attendance/ClockButton';
+import { HomeFilled, WorksFilled, CalendarFilled } from '../navIcons';
 import { AppShell } from '../AppShell';
 import { CrewDataProvider } from './CrewData';
 
@@ -23,9 +24,21 @@ export default function CrewLayout() {
         current={current}
         headerExtra={user?.employeeId ? <ClockButton compact /> : undefined}
         tabs={[
-          { key: 'home', path: '/', icon: Home, label: t('plan.nav.home') },
-          { key: 'works', path: '/works', icon: Truck, label: t('plan.crew.nav.works') },
-          { key: 'calendar', path: '/calendar', icon: CalendarDays, label: t('plan.nav.calendar') },
+          { key: 'home', path: '/', icon: Home, filled: HomeFilled, label: t('plan.nav.home') },
+          {
+            key: 'works',
+            path: '/works',
+            icon: Truck,
+            filled: WorksFilled,
+            label: t('plan.crew.nav.works'),
+          },
+          {
+            key: 'calendar',
+            path: '/calendar',
+            icon: CalendarDays,
+            filled: CalendarFilled,
+            label: t('plan.nav.calendar'),
+          },
         ]}
       />
     </CrewDataProvider>
