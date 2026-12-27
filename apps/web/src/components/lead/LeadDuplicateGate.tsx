@@ -9,13 +9,15 @@ import { Button } from '../ui';
 import { StatusChip } from '../ui/StatusChip';
 import styles from './LeadDuplicateGate.module.css';
 
-/** 같은 출발지·서비스 요청일로 먼저 들어온 접수 */
+/** 같은 출발지·서비스 요청일, 또는 같은 전화번호로 먼저 들어온 접수 */
 export interface DupLead {
   id: string;
   leadNo: string;
   status: string;
   rejected: boolean;
   createdAt: string;
+  moveDate: string | null;
+  fromAddr: string | null;
   fromAddrDetail: string | null;
   customerName: string | null;
   customerPhone: string | null;
@@ -39,7 +41,7 @@ const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
 /**
  * 접수 등록 전 중복 확인 — 부부가 따로 전화하는 경우처럼 같은 출발지 주소·같은 서비스 요청일의
- * 접수가 이미 있으면 창을 띄워 하나로 진행하게 한다. 접수 화면·상담 화면이 같이 쓴다.
+ * 접수나 같은 전화번호의 최근 접수(홈페이지 접수 뒤 전화 등)가 이미 있으면 창을 띄워 하나로 진행하게 한다. 접수 화면·상담 화면이 같이 쓴다.
  *
  *   const dup = useLeadDuplicateGate();
  *   const pick = await dup.ask(values);   // 중복이 없으면 { kind: 'separate' }, 창을 닫으면 null
@@ -55,8 +57,9 @@ export function useLeadDuplicateGate() {
   const ask = async (values: Record<string, unknown>): Promise<DupPick | null> => {
     const fromAddr = str(values.fromAddr);
     const moveDate = str(values.moveDate).slice(0, 10);
-    if (!fromAddr || !moveDate) return { kind: 'separate' };
-    const qs = new URLSearchParams({ fromAddr, moveDate });
+    const phone = str(values.customerPhone);
+    if (!phone && (!fromAddr || !moveDate)) return { kind: 'separate' };
+    const qs = new URLSearchParams({ fromAddr, moveDate, phone });
     // 확인이 안 되면 막지 않고 그대로 접수한다
     const found = await api<DupLead[]>(`/leads/duplicates?${qs}`).catch(() => []);
     if (!found.length) return { kind: 'separate' };
@@ -134,7 +137,13 @@ export function useLeadDuplicateGate() {
                 {d.leadNo} · {fmtDateTime(d.createdAt)}
                 {d.orgName && ` · ${d.orgName}`}
                 {d.ownerName && ` · ${d.ownerName}`}
-                {d.fromAddrDetail && ` · ${d.fromAddrDetail}`}
+              </span>
+              <span className={styles.sub}>
+                {t('leadDup.moveDate', {
+                  v0: d.moveDate ? d.moveDate.slice(0, 10) : t('leadDup.undecided'),
+                })}
+                {d.fromAddr && ` · ${d.fromAddr}`}
+                {d.fromAddrDetail && ` ${d.fromAddrDetail}`}
               </span>
             </button>
           </li>

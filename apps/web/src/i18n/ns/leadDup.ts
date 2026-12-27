@@ -4,7 +4,10 @@ import { defineNs } from './define';
 export default defineNs({
   ko: {
     title: '중복 접수 확인',
-    found: '같은 출발지·같은 서비스 요청일로 먼저 들어온 접수가 {{n}}건 있습니다.',
+    found:
+      '같은 전화번호, 또는 같은 출발지·같은 서비스 요청일로 먼저 들어온 접수가 {{n}}건 있습니다.',
+    moveDate: '이사일 {{v0}}',
+    undecided: '미정',
     customer: '고객',
     scriptTitle: '고객 안내',
     script:
@@ -18,7 +21,10 @@ export default defineNs({
   },
   en: {
     title: 'Possible duplicate',
-    found: '{{n}} lead(s) already exist with the same origin address and service date.',
+    found:
+      '{{n}} lead(s) already exist with the same phone number, or the same origin address and service date.',
+    moveDate: 'Move date {{v0}}',
+    undecided: 'TBD',
     customer: 'Customer',
     scriptTitle: 'What to tell the customer',
     script:
@@ -32,7 +38,9 @@ export default defineNs({
   },
   zh: {
     title: '重复受理确认',
-    found: '已有 {{n}} 条相同出发地址、相同服务日期的受理。',
+    found: '已有 {{n}} 条相同电话号码，或相同出发地址、相同服务日期的受理。',
+    moveDate: '搬家日期 {{v0}}',
+    undecided: '未定',
     customer: '客户',
     scriptTitle: '客户说明',
     script:

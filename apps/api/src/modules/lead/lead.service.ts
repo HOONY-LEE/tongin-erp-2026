@@ -9,6 +9,7 @@ import { Prisma } from '@prisma/client';
 import {
   canTransition,
   CLOSED_LEAD_STATUS,
+  formatPhone,
   LEAD_STATUS,
   LEAD_STATUS_LABEL,
   type AuthPrincipal,
@@ -327,21 +328,37 @@ export class LeadService {
   }
 
   /**
-   * 중복 접수 찾기 — 같은 출발지 주소·같은 서비스 요청일(이사일)로 이미 들어온 접수(취소 건 빼고).
-   * 부부가 따로 전화하는 경우 등 — 접수 전에 알려 하나로 진행하게 한다.
+   * 중복 접수 찾기(취소 건 빼고) — 접수 전에 알려 하나로 진행하게 한다.
+   * - 같은 출발지 주소·같은 서비스 요청일(이사일): 부부가 따로 전화하는 경우 등
+   * - 같은 전화번호로 최근 30일 안에 들어왔고 아직 안 끝난 접수: 홈페이지로 접수하고 전화도 한 경우 등
+   *   (주소를 다르게 적었거나 이사일이 바뀌었어도 찾는다)
    */
-  async duplicates(fromAddr: string, moveDate: string, principal?: AuthPrincipal) {
+  async duplicates(fromAddr: string, moveDate: string, phone = '', principal?: AuthPrincipal) {
     const addr = fromAddr.trim();
-    if (!addr || !/^\d{4}-\d{2}-\d{2}/.test(moveDate)) return [];
+    const or: Prisma.LeadWhereInput[] = [];
+    if (addr && /^\d{4}-\d{2}-\d{2}/.test(moveDate)) {
+      or.push({
+        fromAddr: { equals: addr, mode: 'insensitive' },
+        moveDate: new Date(moveDate.slice(0, 10)),
+      });
+    }
+    const digits = phone.replace(/\D/g, '');
+    if (digits.length >= 9) {
+      or.push({
+        customer: { phonePrimary: { in: [...new Set([digits, formatPhone(digits)])] } },
+        createdAt: { gte: new Date(Date.now() - 30 * 86_400_000) },
+        status: { not: 'DONE' },
+      });
+    }
+    if (!or.length) return [];
     const ids = await this.scope.orgScopeIds(principal);
     const rows = await this.prisma.lead.findMany({
       where: {
-        fromAddr: { equals: addr, mode: 'insensitive' },
-        moveDate: new Date(moveDate.slice(0, 10)),
+        OR: or,
         status: { not: 'CANCELED' },
         ...(ids !== null && { orgUnitId: { in: ids } }),
       },
-      orderBy: { createdAt: 'asc' },
+      orderBy: { createdAt: 'desc' },
       take: 5,
       select: {
         id: true,
@@ -349,6 +366,8 @@ export class LeadService {
         status: true,
         rejectedAt: true,
         createdAt: true,
+        moveDate: true,
+        fromAddr: true,
         fromAddrDetail: true,
         customer: { select: { name: true, phonePrimary: true } },
         orgUnit: { select: { name: true } },
@@ -361,6 +380,8 @@ export class LeadService {
       status: r.status,
       rejected: !!r.rejectedAt && r.status === 'RECEIVED',
       createdAt: r.createdAt,
+      moveDate: r.moveDate,
+      fromAddr: r.fromAddr,
       fromAddrDetail: r.fromAddrDetail,
       customerName: r.customer?.name ?? null,
       customerPhone: r.customer?.phonePrimary ?? null,
