@@ -314,7 +314,7 @@ export function SaveBar({
   );
   if (!canEdit || lockedReason) {
     return (
-      <div className={styles.saveBar}>
+      <div className={styles.saveNote}>
         <span className={styles.saveHint}>{lockedReason ?? t('est.readonly')}</span>
       </div>
     );

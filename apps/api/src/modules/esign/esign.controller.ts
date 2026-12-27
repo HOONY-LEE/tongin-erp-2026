@@ -8,7 +8,15 @@ import {
   ParseUUIDPipe,
   Post,
 } from '@nestjs/common';
-import { IsBoolean, IsString, MaxLength, MinLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  IsBoolean,
+  IsOptional,
+  IsString,
+  MaxLength,
+  MinLength,
+  ValidateNested,
+} from 'class-validator';
 import type { AuthPrincipal } from '@tongin/shared';
 import { CurrentUser } from '../../auth/decorators/current-user.decorator';
 import { Public } from '../../auth/decorators/public.decorator';
@@ -31,6 +39,20 @@ export class PublicSignDto {
   agree!: boolean;
 }
 
+export class UploadContractDto {
+  /** 현장에서 받은 고객 서명 — 없으면 서명 없이 올린다 */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PublicSignDto)
+  signature?: PublicSignDto;
+
+  @IsBoolean()
+  notifyCustomer!: boolean;
+
+  @IsBoolean()
+  notifyPlanner!: boolean;
+}
+
 /** 견적서 보내기(직원) */
 @Controller('estimates')
 export class EsignController {
@@ -47,6 +69,17 @@ export class EsignController {
   @RequirePermissions('ESTIMATE.UPDATE')
   send(@CurrentUser() user: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
     return this.esign.send(id, user);
+  }
+
+  /** 현장에서 계약서 올리기 — 고객 서명(있으면)·이력 저장, 문자는 고른 사람에게만 */
+  @Post(':id/upload')
+  @RequirePermissions('ESTIMATE.UPDATE')
+  upload(
+    @CurrentUser() user: AuthPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UploadContractDto,
+  ) {
+    return this.esign.upload(id, dto, user);
   }
 
   /** 시연: 고객 계좌이체를 흉내 내 자동 입금확인 흐름을 태운다 */

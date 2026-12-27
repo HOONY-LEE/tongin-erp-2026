@@ -26,6 +26,7 @@ interface Revision {
 /** 이력 종류 색 — 이름은 ui.doc.kind.* */
 const KIND_COLOR: Record<string, string> = {
   BASE: APPLE.gray,
+  UPLOAD: APPLE.green,
   EDIT: APPLE.blue,
   PRICE_REQUEST: APPLE.orange,
   PRICE_APPROVED: APPLE.green,

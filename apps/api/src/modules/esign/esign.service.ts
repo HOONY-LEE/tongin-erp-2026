@@ -15,11 +15,17 @@ import { EventBusService } from '../../events/event-bus.service';
 import { StubNotificationProvider } from '../../notifications/notification.provider';
 import { ContractService } from '../contract/contract.service';
 import { StubPaymentProvider } from '../contract/payment-provider';
+import { ContractRevisionService } from '../estimate/contract-revision.service';
 import { EstimateService } from '../estimate/estimate.service';
 import { LeadService } from '../lead/lead.service';
 import { docName } from '../../common/lead-name';
 
 const WEB_APP_URL = (process.env.WEB_APP_URL ?? 'http://localhost:3002').replace(/\/$/, '');
+/** 플래너 문자에 넣는 현장 앱 주소(로그인해야 열린다) */
+const FIELD_APP_URL = (process.env.FIELD_APP_URL ?? 'https://tongin-field.vercel.app').replace(
+  /\/$/,
+  '',
+);
 const CALL_CENTER = '1899-0123';
 /** 서명 링크 유효 기간 */
 const LINK_DAYS = 30;
@@ -35,6 +41,25 @@ const kstDateTime = (d: Date) =>
     hour: '2-digit',
     minute: '2-digit',
   });
+
+type Ctx = Awaited<ReturnType<EsignService['load']>>;
+interface SignatureInput {
+  signature: string;
+  signerName: string;
+  agree: boolean;
+}
+/** 현장 앱 '계약서 업로드' — 서명은 있을 때만, 문자는 고른 사람에게만 */
+export interface UploadContractInput {
+  signature?: SignatureInput;
+  notifyCustomer: boolean;
+  notifyPlanner: boolean;
+}
+interface SmsOutcome {
+  ok: boolean;
+  delivered: boolean;
+  reason: string | null;
+  to: string | null;
+}
 
 /**
  * 고객에게 견적서 보내기 → 고객이 링크에서 확인·서명 → 계약금 입금 자동 확인.
@@ -58,6 +83,7 @@ export class EsignService {
     private readonly payments: StubPaymentProvider,
     private readonly estimates: EstimateService,
     private readonly leads: LeadService,
+    private readonly revisions: ContractRevisionService,
   ) {}
 
   /** 보내기 전에 화면에서 문자 내용·받는 번호를 미리 보여 준다 */
@@ -71,16 +97,86 @@ export class EsignService {
       sentAt: ctx.contract?.sentAt ?? null,
       paymentMode: this.contracts.paymentMode,
       smsVendor: this.sms.smsVendor,
-      problems: ctx.problems,
+      problems: [...ctx.problems, ...ctx.phoneProblems],
+      /** 문자 없이 올리기만 할 때 막는 이유 */
+      uploadProblems: ctx.problems,
+      planner: ctx.planner,
     };
   }
 
   async send(estimateId: string, principal?: AuthPrincipal) {
     const ctx = await this.load(estimateId, principal);
-    if (ctx.problems.length) throw new BadRequestException(ctx.problems.join(' / '));
-    // 계좌를 못 내줄 상황이면 견적 상태·계약을 건드리기 전에 멈춘다
-    this.payments.assertReady();
+    const problems = [...ctx.problems, ...ctx.phoneProblems];
+    if (problems.length) throw new BadRequestException(problems.join(' / '));
+    const { contract, pay } = await this.prepare(ctx);
+    return this.smsCustomer(ctx, contract, pay);
+  }
+
+  /**
+   * 현장에서 계약서 올리기 — 계약을 만들고(금액 맞춤), 그 자리에서 받은 고객 서명을 넣고,
+   * 그때 계약서를 이력에 남긴다. 문자는 고른 사람(고객·담당 플래너)에게만 보낸다.
+   */
+  async upload(estimateId: string, dto: UploadContractInput, principal: AuthPrincipal) {
+    const ctx = await this.load(estimateId, principal);
+    const problems = [...ctx.problems, ...(dto.notifyCustomer ? ctx.phoneProblems : [])];
+    if (dto.notifyPlanner && !ctx.planner?.phone) problems.push('담당 플래너 연락처가 없습니다');
+    if (problems.length) throw new BadRequestException(problems.join(' / '));
+    // 서명이 잘못됐으면 계약을 만들기 전에 멈춘다
+    if (dto.signature) this.checkSignature(dto.signature);
+
+    const { contract, pay } = await this.prepare(ctx, dto.notifyCustomer);
+    const by = principal.employeeId ?? null;
+    if (dto.signature) {
+      // 이미 서명한 계약서에 다시 서명 — 먼저 받은 서명이 든 계약서를 이력에 남긴다
+      if (contract.status === 'SIGNED')
+        await this.revisions.record({
+          contractId: contract.id,
+          kind: 'UPLOAD',
+          summary: '다시 서명하기 전 계약서',
+          html: await this.estimates.document(estimateId, principal),
+          byEmpId: by,
+        });
+      await this.applySignature(contract, dto.signature);
+    }
+    await this.revisions.record({
+      contractId: contract.id,
+      kind: 'UPLOAD',
+      summary: dto.signature ? '계약서 업로드 · 고객 서명 받음' : '계약서 업로드',
+      html: await this.estimates.document(estimateId, principal),
+      byEmpId: by,
+    });
+    await this.eventBus.record({
+      aggregateType: 'estimate',
+      aggregateId: estimateId,
+      eventType: 'estimate.contract_uploaded',
+      payload: {
+        estimateNo: ctx.e.estimateNo,
+        contractNo: contract.contractNo,
+        signedOnSite: !!dto.signature,
+        by,
+      },
+    });
+    const signed = !!dto.signature || contract.status === 'SIGNED';
+    // 문자가 안 나가도 계약서는 이미 올라갔다 — 실패는 결과로만 알린다
+    const customer = dto.notifyCustomer ? await this.smsCustomer(ctx, contract, pay, signed) : null;
+    const planner = dto.notifyPlanner ? await this.smsPlanner(ctx, contract, signed) : null;
+    return { contractId: contract.id, contractNo: contract.contractNo, signed, customer, planner };
+  }
+
+  /** 견적 발송 표시·계약(서명 전)·계약금 결제(입금 대기)를 만들거나 금액을 맞춘다 */
+  private async prepare(ctx: Ctx, needAccount = true) {
     const { e, total, deposit } = ctx;
+    // 계좌를 못 내줄 상황이면 견적 상태·계약을 건드리기 전에 멈춘다
+    let canPay = deposit > 0;
+    if (canPay) {
+      try {
+        this.payments.assertReady();
+      } catch (err) {
+        // 고객에게 계좌를 알리지 않고 올리기만 할 때는 계좌가 없어도 된다
+        if (needAccount) throw err;
+        canPay = false;
+      }
+    }
     const balance = round2(total - deposit);
     const expires = new Date(Date.now() + LINK_DAYS * 86_400_000);
 
@@ -136,7 +232,7 @@ export class EsignService {
       orderBy: { createdAt: 'desc' },
     });
     let pay = pays.find((p) => p.status === 'PAID') ?? null;
-    if (!pay) {
+    if (!pay && canPay) {
       const pending = pays.find((p) => p.status === 'PENDING');
       if (pending && Number(pending.amount) === Number(contract.depositAmount)) {
         pay = pending;
@@ -156,19 +252,42 @@ export class EsignService {
       }
     }
 
-    // 3) 문자
+    return { contract, pay };
+  }
+
+  /** 고객 문자 — 계약서 링크(서명 전이면 전자서명)와 계약금 계좌 */
+  private async smsCustomer(
+    ctx: Ctx,
+    contract: {
+      id: string;
+      contractNo: string;
+      signToken: string | null;
+      totalAmount: unknown;
+      depositAmount: unknown;
+      balanceAmount: unknown;
+    },
+    pay: {
+      status: string;
+      virtualAccount: string | null;
+      dueAt: Date | null;
+      pgProvider: string;
+    } | null,
+    signed = false,
+  ) {
+    const { e, total, deposit } = ctx;
+    const balance = round2(total - deposit);
     const link = `${WEB_APP_URL}/s/${contract.signToken}`;
     const lines = [
-      `[통인익스프레스] ${ctx.customerName}님, 요청하신 이사 견적서를 보내드립니다.`,
+      `[통인익스프레스] ${ctx.customerName}님, ${signed ? '서명하신 이사 계약서를' : '요청하신 이사 견적서를'} 보내드립니다.`,
       '',
       `견적번호 ${e.estimateNo}${ctx.moveDate ? ` · 이사일 ${ctx.moveDate}` : ''}`,
       `총 비용 ${won(total)}${e.vatMode === 'INCLUDED' ? '(부가세 포함)' : '(부가세 별도)'}`,
       `계약금 ${won(deposit)} / 잔금 ${won(balance)}`,
       '',
-      '▶ 견적서 확인 · 전자서명',
+      signed ? '▶ 계약서 확인' : '▶ 견적서 확인 · 전자서명',
       link,
     ];
-    if (pay.status !== 'PAID') {
+    if (pay && pay.status !== 'PAID') {
       lines.push(
         '',
         '▶ 계약금 입금 계좌',
@@ -177,13 +296,17 @@ export class EsignService {
         pay.pgProvider === 'TOSS'
           ? '입금하시면 자동으로 확인되어 계약이 확정됩니다.'
           : '입금 확인 후 계약이 확정됩니다.',
-        '※ 전자서명을 하지 않으셔도 계약금을 입금하시면 견적서 내용대로 계약이 성립한 것으로 봅니다.',
+        ...(signed
+          ? []
+          : [
+              '※ 전자서명을 하지 않으셔도 계약금을 입금하시면 견적서 내용대로 계약이 성립한 것으로 봅니다.',
+            ]),
       );
     }
     lines.push('', `문의 ${CALL_CENTER}`);
     const message = lines.join('\n');
     const result = await this.sms.send('SMS', ctx.phone, message, {
-      title: '이사 견적서',
+      title: signed ? '이사 계약서' : '이사 견적서',
       transactional: true,
     });
     await this.prisma.notification.create({
@@ -214,10 +337,40 @@ export class EsignService {
       reason: result.reason ?? null,
       to: ctx.phone,
       link,
-      account: pay.virtualAccount,
+      account: pay?.virtualAccount ?? null,
       contractId: contract.id,
       message,
     };
+  }
+
+  /** 담당 플래너 문자 — 계약서가 올라왔다는 알림. 고객 서명 링크 대신 로그인해야 열리는 현장 앱 주소를 넣는다 */
+  private async smsPlanner(
+    ctx: Ctx,
+    contract: { id: string; contractNo: string },
+    signed: boolean,
+  ): Promise<SmsOutcome> {
+    const to = ctx.planner?.phone ?? null;
+    const message = [
+      `[통인익스프레스] ${ctx.customerName}님 계약서가 올라왔습니다.`,
+      `${ctx.e.estimateNo}${ctx.moveDate ? ` · 이사일 ${ctx.moveDate}` : ''}`,
+      `총 비용 ${won(ctx.total)} · ${signed ? '고객 서명 완료' : '고객 서명 전'}`,
+      `${FIELD_APP_URL}/leads/${ctx.e.leadId}?tab=summary`,
+    ].join('\n');
+    const r = await this.sms.send('SMS', to, message, {
+      title: '계약서 업로드',
+      transactional: true,
+    });
+    await this.prisma.notification.create({
+      data: {
+        channel: 'SMS',
+        eventType: 'estimate.contract_uploaded',
+        recipient: to,
+        message,
+        status: r.ok ? 'SENT' : 'FAILED',
+        payload: { estimateId: ctx.e.id, contractId: contract.id, reason: r.reason ?? null },
+      },
+    });
+    return { ok: r.ok, delivered: r.delivered ?? false, reason: r.reason ?? null, to };
   }
 
   // ── 공개(고객) ──
@@ -272,15 +425,26 @@ export class EsignService {
     return this.estimates.document(c.estimate.id);
   }
 
-  async publicSign(token: string, dto: { signature: string; signerName: string; agree: boolean }) {
+  async publicSign(token: string, dto: SignatureInput) {
     const c = await this.byToken(token);
     if (c.status === 'SIGNED') return this.publicView(token);
+    await this.applySignature(c, dto);
+    return this.publicView(token);
+  }
+
+  private checkSignature(dto: SignatureInput) {
     if (!dto.agree)
       throw new BadRequestException('이용약관 및 개인정보 수집·활용에 동의해 주세요.');
     if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(dto.signature)) {
       throw new BadRequestException('서명 그림이 올바르지 않습니다.');
     }
     if (dto.signature.length > 400_000) throw new BadRequestException('서명 그림이 너무 큽니다.');
+    if (!dto.signerName.trim()) throw new BadRequestException('서명하는 분 이름을 적어 주세요.');
+  }
+
+  /** 고객 서명 넣기 — 고객 링크·현장 앱 공통. 이미 서명한 계약이면 서명 그림·이름만 바꾼다(계약일은 그대로) */
+  private async applySignature(c: { id: string; leadId: string }, dto: SignatureInput) {
+    this.checkSignature(dto);
     await this.contracts.sign(c.id); // 서명 시점 금액 동결(스냅샷)
     await this.prisma.contract.update({
       where: { id: c.id },
@@ -291,7 +455,6 @@ export class EsignService {
       this.leads.advanceInTx(tx, c.leadId, 'CONTRACT_PENDING'),
     );
     await this.leads.emitTransition(t, 'CONTRACT_PENDING');
-    return this.publicView(token);
   }
 
   // ── 입금 자동 확인 ──
@@ -355,6 +518,7 @@ export class EsignService {
         contract: true,
         addons: { select: { amount: true } },
         product: { select: { estimateForm: true } },
+        estimator: { select: { name: true, phone: true } },
       },
     });
     if (!e) throw new NotFoundException('견적을 찾을 수 없습니다.');
@@ -374,6 +538,7 @@ export class EsignService {
       e.depositAmount != null ? Number(e.depositAmount) : Math.round(total * 0.1),
     );
     const problems: string[] = [];
+    const phoneProblems: string[] = [];
     if (validate) {
       if (!(total > 0))
         problems.push(
@@ -382,7 +547,7 @@ export class EsignService {
             : '총 비용이 없습니다 — 4단계에서 이사비용을 입력하고 저장하세요',
         );
       if (deposit > total) problems.push('계약금이 총 비용보다 큽니다');
-      if (!e.customer?.phonePrimary) problems.push('고객 연락처가 없습니다');
+      if (!e.customer?.phonePrimary) phoneProblems.push('고객 연락처가 없습니다');
       if (e.contract?.status === 'CANCELED') problems.push('취소된 계약입니다');
     }
     return {
@@ -394,6 +559,8 @@ export class EsignService {
       customerName: docName(e) ?? '고객',
       moveDate: e.lead?.moveDate ? kstDate(e.lead.moveDate) : null,
       problems,
+      phoneProblems,
+      planner: e.estimator,
     };
   }
 }

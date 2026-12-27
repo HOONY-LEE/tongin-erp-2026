@@ -498,7 +498,8 @@
 /* ── 저장 바 ── */
 .saveBar {
   position: sticky;
-  bottom: 0;
+  /* 현장 앱 — 아래 고정 단추가 있으면 그 위에 */
+  bottom: var(--est-bar-h, 0px);
   z-index: 5;
   display: flex;
   align-items: center;

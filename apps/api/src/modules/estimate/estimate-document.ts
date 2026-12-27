@@ -472,8 +472,8 @@ ${price('총 비용', won(total), ' big first')}
 ${price('계약금', won(d.depositAmount), ' big')}
 ${price('잔금', won(d.balanceAmount), ' big')}
 </div>
-<div class="agree">이용약관 및 개인정보 수집/활용 동의<i class="box${signed ? ' on' : ''}" style="font-style:normal">${signed ? '✓' : ''}</i></div>
-<div class="sign">고객서명${sigOk ? `<img src="${d.signatureImage}" alt="서명">` : ''}<span>${signedText}</span></div>
+<div class="agree" data-sign-area>이용약관 및 개인정보 수집/활용 동의<i data-sign-box class="box${signed ? ' on' : ''}" style="font-style:normal">${signed ? '✓' : ''}</i></div>
+<div class="sign" data-sign-area data-sign>고객서명${sigOk ? `<img src="${d.signatureImage}" alt="서명">` : ''}<span data-sign-text>${signedText}</span></div>
 <p class="legal">※ 고객 서명이 없더라도 계약금이 입금되면 이 계약서·견적서 내용에 동의한 것으로 보아 계약의 효력이 생깁니다.</p></div>
 </div>`;
 

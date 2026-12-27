@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { ChevronLeft, ChevronRight, Printer, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, PenLine, Printer, X } from 'lucide-react';
 import { ApiError, fetchDocument } from '@web/lib/api';
 import { Skeleton } from '@web/components/ui';
 import { IS_IOS } from './device';
@@ -43,8 +43,44 @@ function printable(html: string, fileName: string): string {
   return `<!doctype html>${doc.documentElement.outerHTML}`;
 }
 
+export interface SignSpot {
+  signed: boolean;
+  /** 서명 칸 위에 쓰는 말(서명 전) */
+  hint: string;
+  /** 떠 있는 단추 이름 */
+  label: string;
+  onSign: () => void;
+}
+
 /** 문서 한 쪽 — 종이 크기로 그린 뒤 줄여서 보여 준다. 손가락은 바깥이 받는다(넘기기·확대) */
-function Paper({ html, scale, title }: { html: string; scale: number; title: string }) {
+function Paper({
+  html,
+  scale,
+  title,
+  sign,
+}: {
+  html: string;
+  scale: number;
+  title: string;
+  /** 이 쪽에 서명 칸이 있으면 그 위에 누르는 자리를 얹는다 */
+  sign?: SignSpot;
+}) {
+  const [area, setArea] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  /** 문서가 그려진 뒤 서명 칸 자리를 잰다(동의 줄 + 서명 줄) */
+  const measure = (doc: Document | null) => {
+    const r = [...(doc?.querySelectorAll('[data-sign-area]') ?? [])].map((x) =>
+      x.getBoundingClientRect(),
+    );
+    if (!r.length) return setArea(null);
+    const x = Math.min(...r.map((b) => b.left));
+    const y = Math.min(...r.map((b) => b.top));
+    setArea({
+      x,
+      y,
+      w: Math.max(...r.map((b) => b.right)) - x,
+      h: Math.max(...r.map((b) => b.bottom)) - y,
+    });
+  };
   return (
     <span className={p.paper} style={{ width: A4.w * scale, height: A4.h * scale }}>
       <iframe
@@ -53,8 +89,26 @@ function Paper({ html, scale, title }: { html: string; scale: number; title: str
         // 문서 안 스크립트는 막는다
         sandbox="allow-same-origin"
         tabIndex={-1}
+        onLoad={sign ? (e) => measure(e.currentTarget.contentDocument) : undefined}
         style={{ width: A4.w, height: A4.h, transform: `scale(${scale})` }}
       />
+      {sign && area && (
+        <button
+          type="button"
+          className={p.signSpot}
+          data-signed={sign.signed || undefined}
+          style={{
+            left: area.x * scale - 3,
+            top: area.y * scale - 2,
+            width: area.w * scale + 6,
+            height: area.h * scale + 4,
+          }}
+          onClick={sign.onSign}
+          aria-label={sign.label}
+        >
+          {!sign.signed && <span>{sign.hint}</span>}
+        </button>
+      )}
     </span>
   );
 }
@@ -69,6 +123,11 @@ export function DocPreview({
   date,
   fileName,
   onClose,
+  transform,
+  onHtml,
+  sign,
+  footer,
+  children,
 }: {
   /** 문서 주소(/estimates/:id/document) */
   path: string;
@@ -77,9 +136,20 @@ export function DocPreview({
   /** PDF로 저장할 때 파일 이름(확장자 없이) */
   fileName: string;
   onClose: () => void;
+  /** 보여 주기 전에 문서를 고친다(아직 올리지 않은 서명 넣기) */
+  transform?: (html: string) => string;
+  /** 받은 문서 그대로 */
+  onHtml?: (html: string) => void;
+  /** 고객 서명 자리 — 계약서 만들기에서만 */
+  sign?: SignSpot;
+  /** 맨 아래 고정 — 있으면 작은 쪽 그림 대신 */
+  footer?: ReactNode;
+  /** 이 화면 위에 뜨는 창(서명·업로드) */
+  children?: ReactNode;
 }) {
   const { t } = useTranslation();
-  const [html, setHtml] = useState<string | null>(null);
+  const [raw, setRaw] = useState<string | null>(null);
+  const html = useMemo(() => (raw && transform ? transform(raw) : raw), [raw, transform]);
   const [error, setError] = useState<string | null>(null);
   const [at, setAt] = useState(0);
   const [zoom, setZoom] = useState(1);
@@ -90,11 +160,18 @@ export function DocPreview({
   const paper = useMemo(() => (html ? printable(html, fileName) : ''), [html, fileName]);
   const printer = useRef<HTMLIFrameElement>(null);
   const last = Math.max(0, pages.length - 1);
+  const hasSpot = !!html && html.includes('data-sign-area');
+  const heard = useRef(onHtml);
+  heard.current = onHtml;
 
   useEffect(() => {
     let alive = true;
     fetchDocument(path)
-      .then((h) => alive && setHtml(h))
+      .then((h) => {
+        if (!alive) return;
+        setRaw(h);
+        heard.current?.(h);
+      })
       .catch(
         (e: unknown) => alive && setError(e instanceof ApiError ? e.message : t('est.docError')),
       );
@@ -232,7 +309,20 @@ export function DocPreview({
       onKeyDown={onKeyDown}
     >
       <header className={p.bar}>
-        {date && <span className={p.date}>{date}</span>}
+        {footer ? (
+          <button
+            type="button"
+            className={p.pdf}
+            disabled={!html}
+            onClick={print}
+            title={t('ui.doc.printTip')}
+          >
+            <Printer size={16} aria-hidden />
+            PDF
+          </button>
+        ) : (
+          date && <span className={p.date}>{date}</span>
+        )}
         {pages.length > 0 && (
           <div className={p.pager}>
             <button
@@ -258,17 +348,24 @@ export function DocPreview({
             </button>
           </div>
         )}
+        {!footer && (
+          <button
+            type="button"
+            className={`${p.round} ${p.first}`}
+            disabled={!html}
+            onClick={print}
+            aria-label={t('ui.doc.print')}
+            title={t('ui.doc.printTip')}
+          >
+            <Printer size={20} />
+          </button>
+        )}
         <button
           type="button"
-          className={`${p.round} ${p.first}`}
-          disabled={!html}
-          onClick={print}
-          aria-label={t('ui.doc.print')}
-          title={t('ui.doc.printTip')}
+          className={footer ? `${p.round} ${p.first}` : p.round}
+          onClick={onClose}
+          aria-label={t('plan.close')}
         >
-          <Printer size={20} />
-        </button>
-        <button type="button" className={p.round} onClick={onClose} aria-label={t('plan.close')}>
           <X size={22} />
         </button>
       </header>
@@ -283,7 +380,7 @@ export function DocPreview({
                 // 모두 미리 그려 두고 지금 쪽만 보인다 — 넘길 때 깜박이지 않게
                 pages.map((h, i) => (
                   <div key={i} hidden={i !== at} className={p.sheet}>
-                    <Paper html={h} scale={fit * zoom} title={`${title} ${i + 1}`} />
+                    <Paper html={h} scale={fit * zoom} title={`${title} ${i + 1}`} sign={sign} />
                   </div>
                 ))
               ) : (
@@ -296,6 +393,14 @@ export function DocPreview({
         )}
       </div>
 
+      {sign && hasSpot && (
+        <div className={p.floatRow}>
+          <button type="button" className={p.signFab} onClick={sign.onSign}>
+            <PenLine size={19} aria-hidden />
+            {sign.label}
+          </button>
+        </div>
+      )}
       {/* 인쇄용 — 누르는 순간 바로 인쇄 창이 뜨게 미리 그려 둔다(화면에는 안 보임) */}
       {paper && (
         <iframe
@@ -309,7 +414,8 @@ export function DocPreview({
         />
       )}
 
-      {pages.length > 1 && (
+      {footer && <div className={p.foot}>{footer}</div>}
+      {!footer && pages.length > 1 && (
         <nav className={p.thumbs} aria-label={t('plan.docPages')}>
           {pages.map((h, i) => (
             <button
@@ -325,6 +431,7 @@ export function DocPreview({
           ))}
         </nav>
       )}
+      {children}
     </div>,
     document.body,
   );

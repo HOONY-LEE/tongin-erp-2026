@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Camera, FileText, FolderOpen, Trash2 } from 'lucide-react';
 import { tDyn } from '../../i18n';
@@ -70,25 +71,40 @@ function Thumb({ file, onOpen }: { file: FileMeta; onOpen: () => void }) {
 
 /**
  * 견적 첨부 — 플래너가 현장에서 올린 견적서(사진·PDF)와 현장 사진.
+ * paper면 손으로 쓴 종이 계약서만 — 전자계약서를 쓰기 어려운 고객용.
  * 플래너 앱과 CS works 견적 화면(4단계)이 같은 목록을 본다.
  */
-export function EstimateFiles({ estimateId, canEdit }: { estimateId: string; canEdit: boolean }) {
+export function EstimateFiles({
+  estimateId,
+  canEdit,
+  paper,
+  onChange,
+}: {
+  estimateId: string;
+  canEdit: boolean;
+  /** 종이 계약서 사진만 다룬다 */
+  paper?: boolean;
+  /** 올리거나 지운 뒤 */
+  onChange?: () => void;
+}) {
   const { t } = useTranslation();
   const toast = useToast();
   const [files, setFiles] = useState<FileMeta[] | null>(null);
   const [kind, setKind] = useState<(typeof KINDS)[number]>('SHEET');
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<FileMeta | null>(null);
+  const [viewing, setViewing] = useState<string | null>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const pickRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
     try {
-      setFiles(await api<FileMeta[]>(`/estimates/${estimateId}/files`));
+      const all = await api<FileMeta[]>(`/estimates/${estimateId}/files`);
+      setFiles(paper ? all.filter((f) => f.kind === 'PAPER') : all);
     } catch {
       setFiles([]);
     }
-  }, [estimateId]);
+  }, [estimateId, paper]);
   useEffect(() => {
     void load();
   }, [load]);
@@ -106,7 +122,11 @@ export function EstimateFiles({ estimateId, canEdit }: { estimateId: string; can
         const fileName = isPdf ? f.name : f.name.replace(/\.[^.]+$/, '') + '.jpg';
         await api(`/estimates/${estimateId}/files`, {
           method: 'POST',
-          body: JSON.stringify({ kind, fileName, data: await blobToBase64(blob) }),
+          body: JSON.stringify({
+            kind: paper ? 'PAPER' : kind,
+            fileName,
+            data: await blobToBase64(blob),
+          }),
         });
         ok++;
       }
@@ -120,13 +140,18 @@ export function EstimateFiles({ estimateId, canEdit }: { estimateId: string; can
       setBusy(false);
       if (cameraRef.current) cameraRef.current.value = '';
       if (pickRef.current) pickRef.current.value = '';
-      if (ok) void load();
+      if (ok) {
+        void load();
+        onChange?.();
+      }
     }
   };
 
   const open = (f: FileMeta) =>
     fileUrl(f.id).then(
-      (u) => window.open(u, '_blank', 'noopener'),
+      // 사진은 화면 위에 크게, PDF는 새 창
+      (u) =>
+        f.mediaType.startsWith('image/') ? setViewing(u) : window.open(u, '_blank', 'noopener'),
       (e) => toast({ type: 'error', title: e instanceof ApiError ? e.message : String(e) }),
     );
 
@@ -138,6 +163,7 @@ export function EstimateFiles({ estimateId, canEdit }: { estimateId: string; can
       toast({ type: 'success', title: t('plan.files.removed') });
       setRemoving(null);
       void load();
+      onChange?.();
     } catch (e) {
       toast({ type: 'error', title: e instanceof ApiError ? e.message : String(e) });
     }
@@ -149,8 +175,10 @@ export function EstimateFiles({ estimateId, canEdit }: { estimateId: string; can
   return (
     <div className={styles.box}>
       <div>
-        <div className={styles.title}>{t('plan.files.title')}</div>
-        {canEdit && <div className={styles.desc}>{t('plan.files.desc')}</div>}
+        <div className={styles.title}>{t(paper ? 'plan.ct.paperTitle' : 'plan.files.title')}</div>
+        {canEdit && (
+          <div className={styles.desc}>{t(paper ? 'plan.ct.paperDesc' : 'plan.files.desc')}</div>
+        )}
       </div>
 
       {files && files.length > 0 ? (
@@ -158,7 +186,9 @@ export function EstimateFiles({ estimateId, canEdit }: { estimateId: string; can
           {files.map((f) => (
             <div key={f.id} className={styles.fileTile}>
               <Thumb file={f} onOpen={() => void open(f)} />
-              <span className={styles.fileKind}>{tDyn(`plan.files.kind${f.kind}`, f.kind)}</span>
+              {!paper && (
+                <span className={styles.fileKind}>{tDyn(`plan.files.kind${f.kind}`, f.kind)}</span>
+              )}
               {canEdit && (
                 <button
                   type="button"
@@ -181,19 +211,21 @@ export function EstimateFiles({ estimateId, canEdit }: { estimateId: string; can
 
       {canEdit && (
         <>
-          <div className={styles.kinds} role="group" aria-label={t('plan.files.title')}>
-            {KINDS.map((k) => (
-              <button
-                key={k}
-                type="button"
-                className={styles.kind}
-                aria-pressed={kind === k}
-                onClick={() => setKind(k)}
-              >
-                {t(`plan.files.kind${k}`)}
-              </button>
-            ))}
-          </div>
+          {!paper && (
+            <div className={styles.kinds} role="group" aria-label={t('plan.files.title')}>
+              {KINDS.map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  className={styles.kind}
+                  aria-pressed={kind === k}
+                  onClick={() => setKind(k)}
+                >
+                  {t(`plan.files.kind${k}`)}
+                </button>
+              ))}
+            </div>
+          )}
           <div className={styles.fileBtns}>
             <Button
               variant="primary"
@@ -235,6 +267,23 @@ export function EstimateFiles({ estimateId, canEdit }: { estimateId: string; can
         </>
       )}
 
+      {viewing &&
+        createPortal(
+          <button
+            type="button"
+            className={styles.viewer}
+            onClick={() => setViewing(null)}
+            onKeyDown={(e) => {
+              e.stopPropagation();
+              if (e.key === 'Escape') setViewing(null);
+            }}
+            aria-label={t('plan.close')}
+            autoFocus
+          >
+            <img src={viewing} alt="" />
+          </button>,
+          document.body,
+        )}
       <ConfirmModal
         open={!!removing}
         title={t('plan.files.remove')}

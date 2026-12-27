@@ -65,7 +65,7 @@ export interface EstimateFileMeta {
   createdAt: string;
 }
 
-export const ESTIMATE_FILE_KINDS = ['SHEET', 'PHOTO', 'ETC'] as const;
+export const ESTIMATE_FILE_KINDS = ['SHEET', 'PHOTO', 'ETC', 'PAPER'] as const;
 /** 견적 첨부 한 개 최대 크기 */
 export const ESTIMATE_FILE_MAX_BYTES = 10 * 1024 * 1024;
 /** 견적 하나에 올릴 수 있는 첨부 수 */

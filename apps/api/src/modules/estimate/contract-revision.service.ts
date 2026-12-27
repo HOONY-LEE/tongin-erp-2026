@@ -15,6 +15,7 @@ export interface RevisionChange {
 
 export type RevisionKind =
   | 'BASE'
+  | 'UPLOAD'
   | 'EDIT'
   | 'PRICE_REQUEST'
   | 'PRICE_APPROVED'

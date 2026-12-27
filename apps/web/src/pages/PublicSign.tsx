@@ -2,8 +2,9 @@ import i18n from '../i18n';
 import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Check, Copy, Download, Eraser } from 'lucide-react';
+import { Check, Copy, Download } from 'lucide-react';
 import { Button, Checkbox, Input, Skeleton } from '../components/ui';
+import { SignaturePad } from '../components/estimate/SignaturePad';
 import { SERVICE_UNAVAILABLE, toApiError } from '../lib/api';
 import styles from './publicSign.module.css';
 
@@ -51,80 +52,6 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   }
   if (!res.ok) throw await toApiError(res, `/public/sign/${path}`);
   return (await res.json().catch(() => ({}))) as T;
-}
-
-/** 서명 칸 — 손가락·마우스로 그린다(포인터 이벤트) */
-function SignaturePad({ onChange }: { onChange: (dataUrl: string | null) => void }) {
-  const { t } = useTranslation();
-  const ref = useRef<HTMLCanvasElement>(null);
-  const drawing = useRef(false);
-  const drawn = useRef(false);
-  const [ink, setInk] = useState(false);
-
-  useLayoutEffect(() => {
-    const c = ref.current;
-    if (!c) return;
-    const ratio = window.devicePixelRatio || 1;
-    const { width, height } = c.getBoundingClientRect();
-    c.width = width * ratio;
-    c.height = height * ratio;
-    const ctx = c.getContext('2d');
-    if (!ctx) return;
-    ctx.scale(ratio, ratio);
-    ctx.lineWidth = 2.4;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#111827';
-  }, []);
-
-  const pos = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
-  };
-  const clear = () => {
-    const c = ref.current;
-    if (!c) return;
-    c.getContext('2d')?.clearRect(0, 0, c.width, c.height);
-    drawn.current = false;
-    setInk(false);
-    onChange(null);
-  };
-
-  return (
-    <div className={styles.padWrap}>
-      <canvas
-        ref={ref}
-        className={styles.pad}
-        aria-label={t('sign.pad')}
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
-          drawing.current = true;
-          const ctx = e.currentTarget.getContext('2d');
-          const p = pos(e);
-          ctx?.beginPath();
-          ctx?.moveTo(p.x, p.y);
-        }}
-        onPointerMove={(e) => {
-          if (!drawing.current) return;
-          const ctx = e.currentTarget.getContext('2d');
-          const p = pos(e);
-          ctx?.lineTo(p.x, p.y);
-          ctx?.stroke();
-          drawn.current = true;
-        }}
-        onPointerUp={(e) => {
-          drawing.current = false;
-          if (!drawn.current) return;
-          setInk(true);
-          onChange(e.currentTarget.toDataURL('image/png'));
-        }}
-      />
-      {!ink && <span className={styles.padHint}>{t('sign.signHere')}</span>}
-      <button type="button" className={styles.padClear} onClick={clear}>
-        <Eraser size={14} /> {t('sign.clear')}
-      </button>
-    </div>
-  );
 }
 
 /** 견적서 미리보기 — A4 문서를 화면 폭에 맞춰 줄여 보여 준다 */

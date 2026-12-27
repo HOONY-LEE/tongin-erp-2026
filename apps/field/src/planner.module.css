@@ -1137,13 +1137,60 @@
     padding: 12px 10px;
   }
 }
-.docActions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
+/* 계약서 단추 — 화면 아래에 고정. 스크롤과 상관없이 보인다 */
+.detailWrap {
+  display: contents;
 }
-.docActions .btn {
-  flex: 1 1 200px;
+.detailWrap[data-bar] {
+  --bar-h: calc(var(--pl-touch) + 20px);
+  /* 저장 막대는 이 단추 바로 위에 멈춘다 */
+  --est-bar-h: calc(var(--bar-h) + max(var(--pl-tabbar-h), env(safe-area-inset-bottom, 0px)));
+}
+.contractBar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: var(--pl-side-w, 0px);
+  z-index: 26;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px max(var(--pl-pad), env(safe-area-inset-right, 0px))
+    calc(10px + max(var(--pl-tabbar-h), env(safe-area-inset-bottom, 0px)));
+  background: var(--ark-color-bg);
+  border-top: 1px solid var(--pl-line);
+  box-shadow: 0 -2px 10px rgb(15 23 42 / 0.05);
+}
+.contractBar .btn {
+  flex: 1 1 0;
+  max-width: 260px;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+.contractBar .contractMain {
+  flex-grow: 1.35;
+  font-weight: 800;
+}
+.smsRow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 0;
+}
+.docList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.docList .btn {
+  justify-content: flex-start;
+  min-height: 56px;
+  text-align: left;
+}
+.docList small {
+  display: block;
+  font-weight: 400;
+  color: var(--ark-color-text-secondary);
 }
 
 /* 상담(방문) 예약 — 이름 줄. 예약 뒤엔 날짜 글자만, 예약 전엔 단추 하나 */
@@ -1736,7 +1783,9 @@ textarea.intakeInput {
 .memoFab {
   position: fixed;
   right: max(16px, env(safe-area-inset-right, 0px));
-  bottom: calc(var(--pl-tabbar-h) + max(12px, env(safe-area-inset-bottom, 0px)));
+  bottom: calc(
+    var(--pl-tabbar-h) + var(--bar-h, 0px) + max(12px, env(safe-area-inset-bottom, 0px))
+  );
   z-index: 27;
   display: inline-flex;
   align-items: center;
@@ -1766,7 +1815,7 @@ textarea.intakeInput {
 }
 /* 저장 단추·마지막 줄이 떠 있는 단추에 가리지 않게 */
 .withMemoFab {
-  padding-bottom: 76px;
+  padding-bottom: calc(76px + var(--bar-h, 0px));
 }
 /* 메모 — 화면을 거의 다 쓴다. 자판이 올라와도 위쪽 줄은 보인다 */
 .sheet.memoSheet {
@@ -1800,7 +1849,7 @@ textarea.intakeInput {
 }
 @media (max-width: 767px) {
   .memoFab {
-    bottom: calc(var(--pl-tabbar-h) + 12px);
+    bottom: calc(var(--pl-tabbar-h) + var(--bar-h, 0px) + 12px);
   }
 }
 
