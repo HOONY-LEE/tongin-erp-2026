@@ -10,6 +10,7 @@ import '@web/i18n';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import { IS_IOS } from './device';
 import { installErrorReporter } from '@web/lib/reportError';
 
 // 화면 오류를 관리자 '시스템 로그'로 보낸다
@@ -17,10 +18,7 @@ installErrorReporter();
 
 // 아이폰·아이패드는 16px보다 작은 글자 칸을 누르면 화면을 확대해 버린다(메모 칸) — 그것만 막는다.
 // iOS는 이 설정이 있어도 두 손가락 확대가 되지만, 안드로이드는 막히므로 iOS에만 넣는다
-if (
-  /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-  (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
-)
+if (IS_IOS)
   document
     .querySelector('meta[name="viewport"]')
     ?.setAttribute(

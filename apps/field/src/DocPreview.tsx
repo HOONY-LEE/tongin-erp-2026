@@ -1,23 +1,46 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Printer, X } from 'lucide-react';
 import { ApiError, fetchDocument } from '@web/lib/api';
 import { Skeleton } from '@web/components/ui';
+import { IS_IOS } from './device';
 import p from './docPreview.module.css';
 
 /** A4 한 쪽(96dpi) — 문서는 210mm × 297mm로 그려져 온다 */
 const A4 = { w: 794, h: 1123 };
 const MAX_ZOOM = 4;
 
+/** 아이폰이 문서 속 전화번호를 파란 링크로 바꿔도 원래 글자 모양 그대로 */
+const PLAIN_LINKS =
+  'a[x-apple-data-detectors],a[href^="tel:"]{color:inherit!important;text-decoration:none!important}';
+
+/**
+ * 아이폰·아이패드 인쇄 — 문서의 '여백 없음'을 무시하고 여백과 주소·날짜 줄을 붙여서, A4에 꽉 찬 쪽이
+ * 다음 장으로 넘친다(2쪽 → 4쪽). 내용 너비를 종이에 맞춰 줄이는 점을 이용해, 바탕을 쪽보다 넓게 잡아
+ * 쪽이 조금 작아지게 한다 — 한 장에 한 쪽
+ */
+const IOS_PRINT =
+  '@media print{html,body{width:226mm!important;margin:0!important}.page{margin:0 auto!important;break-inside:avoid;page-break-after:auto!important}.page~.page{break-before:page}}';
+
 /** 문서 HTML을 쪽마다 하나씩 — 머리(글꼴·모양)는 그대로 두고 그 쪽만 남긴다 */
 function splitPages(html: string): string[] {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const pages = [...doc.querySelectorAll('.page')].map((x) => x.outerHTML);
-  const head = `${doc.head.innerHTML}<style>html,body{margin:0!important;background:#fff!important;overflow:hidden!important}.toolbar{display:none!important}.page{margin:0!important;box-shadow:none!important}</style>`;
+  const head = `${doc.head.innerHTML}<style>${PLAIN_LINKS}html,body{margin:0!important;background:#fff!important;overflow:hidden!important}.toolbar{display:none!important}.page{margin:0!important;box-shadow:none!important}</style>`;
   return (pages.length ? pages : [doc.body.innerHTML]).map(
     (body) => `<!doctype html><html lang="ko"><head>${head}</head><body>${body}</body></html>`,
   );
+}
+
+/** 인쇄할 문서 — 모든 쪽을 원래 모양대로. 제목이 PDF 파일 이름이 된다 */
+function printable(html: string, fileName: string): string {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  doc.title = fileName;
+  const style = doc.createElement('style');
+  style.textContent = `.toolbar{display:none!important}${PLAIN_LINKS}${IS_IOS ? IOS_PRINT : ''}`;
+  doc.head.append(style);
+  return `<!doctype html>${doc.documentElement.outerHTML}`;
 }
 
 /** 문서 한 쪽 — 종이 크기로 그린 뒤 줄여서 보여 준다. 손가락은 바깥이 받는다(넘기기·확대) */
@@ -44,12 +67,15 @@ export function DocPreview({
   path,
   title,
   date,
+  fileName,
   onClose,
 }: {
   /** 문서 주소(/estimates/:id/document) */
   path: string;
   title: string;
   date?: string | null;
+  /** PDF로 저장할 때 파일 이름(확장자 없이) */
+  fileName: string;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -61,6 +87,8 @@ export function DocPreview({
   const root = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const pages = useMemo(() => (html ? splitPages(html) : []), [html]);
+  const paper = useMemo(() => (html ? printable(html, fileName) : ''), [html, fileName]);
+  const printer = useRef<HTMLIFrameElement>(null);
   const last = Math.max(0, pages.length - 1);
 
   useEffect(() => {
@@ -178,6 +206,15 @@ export function DocPreview({
     };
   }, []);
 
+  /** 인쇄 창 — 거기서 'PDF로 저장'·공유를 고른다. 파일 이름은 바깥 제목을 따르기도 해서 잠깐 같이 바꾼다 */
+  const print = () => {
+    const prev = document.title;
+    document.title = fileName;
+    printer.current?.contentWindow?.focus();
+    printer.current?.contentWindow?.print();
+    setTimeout(() => (document.title = prev), 1000);
+  };
+
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'Escape') onClose();
     else if (e.key === 'ArrowLeft') go(at - 1);
@@ -223,10 +260,15 @@ export function DocPreview({
         )}
         <button
           type="button"
-          className={`${p.round} ${p.close}`}
-          onClick={onClose}
-          aria-label={t('plan.close')}
+          className={`${p.round} ${p.first}`}
+          disabled={!html}
+          onClick={print}
+          aria-label={t('ui.doc.print')}
+          title={t('ui.doc.printTip')}
         >
+          <Printer size={20} />
+        </button>
+        <button type="button" className={p.round} onClick={onClose} aria-label={t('plan.close')}>
           <X size={22} />
         </button>
       </header>
@@ -253,6 +295,19 @@ export function DocPreview({
           )
         )}
       </div>
+
+      {/* 인쇄용 — 누르는 순간 바로 인쇄 창이 뜨게 미리 그려 둔다(화면에는 안 보임) */}
+      {paper && (
+        <iframe
+          ref={printer}
+          className={p.printer}
+          title={t('ui.doc.print')}
+          srcDoc={paper}
+          sandbox="allow-same-origin allow-modals"
+          tabIndex={-1}
+          aria-hidden
+        />
+      )}
 
       {pages.length > 1 && (
         <nav className={p.thumbs} aria-label={t('plan.docPages')}>

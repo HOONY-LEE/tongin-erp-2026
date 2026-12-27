@@ -507,6 +507,9 @@ export default function PlannerLeadDetail() {
           path={`/estimates/${est.id}/document`}
           title={t('plan.viewDoc')}
           date={lead.visitDate ?? lead.receivedDate}
+          fileName={[t('plan.docFile'), lead.customerName, est.estimateNo]
+            .filter(Boolean)
+            .join('_')}
           onClose={() => setDocOpen(false)}
         />
       )}
