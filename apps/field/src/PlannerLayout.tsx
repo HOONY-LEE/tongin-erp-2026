@@ -28,16 +28,13 @@ export default function PlannerLayout() {
           : pathname === '/leads/new'
             ? 'intake'
             : 'leads';
+  // 견적·기업이전 상세와 현장접수 — 적는 화면이라 폰 아래 메뉴바 없이 뒤로 단추만
+  const inner = /^\/leads\/.+/.test(pathname);
   return (
     <PlannerDataProvider>
       <AppShell
-        back={
-          /^\/leads\/.+/.test(pathname) && pathname !== '/leads/new'
-            ? fromCorp
-              ? '/corp'
-              : '/leads'
-            : undefined
-        }
+        back={inner ? (current === 'corp' ? '/corp' : '/leads') : undefined}
+        hideTabbar={inner}
         current={current}
         tabs={[
           { key: 'home', path: '/', icon: Home, filled: HomeFilled, label: t('plan.nav.home') },

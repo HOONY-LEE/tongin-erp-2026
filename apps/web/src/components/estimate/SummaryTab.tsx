@@ -4,7 +4,7 @@ import { priceRequested } from './priceRequest';
 import { summarizeVolume } from '@tongin/shared';
 import { api, ApiError } from '../../lib/api';
 import { Button, SegmentedControl, useToast } from '../ui';
-import { SaveBar, UnitField } from './parts';
+import { SaveBar, UnitField, VolumeStrip } from './parts';
 import { DistanceCard, distanceSurcharge } from './DistanceCard';
 import { useTabForm } from './useTabForm';
 import { toNum, won, type EstimateDetailData, type TabProps } from './types';
@@ -122,23 +122,18 @@ export function SummaryTab({ data, canEdit, onSaved, onDirtyChange, lockedReason
         <h3 className={styles.panelTitle}>
           {t('est.vol.title')} <span className={styles.sub}>/Volume</span>
         </h3>
-        <div className={[styles.volGrid, styles.volGrid4].join(' ')}>
-          {(
-            [
-              [t('est.vol.moving'), volume.moving],
-              [t('est.vol.transit'), volume.transit],
-              [t('est.vol.discard'), volume.discard],
-              [isTon ? t('est.tonTotal') : t('est.vol.total'), isTon ? tonTotal : volume.total],
-            ] as const
-          ).map(([label, v], i) => (
-            <div key={label} className={[styles.volCard, i === 3 ? styles.volTotal : ''].join(' ')}>
-              <div className={styles.infoLabel}>{label}</div>
-              <div className={styles.volValue} style={{ fontSize: fs(18) }}>
-                {v} <span className={styles.unit}>{i === 3 ? unitText : itemText}</span>
-              </div>
-            </div>
-          ))}
-        </div>
+        <VolumeStrip
+          cells={[
+            { label: t('est.vol.moving'), value: volume.moving, unit: itemText },
+            { label: t('est.vol.transit'), value: volume.transit, unit: itemText },
+            { label: t('est.vol.discard'), value: volume.discard, unit: itemText },
+            {
+              label: isTon ? t('est.tonTotal') : t('est.vol.total'),
+              value: isTon ? tonTotal : volume.total,
+              unit: unitText,
+            },
+          ]}
+        />
       </div>
 
       <div className={styles.panel}>

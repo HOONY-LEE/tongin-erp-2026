@@ -213,52 +213,26 @@
   border-top: 1px solid var(--ark-color-border);
   background: color-mix(in srgb, var(--ark-color-text) 2%, transparent);
 }
-.spaceRename {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding-top: 10px;
-  font-size: calc(13px * var(--font-scale, 1));
-  color: var(--ark-color-text-secondary);
-}
-.spaceRename > span {
-  flex: none;
-}
 .empty {
   padding: 10px 0;
   font-size: calc(13px * var(--font-scale, 1));
   color: var(--ark-color-text-secondary);
 }
-.itemRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 0;
+.itemList {
+  margin: -4px -14px 0;
   border-bottom: 1px solid var(--ark-color-border);
 }
-.itemTitle {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-weight: 700;
-}
-.itemTitle small {
-  font-weight: 400;
-  font-size: calc(12px * var(--font-scale, 1));
-  color: var(--ark-color-text-secondary);
+.itemList > :first-child {
+  border-top: none;
 }
 .itemCat {
   color: var(--ark-color-text-secondary);
-  font-weight: 600;
+  font-size: calc(12px * var(--font-scale, 1));
+  font-weight: 500;
 }
-.itemEdit {
-  flex: none;
-  display: grid;
-  grid-template-columns: 96px 110px 28px;
-  align-items: center;
-  gap: 6px;
+.itemQty {
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 /* 공간 고르기 */
@@ -393,20 +367,15 @@
   font-size: calc(18px * var(--font-scale, 1));
 }
 
-/* 폰 — 공간 물품은 두 줄, 산출내역서 한 줄은 세 줄로 */
+/* 폰 — 산출내역서 한 줄은 세 줄로 */
 @media (max-width: 760px) {
   .stat {
     padding: 10px;
   }
   .stat b {
-    font-size: calc(16px * var(--font-scale, 1));
-  }
-  .itemRow {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .itemEdit {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px;
+    font-size: calc(15px * var(--font-scale, 1));
+    letter-spacing: -0.02em;
+    white-space: nowrap;
   }
   .pillQty {
     display: none;

@@ -34,6 +34,7 @@ export function CorpItemSheet({
   spaceName,
   catalog,
   rows,
+  startAt = null,
   onAdd,
   onChange,
   onRemove,
@@ -43,6 +44,8 @@ export function CorpItemSheet({
   catalog: CorpCatalog;
   /** 지금 이 공간에 들어 있는 물품(순서대로) */
   rows: CorpItemDraft[];
+  /** 고르기를 건너뛰고 이 줄을 바로 고친다 */
+  startAt?: number | null;
   onAdd: (draft: CorpItemDraft) => void;
   /** at = 공간 안에서 몇 번째 줄 */
   onChange: (at: number, draft: CorpItemDraft) => void;
@@ -50,9 +53,13 @@ export function CorpItemSheet({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const [cat, setCat] = useState(catalog.categories[0] ?? '');
+  const [cat, setCat] = useState(
+    (startAt !== null && rows[startAt]?.category) || (catalog.categories[0] ?? ''),
+  );
   /** 적고 있는 물품 — at이 null이면 새로 넣는 것 */
-  const [edit, setEdit] = useState<{ at: number | null; d: CorpItemDraft } | null>(null);
+  const [edit, setEdit] = useState<{ at: number | null; d: CorpItemDraft } | null>(
+    startAt !== null && rows[startAt] ? { at: startAt, d: rows[startAt] } : null,
+  );
   /** 직접 입력에서 숫자판으로 적는 칸 */
   const [field, setField] = useState<'unitCbm' | 'qty'>('unitCbm');
   const pad = usesNumberPad();
@@ -128,7 +135,8 @@ export function CorpItemSheet({
   }
 
   const { at, d } = edit;
-  const set = (patch: Partial<CorpItemDraft>) => setEdit({ at, d: { ...d, ...patch } });
+  const set = (patch: Partial<CorpItemDraft>) =>
+    setEdit((e) => e && { ...e, d: { ...e.d, ...patch } });
   const back = () => setEdit(null);
   const custom = d.b2bItemId === null;
   const name = d.name.trim();
@@ -140,7 +148,7 @@ export function CorpItemSheet({
     <Sheet
       title={custom ? t('est.itemCustom') : `${d.category} · ${d.name}`}
       onClose={onClose}
-      onBack={back}
+      onBack={startAt === null ? back : undefined}
       footer={
         <ItemFoot
           formId={formId}

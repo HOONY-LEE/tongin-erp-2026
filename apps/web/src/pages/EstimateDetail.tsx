@@ -376,6 +376,32 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
   const signedLock = data.meta.signedAt ? t('est.signedLocked') : undefined;
   const priceProps = { ...tabProps, canEdit: canEdit && !signedLock, lockedReason: signedLock };
 
+  /** 기본정보 맨 아래 — 고객 요청사항과 직원 메모 */
+  const notes = (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 14 }}>
+      {data.lead?.customerRequest && (
+        <div
+          style={{
+            padding: '10px 16px',
+            border: '1px solid var(--ark-color-border)',
+            borderRadius: 10,
+            fontSize: fs(13),
+            whiteSpace: 'pre-line',
+          }}
+        >
+          <b>{t('est.customerRequest')}</b> · {data.lead.customerRequest}
+        </div>
+      )}
+
+      <EstimateMemo
+        estimateId={data.id}
+        memo={data.memo}
+        canEdit={can('ESTIMATE.UPDATE')}
+        onSaved={(memo) => setData((d) => d && { ...d, memo })}
+      />
+    </div>
+  );
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <PageHeader
@@ -485,27 +511,6 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
       )}
 
       {/* 상담 때 받은 고객 요청사항 — 견적·작업에서 빠뜨리지 않게 */}
-      {data.lead?.customerRequest && (
-        <div
-          style={{
-            padding: '10px 16px',
-            border: '1px solid var(--ark-color-border)',
-            borderRadius: 10,
-            fontSize: fs(13),
-            whiteSpace: 'pre-line',
-          }}
-        >
-          <b>{t('est.customerRequest')}</b> · {data.lead.customerRequest}
-        </div>
-      )}
-
-      <EstimateMemo
-        estimateId={data.id}
-        memo={data.memo}
-        canEdit={can('ESTIMATE.UPDATE')}
-        onSaved={(memo) => setData((d) => d && { ...d, memo })}
-      />
-
       {/* 옛 CS에서 옮긴 접수면 그때 금액·메모·품목 */}
       {data.lead && <LegacyRecord leadId={data.lead.id} />}
 
@@ -516,6 +521,7 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
           canEdit={canEdit}
           priceLocked={!!signedLock}
           onSaved={() => void load()}
+          extra={{ basic: notes }}
         />
       ) : (
         <>
@@ -529,6 +535,7 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
             hidden={tab !== 'basic'}
           >
             <BasicTab {...tabProps} onDirtyChange={dirtyHandlers.basic} />
+            {notes}
           </div>
           <div
             role="tabpanel"
