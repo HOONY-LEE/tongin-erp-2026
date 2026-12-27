@@ -865,7 +865,7 @@
 .row {
   display: grid;
   grid-template-columns:
-    minmax(80px, 1.2fr) minmax(calc(110px * var(--font-scale, 1)), 1.1fr) minmax(
+    minmax(80px, 1.2fr) minmax(calc(114px * var(--font-scale, 1)), 1.1fr) minmax(
       calc(84px * var(--font-scale, 1)),
       1fr
     )
