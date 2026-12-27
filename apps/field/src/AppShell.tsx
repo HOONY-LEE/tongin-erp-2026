@@ -1,4 +1,14 @@
-import { useEffect, useLayoutEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MutableRefObject,
+  type ReactNode,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Outlet,
@@ -16,10 +26,18 @@ import s from './planner.module.css';
 
 const SIDE_KEY = 'field.sideCollapsed';
 
-type SetTitle = (title: string | null) => void;
+interface Shell {
+  setTitle: (title: string | null) => void;
+  /** 화면을 떠나기 전에 물어볼 것 — false면 머문다(상세 화면이 자동 저장을 건다) */
+  guard: MutableRefObject<(() => Promise<boolean>) | null>;
+  /** 지금 화면을 저장하고 옮긴다 */
+  go: (path: string) => void;
+}
+export const useShell = () => useOutletContext<Shell>();
+
 /** 폰 위쪽 줄 제목을 메뉴 이름 대신 바꾼다(상세 화면). 화면을 나가면 메뉴 이름으로 돌아간다 */
 export function usePhoneTitle(title: string) {
-  const setTitle = useOutletContext<SetTitle>();
+  const { setTitle } = useShell();
   useLayoutEffect(() => {
     setTitle(title);
     return () => setTitle(null);
@@ -68,6 +86,13 @@ export function AppShell({
   const [settings, setSettings] = useState(false);
   /** 상세 화면이 메뉴 이름 대신 띄우는 제목(접수번호) */
   const [title, setTitle] = useState<string | null>(null);
+  const guard = useRef<(() => Promise<boolean>) | null>(null);
+  const mayLeave = useCallback(async () => !guard.current || (await guard.current()), []);
+  const go = useCallback(
+    (path: string) => void mayLeave().then((ok) => ok && navigate(path)),
+    [mayLeave, navigate],
+  );
+  const shell = useMemo<Shell>(() => ({ setTitle, guard, go }), [go]);
   const [online, setOnline] = useState(() => navigator.onLine);
 
   useEffect(() => {
@@ -100,14 +125,14 @@ export function AppShell({
     <button
       type="button"
       className={`${s.brand} ${extra}`}
-      onClick={() => navigate('/')}
+      onClick={() => go('/')}
       aria-label={t('plan.appName')}
     >
       <img className={s.brandLogo} src="/brand/tongin-logo-color.png" alt="" />
     </button>
   );
   const currentAt = tabs.findIndex((tab) => tab.key === current);
-  const me = <ProfileMenu onSettings={() => setSettings(true)} />;
+  const me = <ProfileMenu onSettings={() => setSettings(true)} beforeLogout={mayLeave} />;
 
   return (
     <div
@@ -159,7 +184,7 @@ export function AppShell({
                   aria-current={current === tab.key ? 'page' : undefined}
                   aria-label={expanded ? undefined : tab.label}
                   title={expanded ? undefined : tab.label}
-                  onClick={() => navigate(tab.path)}
+                  onClick={() => go(tab.path)}
                 >
                   <tab.icon size={22} />
                   {expanded && <span>{tab.label}</span>}
@@ -181,7 +206,7 @@ export function AppShell({
             <button
               type="button"
               className={`${s.iconBtn} ${s.phoneBack}`}
-              onClick={() => navigate(back)}
+              onClick={() => go(back)}
               aria-label={t('plan.back')}
             >
               <ChevronLeft size={28} />
@@ -190,7 +215,7 @@ export function AppShell({
           <h1 className={s.phoneTitle}>
             {title ?? tabs.find((tab) => tab.key === current)?.label}
           </h1>
-          <ProfileMenu round onSettings={() => setSettings(true)} />
+          <ProfileMenu round onSettings={() => setSettings(true)} beforeLogout={mayLeave} />
         </header>
       )}
       {!sidebar && headerExtra && <div className={s.phoneExtra}>{headerExtra}</div>}
@@ -198,7 +223,7 @@ export function AppShell({
       <main className={s.main}>
         {!online && <div className={s.offline}>{t('plan.offline')}</div>}
         <ErrorBoundary>
-          <Outlet context={setTitle satisfies SetTitle} />
+          <Outlet context={shell} />
         </ErrorBoundary>
       </main>
 
@@ -215,7 +240,7 @@ export function AppShell({
             type="button"
             className={s.tabbarItem}
             aria-current={current === tab.key ? 'page' : undefined}
-            onClick={() => navigate(tab.path)}
+            onClick={() => go(tab.path)}
           >
             {current === tab.key ? <tab.filled size={25} /> : <tab.icon size={25} aria-hidden />}
             <span className={s.tabbarLabel}>{tab.label}</span>

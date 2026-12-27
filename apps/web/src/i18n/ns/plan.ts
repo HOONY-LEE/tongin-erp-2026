@@ -188,6 +188,9 @@ export default defineNs({
       crewN: '{{v0}}명',
       call: '고객에게 전화',
     },
+    leaveTitle: '저장하지 못한 내용',
+    leaveAsk: '저장하지 못한 내용이 있습니다. 그냥 나갈까요?',
+    leaveGo: '나가기',
     set: {
       unit: '견적 단위',
       unitHint: '아직 물품을 적지 않은 견적부터 적용됩니다. 이미 물품을 적은 견적은 그대로예요.',
@@ -408,6 +411,9 @@ export default defineNs({
       crewN: '{{v0}} crew',
       call: 'Call customer',
     },
+    leaveTitle: 'Unsaved changes',
+    leaveAsk: 'Some changes were not saved. Leave anyway?',
+    leaveGo: 'Leave',
     set: {
       unit: 'Estimate unit',
       unitHint:
@@ -617,6 +623,9 @@ export default defineNs({
       crewN: '{{v0}}人',
       call: '致电客户',
     },
+    leaveTitle: '有未保存的内容',
+    leaveAsk: '有内容未能保存。仍要离开吗？',
+    leaveGo: '离开',
     set: {
       unit: '报价单位',
       unitHint: '适用于尚未填写物品的报价。已填写物品的报价保持不变。',

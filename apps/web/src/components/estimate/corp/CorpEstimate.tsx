@@ -4,6 +4,7 @@ import { useLocation, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../../../lib/api';
 import { Skeleton } from '../../ui';
 import { StepTabs, type StepDef } from '../parts';
+import { useAutoSave } from '../autoSave';
 import styles from '../estimate.module.css';
 import { CorpBasicTab } from './CorpBasicTab';
 import { CorpItemsTab } from './CorpItemsTab';
@@ -46,6 +47,7 @@ export function CorpEstimate({
   panelClassName?: string;
 }) {
   const { t } = useTranslation();
+  const auto = useAutoSave();
   const [data, setData] = useState<CorpData | null>(null);
   const [catalog, setCatalog] = useState<CorpCatalog | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -118,7 +120,12 @@ export function CorpEstimate({
   const props = { estimateId, data, catalog, canEdit, priceLocked, onSaved: saved };
   return (
     <>
-      <StepTabs steps={steps} value={tab} onChange={setTab} dirty={dirty} />
+      <StepTabs
+        steps={steps}
+        value={tab}
+        onChange={(k) => (auto ? auto.move(k, setTab) : setTab(k))}
+        dirty={dirty}
+      />
       <div className={panelClassName} hidden={tab !== 'basic'}>
         <CorpBasicTab {...props} onDirtyChange={handlers.basic} />
         {extra?.basic}

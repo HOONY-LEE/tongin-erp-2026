@@ -1793,3 +1793,79 @@ textarea.intakeInput {
     bottom: calc(var(--pl-tabbar-h) + 12px);
   }
 }
+
+/* 견적 상세(폰) — 위쪽 줄 바로 아래에 단계 탭을 고정한다 */
+.phoneBasic {
+  display: none;
+}
+@media (max-width: 767px) {
+  .headTablet {
+    display: none;
+  }
+  .estimate [role='tablist'] {
+    position: sticky;
+    top: calc(var(--pl-header-h) + env(safe-area-inset-top, 0px));
+    z-index: 26;
+    margin: -8px calc(var(--pl-pad) * -1) 0;
+    padding: 6px var(--pl-pad) 10px;
+    background: var(--ark-color-bg);
+  }
+  .phoneBasic {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 14px;
+  }
+  .phoneVisit {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: calc(15px * var(--font-scale, 1));
+  }
+}
+
+/* 방 추가 창 — 방 종류를 큰 칸으로 */
+.roomSheet:focus {
+  outline: none;
+}
+.roomGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.roomCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 98px;
+  padding: 12px 4px;
+  border: none;
+  border-radius: 16px;
+  background: var(--ark-color-bg-muted);
+  color: var(--ark-color-text);
+  font: inherit;
+  font-size: calc(15px * var(--font-scale, 1));
+  font-weight: 700;
+  word-break: keep-all;
+  cursor: pointer;
+}
+.roomCard:active {
+  filter: brightness(0.95);
+}
+.roomCardIcon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--ark-color-bg);
+}
+.roomCustom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
