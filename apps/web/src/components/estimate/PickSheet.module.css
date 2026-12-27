@@ -106,8 +106,11 @@
 .tile:hover {
   background: var(--ark-color-gray-200, var(--ark-color-bg-muted));
 }
+/* 이미 넣은 물품 — 회색으로 가라앉힌다(눌러서 고칠 수는 있다) */
 .tile[data-on] {
-  border-color: var(--ark-color-primary-500, #f47b20);
+  border-color: var(--ark-color-border);
+  background: var(--ark-color-gray-200, var(--ark-color-bg-muted));
+  color: var(--ark-color-text-tertiary, #8b929c);
 }
 .check {
   position: absolute;
@@ -119,7 +122,7 @@
   height: 20px;
   padding: 0 3px;
   border-radius: 10px;
-  background: var(--ark-color-primary-500, #f47b20);
+  background: var(--ark-color-gray-400, #9aa1ab);
   color: #fff;
   font-size: 12px;
   font-weight: 700;
@@ -153,7 +156,7 @@
   height: 18px;
   padding: 0 4px;
   border-radius: 9px;
-  background: var(--ark-color-primary-500, #f47b20);
+  background: var(--ark-color-gray-400, #9aa1ab);
   color: #fff;
   font-size: 11px;
 }
@@ -175,6 +178,25 @@
   white-space: normal;
   word-break: keep-all;
   overflow-wrap: anywhere;
+}
+.memoAdd {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ark-color-text-secondary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 .calc {
   text-align: right;
@@ -302,8 +324,33 @@
   }
 }
 
+/* 아래 단추줄이 있으면 화면 끝 여백은 그쪽에만 */
+.body:not(:last-child) {
+  padding-bottom: 12px;
+}
+
+/* 통인 FIELD — 숫자판·처리방법·메모가 스크롤 없이 한 화면에 */
+:global(html[data-app='planner']) .form {
+  gap: 10px;
+}
+:global(html[data-app='planner']) .form .field {
+  gap: 6px;
+}
+:global(html[data-app='planner']) .form .chip {
+  min-height: 40px;
+}
+
 /* 화면이 낮은 폰 — 아이콘·글자를 줄여 7줄이 이름까지 다 보이게 */
 @media (max-height: 760px) {
+  :global(html[data-app='planner']) .form {
+    gap: 8px;
+  }
+  :global(html[data-app='planner']) .form .chip {
+    min-height: 34px;
+  }
+  :global(html[data-app='planner']) .form .handlings {
+    gap: 6px;
+  }
   .cats {
     margin-bottom: 8px;
   }

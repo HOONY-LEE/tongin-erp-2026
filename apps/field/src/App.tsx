@@ -2,7 +2,8 @@ import { lazy, Suspense, type ReactNode } from 'react';
 import { ToastProvider } from '@sunghoon_lee/akron-ui';
 import { useTranslation } from 'react-i18next';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { PageSkeleton } from './ui';
+import { EstimateSkeleton } from '@web/components/estimate/EstimateSkeleton';
+import { ListSkeleton, PageSkeleton } from './ui';
 import { ThemeProvider } from '@web/theme/ThemeProvider';
 import { AuthProvider, isFieldUser, useAuth } from '@web/auth/AuthContext';
 import { ErrorBoundary } from '@web/components/ErrorBoundary';
@@ -20,7 +21,10 @@ const CrewWorks = lazy(() => import('./crew/CrewWorks'));
 const CrewWorkDetail = lazy(() => import('./crew/CrewWorkDetail'));
 const CrewCalendar = lazy(() => import('./crew/CrewCalendar'));
 
-const page = (el: ReactNode) => <Suspense fallback={<PageSkeleton />}>{el}</Suspense>;
+/** 화면 파일을 받는 동안 — 곧 뜰 화면과 같은 모양의 자리(기본은 목록) */
+const page = (el: ReactNode, waiting: ReactNode = <ListSkeleton />) => (
+  <Suspense fallback={waiting}>{el}</Suspense>
+);
 
 /**
  * 로그인한 사람에 따라 화면이 갈린다.
@@ -53,7 +57,7 @@ function Shell() {
         <Route path="/" element={page(<CrewLayout />)}>
           <Route index element={page(<CrewHome />)} />
           <Route path="works" element={page(<CrewWorks />)} />
-          <Route path="works/:id" element={page(<CrewWorkDetail />)} />
+          <Route path="works/:id" element={page(<CrewWorkDetail />, <PageSkeleton />)} />
           <Route path="calendar" element={page(<CrewCalendar />)} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
@@ -67,8 +71,8 @@ function Shell() {
         <Route index element={page(<PlannerHome />)} />
         <Route path="leads" element={page(<PlannerLeads />)} />
         <Route path="corp" element={page(<PlannerLeads line="B2B_MOVING" />)} />
-        <Route path="leads/new" element={page(<PlannerSiteIntake />)} />
-        <Route path="leads/:id" element={page(<PlannerLeadDetail />)} />
+        <Route path="leads/new" element={page(<PlannerSiteIntake />, <PageSkeleton />)} />
+        <Route path="leads/:id" element={page(<PlannerLeadDetail />, <EstimateSkeleton />)} />
         <Route path="calendar" element={page(<PlannerCalendar />)} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

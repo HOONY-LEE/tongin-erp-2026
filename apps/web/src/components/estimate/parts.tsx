@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check } from 'lucide-react';
+import { Check, Minus } from 'lucide-react';
 import { Button, NumberPad, usesNumberPad, type NumberPadKind } from '../ui';
 import { PHONE_Q, useMediaQuery } from '../../lib/useMediaQuery';
 import { useAutoSaveStep, type SaveFn } from './autoSave';
@@ -75,6 +75,32 @@ export interface PadOptions {
   steps?: number[];
   /** 창 제목(안 주면 ariaLabel) */
   title?: string;
+}
+
+/** 빨간 동그라미 안 빼기(−) 단추 — 방·물품 빼기 */
+export function MinusButton({
+  label,
+  disabled,
+  onClick,
+}: {
+  label: string;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={styles.minusBtn}
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <span>
+        <Minus size={14} strokeWidth={3.2} aria-hidden />
+      </span>
+    </button>
+  );
 }
 
 export function UnitField({

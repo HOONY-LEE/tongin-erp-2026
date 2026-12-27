@@ -3,16 +3,18 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { CalendarClock, ChevronLeft, FileText, Send, X } from 'lucide-react';
 import i18n from '@web/i18n';
-import { api, ApiError, openDocument } from '@web/lib/api';
+import { api, ApiError } from '@web/lib/api';
 import { useAuth } from '@web/auth/AuthContext';
-import { ConfirmModal, DatePicker, PageSkeleton, useToast } from './ui';
+import { ConfirmModal, DatePicker, useToast } from './ui';
 import { StepTabs, type StepDef } from '@web/components/estimate/parts';
 import { BasicTab } from '@web/components/estimate/BasicTab';
 import { ItemsTab } from '@web/components/estimate/ItemsTab';
+import { DocPreview } from './DocPreview';
 import { MemoFab } from './MemoFab';
 import { usePhoneTitle, useShell } from './AppShell';
 import { AutoSaveProvider, useAutoSaveHost } from '@web/components/estimate/autoSave';
 import { useUnitPref } from './unitPref';
+import { EstimateSkeleton } from '@web/components/estimate/EstimateSkeleton';
 import { CorpEstimate } from '@web/components/estimate/corp/CorpEstimate';
 import { OptionsTab } from '@web/components/estimate/OptionsTab';
 import { SummaryTab } from '@web/components/estimate/SummaryTab';
@@ -173,6 +175,7 @@ export default function PlannerLeadDetail() {
   const [loading, setLoading] = useState(true);
   const [visitOpen, setVisitOpen] = useState(false);
   const [sendOpen, setSendOpen] = useState(false);
+  const [docOpen, setDocOpen] = useState(false);
   const [dirty, setDirty] = useState<Record<string, boolean>>({});
   const unitPref = useUnitPref();
   const [params, setParams] = useSearchParams();
@@ -238,6 +241,8 @@ export default function PlannerLeadDetail() {
     setLoading(true);
     setLead(null);
     setEst(null);
+    setEstError(null);
+    setOldOnly(false);
     void Promise.all([
       loadLead().catch((e) => {
         if (alive)
@@ -270,7 +275,11 @@ export default function PlannerLeadDetail() {
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [anyDirty]);
 
-  if (!lead) return loading ? <PageSkeleton /> : null;
+  // 기업이전 목록에서 왔으면 3단계 — 단계 탭 자리를 처음부터 맞춘다
+  const waiting = <EstimateSkeleton steps={backTo === '/corp' ? 3 : 4} />;
+  if (!lead) return loading ? <section className={s.estimate}>{waiting}</section> : null;
+  // 폰은 이름 줄이 없다 — 견적을 불러오는 동안에도(잠깐 보였다 사라지지 않게). 견적이 없는 접수만 보인다
+  const headClass = estError || oldOnly ? '' : s.headTablet;
 
   const closed = ['DONE', 'CANCELED', 'UNCLOSED'].includes(lead.status);
   const canEdit = can('ESTIMATE.UPDATE') && !closed;
@@ -292,17 +301,7 @@ export default function PlannerLeadDetail() {
       <button
         type="button"
         className={s.btn}
-        onClick={() =>
-          void saveFirst(
-            () =>
-              void openDocument(`/estimates/${est.id}/document`).catch((e) =>
-                toast({
-                  type: 'error',
-                  title: e instanceof ApiError ? e.message : t('est.docError'),
-                }),
-              ),
-          )
-        }
+        onClick={() => void saveFirst(() => setDocOpen(true))}
       >
         <FileText size={20} />
         {t('plan.viewDoc')}
@@ -381,7 +380,7 @@ export default function PlannerLeadDetail() {
   return (
     <AutoSaveProvider value={auto}>
       {/* 폰은 이름 줄 없이 위쪽 줄 바로 아래에 단계 탭 — 이름·상태는 기본정보에 있다 */}
-      <div className={`${s.detailHead} ${est ? s.headTablet : ''}`}>
+      <div className={`${s.detailHead} ${headClass}`}>
         <button
           type="button"
           className={`${s.iconBtn} ${s.tabletUp}`}
@@ -410,7 +409,7 @@ export default function PlannerLeadDetail() {
       )}
 
       {/* 상담 때 받은 요청·업체 특이사항 — 폰은 기본정보 맨 아래에 */}
-      {requests && <div className={est ? s.headTablet : ''}>{requests}</div>}
+      {requests && <div className={headClass}>{requests}</div>}
       {est && (
         <MemoFab
           key={est.id}
@@ -481,11 +480,13 @@ export default function PlannerLeadDetail() {
             </button>
           </div>
         ) : (
-          <PageSkeleton />
+          waiting
         )}
-        <div style={{ marginTop: 14 }}>
-          <LegacyRecord leadId={lead.id} />
-        </div>
+        {(est || oldOnly || estError) && (
+          <div style={{ marginTop: 14 }}>
+            <LegacyRecord leadId={lead.id} />
+          </div>
+        )}
       </section>
 
       {visitOpen && (
@@ -499,6 +500,14 @@ export default function PlannerLeadDetail() {
             // 기본정보 탭의 방문일도 새 값으로
             void loadEstimate();
           }}
+        />
+      )}
+      {est && docOpen && (
+        <DocPreview
+          path={`/estimates/${est.id}/document`}
+          title={t('plan.viewDoc')}
+          date={lead.visitDate ?? lead.receivedDate}
+          onClose={() => setDocOpen(false)}
         />
       )}
       {est && (

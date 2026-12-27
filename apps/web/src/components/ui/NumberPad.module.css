@@ -205,3 +205,61 @@
 .okBtn:active {
   filter: brightness(0.95);
 }
+
+/* 창 없이 화면 안에 놓는 숫자판 — 다른 칸과 같이 한 화면에 들어가게 낮다 */
+.inline .display {
+  align-items: center;
+  margin-bottom: 8px;
+  padding: 6px 14px;
+}
+.inline .value {
+  font-size: calc(26px * var(--font-scale, 1));
+}
+.inlineLabel {
+  margin-right: auto;
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 600;
+  color: var(--ark-color-text-secondary);
+}
+.inlineBack {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 36px;
+  margin-right: -8px;
+  border: none;
+  background: none;
+  color: var(--ark-color-text-secondary);
+  cursor: pointer;
+}
+.inline .chips {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  margin-bottom: 8px;
+}
+.inline .chip {
+  justify-content: center;
+  padding: 0 4px;
+}
+.inline .keys {
+  gap: 6px;
+}
+.inline .key {
+  height: 46px;
+  font-size: calc(20px * var(--font-scale, 1));
+}
+.inline .keyText {
+  font-size: calc(15px * var(--font-scale, 1));
+}
+@media (max-height: 740px) {
+  .inline .display {
+    padding: 2px 14px;
+  }
+  .inline .chip {
+    height: 32px;
+  }
+  .inline .key {
+    height: 38px;
+  }
+}

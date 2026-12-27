@@ -20,3 +20,4 @@ export {
   SkeletonText,
   useToast,
 } from '@web/components/ui';
+export { ListSkeleton } from './ListSkeleton';

@@ -11,13 +11,12 @@ import {
   Plus,
   Presentation,
   Server,
-  Trash2,
   Warehouse,
   type LucideIcon,
 } from 'lucide-react';
 import { api, ApiError } from '../../../lib/api';
-import { Input, Select, useToast } from '../../ui';
-import { SaveBar, UnitField } from '../parts';
+import { ConfirmModal, Input, Select, useToast } from '../../ui';
+import { MinusButton, SaveBar, UnitField } from '../parts';
 import styles from '../estimate.module.css';
 import { RoomSheet } from '../PickSheet';
 import c from './corp.module.css';
@@ -88,6 +87,8 @@ export function CorpItemsTab({
   const [sheet, setSheet] = useState(1);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [spacePick, setSpacePick] = useState(false);
+  /** 지울지 묻고 있는 공간 */
+  const [removing, setRemoving] = useState<SpaceF | null>(null);
   /** 물품 추가 창을 연 공간 — 창을 연 채 저장되면 새 번호표도 같이 담아 창이 닫히지 않게 */
   const [itemPickFor, setItemPickFor] = useState<string[]>([]);
   // 고객 서명 뒤에도 고칠 수 있다(금액이 아닌 값)
@@ -239,16 +240,10 @@ export function CorpItemsTab({
                 {isOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
               </button>
               {editable && (
-                <button
-                  type="button"
-                  className={styles.iconBtn}
-                  aria-label={t('corp.removeSpace', { name: s.name })}
-                  onClick={() =>
-                    setForm((f) => ({ ...f, spaces: f.spaces.filter((x) => x.uid !== s.uid) }))
-                  }
-                >
-                  <Trash2 size={17} />
-                </button>
+                <MinusButton
+                  label={t('corp.removeSpace', { name: s.name })}
+                  onClick={() => setRemoving(s)}
+                />
               )}
             </div>
             {isOpen && (
@@ -304,19 +299,15 @@ export function CorpItemsTab({
                             }))
                           }
                         />
-                        <button
-                          type="button"
-                          className={styles.iconBtn}
-                          aria-label={t('corp.removeItem', { name: i.name })}
+                        <MinusButton
+                          label={t('corp.removeItem', { name: i.name })}
                           onClick={() =>
                             patchSpace(s.uid, (x) => ({
                               ...x,
                               items: x.items.filter((y) => y.uid !== i.uid),
                             }))
                           }
-                        >
-                          <Trash2 size={16} />
-                        </button>
+                        />
                       </div>
                     )}
                   </div>
@@ -373,6 +364,23 @@ export function CorpItemsTab({
           onClose={() => setItemPickFor([])}
         />
       )}
+
+      <ConfirmModal
+        open={!!removing}
+        title={t('corp.removeSpace', { name: removing?.name ?? '' })}
+        message={t('est.roomDeleteAsk', {
+          v0: removing?.name.trim() || t('corp.spaceName'),
+          n: removing?.items.length ?? 0,
+        })}
+        confirmLabel={t('common.delete')}
+        danger
+        onConfirm={() => {
+          if (removing)
+            setForm((f) => ({ ...f, spaces: f.spaces.filter((x) => x.uid !== removing.uid) }));
+          setRemoving(null);
+        }}
+        onClose={() => setRemoving(null)}
+      />
 
       <SaveBar
         step="items"

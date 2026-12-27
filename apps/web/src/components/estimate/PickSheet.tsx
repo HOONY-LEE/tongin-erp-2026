@@ -12,14 +12,15 @@ import { useTranslation } from 'react-i18next';
 import { Check, ChevronLeft, PencilLine, Plus, X, type LucideIcon } from 'lucide-react';
 import type { MoveItemDef } from '@tongin/shared';
 import { itemLook, roomLook } from './moveIcons';
+import { InlineNumberPad, usesNumberPad } from '../ui';
 import { UnitField, type PadOptions } from './parts';
 import p from './PickSheet.module.css';
 
-/** 물품 부피·수량 바로 고르기 — 수량(톤 견적)은 1~5개, 부피는 0.5~3 CBM */
+/** 물품 부피·수량 바로 고르기 — 수량(톤 견적)은 1~5개, 부피는 0.5~2 CBM(한 줄에 들어가게) */
 export const itemPad = (isTon: boolean): PadOptions =>
   isTon
     ? { kind: 'int', presets: [1, 2, 3, 4, 5] }
-    : { kind: 'decimal', presets: [0.5, 1, 1.5, 2, 3] };
+    : { kind: 'decimal', presets: [0.5, 1, 1.5, 2] };
 
 /** 고르기 창 틀 — 폰은 아래에서 올라오고, 태블릿·PC는 가운데 뜬다 */
 export function Sheet({
@@ -271,6 +272,75 @@ export function HandlingPick({
   );
 }
 
+/**
+ * 부피·수량 칸 — 통인 FIELD는 창 안에 숫자판을 바로 놓고(계산기 창을 또 띄우지 않게), WORKS는 타이핑한다.
+ */
+export function AmountField({
+  label,
+  value,
+  unit,
+  isInt,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  unit: string;
+  isInt: boolean;
+  onChange: (v: string) => void;
+}) {
+  const pad = itemPad(isInt);
+  if (usesNumberPad())
+    return (
+      <InlineNumberPad
+        value={value}
+        unit={unit}
+        kind={isInt ? 'int' : 'decimal'}
+        presets={pad.presets}
+        label={label}
+        onChange={onChange}
+      />
+    );
+  return (
+    <div className={p.field}>
+      <span>{label}</span>
+      <UnitField value={value} unit={unit} ariaLabel={label} pad={pad} onChange={onChange} />
+    </div>
+  );
+}
+/** 숫자판으로 적다 만 값('1.'·'0.')을 숫자로 */
+export const cleanAmount = (v: string) => (v === '' ? '' : String(Number(v) || 0));
+
+/** 메모 — 평소에는 '메모 추가' 단추만, 누르거나 적어 둔 메모가 있으면 칸이 보인다 */
+function MemoField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(!!value);
+  const [asked, setAsked] = useState(false);
+  if (!open)
+    return (
+      <button
+        type="button"
+        className={p.memoAdd}
+        onClick={() => {
+          setOpen(true);
+          setAsked(true);
+        }}
+      >
+        <Plus size={16} aria-hidden /> {t('est.memoAdd')}
+      </button>
+    );
+  return (
+    <input
+      className={p.input}
+      value={value}
+      autoFocus={asked}
+      placeholder={t('est.memo')}
+      aria-label={t('est.memo')}
+      onChange={(e) => onChange(e.target.value)}
+      maxLength={500}
+    />
+  );
+}
+
 /** 창에서 적는 물품 한 줄 */
 export interface ItemDraft {
   itemName: string;
@@ -283,7 +353,7 @@ export interface ItemDraft {
 const ITEM_TILES = 20;
 
 /**
- * 물품 추가 — 물품을 누르면 같은 창에서 부피(수량)·처리방법·메모를 바로 적고, 추가하면 물품 고르기로 돌아온다.
+ * 물품 추가 — 물품을 누르면 같은 창에서 부피(수량)·처리방법·메모를 바로 적고, 추가하면 창이 닫힌다.
  * 이미 넣은 물품은 체크되어 있고, 누르면 적은 내용을 고치거나 빼거나 하나 더 넣는다.
  */
 export function ItemSheet({
@@ -388,9 +458,10 @@ export function ItemSheet({
   const twins = custom ? [] : sameName(name);
   const submit = () => {
     if (!name) return;
-    if (at === null) onAdd({ ...d, itemName: name });
-    else onChange(at, d);
-    back();
+    const draft = { ...d, itemName: name, value: cleanAmount(d.value) };
+    if (at === null) onAdd(draft);
+    else onChange(at, draft);
+    onClose();
   };
 
   return (
@@ -407,7 +478,7 @@ export function ItemSheet({
               ? undefined
               : () => {
                   onRemove(at);
-                  back();
+                  onClose();
                 }
           }
         />
@@ -443,33 +514,21 @@ export function ItemSheet({
             </datalist>
           </label>
         )}
-        <div className={p.field}>
-          <span>{isTon ? t('est.qty') : t('est.volume')}</span>
-          <UnitField
-            // 다른 줄로 옮기면 새 칸으로
-            key={String(at)}
-            value={d.value}
-            unit={unitText}
-            ariaLabel={`${name || t('est.item')} ${isTon ? t('est.qty') : t('est.v')}`}
-            placeholder={isTon ? '1' : '0'}
-            pad={itemPad(isTon)}
-            onChange={(value) => set({ value })}
-          />
-        </div>
+        <AmountField
+          // 다른 줄로 옮기면 새 칸으로
+          key={`v${at}`}
+          label={isTon ? t('est.qty') : t('est.volume')}
+          value={d.value}
+          unit={unitText}
+          isInt={isTon}
+          onChange={(value) => set({ value })}
+        />
         <HandlingPick
           value={d.handling}
           options={handlings}
           onChange={(handling) => set({ handling })}
         />
-        <label className={p.field}>
-          <span>{t('est.memo')}</span>
-          <input
-            className={p.input}
-            value={d.memo}
-            onChange={(e) => set({ memo: e.target.value })}
-            maxLength={500}
-          />
-        </label>
+        <MemoField key={`m${at}`} value={d.memo} onChange={(memo) => set({ memo })} />
       </form>
     </Sheet>
   );
