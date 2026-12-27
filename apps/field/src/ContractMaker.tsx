@@ -5,11 +5,12 @@ import { api, ApiError } from '@web/lib/api';
 import { fmtDateTime } from '@web/lib/dateFormat';
 import { formatPhone } from '@web/lib/phone';
 import { EstimateFiles } from '@web/components/estimate/EstimateFiles';
+import { UnitField } from '@web/components/estimate/parts';
 import { SignaturePad } from '@web/components/estimate/SignaturePad';
 import type { EstimateDetailData } from '@web/components/estimate/types';
 import { tDyn } from '@web/i18n';
 import { DocPreview } from './DocPreview';
-import { Checkbox, ConfirmModal, Input, useToast } from './ui';
+import { Checkbox, ConfirmModal, DatePicker, Input, useToast } from './ui';
 import p from './docPreview.module.css';
 import s from './planner.module.css';
 
@@ -514,22 +515,143 @@ export function OldDocsSheet({
   );
 }
 
-/** 직접 업로드 — 종이 계약서를 찍어 올린다 */
+/**
+ * 직접 업로드 — 종이 계약서를 찍어 올리고, 총 금액·계약금·이사일을 넣어 계약으로 접수한다(→ 계약미승인).
+ * 이미 서명한 계약이 있으면 사진만 더 올린다.
+ */
 export function PaperSheet({
-  estimateId,
+  data,
+  papers,
   canEdit,
   onClose,
   onChange,
+  onDone,
 }: {
-  estimateId: string;
+  data: EstimateDetailData;
+  /** 올려 둔 종이 계약서 장수 */
+  papers: number;
   canEdit: boolean;
   onClose: () => void;
   onChange: () => void;
+  onDone: () => void;
 }) {
   const { t } = useTranslation();
+  const toast = useToast();
+  const b2b = data.estimateForm === 'B2B';
+  const num = (v: string | number | null | undefined) => (Number(v) > 0 ? String(Number(v)) : '');
+  const [total, setTotal] = useState(num(data.totalAmount));
+  const [deposit, setDeposit] = useState(
+    data.depositAmount == null ? '' : String(Number(data.depositAmount)),
+  );
+  const [moveDate, setMoveDate] = useState(data.lead?.moveDate?.slice(0, 10) ?? '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const receivable = canEdit && !data.meta.signedAt;
+  const missing = [
+    !papers && t('plan.ct.pPhoto'),
+    !(Number(total) > 0) && t('plan.ct.pTotal'),
+    deposit === '' && t('est.deposit'),
+    !moveDate && t('plan.ct.pMoveDate'),
+  ].filter(Boolean);
+  const over = deposit !== '' && Number(total) > 0 && Number(deposit) > Number(total);
+
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await api<{ approvalRequested: boolean; message?: string }>(
+        `/estimates/${data.id}/upload-paper`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            totalAmount: Number(total),
+            depositAmount: Number(deposit),
+            moveDate,
+          }),
+        },
+      );
+      toast(
+        r.approvalRequested
+          ? { type: 'info', title: r.message ?? '' }
+          : { type: 'success', title: t('plan.ct.pDone') },
+      );
+      onDone();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : t('plan.ct.failed'));
+      setBusy(false);
+    }
+  };
+
   return (
-    <Sheet title={t(canEdit ? 'plan.ct.paper' : 'plan.ct.oldPaper')} onClose={onClose}>
-      <EstimateFiles estimateId={estimateId} canEdit={canEdit} paper onChange={onChange} />
+    <Sheet
+      title={t(canEdit ? 'plan.ct.paper' : 'plan.ct.oldPaper')}
+      onClose={() => !busy && onClose()}
+    >
+      <EstimateFiles estimateId={data.id} canEdit={canEdit} paper onChange={onChange} />
+      {receivable && (
+        <>
+          <div className={s.paperForm}>
+            <div className={s.muted}>{t('plan.ct.pDesc')}</div>
+            <div>
+              <Need label={t('plan.ct.pTotal')} />
+              <UnitField
+                value={total}
+                unit="원"
+                ariaLabel={t('plan.ct.pTotal')}
+                disabled={busy || b2b}
+                onChange={setTotal}
+              />
+              {b2b && <div className={s.muted}>{t('plan.ct.pB2b')}</div>}
+            </div>
+            <div>
+              <Need label={t('est.deposit')} />
+              <UnitField
+                value={deposit}
+                unit="원"
+                ariaLabel={t('est.deposit')}
+                disabled={busy}
+                onChange={setDeposit}
+              />
+            </div>
+            <div>
+              <Need label={t('plan.ct.pMoveDate')} />
+              <DatePicker
+                value={moveDate}
+                onChange={setMoveDate}
+                disabled={busy}
+                aria-label={t('plan.ct.pMoveDate')}
+              />
+            </div>
+          </div>
+          {(error || over) && (
+            <div className={s.offline} role="alert">
+              {error ?? t('plan.ct.pOver')}
+            </div>
+          )}
+          {missing.length > 0 && (
+            <div className={s.muted}>{t('plan.ct.pMissing', { v0: missing.join(', ') })}</div>
+          )}
+          <div className={s.sheetFoot}>
+            <button
+              type="button"
+              className={`${s.btn} ${s.btnPrimary}`}
+              disabled={busy || over || missing.length > 0}
+              onClick={() => void submit()}
+            >
+              {t('plan.ct.pGo')}
+            </button>
+          </div>
+        </>
+      )}
     </Sheet>
+  );
+}
+
+/** 꼭 넣어야 하는 칸 이름 */
+function Need({ label }: { label: string }) {
+  return (
+    <span className={s.fieldLabel}>
+      {label} <i>*</i>
+    </span>
   );
 }

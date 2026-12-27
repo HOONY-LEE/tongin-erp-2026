@@ -177,4 +177,23 @@ export class MyProfileDto {
   @IsString()
   @MaxLength(300)
   addrDetail?: string | null;
+
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null && v !== '')
+  @IsDateString()
+  birthDate?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  emergencyName?: string | null;
+
+  @IsOptional()
+  @PhoneDigits()
+  emergencyPhone?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  emergencyRelation?: string | null;
 }

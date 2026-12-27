@@ -39,7 +39,7 @@ import {
 import { CreateCostLineDto } from './dto/cost-line.dto';
 import { SaveBasicDto, SaveItemsDto, SaveOptionsDto } from './dto/estimate-tabs.dto';
 import { renderLegacyContractDocument, type LegacyContractInfo } from './estimate-legacy-document';
-import { renderEstimateDocument } from './estimate-document';
+import { PAPER_REF, renderEstimateDocument } from './estimate-document';
 import { renderCorpDocument } from './estimate-corp-document';
 import { GeoService } from '../geo/geo.service';
 import { ContractRevisionService, type RevisionChange } from './contract-revision.service';
@@ -1460,6 +1460,7 @@ export class EstimateService implements OnModuleInit {
             signedAt: true,
             signatureImage: true,
             signerName: true,
+            esignRef: true,
           },
         },
         lead: { select: { attributes: true } },
@@ -1514,6 +1515,7 @@ export class EstimateService implements OnModuleInit {
       signedAt: e.contract?.signedAt ?? null,
       signatureImage: e.contract?.signatureImage ?? null,
       signerName: e.contract?.signerName ?? null,
+      paperSigned: e.contract?.esignRef === PAPER_REF,
       meta,
       catalog: catalog.map((c) => ({
         ...c,
@@ -1533,6 +1535,7 @@ export class EstimateService implements OnModuleInit {
       signedAt: Date | null;
       signatureImage: string | null;
       signerName: string | null;
+      esignRef: string | null;
     } | null;
   }): Promise<string> {
     const [basic, spaces, sheets, handlings] = await Promise.all([
@@ -1556,6 +1559,7 @@ export class EstimateService implements OnModuleInit {
       signedAt: e.contract?.signedAt ?? null,
       signatureImage: e.contract?.signatureImage ?? null,
       signerName: e.contract?.signerName ?? null,
+      paperSigned: e.contract?.esignRef === PAPER_REF,
       basic,
       spaces,
       sheets,

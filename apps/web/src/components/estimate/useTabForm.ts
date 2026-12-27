@@ -20,10 +20,12 @@ export function useTabForm<T>(
   const [form, setForm] = useState<T>(base);
   const dirty = useMemo(() => JSON.stringify(form) !== JSON.stringify(base), [form, base]);
 
-  const dirtyRef = useRef(dirty);
-  dirtyRef.current = dirty;
+  // 새 서버 값이 오면 — 바로 전 서버 값과 같던(고치지 않은) 화면만 새 값으로. 새 값과 견주면 늘 '고친 것'으로 보인다
+  const baseRef = useRef(base);
   useEffect(() => {
-    if (!dirtyRef.current) setForm(base);
+    const before = JSON.stringify(baseRef.current);
+    baseRef.current = base;
+    setForm((f) => (JSON.stringify(f) === before ? base : f));
   }, [base]);
 
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
@@ -35,7 +37,6 @@ export function useTabForm<T>(
   formRef.current = form;
   const accept = (next: EstimateDetailData) => {
     if (formRef.current !== form) return;
-    dirtyRef.current = false;
     setForm(deriveRef.current(next));
   };
 

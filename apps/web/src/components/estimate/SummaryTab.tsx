@@ -5,7 +5,6 @@ import { summarizeVolume } from '@tongin/shared';
 import { api, ApiError } from '../../lib/api';
 import { Button, SegmentedControl, useToast } from '../ui';
 import { SaveBar, UnitField, VolumeStrip } from './parts';
-import { DistanceCard, distanceSurcharge } from './DistanceCard';
 import { useTabForm } from './useTabForm';
 import { toNum, won, type EstimateDetailData, type TabProps } from './types';
 import styles from './estimate.module.css';
@@ -68,10 +67,6 @@ export function SummaryTab({ data, canEdit, onSaved, onDirtyChange, lockedReason
   const unitPrice = Number(volumeDef?.bundlePrice ?? 0);
   const basis = isTon ? tonTotal : volume.total;
   const suggested = Math.round(basis * unitPrice);
-  const distFee = distanceSurcharge(
-    data.distanceKm == null ? null : Number(data.distanceKm),
-    data.distanceRule,
-  );
   const optionTotal = data.addons.reduce((s, a) => s + Number(a.amount || 0), 0);
   const included = form.vatMode === 'INCLUDED';
   const total = toNum(form.moveAmount) + optionTotal + (included ? toNum(form.vatAmount) : 0);
@@ -173,7 +168,6 @@ export function SummaryTab({ data, canEdit, onSaved, onDirtyChange, lockedReason
         <h3 className={styles.panelTitle} style={{ marginBottom: 0 }}>
           {t('est.amount')} <span className={styles.sub}>/Amount</span>
         </h3>
-        <DistanceCard data={data} compact />
         <div className={styles.row2}>
           <div className={styles.field}>
             <span className={styles.fieldLabel}>{t('est.moveCostLabel')}</span>
@@ -195,16 +189,6 @@ export function SummaryTab({ data, canEdit, onSaved, onDirtyChange, lockedReason
                   onClick={() => set('moveAmount', String(suggested))}
                 >
                   {t('est.volXPrice')}
-                </Button>
-              )}
-              {canEdit && distFee > 0 && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  title={t('est.addDistTip', { v0: won(distFee) })}
-                  onClick={() => set('moveAmount', String(toNum(form.moveAmount) + distFee))}
-                >
-                  {t('est.addDist')}
                 </Button>
               )}
             </div>

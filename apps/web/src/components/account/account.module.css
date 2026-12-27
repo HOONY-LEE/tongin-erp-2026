@@ -128,3 +128,45 @@
   font-size: 12.5px;
   color: #d70015;
 }
+
+/* 내 정보 입력(계정을 처음 받은 직원) */
+.setupCard {
+  max-width: 440px;
+  gap: 16px;
+}
+.setupCard p {
+  margin: 0;
+}
+.setupField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.setupField > span:first-child {
+  font-size: calc(13px * var(--font-scale, 1));
+  font-weight: 500;
+}
+.setupField i {
+  color: #d70015;
+  font-style: normal;
+}
+.setupRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 480px) {
+  .forceWrap:has(.setupCard) {
+    align-items: flex-start;
+    padding: 0;
+    background: var(--ark-color-bg, #fff);
+  }
+  .setupCard {
+    max-width: none;
+    padding: calc(28px + env(safe-area-inset-top, 0px)) 20px
+      calc(28px + env(safe-area-inset-bottom, 0px));
+    border: 0;
+    border-radius: 0;
+  }
+}

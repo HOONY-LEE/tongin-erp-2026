@@ -75,6 +75,10 @@ export class EmployeeService {
         addr: true,
         addrDetail: true,
         memo: true,
+        birthDate: true,
+        emergencyName: true,
+        emergencyPhone: true,
+        emergencyRelation: true,
         isActive: true,
         resignDate: true,
         photoAt: true,
@@ -93,17 +97,39 @@ export class EmployeeService {
     const self = p.employeeId === id;
     const hr =
       p.permissions.includes(PERMISSION_WILDCARD) || p.permissions.includes('EMPLOYEE.READ');
-    const { appUsers, zipcode, addr, addrDetail, memo, ...rest } = e;
+    const {
+      appUsers,
+      zipcode,
+      addr,
+      addrDetail,
+      memo,
+      birthDate,
+      emergencyName,
+      emergencyPhone,
+      emergencyRelation,
+      ...rest
+    } = e;
     return {
       ...rest,
       self,
       loginIds: appUsers.map((u) => ({ loginId: u.loginId, isActive: u.isActive })),
       roles: [...new Set(appUsers.flatMap((u) => u.userRoles.map((r) => r.role.name)))],
-      ...(self || hr ? { zipcode, addr, addrDetail, memo } : {}),
+      ...(self || hr
+        ? {
+            zipcode,
+            addr,
+            addrDetail,
+            memo,
+            birthDate,
+            emergencyName,
+            emergencyPhone,
+            emergencyRelation,
+          }
+        : {}),
     };
   }
 
-  /** 내 프로필 고치기 — 본인은 연락처·이메일·주소만(직책·소속·사번은 인사 담당이) */
+  /** 내 프로필 고치기 — 저장하면 '내 정보 확인함'으로 남는다. 본인은 연락처·이메일·주소·생년월일·비상 연락처만(직책·소속·사번은 인사 담당이) */
   async updateMyProfile(
     id: string,
     p: AuthPrincipal,
@@ -113,6 +139,10 @@ export class EmployeeService {
       zipcode?: string | null;
       addr?: string | null;
       addrDetail?: string | null;
+      birthDate?: string | null;
+      emergencyName?: string | null;
+      emergencyPhone?: string | null;
+      emergencyRelation?: string | null;
     },
   ) {
     if (p.employeeId !== id) throw new ForbiddenException('내 프로필만 고칠 수 있습니다.');
@@ -126,8 +156,19 @@ export class EmployeeService {
         zipcode: clean(dto.zipcode),
         addr: clean(dto.addr),
         addrDetail: clean(dto.addrDetail),
+        birthDate:
+          dto.birthDate === undefined
+            ? undefined
+            : dto.birthDate
+              ? new Date(`${dto.birthDate.slice(0, 10)}T00:00:00Z`)
+              : null,
+        emergencyName: clean(dto.emergencyName),
+        emergencyPhone: clean(dto.emergencyPhone),
+        emergencyRelation: clean(dto.emergencyRelation),
+        profileConfirmedAt: new Date(),
       },
     });
+    this.principals.invalidateUser(p.userId);
     return this.profile(id, p);
   }
 
