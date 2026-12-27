@@ -53,7 +53,6 @@ export default defineNs({
     memoSave: '메모 저장',
     memoReset: '되돌리기',
     memoHas: '적힌 메모 있음',
-    memoAuto: '닫으면 자동으로 저장됩니다',
     workNote: '작업 지시사항',
     workNotePh: '예: 피아노 조심, 에어컨 먼저 철거',
     workNoteHint:
@@ -335,7 +334,6 @@ export default defineNs({
     memoSave: 'Save memo',
     memoReset: 'Undo',
     memoHas: 'has a note',
-    memoAuto: 'Saved automatically when you close',
     workNote: 'Work instructions',
     workNotePh: 'e.g. Handle the piano with care, remove the AC first',
     workNoteHint:
@@ -618,7 +616,6 @@ export default defineNs({
     memoSave: '保存备注',
     memoReset: '还原',
     memoHas: '已有备注',
-    memoAuto: '关闭时自动保存',
     workNote: '作业指示',
     workNotePh: '例：钢琴轻放，先拆空调',
     workNoteHint: '会显示在客户合同的“作业内容”和作业组画面上。内部备注请写在“备注”。',

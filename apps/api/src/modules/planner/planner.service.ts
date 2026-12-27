@@ -22,6 +22,8 @@ export interface PlannerLeadRow {
   status: string;
   /** 반려된 접수(상태는 RECEIVED) */
   rejected: boolean;
+  /** 현장에서 바로 받은 접수(접수 경로 '현장접수') */
+  site: boolean;
   customerName: string;
   customerPhone: string | null;
   serviceLine: string | null;
@@ -172,6 +174,7 @@ export class PlannerService {
       leadNo: l.leadNo,
       status: l.status,
       rejected: l.status === 'RECEIVED' && !!l.rejectedAt,
+      site: l.source === 'SITE',
       customerName: leadName(l) ?? '',
       customerPhone: l.customer?.phonePrimary ?? null,
       serviceLine: l.serviceLine,

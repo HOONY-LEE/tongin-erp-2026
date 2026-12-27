@@ -6,6 +6,8 @@ export interface PlannerLead {
   leadNo: string;
   status: string;
   rejected: boolean;
+  /** 현장에서 바로 받은 접수 */
+  site?: boolean;
   customerName: string;
   customerPhone: string | null;
   serviceLine: string | null;

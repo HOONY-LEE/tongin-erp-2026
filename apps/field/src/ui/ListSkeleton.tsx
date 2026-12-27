@@ -17,9 +17,7 @@ export function ListSkeleton({ rows = 6 }: { rows?: number }) {
           </div>
           <Skeleton width={120} height={14} />
           <div className={s.leadCardDates}>
-            {[0, 1, 2].map((k) => (
-              <Skeleton key={k} width="80%" height={30} />
-            ))}
+            <Skeleton width="85%" height={13} />
           </div>
         </div>
       ))}

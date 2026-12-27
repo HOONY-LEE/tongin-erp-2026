@@ -218,6 +218,7 @@
   padding: env(safe-area-inset-top, 0px) var(--pl-pad) 0 max(8px, env(safe-area-inset-left, 0px));
   background: var(--ark-color-bg);
   border-bottom: 1px solid var(--pl-line);
+  box-shadow: 0 1px 6px rgb(15 23 42 / 0.05);
 }
 
 /* ── 사이드바(태블릿 가로·세로·PC) ── */
@@ -369,6 +370,8 @@
     padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right, 0px)) 0
       max(var(--pl-pad), env(safe-area-inset-left, 0px));
     background: var(--ark-color-bg);
+    border-bottom: 1px solid var(--pl-line);
+    box-shadow: 0 1px 6px rgb(15 23 42 / 0.05);
   }
   .phoneBack {
     margin-left: -12px;
@@ -377,8 +380,8 @@
     flex: 1;
     min-width: 0;
     margin: 0;
-    font-size: calc(22px * var(--font-scale, 1));
-    font-weight: 700;
+    font-size: calc(18px * var(--font-scale, 1));
+    font-weight: 600;
     letter-spacing: -0.02em;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -389,7 +392,7 @@
   .phoneExtra {
     display: flex;
     justify-content: center;
-    padding: 6px var(--pl-pad) 0;
+    padding: 14px var(--pl-pad) 0;
   }
 
   /* 아래 — 뒤가 비치는 유리 느낌 메뉴바(아이콘 + 아래 이름) */
@@ -547,6 +550,9 @@
   font-size: calc(12.5px * var(--font-scale, 1));
   font-weight: 700;
   white-space: nowrap;
+}
+.badgeSite {
+  background: #2fa84f;
 }
 .btn {
   display: inline-flex;
@@ -834,17 +840,18 @@
   .segsWide {
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: 1fr;
+    grid-auto-columns: minmax(min-content, 1fr);
     flex: 1 1 0;
     min-width: 0;
     width: auto;
   }
+  /* 상태 탭 — 옆으로 밀지 않고 한 줄에 다 나온다 */
   .segsWide .seg {
     justify-content: center;
-    padding: 0 4px;
-    flex-direction: column;
-    gap: 0;
-    min-height: 48px;
+    padding: 0 2px;
+    min-height: 38px;
+    font-size: min(calc(14.5px * var(--font-scale, 1)), 4.1vw);
+    letter-spacing: -0.02em;
   }
 }
 .spacer {
@@ -860,7 +867,12 @@
 .thead,
 .row {
   display: grid;
-  grid-template-columns: minmax(110px, 1.3fr) minmax(130px, 1.1fr) 1fr 1.25fr 1fr auto;
+  grid-template-columns:
+    minmax(80px, 1.2fr) minmax(calc(114px * var(--font-scale, 1)), 1.1fr) minmax(
+      calc(84px * var(--font-scale, 1)),
+      1fr
+    )
+    minmax(0, 1.25fr) minmax(calc(84px * var(--font-scale, 1)), 1fr) auto;
   align-items: center;
   gap: 12px;
   padding: 0 18px;
@@ -938,16 +950,18 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.leadCardDates {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  font-size: calc(13px * var(--font-scale, 1));
-}
-.leadCardDates span:first-child {
-  display: block;
+.leadCardPhone {
   color: var(--ark-color-text-secondary);
-  font-size: calc(12px * var(--font-scale, 1));
+  font-size: calc(15px * var(--font-scale, 1));
+}
+/* 접수·방문·이사일 — 한 줄에, 글씨를 크게 키우면 다음 줄로 */
+.leadCardDates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px clamp(6px, calc(20vw - 63px), 14px);
+  color: var(--ark-color-text-secondary);
+  font-size: calc(11px * var(--font-scale, 1));
+  white-space: nowrap;
 }
 @media (max-width: 767px) {
   .table {
@@ -1617,13 +1631,10 @@ textarea.intakeInput {
   font-weight: 700;
 }
 
-/* ── 폰 — 목록 앱 느낌: 상자 테두리 없이 가는 선으로 나눈다 ── */
-.fab {
-  display: none;
-}
+/* ── 폰 — 상자 테두리 없이 가는 선으로 나눈다(목록은 카드) ── */
 @media (max-width: 767px) {
   .main {
-    padding-top: 8px;
+    padding-top: 16px;
   }
   .card {
     padding: 4px 0 20px;
@@ -1634,12 +1645,14 @@ textarea.intakeInput {
   .card:last-child {
     border-bottom: none;
   }
-  .menuGrid,
-  .cards {
+  .menuGrid {
     gap: 0;
   }
-  .menuCard,
-  .leadCard {
+  .cards,
+  .skelList {
+    gap: 12px;
+  }
+  .menuCard {
     border: none;
     border-bottom: 1px solid var(--pl-line);
     border-radius: 0;
@@ -1648,69 +1661,58 @@ textarea.intakeInput {
     min-height: 80px;
     padding: 14px 0;
   }
-  .leadCard {
-    padding: 16px 0;
+}
+
+/* 현장접수 — 메뉴바 위 오른쪽에 떠 있는 단추(폰). 평소에는 동그란 +, 내리면 글자까지 */
+.fab {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(var(--pl-tabbar-h) + 12px);
+  z-index: 27;
+  display: inline-flex;
+  align-items: center;
+  height: 56px;
+  min-width: 56px;
+  padding: 0 15px;
+  border: none;
+  border-radius: 999px;
+  background: #111;
+  color: #fff;
+  font: inherit;
+  font-size: calc(16px * var(--font-scale, 1));
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 6px 20px rgb(15 23 42 / 0.25);
+  cursor: pointer;
+}
+.fab:active {
+  background: #333;
+}
+.fabLabel {
+  display: grid;
+  grid-template-columns: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-columns 0.22s ease,
+    opacity 0.18s ease;
+}
+.fabLabel > span {
+  min-width: 0;
+  overflow: hidden;
+}
+.fab[data-wide='true'] .fabLabel {
+  grid-template-columns: 1fr;
+  margin: 0 4px 0 6px;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fabLabel {
+    transition: none;
   }
-  .leadCard:first-child {
-    padding-top: 4px;
-  }
-  .leadCard:last-child {
-    border-bottom: none;
-  }
-  /* 거르기 — 옆으로 미는 회색 알약, 고른 것은 진하게 */
-  .toolbar .segsWide {
-    display: flex;
-    flex: 1 1 auto;
-    gap: 8px;
-    margin: 0 calc(var(--pl-pad) * -1);
-    padding: 0 var(--pl-pad);
-    border-radius: 0;
-    background: transparent;
-  }
-  .segsWide .seg {
-    flex: none;
-    flex-direction: row;
-    gap: 5px;
-    min-height: 42px;
-    padding: 0 16px;
-    border-radius: 999px;
-    background: var(--ark-color-bg-muted);
-    color: var(--ark-color-text);
-  }
-  .segsWide .seg[aria-selected='true'] {
-    background: var(--ark-color-text);
-    color: var(--ark-color-bg);
-    font-weight: 700;
-    box-shadow: none;
-  }
-  /* 새로 만들기 — 메뉴바 위 오른쪽에 떠 있는 단추 */
-  .fab {
-    position: fixed;
-    right: max(16px, env(safe-area-inset-right, 0px));
-    bottom: calc(var(--pl-tabbar-h) + 12px);
-    z-index: 27;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 52px;
-    padding: 0 20px 0 16px;
-    border: none;
-    border-radius: 999px;
-    background: var(--pl-brand);
-    color: #fff;
-    font: inherit;
-    font-size: calc(16px * var(--font-scale, 1));
-    font-weight: 700;
-    box-shadow: 0 6px 20px rgb(15 23 42 / 0.2);
-    cursor: pointer;
-  }
-  .fab:active {
-    filter: brightness(0.94);
-  }
-  /* 마지막 줄이 떠 있는 단추에 가리지 않게 */
-  .withFab {
-    padding-bottom: 64px;
-  }
+}
+/* 마지막 줄이 떠 있는 단추에 가리지 않게 */
+.withFab {
+  padding-bottom: 68px;
 }
 
 /* 고객 요청사항·업체 특이사항(상세) */
@@ -1788,13 +1790,10 @@ textarea.intakeInput {
   outline: 2px solid var(--pl-brand);
   outline-offset: -1px;
 }
-.memoHint {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: -6px;
-  color: var(--ark-color-text-secondary);
-  font-size: calc(12px * var(--font-scale, 1));
+/* 저장 — 머리줄 오른쪽 */
+.memoSave {
+  min-height: 40px;
+  padding: 0 18px;
 }
 @media (max-width: 767px) {
   .memoFab {
@@ -1814,8 +1813,8 @@ textarea.intakeInput {
     position: sticky;
     top: calc(var(--pl-header-h) + env(safe-area-inset-top, 0px));
     z-index: 26;
-    margin: -8px calc(var(--pl-pad) * -1) 0;
-    padding: 6px var(--pl-pad) 10px;
+    margin: -16px calc(var(--pl-pad) * -1) 0;
+    padding: 12px var(--pl-pad) 10px;
     background: var(--ark-color-bg);
   }
   .phoneBasic {
