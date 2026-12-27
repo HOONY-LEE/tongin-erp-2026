@@ -173,6 +173,10 @@ export default {
     customer: '고객',
     revenue: '매출',
     outsourceCost: '전속원가',
+    costTitle: '전속 원가 — {{v0}}',
+    costSaved: '전속 원가를 저장했습니다',
+    costFailed: '저장하지 못했습니다',
+    costNoWork: '아직 작업으로 넘어가지 않은 계약입니다',
     margin: '마진',
     invoices: '거래처 청구서',
     newInvoice: '청구서 발행',
@@ -197,6 +201,7 @@ export default {
     outstanding: '미수금',
   },
   material: {
+    removeAsk: "'{{v0}}' 자재를 지울까요? 입출고 기록이 있으면 지울 수 없습니다.",
     flt: { category: '분류', stock: '재고', low: '부족', ok: '정상' },
     register: '자재 등록',
     code: '코드',

@@ -2,11 +2,13 @@ import i18n from '../i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api';
+import { useAuth } from '../auth/AuthContext';
 import { useOptions } from '../lib/useOptions';
 import { useUpdatedAt } from '../lib/useUpdatedAt';
 import {
   Badge,
   Button,
+  ConfirmModal,
   DataTable,
   FormModal,
   Input,
@@ -65,6 +67,10 @@ export default function HrPolicies() {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
+  const { can } = useAuth();
+  const [editing, setEditing] = useState<Row | null>(null);
+  const [removing, setRemoving] = useState<Row | null>(null);
+  const [busy, setBusy] = useState(false);
   const orgs = useOptions('/org-units', 'name');
 
   const [targetType, setTargetType] = useState('EMPLOYEE');
@@ -98,6 +104,43 @@ export default function HrPolicies() {
     } catch (e) {
       toast({ type: 'error', title: e instanceof ApiError ? e.message : t('hrp.saveFailed') });
       throw e;
+    }
+  };
+
+  /** 정책 고치기 — 잘못 넣은 비율·금액을 바로잡거나 쓰지 않게 끈다 */
+  const onUpdate = async (values: Record<string, unknown>) => {
+    if (!editing) return;
+    try {
+      const { isActive, orgScopeId, priority, ...rest } = values;
+      await api(`/hr/policies/${String(editing.id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          ...rest,
+          isActive: isActive !== 'N',
+          ...(orgScopeId ? { orgScopeId } : {}),
+          ...(priority !== '' && priority != null ? { priority: Number(priority) } : {}),
+        }),
+      });
+      toast({ type: 'success', title: t('hrp.updated') });
+      setEditing(null);
+      await load();
+    } catch (e) {
+      toast({ type: 'error', title: e instanceof ApiError ? e.message : t('hrp.saveFailed') });
+      throw e;
+    }
+  };
+  const onRemove = async () => {
+    if (!removing) return;
+    setBusy(true);
+    try {
+      await api(`/hr/policies/${String(removing.id)}`, { method: 'DELETE' });
+      toast({ type: 'success', title: t('hrp.removed') });
+      setRemoving(null);
+      await load();
+    } catch (e) {
+      toast({ type: 'error', title: e instanceof ApiError ? e.message : t('hrp.saveFailed') });
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -171,6 +214,27 @@ export default function HrPolicies() {
           : t('hrp.wonPer', { v0: won(r.value) }),
     },
     { title: t('hrp.active'), render: (r) => (r.isActive ? '✓' : '–') },
+    ...(can('HR.DELETE')
+      ? [
+          {
+            title: '',
+            width: 96,
+            minWidth: 96,
+            render: (r: Row) => (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setRemoving(r);
+                }}
+              >
+                {t('hrp.remove')}
+              </Button>
+            ),
+          } as Column,
+        ]
+      : []),
   ];
 
   const resultCols: Column[] = [
@@ -212,7 +276,55 @@ export default function HrPolicies() {
         }
         plain
       >
-        <DataTable columns={policyCols} rows={rows} loading={loading} />
+        <DataTable
+          columns={policyCols}
+          rows={rows}
+          loading={loading}
+          onRowClick={can('HR.UPDATE') ? (r) => setEditing(r) : undefined}
+        />
+        <FormModal
+          open={!!editing}
+          onOpenChange={(o) => !o && setEditing(null)}
+          title={t('hrp.editTitle')}
+          size="md"
+          fields={[
+            ...fields,
+            {
+              name: 'isActive',
+              label: t('hrp.active'),
+              type: 'select',
+              options: [
+                { value: 'Y', label: t('hrp.activeOn') },
+                { value: 'N', label: t('hrp.activeOff') },
+              ],
+            },
+          ]}
+          initialValues={
+            editing
+              ? {
+                  name: String(editing.name ?? ''),
+                  kind: String(editing.kind ?? 'INCENTIVE'),
+                  targetType: String(editing.targetType ?? ''),
+                  metric: String(editing.metric ?? ''),
+                  calcType: String(editing.calcType ?? ''),
+                  value: String(Number(editing.value ?? 0)),
+                  orgScopeId: String(editing.orgScopeId ?? ''),
+                  priority: String(editing.priority ?? ''),
+                  isActive: editing.isActive ? 'Y' : 'N',
+                }
+              : undefined
+          }
+          onSubmit={onUpdate}
+        />
+        <ConfirmModal
+          open={!!removing}
+          title={t('hrp.remove')}
+          message={t('hrp.removeAsk', { v0: String(removing?.name ?? '') })}
+          danger
+          busy={busy}
+          onConfirm={() => void onRemove()}
+          onClose={() => setRemoving(null)}
+        />
         <FormModal
           open={open}
           onOpenChange={setOpen}

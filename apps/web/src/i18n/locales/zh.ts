@@ -173,6 +173,10 @@ export default {
     customer: '客户',
     revenue: '营收',
     outsourceCost: '外协成本',
+    costTitle: '外包成本 — {{v0}}',
+    costSaved: '已保存外包成本',
+    costFailed: '保存失败',
+    costNoWork: '该合同尚未转为作业',
     margin: '毛利',
     invoices: '客户账单',
     newInvoice: '开具账单',
@@ -197,6 +201,7 @@ export default {
     outstanding: '未收款',
   },
   material: {
+    removeAsk: '要删除物料“{{v0}}”吗？有出入库记录时无法删除。',
     flt: { category: '分类', stock: '库存', low: '不足', ok: '正常' },
     register: '新建物料',
     code: '编码',
