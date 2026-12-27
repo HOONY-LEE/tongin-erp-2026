@@ -27,7 +27,7 @@ import s from './planner.module.css';
 const SIDE_KEY = 'field.sideCollapsed';
 
 interface Shell {
-  setTitle: (title: string | null) => void;
+  setTitle: (title: PhoneTitle | null) => void;
   /** 화면을 떠나기 전에 물어볼 것 — false면 머문다(상세 화면이 자동 저장을 건다) */
   guard: MutableRefObject<(() => Promise<boolean>) | null>;
   /** 지금 화면을 저장하고 옮긴다 */
@@ -36,12 +36,17 @@ interface Shell {
 export const useShell = () => useOutletContext<Shell>();
 
 /** 폰 위쪽 줄 제목을 메뉴 이름 대신 바꾼다(상세 화면). 화면을 나가면 메뉴 이름으로 돌아간다 */
-export function usePhoneTitle(title: string) {
+/** 폰 위쪽 줄 제목 — 길면 text만 …으로 줄고 tail(접수번호)은 늘 다 보인다 */
+interface PhoneTitle {
+  text: string;
+  tail?: string;
+}
+export function usePhoneTitle(text: string, tail?: string) {
   const { setTitle } = useShell();
   useLayoutEffect(() => {
-    setTitle(title);
+    setTitle({ text, tail });
     return () => setTitle(null);
-  }, [title, setTitle]);
+  }, [text, tail, setTitle]);
 }
 
 export interface ShellTab {
@@ -88,7 +93,7 @@ export function AppShell({
   }, [pathname, moved]);
   const [settings, setSettings] = useState(false);
   /** 상세 화면이 메뉴 이름 대신 띄우는 제목(접수번호) */
-  const [title, setTitle] = useState<string | null>(null);
+  const [title, setTitle] = useState<PhoneTitle | null>(null);
   const guard = useRef<(() => Promise<boolean>) | null>(null);
   const mayLeave = useCallback(async () => !guard.current || (await guard.current()), []);
   const go = useCallback(
@@ -217,7 +222,8 @@ export function AppShell({
             </button>
           )}
           <h1 className={s.phoneTitle}>
-            {title ?? tabs.find((tab) => tab.key === current)?.label}
+            <span>{title ? title.text : tabs.find((tab) => tab.key === current)?.label}</span>
+            {title?.tail && <small>({title.tail})</small>}
           </h1>
           <ProfileMenu round onSettings={() => setSettings(true)} beforeLogout={mayLeave} />
         </header>
