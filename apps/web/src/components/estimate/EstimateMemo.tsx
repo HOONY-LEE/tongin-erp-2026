@@ -6,7 +6,7 @@ import { Button, Textarea, useToast } from '../ui';
 import styles from './estimate.module.css';
 
 /**
- * 견적 메모 — 직원만 본다(고객 견적서·계약서에 나오지 않는다). 가정이사·기업이전 견적 위에 늘 보인다.
+ * 견적 메모 — 직원만 본다(고객 견적서·계약서에 나오지 않는다). 통인 WORKS의 기본정보 탭 맨 아래에 있다.
  * 고객에게 보여 줄 작업 지시는 기본정보의 '작업 지시사항'에 적는다.
  */
 export function EstimateMemo({

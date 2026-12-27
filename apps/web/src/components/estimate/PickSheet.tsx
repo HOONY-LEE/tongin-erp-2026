@@ -364,6 +364,7 @@ export function ItemSheet({
   unitText,
   isTon,
   handlings,
+  startAt = null,
   onAdd,
   onChange,
   onRemove,
@@ -377,6 +378,8 @@ export function ItemSheet({
   unitText: string;
   isTon: boolean;
   handlings: { value: string; label: string }[];
+  /** 고르기를 건너뛰고 이 줄을 바로 고친다 — 뒤로 단추 없이, 닫으면 끝 */
+  startAt?: number | null;
   onAdd: (draft: ItemDraft) => void;
   /** at = 방 안에서 몇 번째 줄 */
   onChange: (at: number, draft: ItemDraft) => void;
@@ -386,7 +389,13 @@ export function ItemSheet({
   const { t } = useTranslation();
   /** 적고 있는 물품 — at이 null이면 새로 넣는 것, custom이면 이름도 적는다 */
   const [edit, setEdit] = useState<{ at: number | null; custom: boolean; d: ItemDraft } | null>(
-    null,
+    () => {
+      const d = startAt === null ? undefined : rows[startAt];
+      // 직접 적은 물품은 이름도 고칠 수 있게
+      return d
+        ? { at: startAt, custom: !items.some((i) => i.name === d.itemName.trim()), d }
+        : null;
+    },
   );
   const listId = useId();
 
@@ -452,7 +461,8 @@ export function ItemSheet({
     );
 
   const { at, custom, d } = edit;
-  const set = (patch: Partial<ItemDraft>) => setEdit({ at, custom, d: { ...d, ...patch } });
+  // 빠르게 이어 눌러도 앞서 누른 값이 사라지지 않게 지금 값에 덧붙인다
+  const set = (patch: Partial<ItemDraft>) => setEdit((e) => e && { ...e, d: { ...e.d, ...patch } });
   const back = () => setEdit(null);
   const name = d.itemName.trim();
   const twins = custom ? [] : sameName(name);
@@ -468,7 +478,7 @@ export function ItemSheet({
     <Sheet
       title={custom ? t('est.itemCustom') : name}
       onClose={onClose}
-      onBack={back}
+      onBack={startAt === null ? back : undefined}
       footer={
         <ItemFoot
           formId={`${listId}-form`}

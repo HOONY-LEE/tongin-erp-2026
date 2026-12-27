@@ -66,12 +66,15 @@ export function AppShell({
   tabs,
   current,
   back,
+  hideTabbar = false,
   headerExtra,
 }: {
   tabs: ShellTab[];
   current: string;
   /** 상세 화면이면 돌아갈 주소 — 폰 위쪽 왼쪽 둥근 단추 */
   back?: string;
+  /** 폰 아래 메뉴바를 숨긴다(상세·접수처럼 적는 화면) — 나갈 때는 위쪽 뒤로 */
+  hideTabbar?: boolean;
   /** 머리줄 오른쪽, 내 이름 앞(출퇴근 단추 등) */
   headerExtra?: ReactNode;
 }) {
@@ -137,6 +140,7 @@ export function AppShell({
   return (
     <div
       className={s.root}
+      data-tabbar={hideTabbar ? 'off' : undefined}
       data-side={sidebar ? (portrait ? 'slim' : landCollapsed ? 'rail' : 'full') : undefined}
     >
       {sidebar && portrait && (
@@ -227,26 +231,28 @@ export function AppShell({
         </ErrorBoundary>
       </main>
 
-      <nav
-        className={s.tabbar}
-        aria-label={t('plan.nav.menu')}
-        style={{ '--n': tabs.length, '--i': currentAt } as CSSProperties}
-      >
-        {/* 지금 메뉴 표시 — 메뉴를 옮기면 미끄러진다 */}
-        {currentAt >= 0 && <span className={s.tabbarPill} aria-hidden />}
-        {tabs.map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            className={s.tabbarItem}
-            aria-current={current === tab.key ? 'page' : undefined}
-            onClick={() => go(tab.path)}
-          >
-            {current === tab.key ? <tab.filled size={25} /> : <tab.icon size={25} aria-hidden />}
-            <span className={s.tabbarLabel}>{tab.label}</span>
-          </button>
-        ))}
-      </nav>
+      {!hideTabbar && (
+        <nav
+          className={s.tabbar}
+          aria-label={t('plan.nav.menu')}
+          style={{ '--n': tabs.length, '--i': currentAt } as CSSProperties}
+        >
+          {/* 지금 메뉴 표시 — 메뉴를 옮기면 미끄러진다 */}
+          {currentAt >= 0 && <span className={s.tabbarPill} aria-hidden />}
+          {tabs.map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              className={s.tabbarItem}
+              aria-current={current === tab.key ? 'page' : undefined}
+              onClick={() => go(tab.path)}
+            >
+              {current === tab.key ? <tab.filled size={25} /> : <tab.icon size={25} aria-hidden />}
+              <span className={s.tabbarLabel}>{tab.label}</span>
+            </button>
+          ))}
+        </nav>
+      )}
 
       {settings && <AppSettings onClose={() => setSettings(false)} />}
     </div>

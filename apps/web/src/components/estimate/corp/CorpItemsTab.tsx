@@ -15,8 +15,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { api, ApiError } from '../../../lib/api';
-import { ConfirmModal, Input, Select, useToast } from '../../ui';
-import { MinusButton, SaveBar, UnitField } from '../parts';
+import { ConfirmModal, useToast } from '../../ui';
+import { ItemLine, MinusButton, SaveBar } from '../parts';
 import styles from '../estimate.module.css';
 import { RoomSheet } from '../PickSheet';
 import c from './corp.module.css';
@@ -91,6 +91,8 @@ export function CorpItemsTab({
   const [removing, setRemoving] = useState<SpaceF | null>(null);
   /** 물품 추가 창을 연 공간 — 창을 연 채 저장되면 새 번호표도 같이 담아 창이 닫히지 않게 */
   const [itemPickFor, setItemPickFor] = useState<string[]>([]);
+  /** 창을 열자마자 고칠 물품 — 없으면 물품 고르기부터 */
+  const [startAt, setStartAt] = useState<number | null>(null);
   // 고객 서명 뒤에도 고칠 수 있다(금액이 아닌 값)
   const editable = canEdit;
   const cur = Math.min(sheet, form.sheetCount);
@@ -183,6 +185,10 @@ export function CorpItemsTab({
     }
   };
 
+  const openItems = (spaceUid: string, at: number | null) => {
+    setStartAt(at);
+    setItemPickFor([spaceUid]);
+  };
   const pickSpace = editable ? form.spaces.find((s) => itemPickFor.includes(s.uid)) : undefined;
   const sheetCbm = spaces.reduce((a, s) => a + spaceCbm(s), 0);
   const sheetQty = spaces.reduce((a, s) => a + spaceQty(s), 0);
@@ -248,75 +254,39 @@ export function CorpItemsTab({
             </div>
             {isOpen && (
               <div className={c.spaceBody}>
-                {editable && (
-                  <label className={c.spaceRename}>
-                    <span>{t('corp.spaceName')}</span>
-                    <Input
-                      value={s.name}
-                      onChange={(e) => patchSpace(s.uid, (x) => ({ ...x, name: e.target.value }))}
-                    />
-                  </label>
-                )}
                 {s.items.length === 0 && <div className={c.empty}>{t('corp.noItems')}</div>}
-                {s.items.map((i) => (
-                  <div key={i.uid} className={c.itemRow}>
-                    <div className={c.itemTitle}>
-                      <span>
-                        <span className={c.itemCat}>[{i.category}]</span> {i.name}
-                      </span>
-                      <small>
-                        {cbm(num(i.unitCbm))} CBM × {num(i.qty)} ={' '}
-                        {cbm(num(i.unitCbm) * num(i.qty))} CBM ·{' '}
-                        {handlingName.get(i.handling) ?? i.handling}
-                      </small>
-                    </div>
-                    {editable && (
-                      <div className={c.itemEdit}>
-                        <UnitField
-                          value={i.qty}
-                          unit={t('corp.ea')}
-                          ariaLabel={t('corp.qty')}
-                          pad={{ kind: 'int', presets: [1, 2, 3, 4, 5] }}
-                          onChange={(v) =>
-                            patchSpace(s.uid, (x) => ({
-                              ...x,
-                              items: x.items.map((y) =>
-                                y.uid === i.uid ? { ...y, qty: v.replace(/\D/g, '') } : y,
-                              ),
-                            }))
-                          }
-                        />
-                        <Select
-                          value={i.handling}
-                          aria-label={t('corp.handling')}
-                          options={catalog.handlings.map((h) => ({ value: h.code, label: h.name }))}
-                          onValueChange={(v) =>
-                            patchSpace(s.uid, (x) => ({
-                              ...x,
-                              items: x.items.map((y) =>
-                                y.uid === i.uid ? { ...y, handling: v } : y,
-                              ),
-                            }))
-                          }
-                        />
-                        <MinusButton
-                          label={t('corp.removeItem', { name: i.name })}
-                          onClick={() =>
-                            patchSpace(s.uid, (x) => ({
-                              ...x,
-                              items: x.items.filter((y) => y.uid !== i.uid),
-                            }))
-                          }
-                        />
-                      </div>
-                    )}
+                {s.items.length > 0 && (
+                  <div className={c.itemList}>
+                    {s.items.map((i, at) => (
+                      <ItemLine
+                        key={i.uid}
+                        name={
+                          <>
+                            <small className={c.itemCat}>{i.category}</small> {i.name}
+                            {num(i.qty) !== 1 && <b className={c.itemQty}> ×{num(i.qty)}</b>}
+                          </>
+                        }
+                        value={cbm(num(i.unitCbm) * num(i.qty))}
+                        unit="CBM"
+                        handling={handlingName.get(i.handling) ?? i.handling}
+                        canEdit={editable}
+                        removeLabel={t('corp.removeItem', { name: i.name })}
+                        onOpen={() => openItems(s.uid, at)}
+                        onRemove={() =>
+                          patchSpace(s.uid, (x) => ({
+                            ...x,
+                            items: x.items.filter((y) => y.uid !== i.uid),
+                          }))
+                        }
+                      />
+                    ))}
                   </div>
-                ))}
+                )}
                 {editable && (
                   <button
                     type="button"
                     className={c.dashedBtn}
-                    onClick={() => setItemPickFor([s.uid])}
+                    onClick={() => openItems(s.uid, null)}
                   >
                     <Plus size={16} /> {t('corp.addItem')}
                   </button>
@@ -349,6 +319,7 @@ export function CorpItemsTab({
           spaceName={pickSpace.name}
           catalog={catalog}
           rows={pickSpace.items}
+          startAt={startAt}
           onAdd={(d) =>
             patchSpace(pickSpace.uid, (x) => ({ ...x, items: [...x.items, { ...d, uid: uid() }] }))
           }

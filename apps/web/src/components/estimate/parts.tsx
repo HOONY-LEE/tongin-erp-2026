@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Minus } from 'lucide-react';
+import { Check, MessageSquareText, Minus } from 'lucide-react';
 import { Button, NumberPad, usesNumberPad, type NumberPadKind } from '../ui';
 import { PHONE_Q, useMediaQuery } from '../../lib/useMediaQuery';
 import { useAutoSaveStep, type SaveFn } from './autoSave';
@@ -100,6 +100,102 @@ export function MinusButton({
         <Minus size={14} strokeWidth={3.2} aria-hidden />
       </span>
     </button>
+  );
+}
+
+/** 물량 합계 — 네 칸을 한 줄에. 마지막 칸(전체)은 진하게 */
+export function VolumeStrip({
+  cells,
+}: {
+  cells: { label: string; value: ReactNode; unit?: string }[];
+}) {
+  return (
+    <dl className={styles.volStrip}>
+      {cells.map((x) => (
+        <div key={x.label}>
+          <dt>{x.label}</dt>
+          <dd>
+            {x.value}
+            {x.unit && <small>{x.unit}</small>}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/**
+ * 넣은 물품 한 줄 — 이름 · 부피(수량) · 처리방법 · 빼기. 줄을 누르면 고치는 창이 열린다.
+ * 메모가 있으면 메모 단추가 붙고, 누르면 아래로 펼쳐 바로 고친다.
+ */
+export function ItemLine({
+  name,
+  value,
+  unit,
+  handling,
+  canEdit,
+  removeLabel,
+  onOpen,
+  onRemove,
+  memo = '',
+  onMemo,
+}: {
+  name: ReactNode;
+  value: string;
+  unit: string;
+  handling: string;
+  canEdit: boolean;
+  removeLabel: string;
+  onOpen: () => void;
+  onRemove: () => void;
+  memo?: string;
+  onMemo?: (memo: string) => void;
+}) {
+  const { t } = useTranslation();
+  const [memoOpen, setMemoOpen] = useState(false);
+  const zero = !Number(value);
+  return (
+    <div className={styles.itemLine}>
+      <div className={styles.itemLineRow}>
+        <button
+          type="button"
+          className={styles.itemLineMain}
+          disabled={!canEdit}
+          onClick={onOpen}
+          aria-haspopup="dialog"
+        >
+          <span className={styles.itemLineName}>{name}</span>
+          <span className={styles.itemLineValue} data-zero={zero || undefined}>
+            {zero ? 0 : value} <small>{unit}</small>
+          </span>
+          <span className={styles.itemLineHand}>{handling}</span>
+        </button>
+        {(memo || memoOpen) && (
+          <button
+            type="button"
+            className={styles.memoBtn}
+            aria-expanded={memoOpen}
+            aria-label={t('est.memo')}
+            title={t('est.memo')}
+            onClick={() => setMemoOpen((v) => !v)}
+          >
+            <MessageSquareText size={19} aria-hidden />
+          </button>
+        )}
+        {canEdit && <MinusButton label={removeLabel} onClick={onRemove} />}
+      </div>
+      {memoOpen && (
+        <input
+          className={`${styles.textInput} ${styles.itemLineMemo}`}
+          value={memo}
+          placeholder={t('est.memo')}
+          aria-label={t('est.memo')}
+          readOnly={!canEdit}
+          maxLength={500}
+          onChange={(e) => onMemo?.(e.target.value)}
+        />
+      )}
+    </div>
   );
 }
 

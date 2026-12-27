@@ -58,6 +58,9 @@
     --pl-header-h: 56px;
     --pl-pad: 16px;
   }
+  .root[data-tabbar='off'] {
+    --pl-tabbar-h: env(safe-area-inset-bottom, 0px);
+  }
 }
 
 /* ── 로고·내 정보(사이드바) ── */

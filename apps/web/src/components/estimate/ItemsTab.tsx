@@ -4,10 +4,10 @@ import { useMemo, useState, useRef } from 'react';
 import { ChevronDown, ChevronUp, Plus } from 'lucide-react';
 import { summarizeVolume, type VolumeUnit } from '@tongin/shared';
 import { api, ApiError } from '../../lib/api';
-import { ConfirmModal, SegmentedControl, Select, useToast } from '../ui';
-import { MinusButton, SaveBar, UnitField } from './parts';
+import { ConfirmModal, SegmentedControl, useToast } from '../ui';
+import { ItemLine, MinusButton, SaveBar, UnitField, VolumeStrip } from './parts';
 import { roomLook } from './moveIcons';
-import { itemPad, ItemSheet, RoomSheet, type ItemDraft } from './PickSheet';
+import { ItemSheet, RoomSheet, type ItemDraft } from './PickSheet';
 import { useTabForm } from './useTabForm';
 import { toNum, type EstimateDetailData, type EstimateLine, type TabProps } from './types';
 import styles from './estimate.module.css';
@@ -141,6 +141,12 @@ export function ItemsTab({
   const [removing, setRemoving] = useState<RoomForm | null>(null);
   /** 물품 추가 창을 연 방 — 창을 연 채 저장되면 새 번호표도 같이 담아 창이 닫히지 않게 */
   const [itemRoom, setItemRoom] = useState<string[]>([]);
+  /** 창을 열자마자 고칠 물품(방 안에서 몇 번째) — 없으면 물품 고르기부터 */
+  const [startAt, setStartAt] = useState<number | null>(null);
+  const openItems = (roomUid: string, at: number | null) => {
+    setStartAt(at);
+    setItemRoom([roomUid]);
+  };
   /** 방금 넣은 방 — 화면 가운데로 데려온다 */
   const added = useRef<string | null>(null);
   const catalog = data.moveCatalog;
@@ -154,6 +160,7 @@ export function ItemsTab({
     value: h.code,
     label: h.isActive ? h.name : t('est.inactive', { v0: h.name }),
   }));
+  const handlingName = new Map(catalog.handlings.map((h) => [h.code, h.name]));
   // 물품을 저장한 적 없는 견적만 앱 설정의 단위를 따른다 — 적어 둔 견적의 물량이 바뀌지 않게
   const blank = !data.lines.length && !Number(data.totalTon ?? 0);
   const unit = (blank && unitPref) || form.unit;
@@ -194,16 +201,6 @@ export function ItemsTab({
       ...r,
       rows: r.rows.map((row) => (row.uid === rowUid ? { ...row, ...patch } : row)),
     }));
-
-  /** 물품 이름 — 사전에 있는 이름이면 그 물품으로 연결한다(CBM은 채우지 않음) */
-  const renameRow = (roomUid: string, row: ItemRow, name: string) => {
-    const def = itemByName.get(name.trim());
-    patchRow(roomUid, row.uid, {
-      itemName: name,
-      cbmItemId: def?.id ?? null,
-      itemNameEng: def?.nameEng ?? '',
-    });
-  };
 
   /** 창에서 적은 내용 → 줄. 사전에 있는 물품이면 이어 붙이고, 아니면 적은 이름 그대로 */
   const fromDraft = (d: ItemDraft) => {
@@ -304,13 +301,6 @@ export function ItemsTab({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      {/* 직접 입력한 물품 이름에서 사전 물품을 고를 수 있게 */}
-      <datalist id={`move-items-${data.id}`}>
-        {catalog.items.map((i) => (
-          <option key={i.id} value={i.name} />
-        ))}
-      </datalist>
-
       <div className={styles.panel}>
         <div className={styles.panelHead}>
           <h3 className={styles.panelTitle} style={{ marginBottom: 0 }}>
@@ -329,41 +319,29 @@ export function ItemsTab({
             />
           )}
         </div>
-        <div className={styles.volGrid}>
-          {(
-            [
-              [t('est.vol.moving'), total.moving],
-              [t('est.vol.transit'), total.transit],
-              [t('est.vol.discard'), total.discard],
-              [t('est.vol.total'), total.total],
-            ] as const
-          ).map(([label, v], i) =>
-            i === 3 && isTon ? (
-              // 톤 견적 — 물품 수량을 보고 전체 톤을 여기에 한 번 적는다
-              <div key={label} className={[styles.volCard, styles.volTotal].join(' ')}>
-                <div className={styles.infoLabel}>{t('est.tonTotal')}</div>
-                <UnitField
-                  value={form.totalTon}
-                  unit={VOLUME_UNIT_LABEL.TON}
-                  ariaLabel={t('est.tonTotal')}
-                  pad={{ kind: 'decimal', presets: [1, 2.5, 3.5, 5, 7.5, 11] }}
-                  disabled={!canEdit}
-                  onChange={(v) => setForm((f) => ({ ...f, totalTon: v }))}
-                />
-              </div>
-            ) : (
-              <div
-                key={label}
-                className={[styles.volCard, i === 3 ? styles.volTotal : ''].join(' ')}
-              >
-                <div className={styles.infoLabel}>{label}</div>
-                <div className={styles.volValue}>
-                  {v} <span className={styles.unit}>{unitText}</span>
-                </div>
-              </div>
-            ),
-          )}
-        </div>
+        <VolumeStrip
+          cells={[
+            { label: t('est.vol.moving'), value: total.moving, unit: unitText },
+            { label: t('est.vol.transit'), value: total.transit, unit: unitText },
+            { label: t('est.vol.discard'), value: total.discard, unit: unitText },
+            isTon
+              ? {
+                  // 톤 견적 — 물품 수량을 보고 전체 톤을 여기에 한 번 적는다
+                  label: t('est.tonTotal'),
+                  value: (
+                    <UnitField
+                      value={form.totalTon}
+                      unit={VOLUME_UNIT_LABEL.TON}
+                      ariaLabel={t('est.tonTotal')}
+                      pad={{ kind: 'decimal', presets: [1, 2.5, 3.5, 5, 7.5, 11] }}
+                      disabled={!canEdit}
+                      onChange={(v) => setForm((f) => ({ ...f, totalTon: v }))}
+                    />
+                  ),
+                }
+              : { label: t('est.vol.total'), value: total.total, unit: unitText },
+          ]}
+        />
       </div>
 
       {form.rooms.map((room) => {
@@ -381,103 +359,57 @@ export function ItemsTab({
               el.scrollIntoView({ block: 'center', behavior: 'smooth' });
             }}
           >
-            <button
-              type="button"
-              className={styles.roomHead}
-              onClick={() => toggle(room.uid)}
-              aria-expanded={isOpen}
-            >
-              <span className={styles.roomIcon}>
-                <RoomIcon size={20} aria-hidden />
-              </span>
-              <span style={{ minWidth: 0 }}>
-                <div className={styles.roomName}>{room.name || t('est.roomName')}</div>
-              </span>
-              <span className={[styles.cbmPill, count ? styles.cbmPillOn : ''].join(' ')}>
-                {count ? t('est.countDot', { v0: count }) : ''}
-                {roomTotal} {unitText}
-              </span>
-              {isOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-            </button>
+            <div className={styles.roomHeadRow}>
+              <button
+                type="button"
+                className={styles.roomHead}
+                onClick={() => toggle(room.uid)}
+                aria-expanded={isOpen}
+              >
+                <span className={styles.roomIcon}>
+                  <RoomIcon size={20} aria-hidden />
+                </span>
+                <span style={{ minWidth: 0 }}>
+                  <div className={styles.roomName}>{room.name || t('est.roomName')}</div>
+                </span>
+                <span className={[styles.cbmPill, count ? styles.cbmPillOn : ''].join(' ')}>
+                  {count ? t('est.countDot', { v0: count }) : ''}
+                  {roomTotal} {unitText}
+                </span>
+                {isOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+              </button>
+              {canEdit && (
+                <MinusButton
+                  label={t('est.roomDeleteOf', { v0: room.name || t('est.roomName') })}
+                  onClick={() => setRemoving(room)}
+                />
+              )}
+            </div>
 
             {isOpen && (
               <>
-                {canEdit && (
-                  <div className={styles.roomTools}>
-                    <input
-                      className={styles.textInput}
-                      style={{ maxWidth: 240 }}
-                      value={room.name}
-                      placeholder={t('est.roomName')}
-                      aria-label={t('est.roomName')}
-                      onChange={(e) => patchRoom(room.uid, (r) => ({ ...r, name: e.target.value }))}
-                    />
-                    <MinusButton label={t('est.roomDelete')} onClick={() => setRemoving(room)} />
-                  </div>
-                )}
-                {count > 0 ? (
-                  <div className={[styles.itemGrid, styles.itemHeadRow].join(' ')}>
-                    <span>{t('est.item')}</span>
-                    <span>{t('est.memo')}</span>
-                    <span style={{ textAlign: 'right' }}>
-                      {isTon ? t('est.qty') : t('est.volume')}
-                    </span>
-                    <span>{t('est.handling')}</span>
-                    <span />
-                  </div>
-                ) : (
-                  <div className={styles.roomEmpty}>{t('est.roomEmpty')}</div>
-                )}
-                {room.rows.map((row) => (
-                  <div
+                {count === 0 && <div className={styles.roomEmpty}>{t('est.roomEmpty')}</div>}
+                {room.rows.map((row, at) => (
+                  <ItemLine
                     key={row.uid}
-                    className={[styles.itemGrid, styles.itemRow, styles.itemRowFilled].join(' ')}
-                  >
-                    <input
-                      className={styles.textInput}
-                      value={row.itemName}
-                      list={`move-items-${data.id}`}
-                      placeholder={t('est.itemPh')}
-                      aria-label={t('est.itemName')}
-                      disabled={!canEdit}
-                      onChange={(e) => renameRow(room.uid, row, e.target.value)}
-                    />
-                    <input
-                      className={`${styles.textInput} ${row.memo ? '' : styles.memoEmpty}`}
-                      value={row.memo}
-                      placeholder={t('est.memo')}
-                      aria-label={t('est.memoOf', { v0: row.itemName || t('est.item') })}
-                      disabled={!canEdit}
-                      onChange={(e) => patchRow(room.uid, row.uid, { memo: e.target.value })}
-                    />
-                    <UnitField
-                      value={row[valueKey]}
-                      unit={unitText}
-                      ariaLabel={`${row.itemName || t('est.item')} ${isTon ? t('est.qty') : t('est.v')}`}
-                      placeholder={isTon ? '1' : '0'}
-                      pad={itemPad(isTon)}
-                      disabled={!canEdit}
-                      onChange={(v) => patchRow(room.uid, row.uid, { [valueKey]: v })}
-                    />
-                    <Select
-                      value={row.handling}
-                      onValueChange={(v) => patchRow(room.uid, row.uid, { handling: v })}
-                      options={handlingOptions}
-                      disabled={!canEdit}
-                    />
-                    <MinusButton
-                      label={t('est.itemDelete')}
-                      disabled={!canEdit}
-                      onClick={() => removeRow(room.uid, row.uid)}
-                    />
-                  </div>
+                    name={row.itemName || t('est.item')}
+                    value={row[valueKey]}
+                    unit={unitText}
+                    handling={handlingName.get(row.handling) ?? row.handling}
+                    memo={row.memo}
+                    onMemo={(memo) => patchRow(room.uid, row.uid, { memo })}
+                    canEdit={canEdit}
+                    removeLabel={t('est.itemDeleteOf', { v0: row.itemName || t('est.item') })}
+                    onOpen={() => openItems(room.uid, at)}
+                    onRemove={() => removeRow(room.uid, row.uid)}
+                  />
                 ))}
                 {canEdit && (
                   <div className={styles.roomFoot}>
                     <button
                       type="button"
                       className={[styles.roomAddBtn, styles.itemAddBtn].join(' ')}
-                      onClick={() => setItemRoom([room.uid])}
+                      onClick={() => openItems(room.uid, null)}
                     >
                       <Plus size={18} aria-hidden /> {t('est.itemAdd')}
                     </button>
@@ -518,6 +450,7 @@ export function ItemsTab({
           unitText={unitText}
           isTon={isTon}
           handlings={handlingOptions}
+          startAt={startAt}
           onAdd={(d) => addRow(pickRoom.uid, d)}
           onChange={(at, d) => patchRow(pickRoom.uid, pickRoom.rows[at].uid, fromDraft(d))}
           onRemove={(at) => removeRow(pickRoom.uid, pickRoom.rows[at].uid)}
