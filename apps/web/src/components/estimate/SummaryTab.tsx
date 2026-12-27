@@ -287,6 +287,7 @@ export function SummaryTab({ data, canEdit, onSaved, onDirtyChange, lockedReason
               </div>
               {canEdit && (
                 <Button
+                  style={{ height: 'var(--ark-input-height-md, 36px)' }}
                   variant="outline"
                   size="sm"
                   onClick={() => set('balanceAmount', String(Math.max(0, total - deposit)))}
