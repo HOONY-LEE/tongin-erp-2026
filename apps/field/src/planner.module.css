@@ -1790,13 +1790,10 @@ textarea.intakeInput {
   outline: 2px solid var(--pl-brand);
   outline-offset: -1px;
 }
-.memoHint {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: -6px;
-  color: var(--ark-color-text-secondary);
-  font-size: calc(12px * var(--font-scale, 1));
+/* 저장 — 머리줄 오른쪽 */
+.memoSave {
+  min-height: 40px;
+  padding: 0 18px;
 }
 @media (max-width: 767px) {
   .memoFab {

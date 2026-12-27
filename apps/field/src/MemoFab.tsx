@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Lock, Pencil, X } from 'lucide-react';
+import { Pencil, X } from 'lucide-react';
 import { api, ApiError } from '@web/lib/api';
 import { useToast } from './ui';
 import s from './planner.module.css';
 
 /**
- * 견적 메모 — 오른쪽 아래에 떠 있는 단추를 누르면 메모장이 열리고, 닫으면 저절로 저장된다.
+ * 견적 메모 — 오른쪽 아래에 떠 있는 단추를 누르면 메모장이 열리고, 저장을 누르면 저장하고 닫힌다
+ * (바깥을 눌러 닫거나 앱을 내려도 적던 글을 잃지 않게 저장한다).
  * 직원만 본다(고객 견적서·계약서에 나오지 않는다). 저장이 안 되면 적던 글을 그대로 둔 채 다시 연다.
  */
 export function MemoFab({
@@ -117,14 +118,24 @@ export function MemoFab({
           >
             <div className={s.sheetHead}>
               <h2 className={s.sheetTitle}>{t('est.memoTitle')}</h2>
-              <button
-                type="button"
-                className={s.iconBtn}
-                onClick={close}
-                aria-label={t('plan.close')}
-              >
-                <X size={22} />
-              </button>
+              {canEdit ? (
+                <button
+                  type="button"
+                  className={`${s.btn} ${s.btnPrimary} ${s.memoSave}`}
+                  onClick={close}
+                >
+                  {t('est.save')}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className={s.iconBtn}
+                  onClick={close}
+                  aria-label={t('plan.close')}
+                >
+                  <X size={22} />
+                </button>
+              )}
             </div>
             <textarea
               className={s.memoPad}
@@ -137,10 +148,6 @@ export function MemoFab({
               // 이미 적힌 메모는 먼저 읽게 두고(자판이 가리지 않게), 빈 메모면 바로 적게
               autoFocus={canEdit && !text}
             />
-            <div className={s.memoHint}>
-              <Lock size={13} aria-hidden /> {t('est.memoStaffOnly')}
-              {canEdit && ` · ${t('est.memoAuto')}`}
-            </div>
           </div>
         </div>
       )}
