@@ -27,7 +27,7 @@ import {
   UpdateConditionsDto,
 } from './dto/estimate-child.dto';
 import { CreateCostLineDto } from './dto/cost-line.dto';
-import { SaveBasicDto, SaveItemsDto, SaveOptionsDto } from './dto/estimate-tabs.dto';
+import { SaveBasicDto, SaveMemoDto, SaveItemsDto, SaveOptionsDto } from './dto/estimate-tabs.dto';
 import { UpsertCostBuildupDto } from './dto/cost-buildup.dto';
 import { RequirePermissions } from '../../auth/decorators/require-permissions.decorator';
 import { CurrentUser } from '../../auth/decorators/current-user.decorator';
@@ -154,6 +154,17 @@ export class EstimateController {
   }
 
   // ── 견적 상세 4단계 탭 저장 ──
+
+  /** 직원만 보는 메모 저장 */
+  @Put(':id/memo')
+  @RequirePermissions('ESTIMATE.UPDATE')
+  saveMemo(
+    @CurrentUser() user: AuthPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SaveMemoDto,
+  ) {
+    return this.estimateService.saveMemo(id, dto.memo, user);
+  }
 
   /** 1. 기본정보(이사종류·주소·상담일·이사일). 주소·날짜는 접수에도 반영된다. */
   @Put(':id/basic')

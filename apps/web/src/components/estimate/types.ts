@@ -84,6 +84,10 @@ export interface EstimateDetailData {
   fromAccessNote: string | null;
   toAccess: string;
   toAccessNote: string | null;
+  /** 작업 지시사항 — 고객 계약서와 작업팀 화면에 나온다 */
+  workInstructions: string | null;
+  /** 직원만 보는 메모 */
+  memo: string | null;
   zones: EstimateZone[];
   lines: EstimateLine[];
   addons: EstimateAddon[];

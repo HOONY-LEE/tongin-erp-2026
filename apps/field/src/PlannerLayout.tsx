@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { Building2, CalendarDays, ClipboardList, ClipboardPlus, Home } from 'lucide-react';
 import { useAuth } from '@web/auth/AuthContext';
+import { HomeFilled, LeadsFilled, IntakeFilled, CalendarFilled, CorpFilled } from './navIcons';
 import { AppShell } from './AppShell';
 import { PlannerDataProvider } from './PlannerData';
 
@@ -39,20 +40,39 @@ export default function PlannerLayout() {
         }
         current={current}
         tabs={[
-          { key: 'home', path: '/', icon: Home, label: t('plan.nav.home') },
-          { key: 'leads', path: '/leads', icon: ClipboardList, label: t('plan.nav.leads') },
+          { key: 'home', path: '/', icon: Home, filled: HomeFilled, label: t('plan.nav.home') },
+          {
+            key: 'leads',
+            path: '/leads',
+            icon: ClipboardList,
+            filled: LeadsFilled,
+            label: t('plan.nav.leads'),
+          },
           ...(can('LEAD.CREATE')
             ? [
                 {
                   key: 'intake',
                   path: '/leads/new',
                   icon: ClipboardPlus,
+                  filled: IntakeFilled,
                   label: t('plan.site.add'),
                 },
               ]
             : []),
-          { key: 'calendar', path: '/calendar', icon: CalendarDays, label: t('plan.nav.calendar') },
-          { key: 'corp', path: '/corp', icon: Building2, label: t('plan.nav.corp') },
+          {
+            key: 'calendar',
+            path: '/calendar',
+            icon: CalendarDays,
+            filled: CalendarFilled,
+            label: t('plan.nav.calendar'),
+          },
+          {
+            key: 'corp',
+            path: '/corp',
+            icon: Building2,
+            filled: CorpFilled,
+            label: t('plan.nav.corp'),
+          },
         ]}
       />
     </PlannerDataProvider>

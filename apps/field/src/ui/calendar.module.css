@@ -34,7 +34,8 @@
   display: none;
   align-items: center;
   gap: 2px;
-  margin-bottom: 8px;
+  /* 화살표 단추 안쪽 여백만큼 양옆으로 넓혀 좁은 폰에서도 다 들어가게 */
+  margin: 0 -8px 8px;
 }
 .iconSm {
   display: grid;

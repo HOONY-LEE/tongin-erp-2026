@@ -1,6 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Outlet, useNavigate } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { ChevronLeft, PanelLeftClose, PanelLeftOpen, type LucideIcon } from 'lucide-react';
 import { ErrorBoundary } from '@web/components/ErrorBoundary';
 import { AppSettings } from './AppSettings';
@@ -14,14 +14,16 @@ export interface ShellTab {
   key: string;
   path: string;
   icon: LucideIcon;
+  /** 폰 메뉴바에서 고른 메뉴일 때 — 채운 모양(navIcons) */
+  filled: (p: { size?: number }) => JSX.Element;
   label: string;
 }
 
 /**
  * 통인 FIELD 화면 틀 — 플래너·현장 작업팀이 같이 쓴다.
  * 태블릿(가로·세로)은 왼쪽 사이드바.
- * 폰은 위쪽 줄(왼쪽 둥근 뒤로 · 가운데 메뉴 이름 · 오른쪽 내 프로필(설정·로그아웃 메뉴), 스크롤하면 같이 올라감)과
- * 아래에 떠 있는 알약 모양 메뉴바(아이콘 + 아래 이름, 지금 화면은 회색 알약으로 표시).
+ * 폰은 위쪽 줄(왼쪽 뒤로·메뉴 이름 · 오른쪽 내 프로필(설정·로그아웃 메뉴), 스크롤해도 고정)과
+ * 아래에 떠 있는 유리 느낌 메뉴바(아이콘 + 아래 이름, 지금 화면은 채운 아이콘과 알약으로 표시).
  * 가로는 사이드바가 늘 보이고 아이콘 막대로 접을 수 있다(접힘 상태 기억).
  * 세로는 얇은 머리줄만 있고, 왼쪽 단추를 누르면 사이드바가 본문 위에 겹쳐 뜬다(메뉴를 고르거나 바깥을 누르면 닫힘).
  * 페이지 이름(타이틀)은 따로 띄우지 않는다 — 메뉴에서 지금 화면이 표시된다.
@@ -41,6 +43,12 @@ export function AppShell({
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  // 다른 화면으로 옮기면 맨 위부터(뒤로 가기는 브라우저가 기억한 자리 그대로)
+  const { pathname } = useLocation();
+  const moved = useNavigationType();
+  useEffect(() => {
+    if (moved !== 'POP') window.scrollTo(0, 0);
+  }, [pathname, moved]);
   const [settings, setSettings] = useState(false);
   const [online, setOnline] = useState(() => navigator.onLine);
 
@@ -80,6 +88,7 @@ export function AppShell({
       <img className={s.brandLogo} src="/brand/tongin-logo-color.png" alt="" />
     </button>
   );
+  const currentAt = tabs.findIndex((tab) => tab.key === current);
   const me = <ProfileMenu onSettings={() => setSettings(true)} />;
 
   return (
@@ -149,24 +158,22 @@ export function AppShell({
 
       {!sidebar && (
         /* 폰 — 위쪽 줄: 뒤로 · 메뉴 이름 · 내 프로필 */
-        <div className={s.phoneTop}>
-          {back ? (
+        <header className={s.phoneTop}>
+          {back && (
             <button
               type="button"
-              className={s.roundBtn}
+              className={`${s.iconBtn} ${s.phoneBack}`}
               onClick={() => navigate(back)}
               aria-label={t('plan.back')}
             >
-              <ChevronLeft size={26} />
+              <ChevronLeft size={28} />
             </button>
-          ) : (
-            <span className={s.roundSlot} />
           )}
           <h1 className={s.phoneTitle}>{tabs.find((tab) => tab.key === current)?.label}</h1>
           <ProfileMenu round onSettings={() => setSettings(true)} />
-          {headerExtra && <div className={s.phoneExtra}>{headerExtra}</div>}
-        </div>
+        </header>
       )}
+      {!sidebar && headerExtra && <div className={s.phoneExtra}>{headerExtra}</div>}
 
       <main className={s.main}>
         {!online && <div className={s.offline}>{t('plan.offline')}</div>}
@@ -175,7 +182,13 @@ export function AppShell({
         </ErrorBoundary>
       </main>
 
-      <nav className={s.tabbar} aria-label={t('plan.nav.menu')}>
+      <nav
+        className={s.tabbar}
+        aria-label={t('plan.nav.menu')}
+        style={{ '--n': tabs.length, '--i': currentAt } as CSSProperties}
+      >
+        {/* 지금 메뉴 표시 — 메뉴를 옮기면 미끄러진다 */}
+        {currentAt >= 0 && <span className={s.tabbarPill} aria-hidden />}
         {tabs.map((tab) => (
           <button
             key={tab.key}
@@ -184,7 +197,7 @@ export function AppShell({
             aria-current={current === tab.key ? 'page' : undefined}
             onClick={() => navigate(tab.path)}
           >
-            <tab.icon size={23} aria-hidden />
+            {current === tab.key ? <tab.filled size={25} /> : <tab.icon size={25} aria-hidden />}
             <span className={s.tabbarLabel}>{tab.label}</span>
           </button>
         ))}

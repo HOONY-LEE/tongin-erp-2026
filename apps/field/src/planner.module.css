@@ -54,6 +54,9 @@
     /* 떠 있는 메뉴바 — 화면 아래에서 띄운 거리(아이폰 홈 막대 자리를 조금 남김) */
     --pl-tabbar-gap: max(12px, calc(env(safe-area-inset-bottom, 0px) - 8px));
     --pl-tabbar-h: calc(68px + var(--pl-tabbar-gap));
+    /* 고정된 위쪽 줄 */
+    --pl-header-h: 56px;
+    --pl-pad: 16px;
   }
 }
 
@@ -354,55 +357,47 @@
   .tabletUp {
     display: none;
   }
-  /* 위쪽 — 왼쪽 뒤로 · 가운데 메뉴 이름 · 오른쪽 설정 */
+  /* 위쪽 — 뒤로 · 큰 메뉴 이름(왼쪽) · 내 프로필. 스크롤해도 그대로 남는다 */
   .phoneTop {
-    display: grid;
-    grid-template-columns: 52px 1fr 52px;
+    position: sticky;
+    top: 0;
+    z-index: 28;
+    display: flex;
     align-items: center;
-    gap: 8px;
-    padding: calc(10px + env(safe-area-inset-top, 0px))
-      max(var(--pl-pad), env(safe-area-inset-right, 0px)) 0
+    gap: 4px;
+    height: calc(var(--pl-header-h) + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right, 0px)) 0
       max(var(--pl-pad), env(safe-area-inset-left, 0px));
-  }
-  .roundBtn,
-  .roundSlot {
-    width: 52px;
-    height: 52px;
-  }
-  .roundBtn {
-    display: grid;
-    place-items: center;
-    border: 1px solid var(--pl-line);
-    border-radius: 50%;
     background: var(--ark-color-bg);
-    color: var(--ark-color-text);
-    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
-    cursor: pointer;
   }
-  .roundBtn:active {
-    background: var(--ark-color-bg-muted);
+  .phoneBack {
+    margin-left: -12px;
   }
   .phoneTitle {
-    align-self: center;
+    flex: 1;
+    min-width: 0;
     margin: 0;
-    text-align: center;
-    font-size: calc(19px * var(--font-scale, 1));
+    font-size: calc(22px * var(--font-scale, 1));
     font-weight: 800;
+    letter-spacing: -0.02em;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  /* 출퇴근 등 — 위쪽 줄 아래 가운데 */
+  /* 출퇴근 등 — 위쪽 줄 아래 가운데(같이 올라간다) */
   .phoneExtra {
-    grid-column: 1 / -1;
     display: flex;
     justify-content: center;
-    margin-top: 10px;
+    padding: 6px var(--pl-pad) 0;
   }
 
-  /* 아래 — 화면에서 띄운 알약 모양 메뉴바(아이콘 + 아래 이름) */
+  /* 아래 — 뒤가 비치는 유리 느낌 메뉴바(아이콘 + 아래 이름) */
   .tabbar {
+    --glass: 255 255 255;
+    --glass-a: 0.52;
+    --glass-edge: rgb(255 255 255 / 0.85);
+    --glass-pill: rgb(60 60 67 / 0.13);
     position: fixed;
     left: max(16px, env(safe-area-inset-left, 0px));
     right: max(16px, env(safe-area-inset-right, 0px));
@@ -410,25 +405,49 @@
     z-index: 30;
     display: flex;
     align-items: center;
-    gap: 4px;
     height: 68px;
-    padding: 6px;
-    border: 1px solid var(--pl-line);
+    padding: 5px;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--ark-color-bg) 86%, transparent);
-    -webkit-backdrop-filter: blur(16px) saturate(1.4);
-    backdrop-filter: blur(16px) saturate(1.4);
-    box-shadow: 0 6px 24px rgba(15, 23, 42, 0.12);
+    background: linear-gradient(
+      180deg,
+      rgb(var(--glass) / calc(var(--glass-a) + 0.14)),
+      rgb(var(--glass) / var(--glass-a))
+    );
+    -webkit-backdrop-filter: blur(14px) saturate(1.8);
+    backdrop-filter: blur(14px) saturate(1.8);
+    /* 유리 가장자리 — 안쪽 밝은 선, 바깥 아주 옅은 선, 아래로 퍼지는 그림자 */
+    box-shadow:
+      inset 0 1px 1px var(--glass-edge),
+      inset 0 -1px 1px rgb(var(--glass) / 0.4),
+      0 0 0 0.5px rgb(15 23 42 / 0.16),
+      0 8px 28px rgb(15 23 42 / 0.16);
+  }
+  :global(html[data-theme='dark']) .tabbar {
+    --glass: 44 44 48;
+    --glass-edge: rgb(255 255 255 / 0.22);
+    --glass-pill: rgb(255 255 255 / 0.16);
+  }
+  .tabbarPill {
+    position: absolute;
+    top: 5px;
+    bottom: 5px;
+    left: 5px;
+    width: calc((100% - 10px) / var(--n));
+    border-radius: 999px;
+    background: var(--glass-pill);
+    transform: translateX(calc(100% * var(--i)));
+    transition: transform 0.28s cubic-bezier(0.3, 1.2, 0.5, 1);
   }
   .tabbarItem {
-    flex: 1;
+    position: relative;
+    flex: 1 1 0;
     min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 3px;
-    padding: 0 6px;
+    padding: 0 4px;
     height: 100%;
     border: none;
     border-radius: 999px;
@@ -446,8 +465,13 @@
     font-weight: 600;
     line-height: 1.2;
   }
-  .tabbarItem[aria-current='page'] {
-    background: var(--ark-color-bg-muted);
+  .tabbarItem[aria-current='page'] .tabbarLabel {
+    font-weight: 800;
+  }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  .tabbarPill {
+    transition: none;
   }
 }
 
@@ -1588,4 +1612,114 @@ textarea.intakeInput {
   background: var(--ark-color-bg-muted);
   font-size: calc(14.5px * var(--font-scale, 1));
   font-weight: 700;
+}
+
+/* ── 폰 — 목록 앱 느낌: 상자 테두리 없이 가는 선으로 나눈다 ── */
+.fab {
+  display: none;
+}
+@media (max-width: 767px) {
+  .main {
+    padding-top: 8px;
+  }
+  .card {
+    padding: 4px 0 20px;
+    border: none;
+    border-bottom: 1px solid var(--pl-line);
+    border-radius: 0;
+  }
+  .card:last-child {
+    border-bottom: none;
+  }
+  .menuGrid,
+  .cards {
+    gap: 0;
+  }
+  .menuCard,
+  .leadCard {
+    border: none;
+    border-bottom: 1px solid var(--pl-line);
+    border-radius: 0;
+  }
+  .menuCard {
+    min-height: 80px;
+    padding: 14px 0;
+  }
+  .leadCard {
+    padding: 16px 0;
+  }
+  .leadCard:first-child {
+    padding-top: 4px;
+  }
+  .leadCard:last-child {
+    border-bottom: none;
+  }
+  /* 거르기 — 옆으로 미는 회색 알약, 고른 것은 진하게 */
+  .toolbar .segsWide {
+    display: flex;
+    flex: 1 1 auto;
+    gap: 8px;
+    margin: 0 calc(var(--pl-pad) * -1);
+    padding: 0 var(--pl-pad);
+    border-radius: 0;
+    background: transparent;
+  }
+  .segsWide .seg {
+    flex: none;
+    flex-direction: row;
+    gap: 5px;
+    min-height: 42px;
+    padding: 0 16px;
+    border-radius: 999px;
+    background: var(--ark-color-bg-muted);
+    color: var(--ark-color-text);
+  }
+  .segsWide .seg[aria-selected='true'] {
+    background: var(--ark-color-text);
+    color: var(--ark-color-bg);
+    font-weight: 700;
+    box-shadow: none;
+  }
+  /* 새로 만들기 — 메뉴바 위 오른쪽에 떠 있는 단추 */
+  .fab {
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right, 0px));
+    bottom: calc(var(--pl-tabbar-h) + 12px);
+    z-index: 27;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 52px;
+    padding: 0 20px 0 16px;
+    border: none;
+    border-radius: 999px;
+    background: var(--pl-brand);
+    color: #fff;
+    font: inherit;
+    font-size: calc(16px * var(--font-scale, 1));
+    font-weight: 700;
+    box-shadow: 0 6px 20px rgb(15 23 42 / 0.2);
+    cursor: pointer;
+  }
+  .fab:active {
+    filter: brightness(0.94);
+  }
+  /* 마지막 줄이 떠 있는 단추에 가리지 않게 */
+  .withFab {
+    padding-bottom: 64px;
+  }
+}
+
+/* 고객 요청사항·업체 특이사항(상세) */
+.requestBox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--ark-color-bg-muted);
+}
+.requestBox p {
+  margin: 2px 0 0;
+  white-space: pre-line;
 }
