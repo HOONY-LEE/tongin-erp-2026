@@ -201,6 +201,7 @@ export default {
     outstanding: '미수금',
   },
   material: {
+    removeAsk: "'{{v0}}' 자재를 지울까요? 입출고 기록이 있으면 지울 수 없습니다.",
     flt: { category: '분류', stock: '재고', low: '부족', ok: '정상' },
     register: '자재 등록',
     code: '코드',

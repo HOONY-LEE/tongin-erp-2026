@@ -201,6 +201,7 @@ export default {
     outstanding: 'Outstanding',
   },
   material: {
+    removeAsk: "Delete the material '{{v0}}'? It cannot be deleted if it has stock movements.",
     flt: { category: 'Category', stock: 'Stock', low: 'Low', ok: 'OK' },
     register: 'New material',
     code: 'Code',

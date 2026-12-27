@@ -2,11 +2,13 @@ import i18n from '../i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api';
+import { useAuth } from '../auth/AuthContext';
 import { useUpdatedAt } from '../lib/useUpdatedAt';
 import { useDetailParam } from '../lib/useDetailParam';
 import {
   Badge,
   Button,
+  ConfirmModal,
   DataTable,
   FilterButton,
   filterRows,
@@ -48,6 +50,10 @@ export default function Materials() {
   const [loading, setLoading] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [moveRow, setMoveRow] = useState<MaterialRow | null>(null);
+  const { can } = useAuth();
+  const [editRow, setEditRow] = useState<MaterialRow | null>(null);
+  const [removeRow, setRemoveRow] = useState<MaterialRow | null>(null);
+  const [busy, setBusy] = useState(false);
   const { updatedAt, touch } = useUpdatedAt();
   const { id: detailId, open: openDetail, close: closeDetail } = useDetailParam();
 
@@ -91,6 +97,35 @@ export default function Materials() {
     } catch (e) {
       toast({ type: 'error', title: e instanceof ApiError ? e.message : t('common.saveFailed') });
       throw e;
+    }
+  };
+
+  /** 자재 고치기 — 이름·분류·단위·안전재고 */
+  const onEdit = async (values: Record<string, unknown>) => {
+    if (!editRow) return;
+    try {
+      await api(`/materials/${editRow.id}`, { method: 'PATCH', body: JSON.stringify(values) });
+      toast({ type: 'success', title: t('common.saved') });
+      setEditRow(null);
+      await load();
+    } catch (e) {
+      toast({ type: 'error', title: e instanceof ApiError ? e.message : t('common.saveFailed') });
+      throw e;
+    }
+  };
+  const onRemove = async () => {
+    if (!removeRow) return;
+    setBusy(true);
+    try {
+      await api(`/materials/${removeRow.id}`, { method: 'DELETE' });
+      toast({ type: 'success', title: t('common.deleted') });
+      setRemoveRow(null);
+      closeDetail();
+      await load();
+    } catch (e) {
+      toast({ type: 'error', title: e instanceof ApiError ? e.message : t('common.saveFailed') });
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -160,9 +195,21 @@ export default function Materials() {
           onBack={closeDetail}
           actions={
             detail ? (
-              <Button variant="primary" size="sm" onClick={() => setMoveRow(detail)}>
-                {t('material.move')}
-              </Button>
+              <>
+                {can('MATERIAL.DELETE') && (
+                  <Button variant="outline" size="sm" onClick={() => setRemoveRow(detail)}>
+                    {t('common.delete')}
+                  </Button>
+                )}
+                {can('MATERIAL.UPDATE') && (
+                  <Button variant="outline" size="sm" onClick={() => setEditRow(detail)}>
+                    {t('common.edit')}
+                  </Button>
+                )}
+                <Button variant="primary" size="sm" onClick={() => setMoveRow(detail)}>
+                  {t('material.move')}
+                </Button>
+              </>
             ) : undefined
           }
           sections={
@@ -200,6 +247,32 @@ export default function Materials() {
           }
         />
         {moveModal}
+        <FormModal
+          open={!!editRow}
+          onOpenChange={(o) => !o && setEditRow(null)}
+          title={`${t('common.edit')} — ${editRow?.name ?? ''}`}
+          fields={createFields}
+          initialValues={
+            editRow
+              ? {
+                  name: editRow.name,
+                  category: String(editRow.category ?? ''),
+                  unit: String(editRow.unit ?? ''),
+                  safetyStock: String(editRow.safetyStock ?? ''),
+                }
+              : undefined
+          }
+          onSubmit={onEdit}
+        />
+        <ConfirmModal
+          open={!!removeRow}
+          title={t('common.delete')}
+          message={t('material.removeAsk', { v0: removeRow?.name ?? '' })}
+          danger
+          busy={busy}
+          onConfirm={() => void onRemove()}
+          onClose={() => setRemoveRow(null)}
+        />
       </>
     );
   }

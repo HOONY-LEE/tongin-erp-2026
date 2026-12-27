@@ -201,6 +201,7 @@ export default {
     outstanding: '未收款',
   },
   material: {
+    removeAsk: '要删除物料“{{v0}}”吗？有出入库记录时无法删除。',
     flt: { category: '分类', stock: '库存', low: '不足', ok: '正常' },
     register: '新建物料',
     code: '编码',
