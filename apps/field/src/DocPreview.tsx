@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { ChevronLeft, ChevronRight, PenLine, Printer, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Printer, X } from 'lucide-react';
 import { ApiError, fetchDocument } from '@web/lib/api';
 import { Skeleton } from '@web/components/ui';
 import { IS_IOS } from './device';
@@ -45,9 +45,7 @@ function printable(html: string, fileName: string): string {
 
 export interface SignSpot {
   signed: boolean;
-  /** 서명 칸 위에 쓰는 말(서명 전) */
-  hint: string;
-  /** 떠 있는 단추 이름 */
+  /** 서명 칸 단추 이름 — 서명 전에는 칸 위에 글자로도 보인다 */
   label: string;
   onSign: () => void;
 }
@@ -106,7 +104,7 @@ function Paper({
           onClick={sign.onSign}
           aria-label={sign.label}
         >
-          {!sign.signed && <span>{sign.hint}</span>}
+          {!sign.signed && <span>{sign.label}</span>}
         </button>
       )}
     </span>
@@ -160,7 +158,6 @@ export function DocPreview({
   const paper = useMemo(() => (html ? printable(html, fileName) : ''), [html, fileName]);
   const printer = useRef<HTMLIFrameElement>(null);
   const last = Math.max(0, pages.length - 1);
-  const hasSpot = !!html && html.includes('data-sign-area');
   const heard = useRef(onHtml);
   heard.current = onHtml;
 
@@ -393,14 +390,6 @@ export function DocPreview({
         )}
       </div>
 
-      {sign && hasSpot && (
-        <div className={p.floatRow}>
-          <button type="button" className={p.signFab} onClick={sign.onSign}>
-            <PenLine size={19} aria-hidden />
-            {sign.label}
-          </button>
-        </div>
-      )}
       {/* 인쇄용 — 누르는 순간 바로 인쇄 창이 뜨게 미리 그려 둔다(화면에는 안 보임) */}
       {paper && (
         <iframe

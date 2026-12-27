@@ -6,11 +6,16 @@ import { fmtDateTime } from '@web/lib/dateFormat';
 import { formatPhone } from '@web/lib/phone';
 import { EstimateFiles } from '@web/components/estimate/EstimateFiles';
 import { UnitField } from '@web/components/estimate/parts';
+import {
+  CONTRACT_NOTICES,
+  MOVING_TERMS,
+  MOVING_TERMS_TITLE,
+} from '@web/components/estimate/contractTerms';
 import { SignaturePad } from '@web/components/estimate/SignaturePad';
 import type { EstimateDetailData } from '@web/components/estimate/types';
 import { tDyn } from '@web/i18n';
 import { DocPreview } from './DocPreview';
-import { Checkbox, ConfirmModal, DatePicker, Input, useToast } from './ui';
+import { Checkbox, ConfirmModal, DatePicker, useToast } from './ui';
 import p from './docPreview.module.css';
 import s from './planner.module.css';
 
@@ -66,14 +71,42 @@ function signatureIn(html: string): Had | null {
   return { image: src, text: [name, text].filter(Boolean).join(' · ') };
 }
 
-/** 고객 서명 화면 — 받은 서명이 있으면 먼저 보여 주고, 원하면 다시 받는다 */
+/** 약관 글 — 상자 안에서 위아래로 넘겨 읽는다 */
+function Terms() {
+  const { t } = useTranslation();
+  return (
+    <div className={p.terms} role="region" aria-label={t('plan.ct.terms')} tabIndex={0}>
+      {CONTRACT_NOTICES.map((x) => (
+        <section key={x.title}>
+          <h4>{x.title}</h4>
+          <p>{x.body}</p>
+        </section>
+      ))}
+      <h3>{MOVING_TERMS_TITLE}</h3>
+      {MOVING_TERMS.map((x, i) =>
+        x.kind === 'chapter' ? (
+          <h3 key={i}>{x.text}</h3>
+        ) : x.kind === 'article' ? (
+          <h4 key={i}>{x.text}</h4>
+        ) : (
+          <p key={i} data-sub={x.kind === 'sub' || undefined}>
+            {x.text}
+          </p>
+        ),
+      )}
+    </div>
+  );
+}
+
+/** 고객 서명 화면 — 약관에 동의하고 서명한다. 받은 서명이 있으면 먼저 보여 주고, 원하면 다시 받는다 */
 function SignPage({
-  name: firstName,
+  name,
   had,
   canSign,
   onClose,
   onDone,
 }: {
+  /** 서명하는 사람 — 접수의 고객명을 그대로 쓴다 */
   name: string;
   had: Had | null;
   canSign: boolean;
@@ -82,7 +115,6 @@ function SignPage({
 }) {
   const { t } = useTranslation();
   const [again, setAgain] = useState(!had);
-  const [name, setName] = useState(firstName);
   const [agree, setAgree] = useState(false);
   const [signature, setSignature] = useState<string | null>(null);
   return (
@@ -109,7 +141,7 @@ function SignPage({
         <h2>{t('plan.ct.signTitle')}</h2>
       </header>
       <div className={p.signBody}>
-        {had && (
+        {had && !again && (
           <figure className={p.had}>
             <b>{t('plan.ct.nowSign')}</b>
             <img src={had.image} alt={t('plan.ct.nowSign')} />
@@ -118,16 +150,13 @@ function SignPage({
         )}
         {again && (
           <>
-            <label className={p.signName}>
-              <span>{t('sign.signer')}</span>
-              <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
-            </label>
-            <SignaturePad onChange={setSignature} />
             <Checkbox
               checked={agree}
               onCheckedChange={(v) => setAgree(v === true)}
               label={t('sign.agree')}
             />
+            <Terms />
+            <SignaturePad onChange={setSignature} />
             <p className={p.notice}>{t('sign.depositNotice')}</p>
           </>
         )}
@@ -144,10 +173,8 @@ function SignPage({
               <button
                 type="button"
                 className={`${s.btn} ${s.btnPrimary}`}
-                disabled={!signature || !name.trim() || !agree}
-                onClick={() =>
-                  signature && onDone({ signature, signerName: name.trim(), agree: true })
-                }
+                disabled={!signature || !agree}
+                onClick={() => signature && onDone({ signature, signerName: name, agree: true })}
               >
                 {t('plan.ct.signDone')}
               </button>
@@ -382,7 +409,6 @@ export function ContractMaker({
       onHtml={(h) => setSaved(signatureIn(h))}
       sign={{
         signed,
-        hint: t('plan.ct.tapSign'),
         label: t(signed ? 'plan.ct.signedBtn' : 'plan.ct.signBtn'),
         onSign: () => setOpen('sign'),
       }}
@@ -401,7 +427,7 @@ export function ContractMaker({
     >
       {open === 'sign' && (
         <SignPage
-          name={sig?.signerName ?? customerName}
+          name={customerName.trim().slice(0, 40) || '고객'}
           had={had}
           canSign={canEdit}
           onClose={() => setOpen(null)}
