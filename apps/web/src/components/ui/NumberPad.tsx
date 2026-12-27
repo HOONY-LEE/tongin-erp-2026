@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Delete, X } from 'lucide-react';
@@ -79,6 +79,123 @@ const KEYS: Record<NumberPadKind, string[]> = {
   int: ['7', '8', '9', '4', '5', '6', '1', '2', '3', 'C', '0', 'back'],
 };
 
+/** 지금 값에 누른 키를 이어 붙인다 */
+function appendKey(cur: string, key: string, money: boolean): string {
+  if (key === '.') return cur.includes('.') ? cur : cur === '' ? '0.' : `${cur}.`;
+  if (key === '.5') return cur.includes('.') ? cur : cur === '' ? '0.5' : `${cur}.5`;
+  if (key === '000' && (cur === '' || cur === '0')) return cur;
+  const next = cur === '0' ? key : cur + key;
+  return money && next.replace(/\D/g, '').length > MAX_MONEY_DIGITS ? cur : next;
+}
+
+/**
+ * 창 없이 화면 안에 바로 놓는 숫자판 — 물품 추가 창처럼 다른 칸과 함께 쓸 때.
+ * 누를 때마다 바로 값이 바뀐다(확인 없음). 처음 누른 숫자는 있던 값을 덮어쓴다.
+ */
+export function InlineNumberPad({
+  value,
+  onChange,
+  kind,
+  unit,
+  presets,
+  label,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  kind: 'decimal' | 'int';
+  unit: string;
+  presets?: number[];
+  label: string;
+}) {
+  const { t } = useTranslation();
+  const touched = useRef(false);
+  // 화면이 다시 그려지기 전에 연달아 눌러도 빠지지 않게 방금 값을 들고 있는다
+  const now = useRef(value);
+  now.current = value;
+  const put = (v: string) => {
+    touched.current = true;
+    now.current = v;
+    onChange(v);
+  };
+  const press = (key: string) => {
+    if (key === 'back') put(now.current.slice(0, -1));
+    else if (key === 'C') put('');
+    else put(appendKey(touched.current ? now.current : '', key, false));
+  };
+  // 키보드가 있는 태블릿 — 글자 칸에 적는 중이 아니면 숫자 키를 받는다
+  const live = useRef(press);
+  useEffect(() => {
+    live.current = press;
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.key === 'Backspace') live.current('back');
+      else if (/^[0-9]$/.test(e.key) || (e.key === '.' && kind === 'decimal')) live.current(e.key);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [kind]);
+
+  return (
+    <div className={styles.inline} role="group" aria-label={label}>
+      <div className={styles.display}>
+        <span className={styles.inlineLabel}>{label}</span>
+        <output className={styles.value}>{value || '0'}</output>
+        <span className={styles.unit}>{unit}</span>
+        {kind === 'decimal' && (
+          <button
+            type="button"
+            className={styles.inlineBack}
+            onClick={() => press('back')}
+            aria-label={t('numpad.back')}
+          >
+            <Delete size={24} />
+          </button>
+        )}
+      </div>
+      {!!presets?.length && (
+        <div className={styles.chips}>
+          {presets.map((v) => (
+            <button
+              key={v}
+              type="button"
+              className={styles.chip}
+              onClick={() => {
+                onChange(String(v));
+                // 고른 뒤 숫자를 누르면 이어 쓰지 않고 새로 쓴다
+                touched.current = false;
+              }}
+            >
+              {v}
+              {unit}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className={styles.keys}>
+        {KEYS[kind].map((k) => (
+          <button
+            key={k}
+            type="button"
+            className={styles.key}
+            onClick={() => press(k)}
+            aria-label={k === 'back' ? t('numpad.back') : k === 'C' ? t('numpad.clear') : undefined}
+          >
+            {k === 'back' ? (
+              <Delete size={22} />
+            ) : k === 'C' ? (
+              <span className={styles.keyText}>{t('numpad.clearShort')}</span>
+            ) : (
+              k
+            )}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function NumberPad({
   open,
   title,
@@ -111,13 +228,7 @@ export function NumberPad({
     };
   }, [open]);
 
-  const append = (cur: string, key: string) => {
-    if (key === '.') return cur.includes('.') ? cur : cur === '' ? '0.' : `${cur}.`;
-    if (key === '.5') return cur.includes('.') ? cur : cur === '' ? '0.5' : `${cur}.5`;
-    if (key === '000' && (cur === '' || cur === '0')) return cur;
-    const next = cur === '0' ? key : cur + key;
-    return money && next.replace(/\D/g, '').length > MAX_MONEY_DIGITS ? cur : next;
-  };
+  const append = (cur: string, key: string) => appendKey(cur, key, money);
   const type = (key: string) =>
     setSt((s) => ({ draft: append(s.touched ? s.draft : '', key), touched: true }));
   const back = () => setSt((s) => ({ draft: s.draft.slice(0, -1), touched: true }));

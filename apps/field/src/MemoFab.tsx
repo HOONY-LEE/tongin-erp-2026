@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Lock, NotebookPen, X } from 'lucide-react';
+import { Lock, Pencil, X } from 'lucide-react';
 import { api, ApiError } from '@web/lib/api';
 import { useToast } from './ui';
 import s from './planner.module.css';
@@ -97,7 +97,7 @@ export function MemoFab({
         aria-haspopup="dialog"
         aria-label={memo ? `${t('est.memoTitle')} — ${t('est.memoHas')}` : t('est.memoTitle')}
       >
-        <NotebookPen size={24} aria-hidden />
+        <Pencil size={24} aria-hidden />
         {memo && <span className={s.memoFabDot} aria-hidden />}
       </button>
       {open && (
@@ -109,7 +109,7 @@ export function MemoFab({
           }}
         >
           <div
-            className={s.sheet}
+            className={`${s.sheet} ${s.memoSheet}`}
             role="dialog"
             aria-modal="true"
             aria-label={t('est.memoTitle')}

@@ -2,8 +2,16 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PencilLine } from 'lucide-react';
 import { corpItemLook } from '../moveIcons';
-import { UnitField } from '../parts';
-import { HandlingPick, itemPad, ItemFoot, Sheet, Tile, TwinChips } from '../PickSheet';
+import { usesNumberPad } from '../../ui';
+import {
+  AmountField,
+  cleanAmount,
+  HandlingPick,
+  ItemFoot,
+  Sheet,
+  Tile,
+  TwinChips,
+} from '../PickSheet';
 import p from '../PickSheet.module.css';
 import { cbm, num, type CorpCatalog } from './types';
 
@@ -45,6 +53,9 @@ export function CorpItemSheet({
   const [cat, setCat] = useState(catalog.categories[0] ?? '');
   /** 적고 있는 물품 — at이 null이면 새로 넣는 것 */
   const [edit, setEdit] = useState<{ at: number | null; d: CorpItemDraft } | null>(null);
+  /** 직접 입력에서 숫자판으로 적는 칸 */
+  const [field, setField] = useState<'unitCbm' | 'qty'>('unitCbm');
+  const pad = usesNumberPad();
   const formId = useId();
 
   const inCat = (k: string) => rows.filter((r) => r.category === k).length;
@@ -139,7 +150,7 @@ export function CorpItemSheet({
               ? undefined
               : () => {
                   onRemove(at);
-                  back();
+                  onClose();
                 }
           }
         />
@@ -151,10 +162,15 @@ export function CorpItemSheet({
         onSubmit={(e) => {
           e.preventDefault();
           if (!canPut) return;
-          const draft = { ...d, name, unitCbm: d.unitCbm || '0' };
+          const draft = {
+            ...d,
+            name,
+            unitCbm: cleanAmount(d.unitCbm) || '0',
+            qty: cleanAmount(d.qty),
+          };
           if (at === null) onAdd(draft);
           else onChange(at, draft);
-          back();
+          onClose();
         }}
       >
         <TwinChips
@@ -165,41 +181,61 @@ export function CorpItemSheet({
         {custom && (
           <>
             <label className={p.field}>
-              <span>{t('corp.itemName')}</span>
+              {!pad && <span>{t('corp.itemName')}</span>}
               <input
                 className={p.input}
                 value={d.name}
                 placeholder={t('corp.itemNamePh')}
+                aria-label={t('corp.itemName')}
                 onChange={(e) => set({ name: e.target.value })}
                 maxLength={100}
               />
             </label>
-            <div className={p.field}>
-              <span>{t('corp.unitCbm')}</span>
-              <UnitField
-                value={d.unitCbm}
-                unit="CBM"
-                ariaLabel={t('corp.unitCbm')}
-                pad={itemPad(false)}
-                onChange={(unitCbm) => set({ unitCbm })}
-              />
-            </div>
+            {/* 숫자판은 하나 — 부피와 수량 중 고른 것을 적는다 */}
+            {pad && (
+              <div className={p.pair}>
+                {(['unitCbm', 'qty'] as const).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    className={p.chip}
+                    aria-pressed={field === k}
+                    onClick={() => setField(k)}
+                  >
+                    {k === 'qty'
+                      ? `${t('corp.qty')} ${d.qty || 0}${t('corp.ea')}`
+                      : `${t('corp.unitCbm')} ${d.unitCbm || 0} CBM`}
+                  </button>
+                ))}
+              </div>
+            )}
           </>
         )}
-        <div className={p.field}>
-          <span>{t('corp.qty')}</span>
-          <UnitField
-            key={String(at)}
+        {custom && (!pad || field === 'unitCbm') && (
+          <AmountField
+            key="cbm"
+            label={t('corp.unitCbm')}
+            value={d.unitCbm}
+            unit="CBM"
+            isInt={false}
+            onChange={(unitCbm) => set({ unitCbm })}
+          />
+        )}
+        {(!custom || !pad || field === 'qty') && (
+          <AmountField
+            key={`q${at}`}
+            label={t('corp.qty')}
             value={d.qty}
             unit={t('corp.ea')}
-            ariaLabel={t('corp.qty')}
-            pad={itemPad(true)}
+            isInt
             onChange={(v) => set({ qty: v.replace(/\D/g, '') })}
           />
+        )}
+        {!(custom && pad) && (
           <small className={p.calc}>
             {cbm(num(d.unitCbm))} CBM × {num(d.qty)} = <b>{cbm(num(d.unitCbm) * num(d.qty))} CBM</b>
           </small>
-        </div>
+        )}
         <HandlingPick
           value={d.handling}
           options={catalog.handlings.map((h) => ({ value: h.code, label: h.name }))}

@@ -158,14 +158,19 @@ export function errorMessage(e: unknown, fallback = i18n.t('misc2.api.generic'))
   return e instanceof ApiError ? e.message : fallback;
 }
 
-/** 인증 fetch로 HTML 문서를 받아 새 탭으로 연다(견적서 등 동적 문서 → 브라우저 인쇄로 PDF). */
-export async function openDocument(path: string): Promise<void> {
+/** 인증 fetch로 HTML 문서(견적서·계약서)를 받는다 */
+export async function fetchDocument(path: string): Promise<string> {
   const token = getToken();
   const res = await fetch(`/api${path}`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
   if (!res.ok) throw await toApiError(res, path);
-  const html = await res.text();
+  return res.text();
+}
+
+/** 문서를 새 탭으로 연다(견적서 등 동적 문서 → 브라우저 인쇄로 PDF). */
+export async function openDocument(path: string): Promise<void> {
+  const html = await fetchDocument(path);
   const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
   window.open(url, '_blank');
   setTimeout(() => URL.revokeObjectURL(url), 60_000);

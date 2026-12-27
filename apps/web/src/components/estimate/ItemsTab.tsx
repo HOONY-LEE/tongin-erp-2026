@@ -1,11 +1,11 @@
 import i18n from '../../i18n';
 import { useTranslation } from 'react-i18next';
 import { useMemo, useState, useRef } from 'react';
-import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, Plus } from 'lucide-react';
 import { summarizeVolume, type VolumeUnit } from '@tongin/shared';
 import { api, ApiError } from '../../lib/api';
-import { Button, SegmentedControl, Select, useToast } from '../ui';
-import { SaveBar, UnitField } from './parts';
+import { ConfirmModal, SegmentedControl, Select, useToast } from '../ui';
+import { MinusButton, SaveBar, UnitField } from './parts';
 import { roomLook } from './moveIcons';
 import { itemPad, ItemSheet, RoomSheet, type ItemDraft } from './PickSheet';
 import { useTabForm } from './useTabForm';
@@ -137,6 +137,8 @@ export function ItemsTab({
   const { form, setForm, dirty, reset, accept } = useTabForm(data, derive, onDirtyChange);
   const [saving, setSaving] = useState(false);
   const [picking, setPicking] = useState(false);
+  /** 지울지 묻고 있는 방 */
+  const [removing, setRemoving] = useState<RoomForm | null>(null);
   /** 물품 추가 창을 연 방 — 창을 연 채 저장되면 새 번호표도 같이 담아 창이 닫히지 않게 */
   const [itemRoom, setItemRoom] = useState<string[]>([]);
   /** 방금 넣은 방 — 화면 가운데로 데려온다 */
@@ -410,9 +412,7 @@ export function ItemsTab({
                       aria-label={t('est.roomName')}
                       onChange={(e) => patchRoom(room.uid, (r) => ({ ...r, name: e.target.value }))}
                     />
-                    <Button variant="ghost" size="sm" onClick={() => removeRoom(room.uid)}>
-                      <Trash2 size={14} /> {t('est.roomDelete')}
-                    </Button>
+                    <MinusButton label={t('est.roomDelete')} onClick={() => setRemoving(room)} />
                   </div>
                 )}
                 {count > 0 ? (
@@ -443,7 +443,7 @@ export function ItemsTab({
                       onChange={(e) => renameRow(room.uid, row, e.target.value)}
                     />
                     <input
-                      className={styles.textInput}
+                      className={`${styles.textInput} ${row.memo ? '' : styles.memoEmpty}`}
                       value={row.memo}
                       placeholder={t('est.memo')}
                       aria-label={t('est.memoOf', { v0: row.itemName || t('est.item') })}
@@ -465,15 +465,11 @@ export function ItemsTab({
                       options={handlingOptions}
                       disabled={!canEdit}
                     />
-                    <button
-                      type="button"
-                      className={styles.iconBtn}
-                      aria-label={t('est.itemDelete')}
+                    <MinusButton
+                      label={t('est.itemDelete')}
                       disabled={!canEdit}
                       onClick={() => removeRow(room.uid, row.uid)}
-                    >
-                      <Trash2 size={15} />
-                    </button>
+                    />
                   </div>
                 ))}
                 {canEdit && (
@@ -528,6 +524,22 @@ export function ItemsTab({
           onClose={() => setItemRoom([])}
         />
       )}
+
+      <ConfirmModal
+        open={!!removing}
+        title={t('est.roomDelete')}
+        message={t('est.roomDeleteAsk', {
+          v0: removing?.name.trim() || t('est.roomName'),
+          n: removing?.rows.length ?? 0,
+        })}
+        confirmLabel={t('est.roomDelete')}
+        danger
+        onConfirm={() => {
+          if (removing) removeRoom(removing.uid);
+          setRemoving(null);
+        }}
+        onClose={() => setRemoving(null)}
+      />
 
       <SaveBar
         step="items"

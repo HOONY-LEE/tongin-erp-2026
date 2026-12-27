@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Inbox, RotateCcw, Users } from 'lucide-react';
-import { PageSkeleton, SearchInput } from '../ui';
+import { ListSkeleton, SearchInput } from '../ui';
 import { formatPhone } from '@web/lib/phone';
 import type { FieldWorkOrder } from '@web/field/fieldTypes';
 import { todayKey } from '../plannerTypes';
@@ -102,7 +102,7 @@ export default function CrewWorks() {
       </div>
 
       {loading && !works ? (
-        <PageSkeleton />
+        <ListSkeleton />
       ) : error && !works ? (
         <div className={`${s.card} ${s.empty}`}>
           <div className={s.emptyTitle}>{t('plan.loadFailed')}</div>

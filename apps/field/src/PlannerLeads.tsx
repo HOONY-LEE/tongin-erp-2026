@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CalendarDays, Inbox, Plus, RotateCcw } from 'lucide-react';
 import { useAuth } from '@web/auth/AuthContext';
-import { DatePicker, PageSkeleton, PHONE_Q, SearchInput, useMediaQuery } from './ui';
+import { DatePicker, ListSkeleton, PHONE_Q, SearchInput, useMediaQuery } from './ui';
 import { formatPhone } from '@web/lib/phone';
 import { usePlanner } from './PlannerData';
 import {
@@ -198,7 +198,7 @@ export default function PlannerLeads({ line }: { line?: string } = {}) {
       </div>
 
       {loading && !leads ? (
-        <PageSkeleton />
+        <ListSkeleton />
       ) : error && !leads ? (
         <div className={`${s.card} ${s.empty}`}>
           <div className={s.emptyTitle}>{t('plan.loadFailed')}</div>

@@ -9,7 +9,13 @@ export { ListToolbar } from './ListToolbar';
 export { PopoutButton } from './PopoutButton';
 export { PhoneInput } from './PhoneInput';
 export { DatePicker } from './DatePicker';
-export { NumberPad, usesNumberPad, koreanAmount, type NumberPadKind } from './NumberPad';
+export {
+  InlineNumberPad,
+  NumberPad,
+  usesNumberPad,
+  koreanAmount,
+  type NumberPadKind,
+} from './NumberPad';
 export { ColorPicker } from './ColorPicker';
 export { Select } from './Select';
 export { TimePicker } from './TimePicker';

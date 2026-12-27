@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../../../lib/api';
-import { Skeleton } from '../../ui';
+import { EstimateSkeleton } from '../EstimateSkeleton';
 import { StepTabs, type StepDef } from '../parts';
 import { useAutoSave } from '../autoSave';
 import styles from '../estimate.module.css';
@@ -110,7 +110,7 @@ export function CorpEstimate({
   );
 
   if (error) return <div className={styles.sub}>{error}</div>;
-  if (!data || !catalog) return <Skeleton height={320} />;
+  if (!data || !catalog) return <EstimateSkeleton steps={KEYS.length} />;
 
   const steps: StepDef[] = KEYS.map((k) => ({
     key: k,

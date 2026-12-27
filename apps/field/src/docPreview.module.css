@@ -1,0 +1,133 @@
+/* 견적서 미리보기 — 화면 전체 */
+.view {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: #1c1d21;
+  outline: none;
+}
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+  padding: calc(env(safe-area-inset-top, 0px) + 6px) 12px 8px;
+  border-bottom: 1px solid #e5e7eb;
+}
+.date {
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #f3f4f6;
+  color: #6b7280;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pager b {
+  min-width: 34px;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+}
+.round {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #f3f4f6;
+  color: inherit;
+  cursor: pointer;
+}
+.round:disabled {
+  color: #b6bbc3;
+  cursor: default;
+}
+.close {
+  margin-left: auto;
+}
+.stage {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+}
+/* 작을 때는 가운데, 커지면 끝까지 밀어 볼 수 있게 */
+.center {
+  display: grid;
+  place-content: center;
+  width: max-content;
+  min-width: 100%;
+  min-height: 100%;
+}
+.sheet {
+  padding: 8px;
+}
+.sheet[hidden] {
+  display: none;
+}
+.paper {
+  display: block;
+  overflow: hidden;
+  background: #fff;
+}
+.paper iframe {
+  display: block;
+  border: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.sheet .paper {
+  outline: 1px solid #dfe2e7;
+}
+.msg {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  margin: 0;
+  padding: 20px;
+  text-align: center;
+}
+.thumbs {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid #e5e7eb;
+  background: #f3f4f6;
+  overflow-x: auto;
+}
+.thumb {
+  flex: none;
+  padding: 0;
+  border: 2.5px solid transparent;
+  border-radius: 7px;
+  background: none;
+  overflow: hidden;
+  cursor: pointer;
+}
+.thumb:first-child {
+  margin-left: auto;
+}
+.thumb:last-child {
+  margin-right: auto;
+}
+.thumb[aria-current] {
+  border-color: var(--pl-brand, #ef7b2b);
+}
+.thumb:not([aria-current]) {
+  opacity: 0.6;
+}
