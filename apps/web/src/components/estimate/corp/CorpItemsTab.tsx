@@ -16,22 +16,18 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { api, ApiError } from '../../../lib/api';
-import { Button, Input, Modal, Select, useToast } from '../../ui';
+import { Input, Select, useToast } from '../../ui';
 import { SaveBar, UnitField } from '../parts';
 import styles from '../estimate.module.css';
+import { RoomSheet } from '../PickSheet';
 import c from './corp.module.css';
+import { CorpItemSheet, type CorpItemDraft } from './CorpItemSheet';
 import { SheetPager } from './SheetPager';
 import { useCorpForm } from './useCorpForm';
-import { cbm, num, uid, type CorpCatalog, type CorpData, type CorpTabProps } from './types';
+import { cbm, num, uid, type CorpData, type CorpTabProps } from './types';
 
-interface ItemF {
+interface ItemF extends CorpItemDraft {
   uid: string;
-  b2bItemId: string | null;
-  category: string;
-  name: string;
-  unitCbm: string;
-  qty: string;
-  handling: string;
 }
 interface SpaceF {
   uid: string;
@@ -92,7 +88,8 @@ export function CorpItemsTab({
   const [sheet, setSheet] = useState(1);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [spacePick, setSpacePick] = useState(false);
-  const [itemPickFor, setItemPickFor] = useState<string | null>(null);
+  /** 물품 추가 창을 연 공간 — 창을 연 채 저장되면 새 번호표도 같이 담아 창이 닫히지 않게 */
+  const [itemPickFor, setItemPickFor] = useState<string[]>([]);
   // 고객 서명 뒤에도 고칠 수 있다(금액이 아닌 값)
   const editable = canEdit;
   const cur = Math.min(sheet, form.sheetCount);
@@ -126,14 +123,13 @@ export function CorpItemsTab({
     setSheet(Math.max(1, cur - 1));
   };
 
-  const addSpace = (code: string) => {
-    const def = catalog.spaces.find((s) => s.code === code);
+  const addSpace = (code: string | null, name: string) => {
     const u = uid();
     setForm((f) => ({
       ...f,
       spaces: [
         ...f.spaces,
-        { uid: u, sheetNo: cur, spaceCode: code, name: def?.name ?? code, items: [] },
+        { uid: u, sheetNo: cur, spaceCode: code, name: name.trim(), items: [] },
       ],
     }));
     setOpen((o) => new Set(o).add(u));
@@ -163,12 +159,17 @@ export function CorpItemsTab({
       });
       // 저장하면 uid가 새로 매겨진다 — 펼쳐 둔 공간은 펼친 채로
       const fresh = derive(next);
-      if (fresh.spaces.length === form.spaces.length)
+      if (fresh.spaces.length === form.spaces.length) {
+        setItemPickFor((o) => [
+          ...o,
+          ...form.spaces.flatMap((s, i) => (o.includes(s.uid) ? [fresh.spaces[i].uid] : [])),
+        ]);
         setOpen((o) => {
           const n = new Set(o);
           form.spaces.forEach((s, i) => o.has(s.uid) && n.add(fresh.spaces[i].uid));
           return n;
         });
+      }
       accept(next, fresh);
       onSaved(next);
       if (!quiet) toast({ type: 'success', title: t('corp.saved') });
@@ -181,6 +182,7 @@ export function CorpItemsTab({
     }
   };
 
+  const pickSpace = editable ? form.spaces.find((s) => itemPickFor.includes(s.uid)) : undefined;
   const sheetCbm = spaces.reduce((a, s) => a + spaceCbm(s), 0);
   const sheetQty = spaces.reduce((a, s) => a + spaceQty(s), 0);
 
@@ -323,7 +325,7 @@ export function CorpItemsTab({
                   <button
                     type="button"
                     className={c.dashedBtn}
-                    onClick={() => setItemPickFor(s.uid)}
+                    onClick={() => setItemPickFor([s.uid])}
                   >
                     <Plus size={16} /> {t('corp.addItem')}
                   </button>
@@ -341,25 +343,36 @@ export function CorpItemsTab({
       )}
       <div className={styles.sub}>{t('corp.itemsHint')}</div>
 
-      <SpacePicker
-        open={spacePick}
-        catalog={catalog}
-        onClose={() => setSpacePick(false)}
-        onPick={addSpace}
-      />
-      <ItemPicker
-        open={!!itemPickFor}
-        catalog={catalog}
-        onClose={() => setItemPickFor(null)}
-        onAdd={(item) => {
-          if (itemPickFor)
-            patchSpace(itemPickFor, (x) => ({
+      {spacePick && (
+        <RoomSheet
+          title={t('corp.addSpace')}
+          placeholder={t('corp.spacePh')}
+          rooms={catalog.spaces}
+          iconOf={(code) => SPACE_ICON[code] ?? Box}
+          onPick={addSpace}
+          onClose={() => setSpacePick(false)}
+        />
+      )}
+      {pickSpace && (
+        <CorpItemSheet
+          spaceName={pickSpace.name}
+          catalog={catalog}
+          rows={pickSpace.items}
+          onAdd={(d) =>
+            patchSpace(pickSpace.uid, (x) => ({ ...x, items: [...x.items, { ...d, uid: uid() }] }))
+          }
+          onChange={(at, d) =>
+            patchSpace(pickSpace.uid, (x) => ({
               ...x,
-              items: [...x.items, { ...item, uid: uid() }],
-            }));
-          setItemPickFor(null);
-        }}
-      />
+              items: x.items.map((y, i) => (i === at ? { ...d, uid: y.uid } : y)),
+            }))
+          }
+          onRemove={(at) =>
+            patchSpace(pickSpace.uid, (x) => ({ ...x, items: x.items.filter((_, i) => i !== at) }))
+          }
+          onClose={() => setItemPickFor([])}
+        />
+      )}
 
       <SaveBar
         step="items"
@@ -370,276 +383,5 @@ export function CorpItemsTab({
         onReset={reset}
       />
     </div>
-  );
-}
-
-function SpacePicker({
-  open,
-  catalog,
-  onClose,
-  onPick,
-}: {
-  open: boolean;
-  catalog: CorpCatalog;
-  onClose: () => void;
-  onPick: (code: string) => void;
-}) {
-  const { t } = useTranslation();
-  const [sel, setSel] = useState<string | null>(null);
-  return (
-    <Modal
-      open={open}
-      onOpenChange={(o) => {
-        if (!o) {
-          setSel(null);
-          onClose();
-        }
-      }}
-      title={t('corp.pickSpace')}
-      footer={
-        <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('corp.cancel')}
-          </Button>
-          <Button
-            variant="primary"
-            disabled={!sel}
-            onClick={() => {
-              if (sel) onPick(sel);
-              setSel(null);
-            }}
-          >
-            {t('corp.add')}
-          </Button>
-        </>
-      }
-    >
-      <div className={c.spaceGrid}>
-        {catalog.spaces.map((s) => {
-          const Icon = SPACE_ICON[s.code] ?? Box;
-          return (
-            <button
-              key={s.code}
-              type="button"
-              className={c.spaceCard}
-              data-on={sel === s.code || undefined}
-              aria-pressed={sel === s.code}
-              onClick={() => setSel(s.code)}
-              onDoubleClick={() => onPick(s.code)}
-            >
-              <span className={c.spaceIcon}>
-                <Icon size={20} />
-              </span>
-              {s.name}
-            </button>
-          );
-        })}
-      </div>
-    </Modal>
-  );
-}
-
-type NewItem = Omit<ItemF, 'uid'>;
-
-function ItemPicker({
-  open,
-  catalog,
-  onClose,
-  onAdd,
-}: {
-  open: boolean;
-  catalog: CorpCatalog;
-  onClose: () => void;
-  onAdd: (item: NewItem) => void;
-}) {
-  const { t } = useTranslation();
-  const [cat, setCat] = useState(catalog.categories[0] ?? '');
-  /** 고른 물품 id, 'custom'이면 사용자정의 */
-  const [pick, setPick] = useState<string | null>(null);
-  const [step, setStep] = useState<'pick' | 'detail'>('pick');
-  const [name, setName] = useState('');
-  const [unitCbm, setUnitCbm] = useState('');
-  const [qty, setQty] = useState('1');
-  const [handling, setHandling] = useState(catalog.handlings[0]?.code ?? 'CARRY');
-
-  const close = () => {
-    setPick(null);
-    setStep('pick');
-    setName('');
-    setUnitCbm('');
-    setQty('1');
-    setHandling(catalog.handlings[0]?.code ?? 'CARRY');
-    onClose();
-  };
-  const chosen = catalog.items.find((i) => i.id === pick);
-  const toDetail = () => {
-    if (chosen) {
-      setName(chosen.name);
-      setUnitCbm(String(chosen.unitCbm));
-    } else {
-      setName('');
-      setUnitCbm('');
-    }
-    setStep('detail');
-  };
-  const custom = pick === 'custom';
-  const canAdd = num(qty) > 0 && (!custom || !!name.trim());
-
-  return (
-    <Modal
-      open={open}
-      onOpenChange={(o) => !o && close()}
-      title={
-        step === 'pick'
-          ? t('corp.pickItem')
-          : `[${cat}] ${custom ? t('corp.custom') : (chosen?.name ?? '')}`
-      }
-      footer={
-        step === 'pick' ? (
-          <>
-            <Button variant="ghost" onClick={close}>
-              {t('corp.cancel')}
-            </Button>
-            <Button variant="primary" disabled={!pick} onClick={toDetail}>
-              {t('corp.next')}
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button variant="ghost" onClick={() => setStep('pick')}>
-              {t('corp.prev')}
-            </Button>
-            <Button
-              variant="primary"
-              disabled={!canAdd}
-              onClick={() => {
-                onAdd({
-                  b2bItemId: chosen?.id ?? null,
-                  category: cat,
-                  name: custom ? name.trim() : (chosen?.name ?? name),
-                  unitCbm: unitCbm || '0',
-                  qty: String(Math.round(num(qty))),
-                  handling,
-                });
-                close();
-              }}
-            >
-              {t('corp.add')}
-            </Button>
-          </>
-        )
-      }
-    >
-      {step === 'pick' ? (
-        <div className={c.picker}>
-          <div className={styles.suggest}>
-            {catalog.categories.map((k) => (
-              <button
-                key={k}
-                type="button"
-                className={`${styles.chip} ${c.catChip}`}
-                data-on={k === cat || undefined}
-                onClick={() => {
-                  setCat(k);
-                  setPick(null);
-                }}
-              >
-                {k}
-              </button>
-            ))}
-          </div>
-          <div className={c.pickList} role="listbox" aria-label={t('corp.pickItem')}>
-            {catalog.items
-              .filter((i) => i.category === cat)
-              .map((i) => (
-                <button
-                  key={i.id}
-                  type="button"
-                  role="option"
-                  aria-selected={pick === i.id}
-                  className={c.pickRow}
-                  data-on={pick === i.id || undefined}
-                  onClick={() => setPick(i.id)}
-                  onDoubleClick={() => {
-                    setPick(i.id);
-                    setName(i.name);
-                    setUnitCbm(String(i.unitCbm));
-                    setStep('detail');
-                  }}
-                >
-                  <span>{i.name}</span>
-                  <small>{i.unitCbm} CBM</small>
-                </button>
-              ))}
-            <button
-              type="button"
-              role="option"
-              aria-selected={custom}
-              className={c.pickRow}
-              data-on={custom || undefined}
-              onClick={() => setPick('custom')}
-            >
-              <span>{t('corp.custom')}</span>
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className={c.picker}>
-          {custom && (
-            <label className={styles.field}>
-              <span className={styles.fieldLabel}>{t('corp.itemName')}</span>
-              <Input
-                autoFocus
-                value={name}
-                placeholder={t('corp.itemNamePh')}
-                onChange={(e) => setName(e.target.value)}
-              />
-            </label>
-          )}
-          <div className={styles.row2} style={{ gridTemplateColumns: 'repeat(2, minmax(0,1fr))' }}>
-            <label className={styles.field}>
-              <span className={styles.fieldLabel}>{t('corp.unitCbm')}</span>
-              <UnitField
-                value={unitCbm}
-                unit="CBM"
-                ariaLabel={t('corp.unitCbm')}
-                pad={{ kind: 'decimal', presets: [0.5, 1, 1.5, 2, 3] }}
-                disabled={!custom}
-                onChange={setUnitCbm}
-              />
-            </label>
-            <label className={styles.field}>
-              <span className={styles.fieldLabel}>{t('corp.qty')}</span>
-              <UnitField
-                value={qty}
-                unit={t('corp.ea')}
-                ariaLabel={t('corp.qty')}
-                pad={{ kind: 'int', presets: [1, 2, 3, 4, 5] }}
-                onChange={(v) => setQty(v.replace(/\D/g, ''))}
-              />
-            </label>
-            <label className={styles.field}>
-              <span className={styles.fieldLabel}>{t('corp.sumCbm')}</span>
-              <UnitField
-                value={cbm(num(unitCbm) * num(qty))}
-                unit="CBM"
-                ariaLabel={t('corp.sumCbm')}
-                disabled
-                onChange={() => undefined}
-              />
-            </label>
-            <div className={styles.field}>
-              <span className={styles.fieldLabel}>{t('corp.handling')}</span>
-              <Select
-                value={handling}
-                aria-label={t('corp.handling')}
-                options={catalog.handlings.map((h) => ({ value: h.code, label: h.name }))}
-                onValueChange={setHandling}
-              />
-            </div>
-          </div>
-        </div>
-      )}
-    </Modal>
   );
 }

@@ -135,6 +135,52 @@
   color: inherit;
   cursor: pointer;
 }
+.cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.cat {
+  min-height: 38px;
+  padding: 0 12px;
+  font-size: calc(14px * var(--font-scale, 1));
+}
+.catCount {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--ark-color-primary-500, #f47b20);
+  color: #fff;
+  font-size: 11px;
+}
+/* 분류를 바꿔도 창 높이가 들썩이지 않게 세 줄만큼 자리를 둔다 */
+.catGrid {
+  min-height: 232px;
+  align-content: start;
+}
+/* 'TV(80인치 이하)'처럼 긴 이름은 두 줄까지 */
+.catGrid .tile {
+  gap: 2px;
+  padding: 2px 4px;
+  font-size: calc(13px * var(--font-scale, 1));
+}
+.catGrid .tileName {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.calc {
+  text-align: right;
+  color: var(--ark-color-text-secondary);
+  font-size: calc(13px * var(--font-scale, 1));
+}
 .form {
   display: flex;
   flex-direction: column;
@@ -258,6 +304,12 @@
 
 /* 화면이 낮은 폰 — 아이콘·글자를 줄여 7줄이 이름까지 다 보이게 */
 @media (max-height: 760px) {
+  .cats {
+    margin-bottom: 8px;
+  }
+  .catGrid {
+    min-height: 200px;
+  }
   .itemGrid {
     gap: 6px;
     grid-auto-rows: minmax(46px, 72px);

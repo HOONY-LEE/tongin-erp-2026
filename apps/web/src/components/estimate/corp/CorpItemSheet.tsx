@@ -1,0 +1,211 @@
+import { useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { PencilLine } from 'lucide-react';
+import { corpItemLook } from '../moveIcons';
+import { UnitField } from '../parts';
+import { HandlingPick, itemPad, ItemFoot, Sheet, Tile, TwinChips } from '../PickSheet';
+import p from '../PickSheet.module.css';
+import { cbm, num, type CorpCatalog } from './types';
+
+/** 공간 안 물품 한 줄(번호표 없이) */
+export interface CorpItemDraft {
+  /** 상품관리 물품이 아니면(직접 입력) null */
+  b2bItemId: string | null;
+  category: string;
+  name: string;
+  unitCbm: string;
+  qty: string;
+  handling: string;
+}
+
+/**
+ * 기업이전 물품 추가 — 가정이사와 같은 방식. 분류를 누르면 그 물품만 보이고, 물품을 누르면
+ * 같은 창에서 수량·처리방법을 적는다. 이미 넣은 물품은 체크(2개 이상이면 수량)되어 있고 누르면 고친다.
+ */
+export function CorpItemSheet({
+  spaceName,
+  catalog,
+  rows,
+  onAdd,
+  onChange,
+  onRemove,
+  onClose,
+}: {
+  spaceName: string;
+  catalog: CorpCatalog;
+  /** 지금 이 공간에 들어 있는 물품(순서대로) */
+  rows: CorpItemDraft[];
+  onAdd: (draft: CorpItemDraft) => void;
+  /** at = 공간 안에서 몇 번째 줄 */
+  onChange: (at: number, draft: CorpItemDraft) => void;
+  onRemove: (at: number) => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const [cat, setCat] = useState(catalog.categories[0] ?? '');
+  /** 적고 있는 물품 — at이 null이면 새로 넣는 것 */
+  const [edit, setEdit] = useState<{ at: number | null; d: CorpItemDraft } | null>(null);
+  const formId = useId();
+
+  const inCat = (k: string) => rows.filter((r) => r.category === k).length;
+  const same = (name: string) =>
+    rows.flatMap((r, at) => (r.category === cat && r.name === name ? [at] : []));
+  const defs = catalog.items.filter((i) => i.category === cat);
+  const fresh = (name: string): CorpItemDraft => {
+    const def = defs.find((i) => i.name === name);
+    return {
+      b2bItemId: def?.id ?? null,
+      category: cat,
+      name,
+      unitCbm: def ? String(def.unitCbm) : '',
+      qty: '1',
+      handling: catalog.handlings[0]?.code ?? 'CARRY',
+    };
+  };
+
+  if (!edit) {
+    const names = new Set([
+      ...defs.map((i) => i.name),
+      ...rows.filter((r) => r.category === cat).map((r) => r.name),
+    ]);
+    return (
+      <Sheet
+        title={t('est.itemAddTo', { room: spaceName })}
+        onClose={onClose}
+        footer={
+          <button type="button" className={p.done} onClick={onClose}>
+            {t('est.pickDone')}
+          </button>
+        }
+      >
+        <div className={p.cats}>
+          {catalog.categories.map((k) => (
+            <button
+              key={k}
+              type="button"
+              className={`${p.chip} ${p.cat}`}
+              aria-pressed={k === cat}
+              onClick={() => setCat(k)}
+            >
+              {k}
+              {inCat(k) > 0 && <span className={p.catCount}>{inCat(k)}</span>}
+            </button>
+          ))}
+        </div>
+        <div className={`${p.grid} ${p.itemGrid} ${p.catGrid}`}>
+          {[...names].map((n) => (
+            <Tile
+              key={n}
+              name={n}
+              icon={corpItemLook(cat, n)}
+              // 넣었으면 수량이 0이어도 체크는 보이게
+              count={same(n).reduce((a, at) => a + Math.max(1, num(rows[at].qty)), 0)}
+              onPick={() => {
+                const at = same(n).pop() ?? null;
+                setEdit({ at, d: at === null ? fresh(n) : rows[at] });
+              }}
+            />
+          ))}
+          <Tile
+            name={t('est.itemCustom')}
+            icon={PencilLine}
+            onPick={() => setEdit({ at: null, d: fresh('') })}
+          />
+        </div>
+      </Sheet>
+    );
+  }
+
+  const { at, d } = edit;
+  const set = (patch: Partial<CorpItemDraft>) => setEdit({ at, d: { ...d, ...patch } });
+  const back = () => setEdit(null);
+  const custom = d.b2bItemId === null;
+  const name = d.name.trim();
+  const canPut = !!name && num(d.qty) > 0;
+  /** 상품관리 물품은 이름이 정해져 있어 같은 물품끼리 묶는다. 직접 입력은 한 줄씩 */
+  const twins = custom ? [] : same(d.name);
+
+  return (
+    <Sheet
+      title={custom ? t('est.itemCustom') : `${d.category} · ${d.name}`}
+      onClose={onClose}
+      onBack={back}
+      footer={
+        <ItemFoot
+          formId={formId}
+          disabled={!canPut}
+          onRemove={
+            at === null
+              ? undefined
+              : () => {
+                  onRemove(at);
+                  back();
+                }
+          }
+        />
+      }
+    >
+      <form
+        id={formId}
+        className={p.form}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!canPut) return;
+          const draft = { ...d, name, unitCbm: d.unitCbm || '0' };
+          if (at === null) onAdd(draft);
+          else onChange(at, draft);
+          back();
+        }}
+      >
+        <TwinChips
+          twins={twins}
+          at={at}
+          onPick={(x) => setEdit({ at: x, d: x === null ? fresh(d.name) : rows[x] })}
+        />
+        {custom && (
+          <>
+            <label className={p.field}>
+              <span>{t('corp.itemName')}</span>
+              <input
+                className={p.input}
+                value={d.name}
+                placeholder={t('corp.itemNamePh')}
+                onChange={(e) => set({ name: e.target.value })}
+                maxLength={100}
+              />
+            </label>
+            <div className={p.field}>
+              <span>{t('corp.unitCbm')}</span>
+              <UnitField
+                value={d.unitCbm}
+                unit="CBM"
+                ariaLabel={t('corp.unitCbm')}
+                pad={itemPad(false)}
+                onChange={(unitCbm) => set({ unitCbm })}
+              />
+            </div>
+          </>
+        )}
+        <div className={p.field}>
+          <span>{t('corp.qty')}</span>
+          <UnitField
+            key={String(at)}
+            value={d.qty}
+            unit={t('corp.ea')}
+            ariaLabel={t('corp.qty')}
+            pad={itemPad(true)}
+            onChange={(v) => set({ qty: v.replace(/\D/g, '') })}
+          />
+          <small className={p.calc}>
+            {cbm(num(d.unitCbm))} CBM × {num(d.qty)} = <b>{cbm(num(d.unitCbm) * num(d.qty))} CBM</b>
+          </small>
+        </div>
+        <HandlingPick
+          value={d.handling}
+          options={catalog.handlings.map((h) => ({ value: h.code, label: h.name }))}
+          onChange={(handling) => set({ handling })}
+        />
+      </form>
+    </Sheet>
+  );
+}
