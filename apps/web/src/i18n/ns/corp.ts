@@ -54,7 +54,6 @@ export default defineNs({
     unitCbm: '단위 부피',
     qty: '수량',
     handling: '처리방법',
-    removeItem: '{{name}} 빼기',
     itemsHint: '장마다 공간을 넣고, 공간마다 물품을 넣습니다. 부피 합이 견적 물량이 됩니다.',
     costHead: '품명 · 작업구분 · 작업내용 · 비고',
     itemTitle: '품명',
@@ -142,7 +141,6 @@ export default defineNs({
     unitCbm: 'Unit volume',
     qty: 'Quantity',
     handling: 'Handling',
-    removeItem: 'Remove {{name}}',
     itemsHint:
       'Add spaces to each sheet and items to each space. The total volume becomes the estimate volume.',
     costHead: 'Item · Work type · Work · Note',
@@ -231,7 +229,6 @@ export default defineNs({
     unitCbm: '单位体积',
     qty: '数量',
     handling: '处理方式',
-    removeItem: '删除 {{name}}',
     itemsHint: '每张添加空间，每个空间添加物品。体积合计即报价物量。',
     costHead: '品名 · 作业类别 · 作业内容 · 备注',
     itemTitle: '品名',

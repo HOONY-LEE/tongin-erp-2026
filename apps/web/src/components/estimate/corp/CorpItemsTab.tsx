@@ -288,14 +288,7 @@ export function CorpItemsTab({
                         unit="CBM"
                         handling={handlingName.get(i.handling) ?? i.handling}
                         canEdit={editable}
-                        removeLabel={t('corp.removeItem', { name: i.name })}
                         onOpen={() => openItems(s.uid, at)}
-                        onRemove={() =>
-                          patchSpace(s.uid, (x) => ({
-                            ...x,
-                            items: x.items.filter((y) => y.uid !== i.uid),
-                          }))
-                        }
                       />
                     ))}
                   </div>

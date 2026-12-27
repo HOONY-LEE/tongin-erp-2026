@@ -417,9 +417,8 @@ export function ItemsTab({
                     memo={row.memo}
                     onMemo={(memo) => patchRow(room.uid, row.uid, { memo })}
                     canEdit={canEdit}
-                    removeLabel={t('est.itemDeleteOf', { v0: row.itemName || t('est.item') })}
+                    memoSlot={room.rows.some((r) => r.memo)}
                     onOpen={() => openItems(room.uid, at)}
-                    onRemove={() => removeRow(room.uid, row.uid)}
                   />
                 ))}
                 {canEdit && (
