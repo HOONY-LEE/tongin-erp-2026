@@ -79,15 +79,21 @@ export class LeadController {
     );
   }
 
-  /** 중복 접수 찾기 — 같은 출발지 주소·서비스 요청일로 이미 들어온 접수 */
+  /** 중복 접수 찾기 — 같은 출발지 주소·서비스 요청일, 또는 같은 전화번호로 이미 들어온 접수 */
   @Get('duplicates')
   @RequirePermissions('LEAD.CREATE')
   duplicates(
     @CurrentUser() user: AuthPrincipal,
     @Query('fromAddr') fromAddr = '',
     @Query('moveDate') moveDate = '',
+    @Query('phone') phone = '',
   ) {
-    return this.leadService.duplicates(fromAddr.slice(0, 300), moveDate.slice(0, 10), user);
+    return this.leadService.duplicates(
+      fromAddr.slice(0, 300),
+      moveDate.slice(0, 10),
+      phone.slice(0, 30),
+      user,
+    );
   }
 
   @AccessLog('lead', 'VIEW')
