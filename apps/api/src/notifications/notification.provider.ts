@@ -22,6 +22,8 @@ export interface SendResult {
   ok: boolean;
   /** 실패·건너뜀 사유 */
   reason?: string;
+  /** 발송사가 받지 않은 것이 확실한지 — 다시 보내도 두 번 가지 않는다 */
+  rejected?: boolean;
   /** 실제로 발송사에 보냈는지(false면 스텁·차단) */
   delivered?: boolean;
 }
@@ -34,6 +36,8 @@ export interface SendOptions {
    * 광고·안내 문자(캠페인·상담 문자·AI 문자)는 기본(false)이라 수신거부면 막힌다.
    */
   transactional?: boolean;
+  /** 사진 문자(MMS) — 발송사가 받아 갈 수 있는 그림 주소(JPG 300KB 이하, 3장까지). 한국AI통신만 된다 */
+  images?: string[];
 }
 
 export interface NotificationProvider {
@@ -161,6 +165,10 @@ export class StubNotificationProvider implements NotificationProvider {
           ? '알리고'
           : null;
   }
+  /** 사진을 붙여 보낼 수 있는 발송사인지 */
+  get canSendImages(): boolean {
+    return this.katLive;
+  }
   /** 지금 발송사의 발신번호(화면 미리보기용) */
   get smsSender(): string | null {
     return this.katLive
@@ -267,14 +275,19 @@ export class StubNotificationProvider implements NotificationProvider {
       };
     }
     return this.katLive
-      ? this.sendKat(recipient, message, opts.title)
+      ? this.sendKat(recipient, message, opts.title, opts.images)
       : this.solapiLive
         ? this.sendSolapi(recipient, message, opts.title)
         : this.sendAligo(recipient, message, opts.title);
   }
 
   /** 한국AI통신 — POST /messages. 유형(SMS/LMS)은 길이로 한국AI통신이 정한다. 장문이면 제목 */
-  private async sendKat(recipient: string, message: string, title?: string): Promise<SendResult> {
+  private async sendKat(
+    recipient: string,
+    message: string,
+    title?: string,
+    images: string[] = [],
+  ): Promise<SendResult> {
     try {
       const res = await fetch(
         `${this.kat.base}/v1/accounts/${encodeURIComponent(this.kat.account!)}/messages`,
@@ -288,8 +301,9 @@ export class StubNotificationProvider implements NotificationProvider {
             To: digits(recipient),
             From: digits(this.kat.from!),
             Body: message,
+            ...(images.length ? { Type: 'mms', MediaUrl: images } : {}),
             // 제목은 장문(90byte 넘음)에만 — 단문에 붙이면 400
-            ...(title && smsBytes(message) > 90 ? { Subject: title } : {}),
+            ...(title && (images.length || smsBytes(message) > 90) ? { Subject: title } : {}),
           }),
           signal: AbortSignal.timeout(15_000),
         },
@@ -298,9 +312,11 @@ export class StubNotificationProvider implements NotificationProvider {
         const body = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
         const reason = `한국AI통신 ${res.status} ${body.code ?? body.error ?? ''}`.trim();
         this.logger.warn(`[SMS·한국AI통신] 실패 ${reason}`);
-        return { ok: false, reason };
+        return { ok: false, reason, rejected: res.status >= 400 && res.status < 500 };
       }
-      this.logger.log(`[SMS·한국AI통신] → ${recipient}`);
+      this.logger.log(
+        `[${images.length ? `MMS ${images.length}장` : 'SMS'}·한국AI통신] → ${recipient}`,
+      );
       return { ok: true, delivered: true };
     } catch (e) {
       const reason = e instanceof Error ? e.message : String(e);

@@ -29,6 +29,11 @@ RUN pnpm --filter @tongin/shared build \
 # ── 실행 ──
 FROM base AS runner
 ENV NODE_ENV=production
+# 계약서를 사진으로 만들어 문자(MMS)에 붙인다 — 크롬과 문서 글꼴(Pretendard)
+RUN apk add --no-cache chromium fontconfig
+COPY apps/api/assets/fonts /usr/share/fonts/pretendard
+RUN fc-cache -f
+ENV CHROMIUM_PATH=/usr/bin/chromium
 # 마이그레이션(prisma migrate deploy)을 컨테이너 시작 시 돌리므로 prisma CLI가 필요하다
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/apps/api/node_modules ./apps/api/node_modules

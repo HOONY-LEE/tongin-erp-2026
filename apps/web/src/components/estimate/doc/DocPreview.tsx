@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNod
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, Printer, X } from 'lucide-react';
-import { ApiError, fetchDocument } from '@web/lib/api';
-import { Skeleton } from '@web/components/ui';
-import { IS_IOS } from './device';
+import { fetchDocument } from '../../../lib/api';
+import { IS_IOS } from '../../../lib/device';
+import { Skeleton } from '../../ui';
 import p from './docPreview.module.css';
 
 /** A4 한 쪽(96dpi) — 문서는 210mm × 297mm로 그려져 온다 */
@@ -41,6 +41,13 @@ function printable(html: string, fileName: string): string {
   style.textContent = `.toolbar{display:none!important}${PLAIN_LINKS}${IS_IOS ? IOS_PRINT : ''}`;
   doc.head.append(style);
   return `<!doctype html>${doc.documentElement.outerHTML}`;
+}
+
+/** 아래 단추줄이 쪽을 넘길 때 쓴다 */
+export interface PageNav {
+  at: number;
+  last: number;
+  go: (n: number) => void;
 }
 
 export interface SignSpot {
@@ -117,6 +124,7 @@ function Paper({
  */
 export function DocPreview({
   path,
+  load = fetchDocument,
   title,
   date,
   fileName,
@@ -129,11 +137,14 @@ export function DocPreview({
 }: {
   /** 문서 주소(/estimates/:id/document) */
   path: string;
+  /** 문서를 받아 오는 법 — 고객 화면은 로그인 없이 받는다 */
+  load?: (path: string) => Promise<string>;
   title: string;
   date?: string | null;
   /** PDF로 저장할 때 파일 이름(확장자 없이) */
   fileName: string;
-  onClose: () => void;
+  /** 없으면 닫기 단추도 없다(고객 화면) */
+  onClose?: () => void;
   /** 보여 주기 전에 문서를 고친다(아직 올리지 않은 서명 넣기) */
   transform?: (html: string) => string;
   /** 받은 문서 그대로 */
@@ -141,7 +152,7 @@ export function DocPreview({
   /** 고객 서명 자리 — 계약서 만들기에서만 */
   sign?: SignSpot;
   /** 맨 아래 고정 — 있으면 작은 쪽 그림 대신 */
-  footer?: ReactNode;
+  footer?: ReactNode | ((nav: PageNav) => ReactNode);
   /** 이 화면 위에 뜨는 창(서명·업로드) */
   children?: ReactNode;
 }) {
@@ -163,19 +174,17 @@ export function DocPreview({
 
   useEffect(() => {
     let alive = true;
-    fetchDocument(path)
+    load(path)
       .then((h) => {
         if (!alive) return;
         setRaw(h);
         heard.current?.(h);
       })
-      .catch(
-        (e: unknown) => alive && setError(e instanceof ApiError ? e.message : t('est.docError')),
-      );
+      .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : t('est.docError')));
     return () => {
       alive = false;
     };
-  }, [path, t]);
+  }, [path, load, t]);
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -290,7 +299,7 @@ export function DocPreview({
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') onClose();
+    if (e.key === 'Escape') onClose?.();
     else if (e.key === 'ArrowLeft') go(at - 1);
     else if (e.key === 'ArrowRight') go(at + 1);
   };
@@ -357,14 +366,16 @@ export function DocPreview({
             <Printer size={20} />
           </button>
         )}
-        <button
-          type="button"
-          className={footer ? `${p.round} ${p.first}` : p.round}
-          onClick={onClose}
-          aria-label={t('plan.close')}
-        >
-          <X size={22} />
-        </button>
+        {onClose && (
+          <button
+            type="button"
+            className={footer ? `${p.round} ${p.first}` : p.round}
+            onClick={onClose}
+            aria-label={t('plan.close')}
+          >
+            <X size={22} />
+          </button>
+        )}
       </header>
 
       <div ref={stage} className={p.stage}>
@@ -403,7 +414,11 @@ export function DocPreview({
         />
       )}
 
-      {footer && <div className={p.foot}>{footer}</div>}
+      {footer && (
+        <div className={p.foot}>
+          {typeof footer === 'function' ? footer({ at, last, go }) : footer}
+        </div>
+      )}
       {!footer && pages.length > 1 && (
         <nav className={p.thumbs} aria-label={t('plan.docPages')}>
           {pages.map((h, i) => (

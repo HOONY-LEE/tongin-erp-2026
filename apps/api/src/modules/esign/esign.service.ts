@@ -20,6 +20,7 @@ import { PAPER_REF } from '../estimate/estimate-document';
 import { EstimateService } from '../estimate/estimate.service';
 import { LeadService } from '../lead/lead.service';
 import { docName } from '../../common/lead-name';
+import { ContractPhotoService } from './contract-photo.service';
 
 const WEB_APP_URL = (process.env.WEB_APP_URL ?? 'http://localhost:3002').replace(/\/$/, '');
 /** 플래너 문자에 넣는 현장 앱 주소(로그인해야 열린다) */
@@ -54,6 +55,7 @@ export interface UploadContractInput {
   signature?: SignatureInput;
   notifyCustomer: boolean;
   notifyPlanner: boolean;
+  photo?: boolean;
 }
 /** 현장 앱 '직접 업로드' — 종이 계약서에 적힌 값 */
 export interface UploadPaperInput {
@@ -73,8 +75,8 @@ interface SmsOutcome {
  *
  * 보내기 한 번으로: 견적을 '발송'으로, 접수를 '견적완료'로 넘기고, 계약(서명 전)과 계약금 결제(입금 대기)를
  * 만든 뒤 문자 한 통에 견적서·서명 링크와 계약금 계좌를 담아 보낸다. 다시 보내면 금액을 새로 맞춘다
- * (서명 전까지). 문자로는 PDF 파일을 붙일 수 없어서(MMS는 JPG 그림만) 링크로 보내고,
- * 링크 페이지에서 PDF로 저장할 수 있게 한다.
+ * (서명 전까지). 문자로는 PDF 파일을 붙일 수 없어서 계약서를 쪽마다 사진(JPG)으로 붙이고(MMS),
+ * 서명·PDF 저장은 링크 페이지에서 한다.
  */
 @Injectable()
 export class EsignService {
@@ -91,6 +93,7 @@ export class EsignService {
     private readonly estimates: EstimateService,
     private readonly leads: LeadService,
     private readonly revisions: ContractRevisionService,
+    private readonly photo: ContractPhotoService,
   ) {}
 
   /** 보내기 전에 화면에서 문자 내용·받는 번호를 미리 보여 준다 */
@@ -104,6 +107,8 @@ export class EsignService {
       sentAt: ctx.contract?.sentAt ?? null,
       paymentMode: this.contracts.paymentMode,
       smsVendor: this.sms.smsVendor,
+      /** 계약서를 사진으로 붙여 보낼 수 있는지 */
+      canPhoto: this.canPhoto,
       problems: [...ctx.problems, ...ctx.phoneProblems],
       /** 문자 없이 올리기만 할 때 막는 이유 */
       uploadProblems: ctx.problems,
@@ -111,12 +116,16 @@ export class EsignService {
     };
   }
 
-  async send(estimateId: string, principal?: AuthPrincipal) {
+  private get canPhoto() {
+    return this.photo.available && this.sms.canSendImages;
+  }
+
+  async send(estimateId: string, principal?: AuthPrincipal, photo = false) {
     const ctx = await this.load(estimateId, principal);
     const problems = [...ctx.problems, ...ctx.phoneProblems];
     if (problems.length) throw new BadRequestException(problems.join(' / '));
     const { contract, pay } = await this.prepare(ctx);
-    return this.smsCustomer(ctx, contract, pay);
+    return this.smsCustomer(ctx, contract, pay, { signed: contract.status === 'SIGNED', photo });
   }
 
   /**
@@ -165,7 +174,9 @@ export class EsignService {
     });
     const signed = !!dto.signature || contract.status === 'SIGNED';
     // 문자가 안 나가도 계약서는 이미 올라갔다 — 실패는 결과로만 알린다
-    const customer = dto.notifyCustomer ? await this.smsCustomer(ctx, contract, pay, signed) : null;
+    const customer = dto.notifyCustomer
+      ? await this.smsCustomer(ctx, contract, pay, { signed, photo: dto.photo })
+      : null;
     const planner = dto.notifyPlanner ? await this.smsPlanner(ctx, contract, signed) : null;
     return { contractId: contract.id, contractNo: contract.contractNo, signed, customer, planner };
   }
@@ -349,37 +360,44 @@ export class EsignService {
     return { contract, pay };
   }
 
-  /** 고객 문자 — 계약서 링크(서명 전이면 전자서명)와 계약금 계좌 */
-  private async smsCustomer(
+  /** 계약서 사진 주소 — 미리 그려 두고, 못 그리면 빈 목록(글만 보낸다) */
+  private async photoLinks(
+    estimateId: string,
+    token: string | null,
+  ): Promise<{ images: string[]; whole: boolean }> {
+    const none = { images: [], whole: false };
+    if (!token || !this.canPhoto) return none;
+    try {
+      const { photos, whole } = await this.photo.photos(await this.estimates.document(estimateId));
+      const at = `${WEB_APP_URL}/api/public/sign/${token}/photo`;
+      return { images: photos.map((_, i) => `${at}/${i + 1}.jpg`), whole };
+    } catch (err) {
+      this.logger.warn(`계약서 사진 실패 → 글만 보냄: ${err instanceof Error ? err.message : err}`);
+      return none;
+    }
+  }
+
+  private customerText(
     ctx: Ctx,
-    contract: {
-      id: string;
-      contractNo: string;
-      signToken: string | null;
-      totalAmount: unknown;
-      depositAmount: unknown;
-      balanceAmount: unknown;
-    },
     pay: {
       status: string;
       virtualAccount: string | null;
       dueAt: Date | null;
       pgProvider: string;
     } | null,
-    signed = false,
-  ) {
+    signed: boolean,
+    photos: number,
+    link: string | null,
+  ): string[] {
     const { e, total, deposit } = ctx;
     const balance = round2(total - deposit);
-    const link = `${WEB_APP_URL}/s/${contract.signToken}`;
     const lines = [
-      `[통인익스프레스] ${ctx.customerName}님, ${signed ? '서명하신 이사 계약서를' : '요청하신 이사 견적서를'} 보내드립니다.`,
+      `[통인익스프레스] ${ctx.customerName}님, ${signed ? '서명하신 이사 계약서를' : '요청하신 이사 견적서를'} ${photos ? `사진 ${photos}장으로 ` : ''}보내드립니다.`,
       '',
       `견적번호 ${e.estimateNo}${ctx.moveDate ? ` · 이사일 ${ctx.moveDate}` : ''}`,
       `총 비용 ${won(total)}${e.vatMode === 'INCLUDED' ? '(부가세 포함)' : '(부가세 별도)'}`,
       `계약금 ${won(deposit)} / 잔금 ${won(balance)}`,
-      '',
-      signed ? '▶ 계약서 확인' : '▶ 견적서 확인 · 전자서명',
-      link,
+      ...(link ? ['', signed ? '▶ 계약서 확인' : '▶ 견적서 확인 · 전자서명', link] : []),
     ];
     if (pay && pay.status !== 'PAID') {
       lines.push(
@@ -398,11 +416,48 @@ export class EsignService {
       );
     }
     lines.push('', `문의 ${CALL_CENTER}`);
-    const message = lines.join('\n');
-    const result = await this.sms.send('SMS', ctx.phone, message, {
-      title: signed ? '이사 계약서' : '이사 견적서',
-      transactional: true,
-    });
+    return lines;
+  }
+
+  /** 고객 문자 — 계약서 링크(서명 전이면 전자서명)와 계약금 계좌 */
+  private async smsCustomer(
+    ctx: Ctx,
+    contract: {
+      id: string;
+      contractNo: string;
+      signToken: string | null;
+      totalAmount: unknown;
+      depositAmount: unknown;
+      balanceAmount: unknown;
+    },
+    pay: {
+      status: string;
+      virtualAccount: string | null;
+      dueAt: Date | null;
+      pgProvider: string;
+    } | null,
+    { signed, photo }: { signed: boolean; photo?: boolean },
+  ) {
+    const { e } = ctx;
+    const link = `${WEB_APP_URL}/s/${contract.signToken}`;
+    const { images, whole } = photo
+      ? await this.photoLinks(e.id, contract.signToken)
+      : { images: [], whole: false };
+    // 사진에 다 들어 있고 더 하실 일(서명)이 없으면 링크를 빼서 스팸처럼 보이지 않게 한다
+    const text = (count: number) =>
+      this.customerText(ctx, pay, signed, count, signed && whole && count ? null : link).join('\n');
+    const title = signed ? '이사 계약서' : '이사 견적서';
+    const opts = { title, transactional: true };
+    let sent = images.length;
+    let message = text(sent);
+    let result = await this.sms.send('SMS', ctx.phone, message, { ...opts, images });
+    if (!result.ok && result.rejected && sent) {
+      // 사진 문자를 발송사가 안 받으면 글만이라도 보낸다
+      this.logger.warn(`사진 문자 거절 → 글만 다시 보냄: ${result.reason ?? ''}`);
+      sent = 0;
+      message = text(0);
+      result = await this.sms.send('SMS', ctx.phone, message, opts);
+    }
     await this.prisma.notification.create({
       data: {
         channel: 'SMS',
@@ -410,7 +465,12 @@ export class EsignService {
         recipient: ctx.phone,
         message,
         status: result.ok ? 'SENT' : 'FAILED',
-        payload: { estimateId: e.id, contractId: contract.id, reason: result.reason ?? null },
+        payload: {
+          estimateId: e.id,
+          contractId: contract.id,
+          photos: sent,
+          reason: result.reason ?? null,
+        },
       },
     });
     if (result.ok) {
@@ -434,6 +494,9 @@ export class EsignService {
       account: pay?.virtualAccount ?? null,
       contractId: contract.id,
       message,
+      photos: sent,
+      /** 사진을 붙이려 했는데 글만 갔다 */
+      photoFailed: !!photo && !sent,
     };
   }
 
@@ -517,6 +580,14 @@ export class EsignService {
   async publicDocument(token: string) {
     const c = await this.byToken(token);
     return this.estimates.document(c.estimate.id);
+  }
+
+  async publicPhoto(token: string, page: number): Promise<Buffer> {
+    const c = await this.byToken(token);
+    if (!this.photo.available) throw new NotFoundException('사진이 없습니다.');
+    const { photos } = await this.photo.photos(await this.estimates.document(c.estimate.id));
+    if (!photos[page - 1]) throw new NotFoundException('없는 쪽입니다.');
+    return photos[page - 1];
   }
 
   async publicSign(token: string, dto: SignatureInput) {

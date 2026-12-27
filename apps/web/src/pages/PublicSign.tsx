@@ -1,10 +1,12 @@
 import i18n from '../i18n';
 import { useTranslation } from 'react-i18next';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Check, Copy, Download } from 'lucide-react';
-import { Button, Checkbox, Input, Skeleton } from '../components/ui';
-import { SignaturePad } from '../components/estimate/SignaturePad';
+import { Check, Copy } from 'lucide-react';
+import { Button, Modal, Skeleton } from '../components/ui';
+import { DocPreview, type PageNav } from '../components/estimate/doc/DocPreview';
+import { SignPage, type Signature } from '../components/estimate/doc/SignPage';
+import doc from '../components/estimate/doc/docPreview.module.css';
 import { SERVICE_UNAVAILABLE, toApiError } from '../lib/api';
 import styles from './publicSign.module.css';
 
@@ -40,7 +42,7 @@ const when = (iso: string | null) =>
     : '';
 
 /** 공개 API — 로그인 토큰을 붙이지 않는다(고객 휴대폰에서 열리는 화면) */
-async function call<T>(path: string, init?: RequestInit): Promise<T> {
+async function call(path: string, init?: RequestInit): Promise<Response> {
   let res: Response;
   try {
     res = await fetch(`/api/public/sign/${path}`, {
@@ -51,96 +53,56 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error(SERVICE_UNAVAILABLE);
   }
   if (!res.ok) throw await toApiError(res, `/public/sign/${path}`);
-  return (await res.json().catch(() => ({}))) as T;
+  return res;
 }
-
-/** 견적서 미리보기 — A4 문서를 화면 폭에 맞춰 줄여 보여 준다 */
-function DocPreview({ src }: { src: string }) {
-  const { t } = useTranslation();
-  const box = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(0.4);
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const fit = () => setScale(Math.min(1, el.clientWidth / 820));
-    fit();
-    const ro = new ResizeObserver(fit);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  // A4 2쪽 + 여백(문서 안 회색 바탕·툴바 포함)
-  const W = 820;
-  const H = 2 * 1123 + 120;
-  return (
-    <div ref={box} className={styles.docBox} style={{ height: H * scale }}>
-      <iframe
-        title={t('sign.estimate')}
-        src={src}
-        className={styles.doc}
-        style={{ width: W, height: H, transform: `scale(${scale})` }}
-      />
-    </div>
-  );
-}
+const loadDoc = async (path: string) => (await call(path)).text();
 
 /**
- * 고객 서명 페이지(/s/:token) — 문자로 받은 링크. 로그인 없이 견적서를 보고, PDF로 저장하고,
- * 약관에 동의해 서명한다. 계약금 계좌도 여기서 다시 확인할 수 있다.
+ * 고객이 문자 링크로 여는 계약서(/s/:token) — 로그인 없이. 화면 가득 계약서만 보이고 '다음'으로 넘긴다.
+ * 마지막 쪽(또는 서명 칸)에서 서명한다. 계약금 계좌는 아래 한 줄에서 연다.
  */
 export default function PublicSign() {
   const { t } = useTranslation();
   const { token = '' } = useParams<{ token: string }>();
+  const key = encodeURIComponent(token);
   const [view, setView] = useState<View | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [name, setName] = useState('');
-  const [agree, setAgree] = useState(false);
-  const [signature, setSignature] = useState<string | null>(null);
+  const [open, setOpen] = useState<'sign' | 'account' | 'thanks' | null>(null);
+  const [signError, setSignError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [docVer, setDocVer] = useState(0);
 
   const load = useCallback(async () => {
     try {
-      const v = await call<View>(encodeURIComponent(token));
-      setView(v);
-      setName((n) => n || v.customerName);
+      setView((await (await call(key)).json()) as View);
     } catch (e) {
       setError(e instanceof Error ? e.message : t('sign.openFailed'));
     }
-  }, [token]);
+  }, [key, t]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
   // 입금을 기다리는 동안에는 가끔 다시 확인해 '입금 확인됨'을 바로 보여 준다
+  const waiting = !!view?.deposit && !view.deposit.paid;
   useEffect(() => {
-    if (!view?.deposit || view.deposit.paid) return;
-    const t = setInterval(() => void load(), 15_000);
-    return () => clearInterval(t);
-  }, [view, load]);
+    if (!waiting) return;
+    const id = setInterval(() => void load(), 15_000);
+    return () => clearInterval(id);
+  }, [waiting, load]);
 
-  const docSrc = `/api/public/sign/${encodeURIComponent(token)}/document?v=${docVer}`;
-
-  // 서명·이름·동의가 모두 있어야 서명하기 버튼 활성
-  const canSubmit = !!signature && !!name.trim() && agree;
-
-  const submit = async () => {
-    if (!signature) return setError(t('sign.drawReq'));
-    if (!name.trim()) return setError(t('sign.nameReq'));
-    if (!agree) return setError(t('sign.agreeReq'));
+  const submit = async (sig: Signature) => {
     setBusy(true);
-    setError(null);
+    setSignError(null);
     try {
-      const v = await call<View>(encodeURIComponent(token), {
-        method: 'POST',
-        body: JSON.stringify({ signature, signerName: name.trim(), agree }),
-      });
-      setView(v);
+      const res = await call(key, { method: 'POST', body: JSON.stringify(sig) });
+      setView((await res.json()) as View);
       setDocVer((x) => x + 1);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setOpen('thanks');
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('sign.signFailed'));
+      setSignError(e instanceof Error ? e.message : t('sign.signFailed'));
     } finally {
       setBusy(false);
     }
@@ -148,171 +110,140 @@ export default function PublicSign() {
 
   if (!view) {
     return (
-      <div className={styles.page}>
-        <header className={styles.top}>
-          <span className={styles.brand}>통인익스프레스</span>
-        </header>
-        <div className={styles.center}>
-          {error ? (
-            <div className={styles.errorBig}>
-              <p>{error}</p>
-              <p className={styles.sub}>
-                {t('sign.linkHelp1')}
-                <a href="tel:1899-0123"> 1899-0123</a>
-                {t('sign.linkHelp2')}
-              </p>
-            </div>
-          ) : (
-            <div style={{ width: '100%', maxWidth: 640, display: 'grid', gap: 12 }}>
-              <Skeleton width="60%" height={28} radius={8} />
-              <Skeleton height={120} radius={14} />
-              <Skeleton height={120} radius={14} />
-              <Skeleton height={320} radius={14} />
-            </div>
-          )}
-        </div>
+      <div className={styles.center}>
+        {error ? (
+          <div className={styles.errorBig}>
+            <p>{error}</p>
+            <p>
+              {t('sign.linkHelp1')}
+              <a href="tel:1899-0123"> 1899-0123</a>
+              {t('sign.linkHelp2')}
+            </p>
+          </div>
+        ) : (
+          <Skeleton width="min(92vw, 560px)" height="70vh" radius={6} />
+        )}
       </div>
     );
   }
 
   const dep = view.deposit;
+  const openSign = () => {
+    setSignError(null);
+    setOpen('sign');
+  };
+  const footer = ({ at, last, go }: PageNav) => (
+    <>
+      {dep && (
+        <div className={styles.deposit}>
+          <span>
+            {t('sign.deposit')} <b>{won(view.depositAmount)}</b>
+          </span>
+          {dep.paid ? (
+            <span className={styles.done}>
+              <Check size={16} aria-hidden /> {t('sign.paidShort')}
+            </span>
+          ) : (
+            <button type="button" className={styles.link} onClick={() => setOpen('account')}>
+              {t('sign.showAccount')}
+            </button>
+          )}
+        </div>
+      )}
+      <div className={styles.nav}>
+        {at > 0 && (
+          <button type="button" className={doc.btn} onClick={() => go(at - 1)}>
+            {t('sign.prev')}
+          </button>
+        )}
+        {at < last ? (
+          <button
+            type="button"
+            className={`${doc.btn} ${doc.btnPrimary}`}
+            onClick={() => go(at + 1)}
+          >
+            {t('sign.next')}
+          </button>
+        ) : view.signed ? (
+          <span className={styles.done}>
+            <Check size={18} aria-hidden /> {t('sign.signedDone')}
+          </span>
+        ) : (
+          <button type="button" className={`${doc.btn} ${doc.btnPrimary}`} onClick={openSign}>
+            {t('sign.goSign')}
+          </button>
+        )}
+      </div>
+    </>
+  );
 
   return (
-    <div className={styles.page}>
-      <header className={styles.top}>
-        <span className={styles.brand}>통인익스프레스</span>
-        <span className={styles.no}>
-          {t('sign.estimateNo')} {view.estimateNo}
-        </span>
-      </header>
-
-      <main className={styles.main}>
-        <section className={styles.hero}>
-          <h1>
-            {view.customerName}
-            {t('sign.dear')}
-            <br />
-            {view.signed ? t('sign.signedTitle') : t('sign.checkTitle')}
-          </h1>
-          {view.signed && (
-            <p className={styles.done}>
-              <Check size={16} /> {view.signerName} · {when(view.signedAt)} {t('sign.eSign')}
-            </p>
-          )}
-        </section>
-
-        <section className={styles.card}>
-          <div className={styles.row}>
-            <span>{t('sign.total')}</span>
-            <b className={styles.total}>{won(view.totalAmount)}</b>
-          </div>
-          <div className={styles.sub}>{view.vatIncluded ? t('sign.vatIn') : t('sign.vatEx')}</div>
-          <div className={styles.row}>
-            <span>{t('sign.deposit')}</span>
-            <b>{won(view.depositAmount)}</b>
-          </div>
-          <div className={styles.row}>
-            <span>{t('sign.balance')}</span>
-            <b>{won(view.balanceAmount)}</b>
-          </div>
-        </section>
-
-        {dep && (
-          <section className={[styles.card, dep.paid ? styles.paid : ''].join(' ')}>
-            <h2>{t('sign.depositPay')}</h2>
-            {dep.paid ? (
-              <p className={styles.done}>
-                <Check size={16} /> {when(dep.paidAt)} {t('sign.paidThanks')}
-              </p>
-            ) : (
-              <>
-                <div className={styles.account}>
+    <DocPreview
+      key={docVer}
+      path={`${key}/document`}
+      load={loadDoc}
+      title={t('sign.docTitle')}
+      fileName={[t('sign.docTitle'), view.customerName, view.contractNo].filter(Boolean).join('_')}
+      sign={
+        view.signed ? undefined : { signed: false, label: t('plan.ct.signBtn'), onSign: openSign }
+      }
+      footer={footer}
+    >
+      {open === 'sign' && (
+        <SignPage
+          name={view.customerName.trim().slice(0, 40) || '고객'}
+          had={null}
+          canSign
+          busy={busy}
+          error={signError}
+          onClose={() => !busy && setOpen(null)}
+          onDone={(sig) => void submit(sig)}
+        />
+      )}
+      <Modal
+        open={open === 'account' || open === 'thanks'}
+        onOpenChange={(o) => !o && setOpen(null)}
+        title={open === 'thanks' ? t('sign.signedDone') : t('sign.depositPay')}
+        footer={
+          <Button variant="primary" onClick={() => setOpen(null)}>
+            {t('sign.close')}
+          </Button>
+        }
+      >
+        <div className={styles.pay}>
+          {open === 'thanks' && <p>{t('sign.thanks')}</p>}
+          {dep && !dep.paid && (
+            <>
+              <div className={styles.account}>
+                <div>
+                  <b>{dep.account}</b>
                   <div>
-                    <b>{dep.account}</b>
-                    <div className={styles.sub}>
-                      {t('sign.holder')} {dep.holder}
-                    </div>
+                    {t('sign.holder')} {dep.holder}
                   </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    leftIcon={copied ? <Check size={14} /> : <Copy size={14} />}
-                    onClick={() => {
-                      const acct = (dep.account ?? '').split(' ').slice(1).join(' ');
-                      void navigator.clipboard
-                        ?.writeText(acct || dep.account || '')
-                        .then(() => setCopied(true))
-                        .catch(() => undefined);
-                    }}
-                  >
-                    {copied ? t('sign.copied') : t('sign.copyAccount')}
-                  </Button>
                 </div>
-                <div className={styles.sub}>
-                  {won(view.depositAmount)}
-                  {t('sign.payPlease')}
-                  {dep.dueAt ? t('sign.until', { v0: when(dep.dueAt) }) : ''}
-                  {t('sign.paidNote1')}
-                  {t('sign.paidNote2')}
-                </div>
-              </>
-            )}
-          </section>
-        )}
-
-        <section className={styles.card}>
-          <div className={styles.docHead}>
-            <h2>{t('sign.docs')}</h2>
-            <a className={styles.pdf} href={docSrc} target="_blank" rel="noreferrer">
-              <Download size={14} /> {t('sign.enlarge')}
-            </a>
-          </div>
-          <DocPreview key={docVer} src={docSrc} />
-        </section>
-
-        {!view.signed && (
-          <section className={styles.card}>
-            <h2>{t('sign.eSign')}</h2>
-            <label className={styles.field}>
-              <span>
-                {t('sign.signer')}
-                <span style={{ color: 'var(--ark-color-primary-500)' }}> *</span>
-              </span>
-              <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
-            </label>
-            <SignaturePad onChange={setSignature} />
-            <Checkbox
-              checked={agree}
-              onCheckedChange={(v) => setAgree(v === true)}
-              label={t('sign.agree')}
-            />
-            <p
-              style={{
-                margin: 0,
-                fontSize: 12,
-                color: 'var(--ark-color-text-tertiary)',
-                lineHeight: 1.5,
-              }}
-            >
-              {t('sign.depositNotice')}
-            </p>
-            {error && <p className={styles.error}>{error}</p>}
-            <Button
-              variant="primary"
-              size="lg"
-              loading={busy}
-              disabled={!canSubmit || busy}
-              onClick={() => void submit()}
-            >
-              {t('sign.signBtn')}
-            </Button>
-          </section>
-        )}
-      </main>
-
-      <footer className={styles.foot}>
-        통인익스프레스 · 고객센터 1899-0123 · www.tonginexp.com
-      </footer>
-    </div>
+                <Button
+                  variant="outline"
+                  leftIcon={copied ? <Check size={14} /> : <Copy size={14} />}
+                  onClick={() => {
+                    const acct = (dep.account ?? '').split(' ').slice(1).join(' ');
+                    void navigator.clipboard
+                      ?.writeText(acct || dep.account || '')
+                      .then(() => setCopied(true))
+                      .catch(() => undefined);
+                  }}
+                >
+                  {copied ? t('sign.copied') : t('sign.copyAccount')}
+                </Button>
+              </div>
+              <p>
+                {t('sign.deposit')} {won(view.depositAmount)}
+                {t('sign.payPlease')}
+                {dep.dueAt ? t('sign.until', { v0: when(dep.dueAt) }) : ''}
+              </p>
+            </>
+          )}
+        </div>
+      </Modal>
+    </DocPreview>
   );
 }
