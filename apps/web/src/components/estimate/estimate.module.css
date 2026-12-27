@@ -349,26 +349,12 @@
   font-size: calc(13px * var(--font-scale, 1));
   color: var(--ark-color-text-secondary);
 }
-.roomAdd {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 14px 16px;
-  border: 1px dashed var(--ark-color-border);
-  border-radius: 14px;
-}
 /* 추천 물품·방 종류 단추 */
 .suggest {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-}
-.suggestLabel {
-  margin-right: 4px;
-  font-size: calc(12px * var(--font-scale, 1));
-  font-weight: 600;
-  color: var(--ark-color-text-secondary);
 }
 .chip {
   display: inline-flex;
@@ -817,4 +803,10 @@
 }
 .roomAddBtn:active {
   background: var(--ark-color-bg-muted);
+}
+
+.itemAddBtn {
+  width: 100%;
+  min-height: 48px;
+  font-size: calc(15px * var(--font-scale, 1));
 }
