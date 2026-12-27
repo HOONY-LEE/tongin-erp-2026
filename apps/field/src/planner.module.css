@@ -218,6 +218,7 @@
   padding: env(safe-area-inset-top, 0px) var(--pl-pad) 0 max(8px, env(safe-area-inset-left, 0px));
   background: var(--ark-color-bg);
   border-bottom: 1px solid var(--pl-line);
+  box-shadow: 0 1px 6px rgb(15 23 42 / 0.05);
 }
 
 /* ── 사이드바(태블릿 가로·세로·PC) ── */
@@ -369,6 +370,8 @@
     padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right, 0px)) 0
       max(var(--pl-pad), env(safe-area-inset-left, 0px));
     background: var(--ark-color-bg);
+    border-bottom: 1px solid var(--pl-line);
+    box-shadow: 0 1px 6px rgb(15 23 42 / 0.05);
   }
   .phoneBack {
     margin-left: -12px;
@@ -377,8 +380,8 @@
     flex: 1;
     min-width: 0;
     margin: 0;
-    font-size: calc(22px * var(--font-scale, 1));
-    font-weight: 700;
+    font-size: calc(18px * var(--font-scale, 1));
+    font-weight: 600;
     letter-spacing: -0.02em;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -389,7 +392,7 @@
   .phoneExtra {
     display: flex;
     justify-content: center;
-    padding: 6px var(--pl-pad) 0;
+    padding: 14px var(--pl-pad) 0;
   }
 
   /* 아래 — 뒤가 비치는 유리 느낌 메뉴바(아이콘 + 아래 이름) */
@@ -1631,7 +1634,7 @@ textarea.intakeInput {
 /* ── 폰 — 상자 테두리 없이 가는 선으로 나눈다(목록은 카드) ── */
 @media (max-width: 767px) {
   .main {
-    padding-top: 8px;
+    padding-top: 16px;
   }
   .card {
     padding: 4px 0 20px;
@@ -1813,8 +1816,8 @@ textarea.intakeInput {
     position: sticky;
     top: calc(var(--pl-header-h) + env(safe-area-inset-top, 0px));
     z-index: 26;
-    margin: -8px calc(var(--pl-pad) * -1) 0;
-    padding: 6px var(--pl-pad) 10px;
+    margin: -16px calc(var(--pl-pad) * -1) 0;
+    padding: 12px var(--pl-pad) 10px;
     background: var(--ark-color-bg);
   }
   .phoneBasic {
