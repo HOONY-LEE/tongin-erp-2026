@@ -5,6 +5,7 @@ export default defineNs({
   ko: {
     demoLogin: '데모 계정으로 로그인',
     demoPick: '데모 계정을 선택하세요',
+    demoClose: '닫기',
     demo: '데모 계정',
     demoSearch: '이름·부서·아이디 검색',
     demoNone: '찾는 계정이 없습니다',
@@ -31,6 +32,7 @@ export default defineNs({
   en: {
     demoLogin: 'Sign in with a demo account',
     demoPick: 'Choose a demo account',
+    demoClose: 'Close',
     demo: 'Demo accounts',
     demoSearch: 'Search name, department, ID',
     demoNone: 'No matching accounts',
@@ -57,6 +59,7 @@ export default defineNs({
   zh: {
     demoLogin: '使用演示账号登录',
     demoPick: '请选择演示账号',
+    demoClose: '关闭',
     demo: '演示账号',
     demoSearch: '搜索姓名、部门、账号',
     demoNone: '没有找到账号',

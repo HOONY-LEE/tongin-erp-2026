@@ -27,7 +27,7 @@ export interface ShellTab {
  * 통인 FIELD 화면 틀 — 플래너·현장 작업팀이 같이 쓴다.
  * 태블릿(가로·세로)은 왼쪽 사이드바.
  * 폰은 위쪽 줄(왼쪽 둥근 뒤로 · 가운데 메뉴 이름 · 오른쪽 둥근 설정, 스크롤하면 같이 올라감)과
- * 아래에 떠 있는 알약 모양 메뉴바(아이콘만, 지금 화면은 회색 알약으로 표시).
+ * 아래에 떠 있는 알약 모양 메뉴바(아이콘 + 아래 이름, 지금 화면은 회색 알약으로 표시).
  * 가로는 사이드바가 늘 보이고 아이콘 막대로 접을 수 있다(접힘 상태 기억).
  * 세로는 얇은 머리줄만 있고, 왼쪽 단추를 누르면 사이드바가 본문 위에 겹쳐 뜬다(메뉴를 고르거나 바깥을 누르면 닫힘).
  * 페이지 이름(타이틀)은 따로 띄우지 않는다 — 메뉴에서 지금 화면이 표시된다.
@@ -210,10 +210,9 @@ export function AppShell({
             className={s.tabbarItem}
             aria-current={current === tab.key ? 'page' : undefined}
             onClick={() => navigate(tab.path)}
-            aria-label={tab.label}
-            title={tab.label}
           >
-            <tab.icon size={26} />
+            <tab.icon size={23} aria-hidden />
+            <span className={s.tabbarLabel}>{tab.label}</span>
           </button>
         ))}
       </nav>
