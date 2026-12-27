@@ -87,7 +87,9 @@
 .reading {
   display: flex;
   align-items: center;
-  gap: 8px;
+  /* '한글'은 왼쪽, 읽은 금액은 위 숫자와 같이 오른쪽 */
+  justify-content: space-between;
+  gap: 12px;
   min-height: 44px;
   margin-bottom: 12px;
   padding: 8px 16px;
@@ -95,6 +97,7 @@
   background: var(--ark-color-gray-100, #f3f4f6);
   font-size: calc(15px * var(--font-scale, 1));
   font-weight: 600;
+  text-align: right;
 }
 .readingLabel {
   flex-shrink: 0;
