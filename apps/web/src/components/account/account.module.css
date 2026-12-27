@@ -156,6 +156,25 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
+.setupFoot {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: auto -24px -28px;
+  padding: 12px 24px calc(16px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--ark-color-border, #e5e5ea);
+  border-radius: 0 0 16px 16px;
+  background: var(--ark-color-bg, #fff);
+}
+/* 단추 높이는 위 입력 칸과 같게 */
+.setupFoot button,
+.forceCard > button {
+  width: 100%;
+  height: var(--ark-input-height-md, 36px);
+}
 @media (max-width: 480px) {
   .forceWrap:has(.setupCard) {
     align-items: flex-start;
@@ -164,9 +183,15 @@
   }
   .setupCard {
     max-width: none;
-    padding: calc(28px + env(safe-area-inset-top, 0px)) 20px
-      calc(28px + env(safe-area-inset-bottom, 0px));
+    min-height: 100dvh;
+    box-sizing: border-box;
+    padding: calc(28px + env(safe-area-inset-top, 0px)) 20px 0;
     border: 0;
+    border-radius: 0;
+  }
+  .setupFoot {
+    margin: auto -20px 0;
+    padding-inline: 20px;
     border-radius: 0;
   }
 }

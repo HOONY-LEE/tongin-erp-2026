@@ -83,10 +83,10 @@ export function ForcePasswordChange({
           <span className={styles.forceErr}>{t('account.pw.mustDiffer')}</span>
         )}
         {error && <span className={styles.forceErr}>{error}</span>}
-        <Button variant="primary" type="submit" disabled={!ready || busy} style={{ width: '100%' }}>
+        <Button variant="primary" type="submit" disabled={!ready || busy}>
           {busy ? t('account.pw.saving') : t('account.force.save')}
         </Button>
-        <Button variant="ghost" type="button" onClick={onLogout} style={{ width: '100%' }}>
+        <Button variant="outline" type="button" onClick={onLogout}>
           {t('account.force.logout')}
         </Button>
       </form>

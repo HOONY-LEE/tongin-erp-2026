@@ -187,21 +187,24 @@ export function ProfileSetup({
           />
         </div>
         <p>{t('account.setup.note')}</p>
-        {error && (
-          <span className={styles.forceErr} role="alert">
-            {error}
-          </span>
-        )}
-        <Button variant="primary" type="submit" disabled={!ready || busy} style={{ width: '100%' }}>
-          {busy ? t('account.setup.saving') : t('account.setup.save')}
-        </Button>
-        <div className={styles.setupRow}>
-          <Button variant="ghost" type="button" onClick={onLater} style={{ width: '100%' }}>
-            {t('account.setup.later')}
+        {/* 아래에 늘 보이는 단추 */}
+        <div className={styles.setupFoot}>
+          {error && (
+            <span className={styles.forceErr} role="alert">
+              {error}
+            </span>
+          )}
+          <Button variant="primary" type="submit" disabled={!ready || busy}>
+            {busy ? t('account.setup.saving') : t('account.setup.save')}
           </Button>
-          <Button variant="ghost" type="button" onClick={onLogout} style={{ width: '100%' }}>
-            {t('account.force.logout')}
-          </Button>
+          <div className={styles.setupRow}>
+            <Button variant="outline" type="button" onClick={onLater}>
+              {t('account.setup.later')}
+            </Button>
+            <Button variant="outline" type="button" onClick={onLogout}>
+              {t('account.force.logout')}
+            </Button>
+          </div>
         </div>
       </form>
     </div>
