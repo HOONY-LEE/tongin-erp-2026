@@ -153,6 +153,12 @@ export function CorpItemSheet({
           formId={formId}
           step={step}
           disabled={!canPut}
+          onErase={
+            step === 1 && custom && field === 'unitCbm'
+              ? () =>
+                  setEdit((e) => e && { ...e, d: { ...e.d, unitCbm: e.d.unitCbm.slice(0, -1) } })
+              : undefined
+          }
           onRemove={
             at === null
               ? undefined

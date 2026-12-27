@@ -10,6 +10,7 @@ export { PopoutButton } from './PopoutButton';
 export { PhoneInput } from './PhoneInput';
 export { DatePicker } from './DatePicker';
 export {
+  EraseButton,
   InlineNumberPad,
   NumberPad,
   usesNumberPad,
