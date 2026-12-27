@@ -17,6 +17,7 @@ import {
   PageSkeleton,
   useToast,
 } from '../components/ui';
+import { EstimateFiles } from '../components/estimate/EstimateFiles';
 import { SendEstimateModal } from '../components/estimate/SendEstimate';
 import { BranchTossModal } from '../components/estimate/BranchTossModal';
 import { LegacyRecord } from '../components/lead/LegacyRecord';
@@ -521,7 +522,10 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
           canEdit={canEdit}
           priceLocked={!!signedLock}
           onSaved={() => void load()}
-          extra={{ basic: notes }}
+          extra={{
+            basic: notes,
+            cost: <EstimateFiles estimateId={data.id} canEdit={false} paper />,
+          }}
         />
       ) : (
         <>
@@ -564,6 +568,7 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
             hidden={tab !== 'summary'}
           >
             <SummaryTab {...priceProps} onDirtyChange={dirtyHandlers.summary} />
+            <EstimateFiles estimateId={data.id} canEdit={false} paper />
           </div>
         </>
       )}

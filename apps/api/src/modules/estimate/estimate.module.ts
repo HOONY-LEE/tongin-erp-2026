@@ -13,6 +13,6 @@ import { ContractRevisionService } from './contract-revision.service';
   imports: [LeadModule, MoveCatalogModule, GeoModule, ApprovalModule], // 견적 확정 시 리드 상태 전이 · 이사물량 카탈로그
   controllers: [EstimateController],
   providers: [EstimateService, EstimateB2bService, EstimateCorpService, ContractRevisionService],
-  exports: [EstimateService], // 계약 모듈이 참조
+  exports: [EstimateService, ContractRevisionService], // 계약 모듈이 참조
 })
 export class EstimateModule {}

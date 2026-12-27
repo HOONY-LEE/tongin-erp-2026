@@ -65,6 +65,7 @@ export default defineNs({
       revN: '수정{{n}}',
       kind: {
         BASE: '처음',
+        UPLOAD: '계약서 업로드',
         EDIT: '수정',
         PRICE_REQUEST: '금액 승인 요청',
         PRICE_APPROVED: '금액 승인 반영',
@@ -143,6 +144,7 @@ export default defineNs({
       revN: 'Rev{{n}}',
       kind: {
         BASE: 'Original',
+        UPLOAD: 'Contract uploaded',
         EDIT: 'Edit',
         PRICE_REQUEST: 'Price approval requested',
         PRICE_APPROVED: 'Price approved',
@@ -219,6 +221,7 @@ export default defineNs({
       revN: '修改{{n}}',
       kind: {
         BASE: '初版',
+        UPLOAD: '上传合同',
         EDIT: '修改',
         PRICE_REQUEST: '金额审批申请',
         PRICE_APPROVED: '金额审批通过',

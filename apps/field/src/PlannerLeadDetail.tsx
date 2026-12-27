@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useParams, useSearchParams } from 'react-router-dom';
-import { CalendarClock, ChevronLeft, FileText, Send, X } from 'lucide-react';
+import { CalendarClock, ChevronLeft, FileText, X } from 'lucide-react';
 import i18n from '@web/i18n';
 import { api, ApiError } from '@web/lib/api';
 import { useAuth } from '@web/auth/AuthContext';
@@ -9,6 +9,7 @@ import { ConfirmModal, DatePicker, useToast } from './ui';
 import { StepTabs, type StepDef } from '@web/components/estimate/parts';
 import { BasicTab } from '@web/components/estimate/BasicTab';
 import { ItemsTab } from '@web/components/estimate/ItemsTab';
+import { ContractMaker, OldDocsSheet, PaperSheet, useOldDocs } from './ContractMaker';
 import { DocPreview } from './DocPreview';
 import { MemoFab } from './MemoFab';
 import { usePhoneTitle, useShell } from './AppShell';
@@ -18,7 +19,6 @@ import { EstimateSkeleton } from '@web/components/estimate/EstimateSkeleton';
 import { CorpEstimate } from '@web/components/estimate/corp/CorpEstimate';
 import { OptionsTab } from '@web/components/estimate/OptionsTab';
 import { SummaryTab } from '@web/components/estimate/SummaryTab';
-import { SendEstimateModal } from '@web/components/estimate/SendEstimate';
 import type { EstimateDetailData } from '@web/components/estimate/types';
 import { LegacyRecord } from '@web/components/lead/LegacyRecord';
 import { usePlanner } from './PlannerData';
@@ -174,8 +174,10 @@ export default function PlannerLeadDetail() {
   const [oldOnly, setOldOnly] = useState(false);
   const [loading, setLoading] = useState(true);
   const [visitOpen, setVisitOpen] = useState(false);
-  const [sendOpen, setSendOpen] = useState(false);
-  const [docOpen, setDocOpen] = useState(false);
+  const [panel, setPanel] = useState<'old' | 'paper' | 'make' | null>(null);
+  /** 보고 있는 계약서 — /estimates/:id 뒤 주소 */
+  const [docPath, setDocPath] = useState<string | null>(null);
+  const oldDocs = useOldDocs(est);
   const [dirty, setDirty] = useState<Record<string, boolean>>({});
   const unitPref = useUnitPref();
   const [params, setParams] = useSearchParams();
@@ -295,29 +297,42 @@ export default function PlannerLeadDetail() {
   const signedLock = est?.meta.signedAt ? t('est.signedLocked') : undefined;
   const priceProps = { ...tabProps, canEdit: canEdit && !signedLock, lockedReason: signedLock };
 
-  // 견적서 보기·보내기 — 가정이사는 4단계 끝, 기업이전은 산출내역서 아래
+  /** 계약서 만들기 — 적던 내용이 계약서에 들어간 뒤에 연다 */
+  const makeContract = () =>
+    void saveFirst(() => {
+      if (hasUnsaved()) toast({ type: 'warning', title: t('plan.ct.saveFirst') });
+      else setPanel('make');
+    });
+  // 계약서 단추 — 마지막 단계에서 화면 아래에 고정(가정이사 4단계, 기업이전 산출내역서)
   const docActions = est && (
-    <div className={s.docActions} style={{ marginTop: 14 }}>
-      <button
-        type="button"
-        className={s.btn}
-        onClick={() => void saveFirst(() => setDocOpen(true))}
-      >
-        <FileText size={20} />
-        {t('plan.viewDoc')}
-      </button>
-      {canEdit && (
-        <button
-          type="button"
-          className={`${s.btn} ${s.btnPrimary}`}
-          onClick={() => void saveFirst(() => setSendOpen(true))}
-        >
-          <Send size={20} />
-          {est.meta.sentAt || est.meta.signedAt ? t('plan.resendDoc') : t('plan.sendDoc')}
+    <div className={s.contractBar}>
+      {oldDocs.docs && (
+        <button type="button" className={s.btn} onClick={() => setPanel('old')}>
+          {t('plan.ct.old')}
+        </button>
+      )}
+      {canEdit ? (
+        <>
+          <button type="button" className={s.btn} onClick={() => setPanel('paper')}>
+            {t('plan.ct.paper')}
+          </button>
+          <button
+            type="button"
+            className={`${s.btn} ${s.btnPrimary} ${s.contractMain}`}
+            onClick={makeContract}
+          >
+            {t('plan.ct.make')}
+          </button>
+        </>
+      ) : (
+        <button type="button" className={s.btn} onClick={() => setDocPath('/document')}>
+          <FileText size={20} />
+          {t('plan.viewDoc')}
         </button>
       )}
     </div>
   );
+  const barOn = !!est && params.get('tab') === (est.estimateForm === 'B2B' ? 'cost' : 'summary');
 
   // 상담(방문) 예약 — 예약 전엔 '방문 예약 잡기' 단추, 예약 뒤엔 날짜만(눌러서 바꾸기)
   const visitChip = lead.visitDate ? (
@@ -375,117 +390,119 @@ export default function PlannerLeadDetail() {
 
   return (
     <AutoSaveProvider value={auto}>
-      {/* 폰은 이름 줄 없이 위쪽 줄 바로 아래에 단계 탭 — 이름·상태는 기본정보에 있다 */}
-      <div className={`${s.detailHead} ${headClass}`}>
-        <button
-          type="button"
-          className={`${s.iconBtn} ${s.tabletUp}`}
-          onClick={() => go(backTo)}
-          aria-label={t('plan.back')}
-        >
-          <ChevronLeft size={26} />
-        </button>
-        <h1 className={s.detailName}>{lead.customerName || '-'}</h1>
-        <span
-          className={s.badge}
-          style={{ background: STATUS_COLOR[statusKey(lead)] ?? '#7c8ba1' }}
-        >
-          {statusLabel(lead)}
-        </span>
-        <span className={`${s.detailNo} ${s.tabletUp}`}>{lead.leadNo}</span>
-        {/* 상담(방문) 예약 — 이름 줄. 예약 전엔 '방문 예약 잡기' 단추 하나, 예약 뒤엔 날짜만(눌러서 바꾸기).
+      <div className={s.detailWrap} data-bar={barOn || undefined}>
+        {/* 폰은 이름 줄 없이 위쪽 줄 바로 아래에 단계 탭 — 이름·상태는 기본정보에 있다 */}
+        <div className={`${s.detailHead} ${headClass}`}>
+          <button
+            type="button"
+            className={`${s.iconBtn} ${s.tabletUp}`}
+            onClick={() => go(backTo)}
+            aria-label={t('plan.back')}
+          >
+            <ChevronLeft size={26} />
+          </button>
+          <h1 className={s.detailName}>{lead.customerName || '-'}</h1>
+          <span
+            className={s.badge}
+            style={{ background: STATUS_COLOR[statusKey(lead)] ?? '#7c8ba1' }}
+          >
+            {statusLabel(lead)}
+          </span>
+          <span className={`${s.detailNo} ${s.tabletUp}`}>{lead.leadNo}</span>
+          {/* 상담(방문) 예약 — 이름 줄. 예약 전엔 '방문 예약 잡기' 단추 하나, 예약 뒤엔 날짜만(눌러서 바꾸기).
             예약하면 기본정보 상담일도 같이 바뀐다 */}
-        {visitChip}
-      </div>
-      {lead.status === 'CANCELED' && (
-        <div className={s.offline}>
-          {t('plan.canceledNote')}:{' '}
-          {[lead.cancelKind, lead.cancelReason].filter(Boolean).join(' · ')}
+          {visitChip}
         </div>
-      )}
+        {lead.status === 'CANCELED' && (
+          <div className={s.offline}>
+            {t('plan.canceledNote')}:{' '}
+            {[lead.cancelKind, lead.cancelReason].filter(Boolean).join(' · ')}
+          </div>
+        )}
 
-      {/* 상담 때 받은 요청·업체 특이사항 — 폰은 기본정보 맨 아래에 */}
-      {requests && <div className={headClass}>{requests}</div>}
-      {est && (
-        <MemoFab
-          key={est.id}
-          estimateId={est.id}
-          memo={est.memo}
-          canEdit={can('ESTIMATE.UPDATE')}
-          onSaved={(memo) => setEst((e) => e && { ...e, memo })}
-        />
-      )}
-
-      <section className={`${s.estimate} ${s.withMemoFab}`}>
-        {est?.estimateForm === 'B2B' ? (
-          // 기업이전 — 옛 '기업이전 견적서'와 같은 3단계(기본정보·물품정보·산출내역서)
-          <CorpEstimate
+        {/* 상담 때 받은 요청·업체 특이사항 — 폰은 기본정보 맨 아래에 */}
+        {requests && <div className={headClass}>{requests}</div>}
+        {est && (
+          <MemoFab
+            key={est.id}
             estimateId={est.id}
-            canEdit={canEdit}
-            priceLocked={!!signedLock}
-            panelClassName={s.estimatePanel}
-            basicTop={phoneVisit}
-            extra={{ basic: phoneRequests, cost: docActions }}
-            onSaved={() => {
-              void loadEstimate();
-              void loadLead().catch(() => undefined);
-            }}
+            memo={est.memo}
+            canEdit={can('ESTIMATE.UPDATE')}
+            onSaved={(memo) => setEst((e) => e && { ...e, memo })}
           />
-        ) : est ? (
-          <>
-            <StepTabs
-              steps={STEPS}
-              value={tab}
-              onChange={(k) => auto.move(k, setTab)}
-              dirty={dirty}
+        )}
+
+        <section className={`${s.estimate} ${s.withMemoFab}`}>
+          {est?.estimateForm === 'B2B' ? (
+            // 기업이전 — 옛 '기업이전 견적서'와 같은 3단계(기본정보·물품정보·산출내역서)
+            <CorpEstimate
+              estimateId={est.id}
+              canEdit={canEdit}
+              priceLocked={!!signedLock}
+              panelClassName={s.estimatePanel}
+              basicTop={phoneVisit}
+              extra={{ basic: phoneRequests, cost: docActions }}
+              onSaved={() => {
+                void loadEstimate();
+                void loadLead().catch(() => undefined);
+              }}
             />
-            <div className={s.estimateBody}>
-              <div className={s.estimatePanel} hidden={tab !== 'basic'}>
-                {phoneVisit}
-                <BasicTab {...tabProps} onDirtyChange={dirtyHandlers.basic} />
-                {phoneRequests}
+          ) : est ? (
+            <>
+              <StepTabs
+                steps={STEPS}
+                value={tab}
+                onChange={(k) => auto.move(k, setTab)}
+                dirty={dirty}
+              />
+              <div className={s.estimateBody}>
+                <div className={s.estimatePanel} hidden={tab !== 'basic'}>
+                  {phoneVisit}
+                  <BasicTab {...tabProps} onDirtyChange={dirtyHandlers.basic} />
+                  {phoneRequests}
+                </div>
+                <div className={s.estimatePanel} hidden={tab !== 'items'}>
+                  <ItemsTab {...tabProps} unitPref={unitPref} onDirtyChange={dirtyHandlers.items} />
+                </div>
+                <div className={s.estimatePanel} hidden={tab !== 'options'}>
+                  <OptionsTab
+                    {...tabProps}
+                    priceLocked={!!signedLock}
+                    onDirtyChange={dirtyHandlers.options}
+                  />
+                </div>
+                <div className={s.estimatePanel} hidden={tab !== 'summary'}>
+                  <SummaryTab {...priceProps} onDirtyChange={dirtyHandlers.summary} />
+                  {docActions}
+                </div>
               </div>
-              <div className={s.estimatePanel} hidden={tab !== 'items'}>
-                <ItemsTab {...tabProps} unitPref={unitPref} onDirtyChange={dirtyHandlers.items} />
-              </div>
-              <div className={s.estimatePanel} hidden={tab !== 'options'}>
-                <OptionsTab
-                  {...tabProps}
-                  priceLocked={!!signedLock}
-                  onDirtyChange={dirtyHandlers.options}
-                />
-              </div>
-              <div className={s.estimatePanel} hidden={tab !== 'summary'}>
-                <SummaryTab {...priceProps} onDirtyChange={dirtyHandlers.summary} />
-                {docActions}
-              </div>
+            </>
+          ) : oldOnly ? (
+            <div className={s.muted} style={{ padding: 16 }}>
+              {t('oldcs.fieldNoEstimate')}
             </div>
-          </>
-        ) : oldOnly ? (
-          <div className={s.muted} style={{ padding: 16 }}>
-            {t('oldcs.fieldNoEstimate')}
-          </div>
-        ) : estError ? (
-          <div className={s.empty}>
-            <div className={s.emptyTitle}>{t('plan.estimateOpenFailed')}</div>
-            <div className={s.muted}>{estError}</div>
-            <button
-              type="button"
-              className={`${s.btn} ${s.btnPrimary}`}
-              onClick={() => void loadEstimate()}
-            >
-              {t('plan.retry')}
-            </button>
-          </div>
-        ) : (
-          waiting
-        )}
-        {(est || oldOnly || estError) && (
-          <div style={{ marginTop: 14 }}>
-            <LegacyRecord leadId={lead.id} />
-          </div>
-        )}
-      </section>
+          ) : estError ? (
+            <div className={s.empty}>
+              <div className={s.emptyTitle}>{t('plan.estimateOpenFailed')}</div>
+              <div className={s.muted}>{estError}</div>
+              <button
+                type="button"
+                className={`${s.btn} ${s.btnPrimary}`}
+                onClick={() => void loadEstimate()}
+              >
+                {t('plan.retry')}
+              </button>
+            </div>
+          ) : (
+            waiting
+          )}
+          {(est || oldOnly || estError) && (
+            <div style={{ marginTop: 14 }}>
+              <LegacyRecord leadId={lead.id} />
+            </div>
+          )}
+        </section>
+      </div>
 
       {visitOpen && (
         <VisitSheet
@@ -500,27 +517,51 @@ export default function PlannerLeadDetail() {
           }}
         />
       )}
-      {est && docOpen && (
+      {est && docPath && (
         <DocPreview
-          path={`/estimates/${est.id}/document`}
+          path={`/estimates/${est.id}${docPath}`}
           title={t('plan.viewDoc')}
           date={lead.visitDate ?? lead.receivedDate}
-          fileName={[t('plan.docFile'), lead.customerName, est.estimateNo]
+          fileName={[
+            t(est.meta.contractNo ? 'plan.ct.docFile' : 'plan.docFile'),
+            lead.customerName,
+            est.estimateNo,
+          ]
             .filter(Boolean)
             .join('_')}
-          onClose={() => setDocOpen(false)}
+          onClose={() => setDocPath(null)}
         />
       )}
-      {est && (
-        <SendEstimateModal
-          open={sendOpen}
-          onClose={() => setSendOpen(false)}
+      {est && panel === 'make' && (
+        <ContractMaker
           data={est}
-          dirty={anyDirty}
-          onSent={() => {
+          customerName={lead.customerName ?? ''}
+          canEdit={canEdit}
+          onClose={() => setPanel(null)}
+          onUploaded={() => {
+            setPanel(null);
             void loadEstimate();
             void loadLead().catch(() => undefined);
           }}
+        />
+      )}
+      {est && panel === 'paper' && (
+        <PaperSheet
+          estimateId={est.id}
+          canEdit={canEdit}
+          onClose={() => setPanel(null)}
+          onChange={() => void oldDocs.reload()}
+        />
+      )}
+      {panel === 'old' && oldDocs.docs && (
+        <OldDocsSheet
+          docs={oldDocs.docs}
+          onClose={() => setPanel(null)}
+          onOpen={(path) => {
+            setPanel(null);
+            setDocPath(path);
+          }}
+          onPaper={() => setPanel('paper')}
         />
       )}
       <ConfirmModal

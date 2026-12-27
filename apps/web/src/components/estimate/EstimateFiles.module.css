@@ -118,3 +118,21 @@
   background: var(--ark-color-primary-500);
   color: #fff;
 }
+
+/* 사진 크게 보기 — 아무 데나 누르면 닫힌다 */
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  border: none;
+  background: rgb(0 0 0 / 0.88);
+  cursor: zoom-out;
+}
+.viewer img {
+  max-width: 100%;
+  max-height: calc(100dvh - 24px);
+  object-fit: contain;
+}

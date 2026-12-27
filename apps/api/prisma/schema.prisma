@@ -2829,7 +2829,7 @@ model EstimateFile {
   id               String   @id @default(uuid()) @db.Uuid
   estimateId       String   @map("estimate_id") @db.Uuid
   estimate         Estimate @relation(fields: [estimateId], references: [id], onDelete: Cascade)
-  kind             String // SHEET(견적서) | PHOTO(현장 사진) | ETC(기타)
+  kind             String // SHEET(견적서) | PHOTO(현장 사진) | ETC(기타) | PAPER(종이 계약서 사진)
   fileName         String   @map("file_name")
   mediaType        String   @map("media_type")
   size             Int

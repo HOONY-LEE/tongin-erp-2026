@@ -1,5 +1,9 @@
 /* 견적서 미리보기 — 화면 전체 */
 .view {
+  /* 화면 뿌리 밖에 뜨므로 테마 값을 여기서 다시 정한다 */
+  --pl-brand: var(--ark-color-primary-500);
+  --pl-line: var(--ark-color-gray-200);
+  --pl-touch: 52px;
   position: fixed;
   inset: 0;
   z-index: 70;
@@ -161,4 +165,158 @@
   .date {
     display: none;
   }
+}
+
+/* ── 계약서 만들기 — PDF 단추·서명 자리·업로드 단추 ── */
+.pdf {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 42px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 999px;
+  background: #f3f4f6;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.paper {
+  position: relative;
+}
+.signSpot {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 2px dashed var(--pl-brand, #ef7b2b);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--pl-brand, #ef7b2b) 16%, transparent);
+  color: var(--pl-brand, #ef7b2b);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.signSpot span {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fff;
+  white-space: nowrap;
+}
+/* 서명한 뒤 — 서명이 보이게 옅게 */
+.signSpot[data-signed] {
+  background: color-mix(in srgb, var(--pl-brand, #ef7b2b) 7%, transparent);
+}
+.floatRow {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  height: 0;
+}
+.signFab {
+  position: absolute;
+  bottom: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 0 22px;
+  border: none;
+  border-radius: 999px;
+  background: var(--pl-brand, #ef7b2b);
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 6px 20px rgb(15 23 42 / 0.24);
+  cursor: pointer;
+}
+.foot {
+  flex: none;
+  padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid #e5e7eb;
+  background: #fff;
+}
+.foot p {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+.foot button {
+  width: 100%;
+}
+/* 고객 서명 — 화면 전체 */
+.signPage {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  background: var(--ark-color-bg);
+  color: var(--ark-color-text);
+}
+.signPage h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+.signBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(640px, 100%);
+  margin: 0 auto;
+  padding: 18px 16px;
+}
+.signBody label > span:first-child {
+  font-weight: 700;
+}
+.signName {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 15px;
+}
+.notice {
+  margin: 0;
+  color: var(--ark-color-text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.had {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--ark-color-border);
+  border-radius: 12px;
+  background: #fff;
+  color: #1c1d21;
+}
+.had img {
+  max-width: 100%;
+  height: 130px;
+  object-fit: contain;
+}
+.signFoot {
+  display: flex;
+  gap: 8px;
+  flex: none;
+  width: min(640px, 100%);
+  margin: 0 auto;
+  padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+.signFoot button {
+  flex: 1;
 }
