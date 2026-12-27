@@ -27,6 +27,35 @@ html[data-app='planner'] [role='combobox'][data-state='open'] {
   box-shadow: 0 0 0 1px var(--focus-ring) !important;
 }
 
+/* 드롭다운 펼침 목록(태블릿·PC) — 메뉴·폰 목록과 같은 회색 강조, 입력칸과 맞는 큰 줄 */
+html[data-app='planner'] [role='listbox'] [role='option'][data-radix-collection-item] {
+  min-height: var(--fd-control-h);
+  border-radius: 10px;
+  font-size: var(--fd-control-fs);
+  color: var(--ark-color-text);
+}
+html[data-app='planner'] [role='listbox'] [role='option'][data-radix-collection-item]:hover,
+html[data-app='planner']
+  [role='listbox']
+  [role='option'][data-radix-collection-item][data-highlighted],
+html[data-app='planner']
+  [role='listbox']
+  [role='option'][data-radix-collection-item][data-state='checked'] {
+  background-color: var(--ark-color-bg-muted);
+  color: var(--ark-color-text);
+}
+html[data-app='planner']
+  [role='listbox']
+  [role='option'][data-radix-collection-item][data-state='checked'] {
+  font-weight: 700;
+}
+html[data-app='planner']
+  [role='listbox']
+  [role='option'][data-radix-collection-item][data-state='checked']
+  > span[aria-hidden] {
+  color: var(--ark-color-primary-500);
+}
+
 /* 날짜 칸 — './ui' 것이든 works 공용 화면(견적 기본정보 등) 안의 것이든 모두 같은 높이 */
 html[data-app='planner'] .date-picker__trigger {
   height: var(--fd-control-h);

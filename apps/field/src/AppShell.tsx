@@ -1,16 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useNavigate } from 'react-router-dom';
-import {
-  ChevronLeft,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Settings,
-  type LucideIcon,
-} from 'lucide-react';
-import { useAuth } from '@web/auth/AuthContext';
+import { ChevronLeft, PanelLeftClose, PanelLeftOpen, type LucideIcon } from 'lucide-react';
 import { ErrorBoundary } from '@web/components/ErrorBoundary';
 import { AppSettings } from './AppSettings';
+import { ProfileMenu } from './ProfileMenu';
 import { PORTRAIT_Q, SIDEBAR_Q, useMediaQuery } from './ui/useMediaQuery';
 import s from './planner.module.css';
 
@@ -26,7 +20,7 @@ export interface ShellTab {
 /**
  * 통인 FIELD 화면 틀 — 플래너·현장 작업팀이 같이 쓴다.
  * 태블릿(가로·세로)은 왼쪽 사이드바.
- * 폰은 위쪽 줄(왼쪽 둥근 뒤로 · 가운데 메뉴 이름 · 오른쪽 둥근 설정, 스크롤하면 같이 올라감)과
+ * 폰은 위쪽 줄(왼쪽 둥근 뒤로 · 가운데 메뉴 이름 · 오른쪽 내 프로필(설정·로그아웃 메뉴), 스크롤하면 같이 올라감)과
  * 아래에 떠 있는 알약 모양 메뉴바(아이콘 + 아래 이름, 지금 화면은 회색 알약으로 표시).
  * 가로는 사이드바가 늘 보이고 아이콘 막대로 접을 수 있다(접힘 상태 기억).
  * 세로는 얇은 머리줄만 있고, 왼쪽 단추를 누르면 사이드바가 본문 위에 겹쳐 뜬다(메뉴를 고르거나 바깥을 누르면 닫힘).
@@ -46,7 +40,6 @@ export function AppShell({
   headerExtra?: ReactNode;
 }) {
   const { t } = useTranslation();
-  const { user } = useAuth();
   const navigate = useNavigate();
   const [settings, setSettings] = useState(false);
   const [online, setOnline] = useState(() => navigator.onLine);
@@ -62,7 +55,6 @@ export function AppShell({
     };
   }, []);
 
-  const name = user?.employeeName ?? user?.loginId ?? '';
   const sidebar = useMediaQuery(SIDEBAR_Q);
   const portrait = useMediaQuery(PORTRAIT_Q);
   // 가로: 접힘 여부를 기억 / 세로: 늘 접혀 있고 잠깐 펼친다
@@ -88,19 +80,7 @@ export function AppShell({
       <img className={s.brandLogo} src="/brand/tongin-logo-color.png" alt="" />
     </button>
   );
-  const me = (
-    <button
-      type="button"
-      className={s.me}
-      onClick={() => setSettings(true)}
-      aria-label={`${name} — ${t('plan.nav.settings')}`}
-    >
-      <span className={s.avatar}>{name.slice(0, 1)}</span>
-      <span className={s.meName}>
-        {name} {t('plan.helloSuffix')}
-      </span>
-    </button>
-  );
+  const me = <ProfileMenu onSettings={() => setSettings(true)} />;
 
   return (
     <div
@@ -168,7 +148,7 @@ export function AppShell({
       ) : null}
 
       {!sidebar && (
-        /* 폰 — 위쪽 줄: 뒤로 · 메뉴 이름 · 설정 */
+        /* 폰 — 위쪽 줄: 뒤로 · 메뉴 이름 · 내 프로필 */
         <div className={s.phoneTop}>
           {back ? (
             <button
@@ -183,14 +163,7 @@ export function AppShell({
             <span className={s.roundSlot} />
           )}
           <h1 className={s.phoneTitle}>{tabs.find((tab) => tab.key === current)?.label}</h1>
-          <button
-            type="button"
-            className={s.roundBtn}
-            onClick={() => setSettings(true)}
-            aria-label={t('plan.nav.settings')}
-          >
-            <Settings size={24} />
-          </button>
+          <ProfileMenu round onSettings={() => setSettings(true)} />
           {headerExtra && <div className={s.phoneExtra}>{headerExtra}</div>}
         </div>
       )}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Combobox, Input, Modal, Select, Textarea } from '@sunghoon_lee/akron-ui';
+import { Combobox, Input, Modal, Textarea } from '@sunghoon_lee/akron-ui';
+import { Select } from '../ui/Select';
 import { formatPhone } from '@tongin/shared';
 import { api, ApiError, cachedApi } from '../../lib/api';
 import { Button, SegmentedControl, useToast } from '../ui';

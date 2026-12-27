@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import { Button, Combobox, Input, Modal, Select, Textarea, useToast } from '@sunghoon_lee/akron-ui';
+import { Button, Combobox, Input, Modal, Textarea, useToast } from '@sunghoon_lee/akron-ui';
+import { Select } from './Select';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
 import type { FormField } from './types';

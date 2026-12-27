@@ -303,3 +303,32 @@
   border-radius: 50%;
   background: var(--ark-color-warning-600, #ea580c);
 }
+
+/* 폰 — 기기 날짜 창을 여는 투명 입력(칸을 그대로 덮는다). 16px 미만이면 아이폰이 화면을 확대한다 */
+.native {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  font-size: 16px;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+.native:focus-visible {
+  outline: none;
+}
+.trigger:has(+ .native:focus) {
+  border-color: var(--focus-ring, #111827) !important;
+  box-shadow: 0 0 0 1px var(--focus-ring, #111827);
+}
+.sonTag {
+  margin-left: 8px;
+  color: var(--ark-color-warning-600, #ea580c);
+  font-size: calc(12px * var(--font-scale, 1));
+  font-weight: 600;
+}

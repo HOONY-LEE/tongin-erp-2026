@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Input, Select } from '@sunghoon_lee/akron-ui';
+import { Input } from '@sunghoon_lee/akron-ui';
+import { Select } from '../components/ui/Select';
 import {
   AlignLeft,
   ChevronDown,
