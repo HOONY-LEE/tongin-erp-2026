@@ -1,7 +1,7 @@
 import { IsDateString, IsIn, IsNumber, IsOptional, IsUUID, Min } from 'class-validator';
 
 export class CreateContractDto {
-  @IsUUID()
+  @IsUUID('loose')
   estimateId!: string;
 
   @IsOptional()

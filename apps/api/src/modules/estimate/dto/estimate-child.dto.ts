@@ -30,11 +30,11 @@ export class CreateZoneDto {
 
 export class CreateLineDto {
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   zoneId?: string;
 
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   cbmItemId?: string; // 있으면 품목사전에서 단위CBM·명칭 채움
 
   @IsOptional()
@@ -64,7 +64,7 @@ export class CreateLineDto {
 
 export class CreateAddonDto {
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   addonServiceId?: string; // 카탈로그에서 고른 경우. 자유 입력(기타서비스)이면 생략
 
   @IsOptional()

@@ -12,7 +12,7 @@ class IssueStatementDto {
 
   @IsOptional()
   @IsArray()
-  @IsUUID('all', { each: true })
+  @IsUUID('loose', { each: true })
   orgUnitIds?: string[];
 
   @IsOptional()

@@ -20,7 +20,7 @@ export class CreateCommissionRuleDto {
   name!: string;
 
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   orgUnitId?: string;
 
   @IsOptional()

@@ -495,7 +495,11 @@ export class EmployeeService {
 
   async remove(id: string) {
     await this.findOne(id);
-    const row = await this.prisma.employee.delete({ where: { id } });
+    // 직원을 지우면 그 사람 계정도 못 쓰게 끈다 — 계정만 남아 계속 로그인되는 일을 막는다
+    const [, row] = await this.prisma.$transaction([
+      this.prisma.appUser.updateMany({ where: { employeeId: id }, data: { isActive: false } }),
+      this.prisma.employee.delete({ where: { id } }),
+    ]);
     this.principals.invalidateAll();
     return row;
   }

@@ -73,12 +73,12 @@ class TemplateDto {
 class AssignDto {
   @IsArray()
   @ArrayMaxSize(200)
-  @IsUUID('all', { each: true })
+  @IsUUID('loose', { each: true })
   roleIds!: string[];
 
   @IsArray()
   @ArrayMaxSize(2000)
-  @IsUUID('all', { each: true })
+  @IsUUID('loose', { each: true })
   userIds!: string[];
 }
 

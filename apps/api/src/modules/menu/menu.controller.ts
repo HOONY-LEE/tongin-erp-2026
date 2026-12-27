@@ -46,7 +46,7 @@ class TargetDto {
   @IsIn(['ORG', 'ROLE', 'POSITION', 'USER'])
   kind!: MenuTargetKind;
 
-  @IsUUID()
+  @IsUUID('loose')
   targetId!: string;
 }
 

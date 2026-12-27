@@ -23,11 +23,11 @@ import type { AuthPrincipal } from '@tongin/shared';
 import { AccessLog } from '../../audit/access-log';
 
 class TossLeadDto {
-  @IsUUID() orgUnitId!: string;
+  @IsUUID('loose') orgUnitId!: string;
 }
 
 class AssignPlannerDto {
-  @IsUUID() employeeId!: string;
+  @IsUUID('loose') employeeId!: string;
 }
 
 @Controller('leads')

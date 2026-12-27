@@ -24,7 +24,7 @@ export class CreateCustomerDto extends SingleAddressDto {
   status?: string;
 
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   ownerOrgId?: string;
 
   /** 문자 수신거부 */

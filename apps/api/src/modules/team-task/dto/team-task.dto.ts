@@ -26,18 +26,18 @@ export class CreateTeamTaskDto {
   /** 맡은 팀(조직) — 비우면 개인 업무(담당·요청·만든 사람만 봄). 담당자 소속과 상관없다 */
   @IsOptional()
   @ValidateIf((_, v) => v !== null && v !== '')
-  @IsUUID()
+  @IsUUID('loose')
   teamOrgId?: string | null;
 
   @IsOptional()
   @ValidateIf((_, v) => v !== null && v !== '')
-  @IsUUID()
+  @IsUUID('loose')
   assigneeEmpId?: string | null;
 
   /** 다른 팀이 요청해 올린 일이면 요청한 사람 */
   @IsOptional()
   @ValidateIf((_, v) => v !== null && v !== '')
-  @IsUUID()
+  @IsUUID('loose')
   requesterEmpId?: string | null;
 
   @IsOptional()
@@ -48,7 +48,7 @@ export class CreateTeamTaskDto {
   /** 업무분장 항목(어느 맡은 일의 하나인지) */
   @IsOptional()
   @ValidateIf((_, v) => v !== null && v !== '')
-  @IsUUID()
+  @IsUUID('loose')
   dutyId?: string | null;
 
   @IsOptional()
@@ -76,7 +76,7 @@ export class CreateTeamTaskCommentDto {
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(20)
-  @IsUUID('all', { each: true })
+  @IsUUID('loose', { each: true })
   mentionEmpIds?: string[];
 }
 
@@ -84,7 +84,7 @@ export class CreateTeamTaskCommentDto {
 export class AssignTeamTaskDto {
   @IsOptional()
   @ValidateIf((_, v) => v !== null && v !== '')
-  @IsUUID()
+  @IsUUID('loose')
   assigneeEmpId?: string | null;
 
   @IsOptional()

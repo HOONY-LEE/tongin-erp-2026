@@ -60,7 +60,7 @@ export class SaveCorpBasicDto {
 }
 
 class CorpItemDto {
-  @IsOptional() @IsUUID() b2bItemId?: string | null;
+  @IsOptional() @IsUUID('loose') b2bItemId?: string | null;
   @IsString() @MaxLength(40) category!: string;
   @IsString() @MaxLength(100) name!: string;
   @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(1000) unitCbm!: number;

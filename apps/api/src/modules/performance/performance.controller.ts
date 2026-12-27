@@ -44,7 +44,7 @@ import { KpiService } from './kpi.service';
 
 class DutyDto {
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   orgUnitId?: string;
 
   @IsOptional()
@@ -60,12 +60,12 @@ class DutyDto {
 
   @IsOptional()
   @ValidateIf((_, v) => v !== null && v !== '')
-  @IsUUID()
+  @IsUUID('loose')
   ownerEmpId?: string | null;
 
   @IsOptional()
   @ValidateIf((_, v) => v !== null && v !== '')
-  @IsUUID()
+  @IsUUID('loose')
   backupEmpId?: string | null;
 
   @IsOptional()
@@ -129,7 +129,7 @@ class KpiSaveDto {
   @IsIn(KPI_SCOPES)
   scope!: KpiScope;
 
-  @IsUUID()
+  @IsUUID('loose')
   scopeId!: string;
 
   @Matches(/^\d{4}-Q[1-4]$/)
@@ -159,7 +159,7 @@ class KpiBulkDto {
 
   @IsArray()
   @ArrayMaxSize(1000)
-  @IsUUID('all', { each: true })
+  @IsUUID('loose', { each: true })
   scopeIds!: string[];
 
   @Matches(/^\d{4}-Q[1-4]$/)
@@ -183,7 +183,7 @@ class KpiBulkResetDto {
 
   @IsArray()
   @ArrayMaxSize(1000)
-  @IsUUID('all', { each: true })
+  @IsUUID('loose', { each: true })
   scopeIds!: string[];
 
   @Matches(/^\d{4}-Q[1-4]$/)

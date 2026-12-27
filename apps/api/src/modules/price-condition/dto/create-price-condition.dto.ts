@@ -12,7 +12,7 @@ import { DISCOUNT_TYPES, type DiscountType } from '@tongin/shared';
 
 export class CreatePriceConditionDto {
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   partnerId?: string;
 
   @IsString()

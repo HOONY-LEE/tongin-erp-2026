@@ -28,13 +28,13 @@ export class AccountEmployeeDto {
   @MaxLength(100)
   name!: string;
 
-  @IsUUID()
+  @IsUUID('loose')
   orgUnitId!: string;
 
   /** 직책 — 비우려면 null */
   @IsOptional()
   @ValidateIf((_, v) => v !== null)
-  @IsUUID()
+  @IsUUID('loose')
   positionId?: string | null;
 
   @IsOptional()
@@ -76,11 +76,11 @@ export class CreateAccountDto {
 
   /** (예전 화면) 권한 그룹 하나 */
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   roleId?: string;
 
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   orgScopeId?: string; // 데이터범위가 ORG일 때 대상 조직
 
   @IsOptional()
@@ -94,7 +94,7 @@ export class CreateAccountDto {
   employee?: AccountEmployeeDto;
 
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   employeeId?: string; // (예전 화면) 이미 있는 직원 연결
 }
 
@@ -108,7 +108,7 @@ export class UpdateAccountDto {
 export class AccountIdsDto {
   @IsArray()
   @ArrayMaxSize(40)
-  @IsUUID('all', { each: true })
+  @IsUUID('loose', { each: true })
   ids!: string[];
 }
 
@@ -130,7 +130,7 @@ export class SetAccountRolesDto {
 
 export class SetAccountEmployeeDto {
   @ValidateIf((_, v) => v !== null)
-  @IsUUID()
+  @IsUUID('loose')
   employeeId!: string | null;
 }
 

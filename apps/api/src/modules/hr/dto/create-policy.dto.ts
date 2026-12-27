@@ -41,7 +41,7 @@ export class CreatePolicyDto {
   value!: number; // rate(0.015) 또는 단위당 정액(30000)
 
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   orgScopeId?: string;
 
   @IsOptional()

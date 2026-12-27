@@ -8,7 +8,7 @@ import { TossHolderService } from './lead-toss.service';
 class SetHoldersDto {
   @IsArray()
   @ArrayMaxSize(50)
-  @IsUUID('all', { each: true })
+  @IsUUID('loose', { each: true })
   employeeIds!: string[];
 }
 

@@ -14,7 +14,7 @@ export class CreateMovementDto {
   adjustIncrease?: boolean;
 
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   orgUnitId?: string; // 창고/지점
 
   @IsOptional()

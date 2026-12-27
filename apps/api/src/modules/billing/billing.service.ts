@@ -223,6 +223,16 @@ export class BillingService {
       throw new BadRequestException('발행(ISSUED)된 청구서만 수금 가능합니다.');
     if (inv.status === 'CANCELED') throw new BadRequestException('취소된 청구서입니다.');
 
+    // 청구한 돈보다 더 받은 것으로 적히면 미수금이 마이너스가 된다
+    const before = inv.receipts.reduce((s, r) => s + Number(r.amount), 0);
+    const left = Number(inv.amount) - before;
+    if (dto.amount > left) {
+      throw new BadRequestException(
+        left <= 0
+          ? '이미 다 받은 청구서입니다.'
+          : `남은 금액(${left.toLocaleString('ko-KR')}원)보다 많이 넣을 수 없습니다.`,
+      );
+    }
     const receipt = await this.prisma.invoiceReceipt.create({
       data: { invoiceId, amount: dto.amount, method: dto.method ?? 'TRANSFER', memo: dto.memo },
     });

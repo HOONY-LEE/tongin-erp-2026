@@ -17,7 +17,7 @@ import {
 } from '@tongin/shared';
 
 export class CreateBranchCaseDto {
-  @IsUUID()
+  @IsUUID('loose')
   branchId!: string;
 
   @IsIn(BRANCH_CASE_KIND)
@@ -44,7 +44,7 @@ export class CreateBranchCaseDto {
   dueDate?: string | null;
 
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   assigneeEmpId?: string | null;
 
   /** 보험금·합의금·위약금 등 */

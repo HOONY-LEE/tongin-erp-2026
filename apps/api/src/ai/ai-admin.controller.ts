@@ -123,7 +123,7 @@ class SavePolicyDto {
 
 /** 사용자 권한 표에서 체크한 것 — 켠/끈 결과만 보낸다(그룹과 같으면 서버가 '그룹 따름'으로 되돌림) */
 class AccessChangeDto {
-  @IsUUID()
+  @IsUUID('loose')
   userId!: string;
 
   @IsOptional()

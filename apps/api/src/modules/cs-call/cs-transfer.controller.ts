@@ -20,9 +20,9 @@ import { PrismaService } from '../../prisma/prisma.service';
 const digits = (s: string) => s.replace(/\D/g, '');
 
 class TargetDto {
-  @IsOptional() @IsUUID() id?: string;
+  @IsOptional() @IsUUID('loose') id?: string;
   /** 내선 주인(직원) — 새로 등록할 때는 필수, 이름·직책·부서는 직원 정보를 따른다 */
-  @IsOptional() @IsUUID() employeeId?: string;
+  @IsOptional() @IsUUID('loose') employeeId?: string;
   /** 직원과 잇지 않은 옛 내선만 */
   @IsOptional() @IsString() @MaxLength(40) label?: string;
   @IsOptional() @IsString() @MaxLength(40) dept?: string;

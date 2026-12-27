@@ -121,14 +121,14 @@ export class CreateCampaignDto {
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(20000)
-  @IsUUID('all', { each: true })
+  @IsUUID('loose', { each: true })
   customerIds?: string[];
 
   /** 받는 직원 — 재직 중·번호 있는 직원만, 이름·번호는 직원 원장에서 */
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(2000)
-  @IsUUID('all', { each: true })
+  @IsUUID('loose', { each: true })
   employeeIds?: string[];
 
   /** 직접 입력한 받는 사람(시연 번호 등) */
@@ -164,7 +164,7 @@ export class AudienceQueryDto {
   @IsOptional() @IsDateString() receivedTo?: string;
   @IsOptional() @IsArray() @IsString({ each: true }) leadStatuses?: string[];
   @IsOptional() @IsArray() @IsString({ each: true }) grades?: string[];
-  @IsOptional() @IsUUID() orgUnitId?: string;
+  @IsOptional() @IsUUID('loose') orgUnitId?: string;
   @IsOptional() @IsInt() @Min(0) excludeRecentDays?: number;
   @IsOptional() @IsInt() @Min(1) page?: number;
   @IsOptional() @IsInt() @Min(1) pageSize?: number;
@@ -172,6 +172,6 @@ export class AudienceQueryDto {
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(20000)
-  @IsUUID('all', { each: true })
+  @IsUUID('loose', { each: true })
   ids?: string[];
 }

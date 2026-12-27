@@ -28,7 +28,7 @@ import { MoveAddressDto } from '../../../common/dto/address-fields.dto';
 /** 1. 기본정보 — 이사종류·주소·상담일·이사일. 주소·날짜는 접수(lead)에도 같이 반영된다. */
 export class SaveBasicDto extends MoveAddressDto {
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   productId?: string;
 
   @IsOptional()
@@ -45,7 +45,7 @@ export class SaveBasicDto extends MoveAddressDto {
 export class ItemLineInput {
   /** 이사물품 사전의 물품(직접 적은 물품이면 생략) */
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   cbmItemId?: string;
 
   @IsString()
@@ -125,7 +125,7 @@ export class SaveItemsDto {
 }
 
 export class OptionInput {
-  @IsUUID()
+  @IsUUID('loose')
   addonServiceId!: string; // 상품관리 '옵션' 카탈로그 행
 
   @IsOptional()

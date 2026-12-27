@@ -12,7 +12,7 @@ import {
 import { BUNDLE_ROLES, type BundleRole } from '@tongin/shared';
 
 export class BundleItemInput {
-  @IsUUID()
+  @IsUUID('loose')
   addonServiceId!: string;
 
   @IsIn(BUNDLE_ROLES)

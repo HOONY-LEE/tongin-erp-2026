@@ -12,7 +12,7 @@ import {
 } from 'class-validator';
 
 export class MaterialOrderLineInput {
-  @IsUUID()
+  @IsUUID('loose')
   materialId!: string;
 
   @IsInt()
@@ -22,7 +22,7 @@ export class MaterialOrderLineInput {
 
 /** MM-02: 가맹점 발주 생성 — 발주 지점 + 자재 라인(최소 1건). */
 export class CreateMaterialOrderDto {
-  @IsUUID()
+  @IsUUID('loose')
   orgUnitId!: string;
 
   @IsOptional()

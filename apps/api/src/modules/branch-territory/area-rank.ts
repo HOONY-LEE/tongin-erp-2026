@@ -200,8 +200,8 @@ export class AreaRankService {
 }
 
 class AreaRankItemDto {
-  @IsOptional() @IsUUID() orgUnitId?: string | null;
-  @IsOptional() @IsUUID() employeeId?: string | null;
+  @IsOptional() @IsUUID('loose') orgUnitId?: string | null;
+  @IsOptional() @IsUUID('loose') employeeId?: string | null;
 }
 class AreaRankGroupDto {
   @IsString() @MaxLength(40) dong!: string;

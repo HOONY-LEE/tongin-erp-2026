@@ -75,7 +75,7 @@ export class CreatePositionDto {
   name!: string;
 
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   defaultRoleId?: string | null;
 }
 
@@ -87,7 +87,7 @@ export class UpdatePositionDto {
   name?: string;
 
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   defaultRoleId?: string | null;
 
   @IsOptional()
@@ -98,20 +98,20 @@ export class UpdatePositionDto {
 export class ReorderDto {
   @IsArray()
   @ArrayMaxSize(500)
-  @IsUUID('all', { each: true })
+  @IsUUID('loose', { each: true })
   ids!: string[];
 }
 
 /** 계정에 주는 권한 그룹 한 줄 — 그룹 + 데이터 범위(+ 범위가 조직이면 대상 조직) */
 export class RoleAssignmentDto {
-  @IsUUID()
+  @IsUUID('loose')
   roleId!: string;
 
   @IsIn(DATA_SCOPES)
   dataScope!: DataScope;
 
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   orgScopeId?: string | null;
 }
 

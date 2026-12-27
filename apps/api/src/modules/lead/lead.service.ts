@@ -762,6 +762,8 @@ export class LeadService {
           '작업이 진행 중인 접수는 취소할 수 없습니다. 작업을 먼저 마치거나 작업팀에 확인해 주세요.',
         );
       }
+      const now = await tx.lead.findUnique({ where: { id }, select: { status: true } });
+      if (now?.status === 'CANCELED') throw new BadRequestException('이미 취소된 접수입니다.');
       const result = await this.transitionInTx(tx, id, 'CANCELED');
       const updated = await tx.lead.update({
         where: { id },

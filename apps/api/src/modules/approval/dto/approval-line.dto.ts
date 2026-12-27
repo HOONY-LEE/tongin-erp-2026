@@ -50,7 +50,7 @@ export class ApprovalLineEntryDto {
   @IsIn(KINDS)
   kind!: ApprovalStepKind;
 
-  @IsUUID()
+  @IsUUID('loose')
   employeeId!: string;
 }
 
@@ -63,11 +63,11 @@ export class ApprovalLineRuleDto {
   resolver!: ApprovalResolver;
 
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   orgUnitId?: string | null;
 
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   employeeId?: string | null;
 }
 
@@ -79,7 +79,7 @@ export class SaveLineTemplateDto {
 
   /** 비우면 전사 기본 */
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   orgUnitId?: string | null;
 
   @IsString()
@@ -177,12 +177,12 @@ export class FormAudienceDto {
 
   @IsArray()
   @ArrayMaxSize(200)
-  @IsUUID('all', { each: true })
+  @IsUUID('loose', { each: true })
   orgIds!: string[];
 
   @IsArray()
   @ArrayMaxSize(500)
-  @IsUUID('all', { each: true })
+  @IsUUID('loose', { each: true })
   employeeIds!: string[];
 }
 

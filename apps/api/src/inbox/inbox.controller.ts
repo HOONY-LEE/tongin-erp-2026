@@ -8,7 +8,7 @@ class IdsDto {
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(200)
-  @IsUUID('all', { each: true })
+  @IsUUID('loose', { each: true })
   ids?: string[];
 }
 

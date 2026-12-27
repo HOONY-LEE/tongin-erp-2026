@@ -4,11 +4,11 @@ import { MoveAddressDto } from '../../../common/dto/address-fields.dto';
 import { PhoneDigits } from '../../../common/phone';
 
 export class CreateLeadDto extends MoveAddressDto {
-  @IsUUID()
+  @IsUUID('loose')
   orgUnitId!: string; // 담당 지점(필수)
 
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   customerId?: string; // 기존(재이용) 고객 선택 시
 
   @IsOptional()
@@ -23,11 +23,11 @@ export class CreateLeadDto extends MoveAddressDto {
   customerPhone?: string;
 
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   ownerEmpId?: string;
 
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   partnerId?: string;
 
   @IsOptional()
@@ -63,6 +63,6 @@ export class CreateLeadDto extends MoveAddressDto {
 
   /** 중복 접수를 이 접수로 대체 — 먼저 들어온 그 건은 '중복 접수'로 취소하고 이 접수가 가리킨다 */
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   replaceLeadId?: string;
 }
