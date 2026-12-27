@@ -177,14 +177,11 @@
   cursor: pointer;
 }
 .spaceIcon {
-  flex: none;
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: var(--ark-color-primary-500, #f47b20);
-  color: #fff;
+  flex: none;
+  width: 24px;
+  color: var(--ark-color-text);
 }
 .spaceName {
   flex: 1;
@@ -265,76 +262,8 @@
 }
 
 /* 공간 고르기 */
-.spaceGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.spaceCard {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 14px 6px;
-  border: 1px solid var(--ark-color-border);
-  border-radius: 12px;
-  background: var(--ark-color-bg);
-  font: inherit;
-  font-weight: 600;
-  color: var(--ark-color-text);
-  cursor: pointer;
-}
-.spaceCard[data-on] {
-  border-color: var(--ark-color-primary-500, #f47b20);
-  box-shadow: 0 0 0 1px var(--ark-color-primary-500, #f47b20);
-  color: var(--ark-color-primary-600, #e06a10);
-}
 
 /* 물품 고르기 */
-.picker {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.catChip[data-on] {
-  border-color: var(--ark-color-primary-500, #f47b20);
-  background: var(--ark-color-primary-500, #f47b20);
-  color: #fff;
-}
-.pickList {
-  display: flex;
-  flex-direction: column;
-  /* 분류를 바꿔도 창 높이가 흔들리지 않게 높이를 고정 */
-  height: min(46vh, 330px);
-  overflow-y: auto;
-  border: 1px solid var(--ark-color-border);
-  border-radius: 12px;
-}
-.pickRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 46px;
-  padding: 0 14px;
-  border: none;
-  border-bottom: 1px solid var(--ark-color-border);
-  background: transparent;
-  font: inherit;
-  color: var(--ark-color-text);
-  text-align: left;
-  cursor: pointer;
-}
-.pickRow:last-child {
-  border-bottom: none;
-}
-.pickRow small {
-  color: var(--ark-color-text-secondary);
-}
-.pickRow[data-on] {
-  background: color-mix(in srgb, var(--ark-color-primary-500, #f47b20) 12%, transparent);
-  font-weight: 700;
-}
 
 /* ── 산출내역서 ── */
 .netTitle {
@@ -471,9 +400,6 @@
   }
   .stat b {
     font-size: calc(16px * var(--font-scale, 1));
-  }
-  .spaceGrid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .itemRow {
     flex-direction: column;

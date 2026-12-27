@@ -22,7 +22,7 @@ export const itemPad = (isTon: boolean): PadOptions =>
     : { kind: 'decimal', presets: [0.5, 1, 1.5, 2, 3] };
 
 /** 고르기 창 틀 — 폰은 아래에서 올라오고, 태블릿·PC는 가운데 뜬다 */
-function Sheet({
+export function Sheet({
   title,
   onClose,
   onBack,
@@ -94,7 +94,7 @@ function Sheet({
   );
 }
 
-function Tile({
+export function Tile({
   name,
   icon: Icon,
   count = 0,
@@ -123,24 +123,32 @@ function Tile({
 /** 방 추가 — 방 종류를 누르면 바로 들어가고, 없는 방은 이름을 적어 넣는다 */
 export function RoomSheet({
   rooms,
+  title,
+  placeholder,
+  iconOf = roomLook,
   onPick,
   onClose,
 }: {
   rooms: { code: string; name: string }[];
+  /** 기업이전은 '공간' — 비우면 방 추가 문구 */
+  title?: string;
+  placeholder?: string;
+  iconOf?: (code: string) => LucideIcon;
   /** code가 null이면 직접 적은 이름 */
   onPick: (code: string | null, name: string) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
   const [name, setName] = useState('');
+  const heading = title ?? t('est.roomAdd');
   return (
-    <Sheet title={t('est.roomAdd')} onClose={onClose}>
+    <Sheet title={heading} onClose={onClose}>
       <div className={p.grid}>
         {rooms.map((r) => (
           <Tile
             key={r.code}
             name={r.name}
-            icon={roomLook(r.code)}
+            icon={iconOf(r.code)}
             onPick={() => onPick(r.code, r.name)}
           />
         ))}
@@ -156,20 +164,110 @@ export function RoomSheet({
           className={p.input}
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder={t('est.roomPh')}
-          aria-label={t('est.roomNew')}
+          placeholder={placeholder ?? t('est.roomPh')}
+          aria-label={title ?? t('est.roomNew')}
           maxLength={50}
         />
-        <button
-          type="submit"
-          className={p.add}
-          disabled={!name.trim()}
-          aria-label={t('est.roomAdd')}
-        >
+        <button type="submit" className={p.add} disabled={!name.trim()} aria-label={heading}>
           <Plus size={20} />
         </button>
       </form>
     </Sheet>
+  );
+}
+
+/** 물품 적는 창의 아래 단추 — 새로 넣을 때는 추가, 넣은 것을 열었을 때는 빼기·저장 */
+export function ItemFoot({
+  formId,
+  disabled,
+  onRemove,
+}: {
+  formId: string;
+  disabled: boolean;
+  /** 이미 넣은 물품일 때만 */
+  onRemove?: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className={p.actions}>
+      {onRemove && (
+        <button type="button" className={p.takeOut} onClick={onRemove}>
+          {t('est.itemTakeOut')}
+        </button>
+      )}
+      <button type="submit" form={formId} className={p.done} disabled={disabled}>
+        {onRemove ? t('est.save') : t('est.itemPut')}
+      </button>
+    </div>
+  );
+}
+
+/** 같은 물품을 이미 넣었을 때 — 몇 번째 것을 고칠지, 하나 더 넣을지 */
+export function TwinChips({
+  twins,
+  at,
+  onPick,
+}: {
+  /** 같은 물품의 줄 번호들 */
+  twins: number[];
+  at: number | null;
+  /** null이면 하나 더 */
+  onPick: (at: number | null) => void;
+}) {
+  const { t } = useTranslation();
+  if (!twins.length) return null;
+  return (
+    <div className={p.chips}>
+      {twins.map((x, i) => (
+        <button
+          key={x}
+          type="button"
+          className={p.chip}
+          aria-pressed={at === x}
+          onClick={() => onPick(x)}
+        >
+          {t('est.itemNth', { n: i + 1 })}
+        </button>
+      ))}
+      <button
+        type="button"
+        className={p.chip}
+        aria-pressed={at === null}
+        onClick={() => onPick(null)}
+      >
+        <Plus size={16} aria-hidden /> {t('est.itemOneMore')}
+      </button>
+    </div>
+  );
+}
+
+export function HandlingPick({
+  value,
+  options,
+  onChange,
+}: {
+  value: string;
+  options: { value: string; label: string }[];
+  onChange: (v: string) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className={p.field}>
+      <span>{t('est.handling')}</span>
+      <div className={p.handlings}>
+        {options.map((h) => (
+          <button
+            key={h.value}
+            type="button"
+            className={p.chip}
+            aria-pressed={value === h.value}
+            onClick={() => onChange(h.value)}
+          >
+            {h.label}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -301,23 +399,18 @@ export function ItemSheet({
       onClose={onClose}
       onBack={back}
       footer={
-        <div className={p.actions}>
-          {at !== null && (
-            <button
-              type="button"
-              className={p.takeOut}
-              onClick={() => {
-                onRemove(at);
-                back();
-              }}
-            >
-              {t('est.itemTakeOut')}
-            </button>
-          )}
-          <button type="submit" form={`${listId}-form`} className={p.done} disabled={!name}>
-            {at === null ? t('est.itemPut') : t('est.save')}
-          </button>
-        </div>
+        <ItemFoot
+          formId={`${listId}-form`}
+          disabled={!name}
+          onRemove={
+            at === null
+              ? undefined
+              : () => {
+                  onRemove(at);
+                  back();
+                }
+          }
+        />
       }
     >
       <form
@@ -328,29 +421,11 @@ export function ItemSheet({
           submit();
         }}
       >
-        {twins.length > 0 && (
-          <div className={p.chips}>
-            {twins.map((x, i) => (
-              <button
-                key={x}
-                type="button"
-                className={p.chip}
-                aria-pressed={at === x}
-                onClick={() => setEdit({ at: x, custom, d: rows[x] })}
-              >
-                {t('est.itemNth', { n: i + 1 })}
-              </button>
-            ))}
-            <button
-              type="button"
-              className={p.chip}
-              aria-pressed={at === null}
-              onClick={() => setEdit({ at: null, custom, d: fresh(name) })}
-            >
-              <Plus size={16} aria-hidden /> {t('est.itemOneMore')}
-            </button>
-          </div>
-        )}
+        <TwinChips
+          twins={twins}
+          at={at}
+          onPick={(x) => setEdit({ at: x, custom, d: x === null ? fresh(name) : rows[x] })}
+        />
         {custom && (
           <label className={p.field}>
             <span>{t('est.itemName')}</span>
@@ -381,22 +456,11 @@ export function ItemSheet({
             onChange={(value) => set({ value })}
           />
         </div>
-        <div className={p.field}>
-          <span>{t('est.handling')}</span>
-          <div className={p.handlings}>
-            {handlings.map((h) => (
-              <button
-                key={h.value}
-                type="button"
-                className={p.chip}
-                aria-pressed={d.handling === h.value}
-                onClick={() => set({ handling: h.value })}
-              >
-                {h.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <HandlingPick
+          value={d.handling}
+          options={handlings}
+          onChange={(handling) => set({ handling })}
+        />
         <label className={p.field}>
           <span>{t('est.memo')}</span>
           <input
