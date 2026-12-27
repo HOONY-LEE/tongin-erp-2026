@@ -44,7 +44,14 @@ const day = (iso: string) => fmtDate(iso);
  * 고객 이력(CRM) — 처음 들어온 길, 지금 담당, 건수 요약과
  * 통화·접수·담당자 변경·견적·계약·입금·작업을 날짜별로 최신순.
  */
-export function CustomerHistory({ customerId }: { customerId: string }) {
+export function CustomerHistory({
+  customerId,
+  otherNames = [],
+}: {
+  customerId: string;
+  /** 같은 번호로 다르게 적어 접수한 이름들 */
+  otherNames?: string[];
+}) {
   const { t } = useTranslation();
   const toast = useToast();
   const navigate = useNavigate();
@@ -126,6 +133,12 @@ export function CustomerHistory({ customerId }: { customerId: string }) {
       <section className="rd-card">
         <h3 className="rd-title">{t('customers.s.title')}</h3>
         <div className={styles.summary}>
+          {otherNames.length > 0 && (
+            <div>
+              <span>{t('customers.s.otherNames')}</span>
+              <b>{otherNames.join(', ')}</b>
+            </div>
+          )}
           <div>
             <span>{t('customers.s.firstAt')}</span>
             <b>{s.firstAt ? day(s.firstAt) : '-'}</b>

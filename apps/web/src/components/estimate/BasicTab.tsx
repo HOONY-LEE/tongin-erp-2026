@@ -110,13 +110,12 @@ export function BasicTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
         (form.customerName !== base.customerName || form.customerPhone !== base.customerPhone)
       ) {
         if (!form.customerName.trim()) throw new Error(t('est.nameReq'));
-        await api(`/customers/${data.customerId}`, {
-          method: 'PATCH',
-          body: JSON.stringify({
-            name: form.customerName.trim(),
-            phonePrimary: form.customerPhone || undefined,
-          }),
-        });
+        // 전화번호는 고객 원장에, 이름은 아래에서 이 건에만 저장한다
+        if (form.customerPhone && form.customerPhone !== base.customerPhone)
+          await api(`/customers/${data.customerId}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ phonePrimary: form.customerPhone }),
+          });
       }
       const address: Record<string, string | number | undefined> = {};
       for (const [k, v] of Object.entries(form.addr)) {
@@ -127,6 +126,10 @@ export function BasicTab({ data, canEdit, onSaved, onDirtyChange }: TabProps) {
         method: 'PUT',
         body: JSON.stringify({
           productId: form.productId,
+          customerName:
+            canEditCustomer && form.customerName !== base.customerName
+              ? form.customerName.trim()
+              : undefined,
           ...address,
           // 비우면 날짜를 지운다('' → 서버에서 null)
           visitDate: form.visitDate,

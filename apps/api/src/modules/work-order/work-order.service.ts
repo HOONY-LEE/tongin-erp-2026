@@ -57,6 +57,7 @@ export class WorkOrderService {
           'legacyNo',
           'contract.contractNo',
           'contract.customer.name',
+          'lead.customerName',
         ]),
       },
       orderBy: { createdAt: 'desc' },

@@ -8,6 +8,7 @@ import { AreaRankService } from '../branch-territory/area-rank';
 import { SIGUNGU_CENTER } from '../branch-territory/sigungu-centers';
 import { PrincipalCache } from '../../auth/principal-cache.service';
 import { assignRule } from './assign-rule.state';
+import { leadName } from '../../common/lead-name';
 
 /** 추천을 만드는 데 필요한 접수 정보 — 자동 배정 시험은 출발지·이사 날짜만 넣은 가짜 접수를 쓴다 */
 export interface TossLead {
@@ -439,6 +440,7 @@ export class LeadTossService {
         moveDate: true,
         createdAt: true,
         rejectedAt: true,
+        customerName: true,
         customer: { select: { name: true } },
         plannerEmp: { select: { id: true, name: true } },
       },
@@ -448,7 +450,7 @@ export class LeadTossService {
       leadNo: r.leadNo,
       status: r.status,
       serviceLine: r.serviceLine,
-      customerName: r.customer?.name ?? '',
+      customerName: leadName(r) ?? '',
       fromAddr: [r.fromAddr, r.fromAddrDetail].filter(Boolean).join(' '),
       fromSido: r.fromSido,
       moveDate: r.moveDate ? r.moveDate.toISOString().slice(0, 10) : null,

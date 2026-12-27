@@ -49,7 +49,7 @@ export class CustomerController {
   @Get(':id')
   @RequirePermissions('CUSTOMER.READ')
   findOne(@CurrentUser() user: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
-    return this.customerService.findOne(id, user);
+    return this.customerService.detail(id, user);
   }
 
   /** 고객 이력(CRM) — 처음 유입·통화·접수·담당자 변경·견적·계약·입금·작업을 시간순으로 */

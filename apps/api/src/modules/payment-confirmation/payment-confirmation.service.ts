@@ -11,6 +11,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { ScopeService } from '../../scope/scope.service';
 import { DataAccessService } from '../data-access/data-access.service';
 import { ContractService } from '../contract/contract.service';
+import { docName } from '../../common/lead-name';
 
 /**
  * 입금확인 상태: 입금전(미계약) → 계약금완료 → 완료.
@@ -156,7 +157,13 @@ export class PaymentConfirmationService {
           LIST_RULES,
           f,
           q,
-          ['estimateNo', 'contract.contractNo', 'customer.name', 'customer.phonePrimary'],
+          [
+            'estimateNo',
+            'contract.contractNo',
+            'customer.name',
+            'lead.customerName',
+            'customer.phonePrimary',
+          ],
           ['customer.phonePrimary'],
         ),
       },
@@ -166,6 +173,7 @@ export class PaymentConfirmationService {
         leadId: true,
         totalAmount: true,
         customer: { select: { name: true } },
+        lead: { select: { customerName: true } },
         orgUnit: { select: { name: true, type: true } },
       },
       orderBy: { createdAt: 'desc' },
@@ -228,7 +236,7 @@ export class PaymentConfirmationService {
         estimateNo: e.estimateNo,
         contractId: c?.id ?? null,
         contractNo: c?.contractNo ?? null,
-        customerName: e.customer?.name ?? '-',
+        customerName: docName(e) ?? '-',
         totalAmount: total,
         depositAmount: deposit,
         balanceAmount: balance,

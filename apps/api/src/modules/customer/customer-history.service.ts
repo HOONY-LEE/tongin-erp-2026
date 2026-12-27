@@ -250,6 +250,7 @@ export class CustomerHistoryService {
         title: `접수 ${l.leadNo}`,
         detail: [
           sourceName(l.source) && `유입 ${sourceName(l.source)}`,
+          l.customerName && l.customerName !== customer.name && `고객명 ${l.customerName}`,
           l.orgUnit?.name,
           l.partner?.name && `제휴 ${l.partner.name}`,
           l.moveDate && `이사 ${l.moveDate.toISOString().slice(0, 10)}`,

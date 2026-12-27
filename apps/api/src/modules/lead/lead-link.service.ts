@@ -6,6 +6,7 @@ import { EventBusService } from '../../events/event-bus.service';
 import { StubNotificationProvider } from '../../notifications/notification.provider';
 import { GeoService } from '../geo/geo.service';
 import { LeadService } from './lead.service';
+import { leadName } from '../../common/lead-name';
 
 const WEB_APP_URL = (process.env.WEB_APP_URL ?? 'http://localhost:3002').replace(/\/$/, '');
 const CALL_CENTER = '1899-0123';
@@ -88,7 +89,7 @@ export class LeadLinkService {
     const link = `${WEB_APP_URL}/r/${l.editToken ?? '…'}`;
     return {
       to: phone,
-      message: this.message(l, l.customer?.name ?? null, link),
+      message: this.message(l, leadName(l), link),
       problems,
       smsVendor: this.sms.smsVendor,
       customerEditedAt: l.customerEditedAt,
@@ -109,7 +110,7 @@ export class LeadLinkService {
       },
     });
     const link = `${WEB_APP_URL}/r/${token}`;
-    const message = this.message(l, l.customer?.name ?? null, link);
+    const message = this.message(l, leadName(l), link);
     const result = await this.sms.send('SMS', phone!, message, {
       title: '이사 접수 완료',
       transactional: true,
@@ -160,7 +161,7 @@ export class LeadLinkService {
     const l = await this.byToken(token);
     return {
       leadNo: l.leadNo,
-      customerName: l.customer?.name ?? null,
+      customerName: leadName(l),
       moveDate: ymd(l.moveDate),
       fromZipcode: l.fromZipcode,
       fromAddr: l.fromAddr,

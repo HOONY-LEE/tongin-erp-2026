@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { AuthPrincipal } from '@tongin/shared';
-import { LIST_LIMIT, listWhere, type ListFilterRules } from '../../common/list-filter';
+import { LIST_LIMIT, listWhere, searchWhere, type ListFilterRules } from '../../common/list-filter';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EventBusService } from '../../events/event-bus.service';
 import { ScopeService } from '../../scope/scope.service';
@@ -54,23 +54,72 @@ export class CustomerService {
 
   async findAll(phone?: string, principal?: AuthPrincipal, f?: string, q?: string) {
     const scoped = await this.scopeWhere(principal);
-    return this.prisma.customer.findMany({
+    // 다른 이름으로 접수한 적이 있는 고객도 그 이름으로 찾는다
+    const word = q?.trim();
+    const aliased = word
+      ? await this.prisma.lead.findMany({
+          where: {
+            customerName: { contains: word, mode: 'insensitive' },
+            customerId: { not: null },
+          },
+          distinct: ['customerId'],
+          select: { customerId: true },
+          take: LIST_LIMIT,
+        })
+      : [];
+    const rows = await this.prisma.customer.findMany({
       where: {
         ...(phone ? { phonePrimary: phone.replace(/\D/g, '') } : {}),
         ...(scoped ?? {}),
         // 1년 지난 데이터는 대표 승인 뒤에(전화번호·문서번호로 한 건 찾기는 그대로)
         ...(await this.dataAccess.where(principal, q)),
-        AND: listWhere(
-          LIST_RULES,
-          f,
-          q,
-          ['customerNo', 'legacyNo', 'name', 'addr', 'phonePrimary'],
-          ['phonePrimary'],
-        ),
+        AND: [
+          ...listWhere(LIST_RULES, f),
+          ...(word
+            ? [
+                {
+                  OR: [
+                    searchWhere(
+                      word,
+                      ['customerNo', 'legacyNo', 'name', 'addr', 'phonePrimary'],
+                      ['phonePrimary'],
+                    )!,
+                    { id: { in: aliased.map((l) => l.customerId as string) } },
+                  ],
+                },
+              ]
+            : []),
+        ],
       },
       orderBy: { createdAt: 'desc' },
       take: LIST_LIMIT,
     });
+    return this.withOtherNames(rows, principal);
+  }
+
+  /** 대표 이름과 다른 이름으로 접수한 적이 있으면 그 이름들을 붙인다 — 내가 볼 수 있는 접수에서만 */
+  private async withOtherNames<T extends { id: string; name: string }>(
+    rows: T[],
+    principal?: AuthPrincipal,
+  ) {
+    const ids = await this.scope.orgScopeIds(principal);
+    const used = rows.length
+      ? await this.prisma.lead.groupBy({
+          by: ['customerId', 'customerName'],
+          where: {
+            customerId: { in: rows.map((r) => r.id) },
+            customerName: { not: null },
+            ...(ids === null ? {} : { orgUnitId: { in: ids } }),
+          },
+        })
+      : [];
+    const names = new Map<string, string[]>();
+    for (const u of used)
+      names.set(u.customerId!, [...(names.get(u.customerId!) ?? []), u.customerName!]);
+    return rows.map((r) => ({
+      ...r,
+      otherNames: (names.get(r.id) ?? []).filter((n) => n !== r.name),
+    }));
   }
 
   /** 고객 등급 — 공통코드 CUSTOMER_GRADE(관리자가 고객관리 설정에서 정의) */
@@ -97,6 +146,11 @@ export class CustomerService {
     if (!found) throw new NotFoundException(`고객을 찾을 수 없습니다: ${id}`);
     await this.assertScope(found.ownerOrgId, principal);
     return found;
+  }
+
+  /** 화면용 상세 — 다른 이름으로 접수한 적이 있으면 그 이름도 */
+  async detail(id: string, principal?: AuthPrincipal) {
+    return (await this.withOtherNames([await this.findOne(id, principal)], principal))[0];
   }
 
   /** 고객의 계약서(취소 제외, 최근 순 20건) */

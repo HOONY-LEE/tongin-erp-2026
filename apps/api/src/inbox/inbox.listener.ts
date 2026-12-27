@@ -3,6 +3,7 @@ import { OnEvent } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma/prisma.service';
 import type { DomainEventBundle } from '../events/event-bus.service';
 import { InboxService } from './inbox.service';
+import { leadName } from '../common/lead-name';
 
 const DOC_TYPE_LABEL: Record<string, string> = {
   GENERAL: '품의',
@@ -151,13 +152,13 @@ export class InboxListener {
     if (!owner) return;
     const lead = await this.prisma.lead.findUnique({
       where: { id: e.aggregateId },
-      select: { leadNo: true, customer: { select: { name: true } } },
+      select: { leadNo: true, customerName: true, customer: { select: { name: true } } },
     });
     if (!lead) return;
     await this.inbox.toEmployees([owner], {
       kind: 'LEAD_ASSIGNED',
       title: `접수 담당 지정 · ${lead.leadNo}`,
-      body: `${lead.customer?.name ?? '고객'} 접수의 담당자로 지정되었습니다.`,
+      body: `${leadName(lead) ?? '고객'} 접수의 담당자로 지정되었습니다.`,
       link: `/leads/${e.aggregateId}`,
       entityType: 'lead',
       entityId: e.aggregateId,
@@ -172,14 +173,14 @@ export class InboxListener {
     if (!planner || e.payload.by === planner) return;
     const lead = await this.prisma.lead.findUnique({
       where: { id: e.aggregateId },
-      select: { leadNo: true, customer: { select: { name: true } } },
+      select: { leadNo: true, customerName: true, customer: { select: { name: true } } },
     });
     if (!lead) return;
     const auto = e.payload.via === 'weekend' || e.payload.via === 'auto';
     await this.inbox.toEmployees([planner], {
       kind: 'LEAD_ASSIGNED',
       title: `${auto ? '자동 배정' : '상담 배정'} · ${lead.leadNo}`,
-      body: `${lead.customer?.name ?? '고객'} 접수의 상담(견적)을 맡게 되었습니다.`,
+      body: `${leadName(lead) ?? '고객'} 접수의 상담(견적)을 맡게 되었습니다.`,
       link: `/leads/${e.aggregateId}`,
       entityType: 'lead',
       entityId: e.aggregateId,

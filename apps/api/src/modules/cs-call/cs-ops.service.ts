@@ -7,6 +7,7 @@ import {
 import type { AuthPrincipal } from '@tongin/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ScopeService } from '../../scope/scope.service';
+import { leadName } from '../../common/lead-name';
 
 /** 한국 날짜(YYYY-MM-DD) — 오늘에서 offset일 */
 export const kDay = (offset = 0) =>
@@ -257,7 +258,7 @@ export class CsOpsService {
           leadNo: l.leadNo,
           status: l.status,
           customerId: l.customerId,
-          customerName: l.customer?.name ?? null,
+          customerName: leadName(l),
           phone: l.customer?.phonePrimary ?? null,
           orgName: l.orgUnit?.name ?? null,
           ownerName: l.ownerEmp?.name ?? null,

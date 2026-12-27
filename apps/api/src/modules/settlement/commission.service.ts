@@ -14,6 +14,7 @@ import type {
 import { PrismaService } from '../../prisma/prisma.service';
 import { ScopeService } from '../../scope/scope.service';
 import { CreateCommissionRuleDto, UpdateCommissionRuleDto } from './dto/commission-rule.dto';
+import { docName } from '../../common/lead-name';
 
 /**
  * SET-02: 지점 정산/수수료. 수수료 규칙은 데이터(권한=데이터 철학) —
@@ -115,7 +116,7 @@ export class CommissionService {
       return {
         contractId: c.id,
         contractNo: c.contractNo,
-        customerName: c.customer.name,
+        customerName: docName(c) ?? '',
         serviceLine,
         source,
         base,

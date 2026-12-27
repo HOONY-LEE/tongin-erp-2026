@@ -15,6 +15,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { EventBusService } from '../../events/event-bus.service';
 import { ScopeService } from '../../scope/scope.service';
 import { UpsertCostBuildupDto } from './dto/cost-buildup.dto';
+import { docName } from '../../common/lead-name';
 
 const num = (v: unknown): number => Number(v ?? 0);
 const won = (n: number): string =>
@@ -128,6 +129,7 @@ export class EstimateB2bService {
       where: { id: estimateId },
       include: {
         customer: true,
+        lead: { select: { customerName: true } },
         product: true,
         orgUnit: true,
         zones: { orderBy: { sortOrder: 'asc' } },
@@ -182,12 +184,16 @@ ${body}
   }
 
   private quoteBody(
-    e: { customer: { name: string } | null; product: { name: string } | null },
+    e: {
+      customer: { name: string } | null;
+      lead: { customerName: string | null } | null;
+      product: { name: string } | null;
+    },
     b: B2bCostBreakdown,
   ): string {
     const row = (label: string, v: number) =>
       `<tr><td>${esc(label)}</td><td class="r">${won(v)} 원</td></tr>`;
-    return `<div class="info">고객: ${esc(e.customer?.name)}</div>
+    return `<div class="info">고객: ${esc(docName(e))}</div>
 <div class="info">서비스(상품): ${esc(e.product?.name)} (기업이전)</div>
 <table><thead><tr><th>항목</th><th class="r">금액</th></tr></thead><tbody>
 ${row('재료비', b.materialCost)}${row('차량비', b.vehicleCost)}${row('노무비', b.laborCost)}${row(

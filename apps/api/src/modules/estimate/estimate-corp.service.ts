@@ -10,6 +10,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { EventBusService } from '../../events/event-bus.service';
 import { EstimateService } from './estimate.service';
 import { SaveCorpBasicDto, SaveCorpCostDto, SaveCorpItemsDto } from './dto/estimate-corp.dto';
+import { docName } from '../../common/lead-name';
 
 /** 견적서 '발신' 칸 기본값 — 지점 견적이어도 계약 주체는 본사 법인 */
 const HQ_COMPANY = '(주)통인익스프레스';
@@ -116,7 +117,9 @@ export class EstimateCorpService {
         select: {
           customer: { select: { name: true, phonePrimary: true } },
           estimator: { select: { name: true, phone: true, email: true } },
-          lead: { select: { moveDate: true, partner: { select: { name: true } } } },
+          lead: {
+            select: { moveDate: true, customerName: true, partner: { select: { name: true } } },
+          },
         },
       }),
     ]);
@@ -142,8 +145,8 @@ export class EstimateCorpService {
           workDetail2: b2b.workDetail2,
         }
       : {
-          clientCompany: ctx?.lead?.partner?.name ?? ctx?.customer?.name ?? null,
-          clientContact: ctx?.customer?.name ?? null,
+          clientCompany: ctx?.lead?.partner?.name ?? (ctx && docName(ctx)),
+          clientContact: ctx && docName(ctx),
           clientPhone: ctx?.customer?.phonePrimary ?? null,
           clientEmail: null,
           hqCompany: HQ_COMPANY,

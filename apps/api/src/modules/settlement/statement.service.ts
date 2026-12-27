@@ -17,6 +17,7 @@ import {
 } from '@tongin/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ScopeService } from '../../scope/scope.service';
+import { leadName } from '../../common/lead-name';
 
 const SETTING_ID = 'default';
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -152,6 +153,7 @@ export class StatementService {
         moveDate: true,
         fromSido: true,
         fromSigungu: true,
+        customerName: true,
         customer: { select: { name: true } },
         contracts: {
           where: { status: { not: 'CANCELED' } },
@@ -210,7 +212,7 @@ export class StatementService {
       const base = {
         leadId: l.id,
         leadNo: l.leadNo,
-        customerName: l.customer?.name ?? '-',
+        customerName: leadName(l) ?? '-',
         region,
       };
       if (kind === 'CONSULT') {

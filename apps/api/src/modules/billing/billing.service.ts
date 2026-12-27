@@ -13,6 +13,7 @@ import { ScopeService } from '../../scope/scope.service';
 import { DataAccessService } from '../data-access/data-access.service';
 import { LIST_LIMIT, listWhere, type ListFilterRules } from '../../common/list-filter';
 import { CreateInvoiceDto, CreateReceiptDto, SetOutsourceCostDto } from './dto/billing.dto';
+import { docName } from '../../common/lead-name';
 
 /** 청구서 목록 필터(화면 FilterButton key → 칸). 미수금 여부는 수금 합계라 화면에서 거른다 */
 const INVOICE_RULES: ListFilterRules = {
@@ -86,7 +87,7 @@ export class BillingService {
     Object.assign(where, await this.dataAccess.where(principal, null));
     const contracts = await this.prisma.contract.findMany({
       where,
-      include: { customer: true, workOrder: true },
+      include: { customer: true, workOrder: true, lead: { select: { customerName: true } } },
       orderBy: { signedAt: 'desc' },
       take: 500,
     });
@@ -96,7 +97,7 @@ export class BillingService {
       return {
         contractId: c.id,
         contractNo: c.contractNo,
-        customerName: c.customer.name,
+        customerName: docName(c) ?? '',
         revenue,
         outsourceCost,
         margin: revenue - outsourceCost,
@@ -137,7 +138,7 @@ export class BillingService {
         partnerId: partner.id,
         orgUnitId: contract.orgUnitId, // 담당 지점 = 계약 지점
         contractId,
-        title: `${contract.contractNo} ${contract.customer.name} 기업이전`,
+        title: `${contract.contractNo} ${docName(contract)} 기업이전`,
         amount: contract.totalAmount,
       },
     });

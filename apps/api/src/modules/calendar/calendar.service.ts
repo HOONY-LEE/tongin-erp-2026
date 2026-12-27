@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { AuthPrincipal } from '@tongin/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ScopeService } from '../../scope/scope.service';
+import { leadName } from '../../common/lead-name';
 
 const STATUS_LABEL: Record<string, string> = {
   ASSIGNED: '배정',
@@ -51,7 +52,7 @@ export class CalendarService {
       const date = o.scheduledDate as Date;
       const start = ymd(date);
       const end = ymd(addDays(date, 1)); // 종일 일정(DTEND는 익일)
-      const customer = o.lead?.customer?.name ?? '고객';
+      const customer = (o.lead && leadName(o.lead)) ?? '고객';
       const route = [o.lead?.fromSigungu, o.lead?.toSigungu].filter(Boolean).join('→');
       const summary = `[작업] ${customer}${route ? ` · ${route}` : ''} (${STATUS_LABEL[o.status] ?? o.status})`;
       const location = [o.lead?.fromAddr, o.lead?.fromAddrDetail].filter(Boolean).join(' ');

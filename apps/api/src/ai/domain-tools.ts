@@ -14,6 +14,7 @@ import { KnowledgeService } from '../modules/knowledge/knowledge.service';
 import { ToolError, type AiTool } from './ai-tool.types';
 import { AiFiles } from './ai-files.service';
 import { REPORT_LIMITS, buildReport, normalizeReport } from './report-file';
+import { leadName } from '../common/lead-name';
 
 /**
  * AI 전용 업무 도구 — API 카탈로그(라우트 그대로)로는 한 번에 못 하는 일을 묶었다.
@@ -367,6 +368,7 @@ export class DomainTools {
               moveDate: true,
               fromAddr: true,
               toAddr: true,
+              customerName: true,
               customer: { select: { id: true, name: true, phonePrimary: true } },
               orgUnit: { select: { name: true } },
               ownerEmp: { select: { name: true } },
@@ -396,7 +398,7 @@ export class DomainTools {
             leadNo: l.leadNo,
             status: `${l.status}(${LEAD_STATUS_LABEL[l.status as LeadStatus] ?? l.status})`,
             customerId: l.customer?.id ?? null,
-            customerName: l.customer?.name ?? null,
+            customerName: leadName(l),
             phone: l.customer?.phonePrimary ?? null,
             orgUnit: l.orgUnit.name,
             owner: l.ownerEmp?.name ?? null,
@@ -460,6 +462,7 @@ export class DomainTools {
       and.push({
         OR: [
           { leadNo: { contains: kw, mode: 'insensitive' } },
+          { customerName: { contains: kw } },
           { customer: { name: { contains: kw } } },
           ...(digits.length >= 3 ? [{ customer: { phonePrimary: { contains: digits } } }] : []),
           ...(digits.length >= 3 ? [{ customer: { phonePrimary: { contains: kw } } }] : []),

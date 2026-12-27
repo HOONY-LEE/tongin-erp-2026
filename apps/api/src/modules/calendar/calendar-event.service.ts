@@ -14,6 +14,7 @@ import {
   CreateCalendarEventDto,
   UpdateCalendarEventDto,
 } from './dto/calendar-event.dto';
+import { leadName } from '../../common/lead-name';
 
 const WORK_ORDER_COLOR = '#007AFF';
 /** 방문견적 예약 표시 색(주황) */
@@ -203,6 +204,7 @@ export class CalendarEventService {
               leadNo: true,
               fromSigungu: true,
               toSigungu: true,
+              customerName: true,
               customer: { select: { name: true } },
             },
           },
@@ -213,7 +215,7 @@ export class CalendarEventService {
       });
 
       for (const o of orders) {
-        const customer = o.lead?.customer?.name;
+        const customer = o.lead && leadName(o.lead);
         const route = [o.lead?.fromSigungu, o.lead?.toSigungu].filter(Boolean).join('→');
         items.push({
           id: `wo-${o.id}`,
@@ -258,6 +260,7 @@ export class CalendarEventService {
           orgUnitId: true,
           fromSigungu: true,
           orgUnit: { select: { name: true } },
+          customerName: true,
           customer: { select: { name: true } },
           ownerEmp: { select: { name: true } },
           contracts: { select: { contractNo: true, estimateId: true, status: true } },
@@ -271,7 +274,7 @@ export class CalendarEventService {
           id: `vs-${l.id}`,
           source: 'VISIT',
           category: null,
-          title: l.customer?.name ? `${l.customer.name} 고객` : '고객',
+          title: leadName(l) ? `${leadName(l)} 고객` : '고객',
           date: day,
           endDate: day,
           startTime: null,

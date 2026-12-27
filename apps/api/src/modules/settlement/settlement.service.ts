@@ -6,6 +6,7 @@ import { ScopeService } from '../../scope/scope.service';
 import { DataAccessService } from '../data-access/data-access.service';
 import { NOT_OLD_CLOSED } from '../contract/legacy-contract';
 import { PaymentQueryDto } from './dto/payment-query.dto';
+import { docName } from '../../common/lead-name';
 
 /**
  * SET-01: 입금/미수금 관리 (레거시 입금-고객입금관리/고객별미수금/월별금액 대체).
@@ -40,7 +41,9 @@ export class SettlementService {
     }
     const rows = await this.prisma.payment.findMany({
       where,
-      include: { contract: { include: { customer: true } } },
+      include: {
+        contract: { include: { customer: true, lead: { select: { customerName: true } } } },
+      },
       orderBy: { createdAt: 'desc' },
       take: 500,
     });
@@ -49,7 +52,7 @@ export class SettlementService {
       contractId: p.contractId,
       contractNo: p.contract.contractNo,
       customerId: p.contract.customerId,
-      customerName: p.contract.customer.name,
+      customerName: docName(p.contract) ?? '',
       kind: p.kind,
       method: p.method,
       amount: Number(p.amount),

@@ -207,7 +207,32 @@ export default function Customers() {
       dataIndex: 'customerNo',
       render: (r: Row) => (r.customerNo ? <CopyText value={String(r.customerNo)} /> : '-'),
     },
-    { title: t('customers.col.name'), dataIndex: 'name' },
+    {
+      title: t('customers.col.name'),
+      dataIndex: 'name',
+      // 같은 번호로 다른 이름을 적어 접수한 적이 있으면 함께
+      render: (r: Row) => {
+        const others = (r.otherNames as string[] | undefined) ?? [];
+        return (
+          <>
+            {String(r.name ?? '-')}
+            {others.length > 0 && (
+              <span
+                title={others.join(', ')}
+                style={{ marginLeft: 6, color: 'var(--ark-color-text-secondary)' }}
+              >
+                (
+                {t('customers.otherNames', {
+                  names: others.slice(0, 3).join(', '),
+                  more: others.length > 3 ? ` +${others.length - 3}` : '',
+                })}
+                )
+              </span>
+            )}
+          </>
+        );
+      },
+    },
     {
       title: t('customers.col.phone'),
       dataIndex: 'phonePrimary',
@@ -290,7 +315,12 @@ export default function Customers() {
               ]
             : []),
         ]}
-        detailExtra={(row) => <CustomerHistory customerId={String(row.id)} />}
+        detailExtra={(row) => (
+          <CustomerHistory
+            customerId={String(row.id)}
+            otherNames={row.otherNames as string[] | undefined}
+          />
+        )}
         headerActions={
           can('COMMON_CODE.UPDATE') ? (
             <button

@@ -41,6 +41,12 @@ export class SaveBasicDto extends MoveAddressDto {
   @IsDateString()
   moveDate?: string | null; // 이사일
 
+  /** 이 건의 고객명 — 고치면 이 접수·견적·계약에만 반영된다(고객 수정 권한 필요) */
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  customerName?: string;
+
   /** 작업 지시사항 — 고객 계약서 '작업 내용'과 작업팀 화면에 나온다. 비우면 지운다 */
   @IsOptional()
   @IsString()

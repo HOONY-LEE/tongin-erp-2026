@@ -13,6 +13,7 @@ import { EventBusService } from '../../events/event-bus.service';
 import { ScopeService } from '../../scope/scope.service';
 import { DataAccessService } from '../data-access/data-access.service';
 import { CreateTicketDto, UpdateTicketDto } from './dto/support.dto';
+import { docName } from '../../common/lead-name';
 
 // 접수→처리중→해결→종료, 종료 전 어디서든 취소.
 const TRANSITIONS: Record<SupportTicketStatus, SupportTicketStatus[]> = {
@@ -40,7 +41,13 @@ const LIST_INCLUDE = {
     select: { id: true, name: true, phonePrimary: true, ownerOrg: { select: { name: true } } },
   },
   lead: {
-    select: { id: true, leadNo: true, orgUnitId: true, orgUnit: { select: { name: true } } },
+    select: {
+      id: true,
+      leadNo: true,
+      customerName: true,
+      orgUnitId: true,
+      orgUnit: { select: { name: true } },
+    },
   },
 } satisfies Prisma.SupportTicketInclude;
 type TicketRow = Prisma.SupportTicketGetPayload<{ include: typeof LIST_INCLUDE }>;
@@ -72,7 +79,7 @@ export class SupportService {
     const { customer, lead, ...rest } = t;
     return {
       ...rest,
-      customerName: customer?.name ?? null,
+      customerName: docName(t),
       customerPhone: customer?.phonePrimary ?? null,
       leadNo: lead?.leadNo ?? null,
       orgName: lead?.orgUnit?.name ?? customer?.ownerOrg?.name ?? null,

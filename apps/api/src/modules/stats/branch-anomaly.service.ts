@@ -11,6 +11,7 @@ import {
 } from '@tongin/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ScopeService } from '../../scope/scope.service';
+import { leadName } from '../../common/lead-name';
 
 /**
  * CRM-01b: 이상 지점 탐지 — "견적은 받아놓고 전산 밖에서 계약해 본사 수수료를 피하는" 지점을 찾는다.
@@ -107,6 +108,7 @@ export class BranchAnomalyService {
           createdAt: true,
           visitDate: true,
           moveDate: true,
+          customerName: true,
           customer: { select: { name: true } },
           estimates: {
             select: { totalAmount: true },
@@ -155,7 +157,7 @@ export class BranchAnomalyService {
       const ev: BranchAnomalyEvidence = {
         leadNo: l.leadNo,
         status: l.status as LeadStatus,
-        customerName: l.customer?.name ?? null,
+        customerName: leadName(l),
         moveDate: l.moveDate ? ymd(l.moveDate) : null,
         estimateAmount: estimate,
       };
