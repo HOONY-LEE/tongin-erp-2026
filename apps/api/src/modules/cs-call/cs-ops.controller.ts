@@ -18,22 +18,22 @@ class RangeQuery {
   @IsOptional() @Matches(DAY) from?: string;
   @IsOptional() @Matches(DAY) to?: string;
   /** 이 지점의 이사 건수만(마감은 그대로 전부) */
-  @IsOptional() @IsUUID() orgUnitId?: string;
+  @IsOptional() @IsUUID('loose') orgUnitId?: string;
 }
 class ClosureLogQuery {
   @IsOptional() @IsDateString() date?: string;
   @IsOptional() @IsDateString() from?: string;
   @IsOptional() @IsDateString() to?: string;
-  @IsOptional() @IsUUID() orgUnitId?: string;
+  @IsOptional() @IsUUID('loose') orgUnitId?: string;
 }
 class ClosureDto {
   @Matches(DAY) date!: string;
-  @IsOptional() @IsUUID() orgUnitId?: string | null;
+  @IsOptional() @IsUUID('loose') orgUnitId?: string | null;
   @IsOptional() @IsString() @MaxLength(300) memo?: string;
 }
 class ClosureStatusDto {
   @Matches(DAY) date!: string;
-  @IsOptional() @IsUUID() orgUnitId?: string | null;
+  @IsOptional() @IsUUID('loose') orgUnitId?: string | null;
   @IsIn(['CLOSED', 'OPEN']) status!: 'CLOSED' | 'OPEN';
 }
 class FollowupQuery {
@@ -43,7 +43,7 @@ class FollowupQuery {
   @IsOptional() @Matches(DAY) to?: string;
 }
 class FollowupDto {
-  @IsUUID() leadId!: string;
+  @IsUUID('loose') leadId!: string;
   @IsIn(['CONFIRM', 'HAPPY']) kind!: FollowupKind;
   @IsIn(['DONE', 'NO_ANSWER']) result!: 'DONE' | 'NO_ANSWER';
   @IsOptional() @IsString() @MaxLength(1000) memo?: string;

@@ -14,15 +14,15 @@ export class CreateServiceOrderDto {
   @IsIn(['LIVING', 'CARE'])
   serviceLine!: 'LIVING' | 'CARE';
 
-  @IsUUID()
+  @IsUUID('loose')
   orgUnitId!: string;
 
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   productId?: string;
 
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   customerId?: string;
 
   @IsOptional()
@@ -45,6 +45,6 @@ export class CreateServiceOrderDto {
   note?: string;
 
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   assignedEmpId?: string;
 }

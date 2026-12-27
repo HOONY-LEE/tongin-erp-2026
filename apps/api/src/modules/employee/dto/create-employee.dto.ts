@@ -14,7 +14,7 @@ import { EMPLOYMENT_TYPES, type EmploymentType } from '@tongin/shared';
 import { PhoneDigits } from '../../../common/phone';
 
 export class CreateEmployeeDto {
-  @IsUUID()
+  @IsUUID('loose')
   orgUnitId!: string;
 
   @IsString()
@@ -42,7 +42,7 @@ export class CreateEmployeeDto {
   /** 직책·직급(권한과 별개) — 비우려면 null */
   @IsOptional()
   @ValidateIf((_, v) => v !== null)
-  @IsUUID()
+  @IsUUID('loose')
   positionId?: string | null;
 
   @IsOptional()
@@ -104,12 +104,12 @@ export class CreateEmployeeDto {
 
 /** 겸직(추가 소속) 더하기 */
 export class AddConcurrentOrgDto {
-  @IsUUID()
+  @IsUUID('loose')
   orgUnitId!: string;
 
   @IsOptional()
   @ValidateIf((_, v) => v !== null)
-  @IsUUID()
+  @IsUUID('loose')
   positionId?: string | null;
 }
 

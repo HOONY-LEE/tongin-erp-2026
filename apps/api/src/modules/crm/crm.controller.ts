@@ -66,7 +66,7 @@ class CrmLeadDto {
   @IsOptional() @IsString() @MaxLength(30) source?: string;
   @IsOptional() @IsString() @MaxLength(30) stage?: string;
   @IsOptional() @IsIn(CRM_INTERESTS) interest?: CrmInterest;
-  @IsOptional() @nullable() @IsUUID() ownerEmpId?: string | null;
+  @IsOptional() @nullable() @IsUUID('loose') ownerEmpId?: string | null;
   @IsOptional() @nullable() @IsNumber() @Min(0) amount?: number | null;
   @IsOptional() @nullable() @IsISO8601() expectedAt?: string | null;
   @IsOptional() @nullable() @IsISO8601() nextActionAt?: string | null;
@@ -76,7 +76,7 @@ class CrmLeadDto {
   /** 파이프라인만의 항목(업종·직원 수·면적·지금 하는 사업 …) */
   @IsOptional() @IsObject() fields?: Record<string, unknown>;
   /** 가맹: 지점 id · 기업영업: 거래처 id */
-  @IsOptional() @nullable() @IsUUID() linkId?: string | null;
+  @IsOptional() @nullable() @IsUUID('loose') linkId?: string | null;
 }
 
 class ImportFileDto {

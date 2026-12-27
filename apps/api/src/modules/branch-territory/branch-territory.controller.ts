@@ -18,7 +18,7 @@ import { BranchTerritoryService } from './branch-territory.service';
 class TerritoryItemDto {
   @IsString() @MaxLength(10) sido!: string;
   @IsString() @MaxLength(40) sigungu!: string;
-  @IsOptional() @IsUUID() orgUnitId?: string | null;
+  @IsOptional() @IsUUID('loose') orgUnitId?: string | null;
 }
 class SaveTerritoryDto {
   @IsArray()

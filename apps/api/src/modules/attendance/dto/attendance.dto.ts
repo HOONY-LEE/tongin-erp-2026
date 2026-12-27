@@ -46,7 +46,7 @@ export class WorkSettingsDto {
 }
 
 export class FixRecordDto {
-  @IsUUID()
+  @IsUUID('loose')
   employeeId!: string;
 
   @IsDateString()
@@ -102,7 +102,7 @@ export class ImportFileDto {
 }
 
 export class ImportRowDto {
-  @IsUUID()
+  @IsUUID('loose')
   employeeId!: string;
 
   @IsDateString()

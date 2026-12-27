@@ -19,7 +19,7 @@ import { SetBundleItemsDto } from './dto/bundle-items.dto';
 import { RequirePermissions } from '../../auth/decorators/require-permissions.decorator';
 
 class AddAddonDto {
-  @IsUUID() addonServiceId!: string;
+  @IsUUID('loose') addonServiceId!: string;
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)

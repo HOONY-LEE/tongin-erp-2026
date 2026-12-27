@@ -52,7 +52,7 @@ export class CreateCorpAssetDto {
   amountUnit?: AssetAmountUnit | null;
 
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   managerEmpId?: string | null;
 
   @IsOptional()

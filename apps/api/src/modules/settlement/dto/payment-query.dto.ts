@@ -11,7 +11,7 @@ export class PaymentQueryDto {
   kind?: string;
 
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   customerId?: string;
 
   @IsOptional()

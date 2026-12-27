@@ -18,7 +18,7 @@ import { LEAVE_SLOTS, type LeaveSlot } from '@tongin/shared';
 import { ApprovalLineEntryDto } from '../../approval/dto/approval-line.dto';
 
 export class RequestLeaveDto {
-  @IsUUID()
+  @IsUUID('loose')
   leaveTypeId!: string;
 
   @IsDateString()
@@ -41,7 +41,7 @@ export class RequestLeaveDto {
 
   /** 업무 대리인(직원) */
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   substituteEmpId?: string;
 
   @IsOptional()
@@ -64,7 +64,7 @@ export class RequestLeaveDto {
 }
 
 export class AdjustLeaveDto {
-  @IsUUID()
+  @IsUUID('loose')
   employeeId!: string;
 
   /** + 더하기 / - 빼기, 0.25 단위 */
@@ -133,13 +133,13 @@ export class BulkAdjustLeaveDto {
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(1000)
-  @IsUUID('all', { each: true })
+  @IsUUID('loose', { each: true })
   employeeIds?: string[];
 
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(100)
-  @IsUUID('all', { each: true })
+  @IsUUID('loose', { each: true })
   orgUnitIds?: string[];
 
   /** + 부여 / - 차감, 0.25 단위 */

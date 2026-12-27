@@ -15,7 +15,7 @@ import { RequirePermissions } from '../../auth/decorators/require-permissions.de
 import { CsSmsService } from './cs-sms.service';
 
 class TemplateDto {
-  @IsOptional() @IsUUID() id?: string;
+  @IsOptional() @IsUUID('loose') id?: string;
   @IsString() @MinLength(1) @MaxLength(40) title!: string;
   @IsString() @MinLength(1) @MaxLength(2000) body!: string;
   @IsOptional() @IsBoolean() shared?: boolean;
@@ -24,7 +24,7 @@ class SendDto {
   @IsString() @MinLength(8) @MaxLength(20) phone!: string;
   @IsString() @MinLength(1) @MaxLength(2000) body!: string;
   @IsOptional() @IsString() @MaxLength(40) title?: string;
-  @IsOptional() @IsUUID() callId?: string;
+  @IsOptional() @IsUUID('loose') callId?: string;
 }
 
 class HistoryQuery {

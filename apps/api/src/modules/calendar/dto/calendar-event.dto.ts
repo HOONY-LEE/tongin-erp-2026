@@ -62,7 +62,7 @@ export class CreateCalendarEventDto {
 
   /** visibility=ORG일 때 공유 대상 조직(미지정 시 본인 소속 조직) */
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   orgUnitId?: string;
 }
 
@@ -87,7 +87,7 @@ export class CalendarQueryDto {
 
   /** 특정 조직으로 좁히기(관리자가 지점 선택) */
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   orgUnitId?: string;
 
   /** 작업오더(이사 일정)를 함께 내려줄지 — 기본 true */

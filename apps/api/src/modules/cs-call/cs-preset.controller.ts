@@ -16,12 +16,12 @@ import { RequirePermissions } from '../../auth/decorators/require-permissions.de
 import { PrismaService } from '../../prisma/prisma.service';
 
 class PresetDto {
-  @IsOptional() @IsUUID() id?: string;
+  @IsOptional() @IsUUID('loose') id?: string;
   @IsString() @MinLength(1) @MaxLength(30) title!: string;
   @IsString() @MaxLength(2000) body!: string;
 }
 class OrderDto {
-  @IsUUID('all', { each: true }) ids!: string[];
+  @IsUUID('loose', { each: true }) ids!: string[];
 }
 
 /** 상담 관리자(상담 콘솔 전체 보기 권한)만 프리셋을 고친다 */

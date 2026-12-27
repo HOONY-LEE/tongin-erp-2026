@@ -39,7 +39,7 @@ import { AccessLog } from '../../audit/access-log';
 const ROLES = Object.keys(DRIVE_ROLE);
 
 class MemberDto {
-  @IsUUID()
+  @IsUUID('loose')
   employeeId!: string;
 
   @IsIn(ROLES)
@@ -83,11 +83,11 @@ class UpdateSpaceDto {
 }
 
 class FolderDto {
-  @IsUUID()
+  @IsUUID('loose')
   spaceId!: string;
 
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   parentId?: string;
 
   @IsString()
@@ -107,11 +107,11 @@ class UpdateItemDto {
 }
 
 class MoveDto {
-  @IsUUID()
+  @IsUUID('loose')
   spaceId!: string;
 
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   parentId?: string | null;
 }
 
@@ -128,11 +128,11 @@ class GoogleTargetDto {
   @MaxLength(200)
   fileId!: string;
 
-  @IsUUID()
+  @IsUUID('loose')
   spaceId!: string;
 
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   parentId?: string;
 }
 

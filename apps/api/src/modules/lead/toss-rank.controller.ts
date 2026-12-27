@@ -8,7 +8,7 @@ import { LeadTossService, TossRankService, type TossRankKind } from './lead-toss
 class SetRanksDto {
   @IsArray()
   @ArrayMaxSize(500)
-  @IsUUID('all', { each: true })
+  @IsUUID('loose', { each: true })
   ids!: string[];
 }
 

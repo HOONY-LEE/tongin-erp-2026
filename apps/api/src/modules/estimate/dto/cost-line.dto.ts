@@ -2,7 +2,7 @@ import { IsInt, IsNumber, IsOptional, IsString, IsUUID, MaxLength, Min } from 'c
 
 /** EST-03: 견적 재료비 라인 생성 — 자재(Material) 참조 + 소요 수량/단가. */
 export class CreateCostLineDto {
-  @IsUUID()
+  @IsUUID('loose')
   materialId!: string;
 
   @IsInt()

@@ -105,7 +105,7 @@ class SpaceDto {
 
 class ReservationDto {
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   spaceId?: string;
 
   @IsOptional()
@@ -124,7 +124,7 @@ class ReservationDto {
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(100)
-  @IsUUID('all', { each: true })
+  @IsUUID('loose', { each: true })
   attendeeEmpIds?: string[];
 
   @IsOptional()

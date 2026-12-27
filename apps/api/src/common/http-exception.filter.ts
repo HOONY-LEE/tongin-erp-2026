@@ -137,6 +137,30 @@ export class AllExceptionsFilter implements ExceptionFilter {
     } else if (exception instanceof Prisma.PrismaClientKnownRequestError) {
       const mapped = fromPrisma(exception);
       if (mapped) [status, code, message] = mapped;
+      else if (/22003|numeric field overflow|out of range/i.test(exception.message)) {
+        // DB 칸이 담을 수 있는 자릿수를 넘는 숫자 — 입력 실수다(서버 오류가 아니다)
+        [status, code, message] = [
+          400,
+          'VALIDATION',
+          '숫자가 너무 큽니다. 값을 다시 확인해 주세요.',
+        ];
+      }
+    } else if (
+      exception instanceof Prisma.PrismaClientValidationError &&
+      /Unable to fit (integer )?value|does not fit|32-bit|64-bit/i.test(exception.message)
+    ) {
+      // 정수 칸에 담을 수 없는 큰 수(수량 등)
+      [status, code, message] = [400, 'VALIDATION', '숫자가 너무 큽니다. 값을 다시 확인해 주세요.'];
+    } else if (
+      exception instanceof Prisma.PrismaClientValidationError &&
+      /Invalid Date|Provided Date object is invalid|Expected ISO-8601/i.test(exception.message)
+    ) {
+      // 주소에 넣은 날짜·연월이 날짜가 아니다(?from=abc, ?year=abc 등)
+      [status, code, message] = [
+        400,
+        'VALIDATION',
+        '날짜 형식이 맞지 않습니다. 다시 확인해 주세요.',
+      ];
     } else if (exception instanceof Prisma.PrismaClientInitializationError) {
       [status, code, message] = [
         503,

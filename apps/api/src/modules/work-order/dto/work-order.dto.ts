@@ -10,7 +10,7 @@ import {
 } from 'class-validator';
 
 export class CreateWorkOrderDto {
-  @IsUUID()
+  @IsUUID('loose')
   contractId!: string;
 
   @IsOptional()
@@ -18,7 +18,7 @@ export class CreateWorkOrderDto {
   scheduledDate?: string;
 
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   partnerId?: string; // 전속 외주 시
 
   @IsOptional()
@@ -29,7 +29,7 @@ export class CreateWorkOrderDto {
 
 export class CreateAssignmentDto {
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   employeeId?: string;
 
   @IsIn(['CREW', 'VEHICLE'])

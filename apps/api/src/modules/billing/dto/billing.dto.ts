@@ -11,12 +11,12 @@ import {
 
 /** SET-03: 거래처(전속/B2B) 청구서 생성. */
 export class CreateInvoiceDto {
-  @IsUUID()
+  @IsUUID('loose')
   partnerId!: string;
 
   /** 담당 지점(실적 귀속). 발행은 본사만 하고, 지점은 본인 담당 건을 조회한다. */
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   orgUnitId?: string;
 
   @IsString()

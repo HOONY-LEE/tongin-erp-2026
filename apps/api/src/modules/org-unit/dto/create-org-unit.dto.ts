@@ -16,7 +16,7 @@ export class CreateOrgUnitDto extends SingleAddressDto {
   name!: string;
 
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   parentId?: string;
 
   @IsOptional()

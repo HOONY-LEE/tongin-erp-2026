@@ -104,14 +104,14 @@ class BlueprintDto {
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(500)
-  @IsUUID('all', { each: true })
+  @IsUUID('loose', { each: true })
   shareEmployeeIds?: string[];
 
   /** 대화로 만들 때 올린 참고 양식 */
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(10)
-  @IsUUID('all', { each: true })
+  @IsUUID('loose', { each: true })
   referenceFileIds?: string[];
 
   /** AI 대화 기록 — 오면 통째로 바꾼다 */
@@ -131,7 +131,7 @@ class GenerateDto {
 
   /** 있으면 이 블루프린트를 고친다(자연어로 수정하기) */
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   blueprintId?: string;
 
   /** 편집 중인(저장 전) 그래프 — 있으면 저장본 대신 이것을 고친다 */
@@ -143,7 +143,7 @@ class GenerateDto {
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(10)
-  @IsUUID('all', { each: true })
+  @IsUUID('loose', { each: true })
   referenceFileIds?: string[];
 }
 
@@ -167,7 +167,7 @@ class DesignChatDto {
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(10)
-  @IsUUID('all', { each: true })
+  @IsUUID('loose', { each: true })
   referenceFileIds?: string[];
 }
 
@@ -187,7 +187,7 @@ class UploadReferenceDto {
   dataBase64!: string;
   /** 편집 화면에서 올리면 이 에이전트에 바로 붙인다 */
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   blueprintId?: string;
 }
 

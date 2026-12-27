@@ -38,7 +38,7 @@ export class CreateProductDto {
   basePrice?: number; // 기본(디폴트) 가격
 
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   brandOrgId?: string;
 
   @IsOptional()

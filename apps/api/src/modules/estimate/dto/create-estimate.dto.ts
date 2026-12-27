@@ -3,20 +3,20 @@ import { ACCESS_METHODS, type AccessMethod } from '@tongin/shared';
 import { MoveAddressDto } from '../../../common/dto/address-fields.dto';
 
 export class CreateEstimateDto extends MoveAddressDto {
-  @IsUUID()
+  @IsUUID('loose')
   leadId!: string;
 
-  @IsUUID()
+  @IsUUID('loose')
   customerId!: string;
 
-  @IsUUID()
+  @IsUUID('loose')
   orgUnitId!: string;
 
-  @IsUUID()
+  @IsUUID('loose')
   productId!: string;
 
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   estimatorEmpId?: string;
 
   // 출발/도착 주소(우편번호·도로명·상세·시도/시군구·좌표)는 MoveAddressDto에서 상속

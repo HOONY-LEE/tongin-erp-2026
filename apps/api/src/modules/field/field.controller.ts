@@ -51,8 +51,11 @@ export class FieldController {
    */
   @Post('work-orders/:id/start')
   @RequirePermissions('WORK_ORDER.UPDATE')
-  start(@CurrentUser() user: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
-    return this.humanize(this.workOrders.start(id, user), '시작');
+  async start(@CurrentUser() user: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    // 현장 범위(내게 배정된 작업·우리 업체 작업)로 확인한다 — 관리자 화면의 '소속 조직' 기준으로 보면
+    // 데이터 범위가 '본인'인 작업팀 계정은 자기 작업도 시작하지 못한다
+    await this.field.assertAccess(id, user);
+    return this.humanize(this.workOrders.start(id), '시작');
   }
 
   /**
@@ -62,7 +65,8 @@ export class FieldController {
   @Post('work-orders/:id/complete')
   @RequirePermissions('WORK_ORDER.UPDATE')
   async complete(@CurrentUser() user: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
-    const updated = await this.humanize(this.workOrders.complete(id, user), '완료');
+    await this.field.assertAccess(id, user);
+    const updated = await this.humanize(this.workOrders.complete(id), '완료');
     const afterPhotos = await this.photos.countAfter(id);
     return { ...updated, afterPhotoCount: afterPhotos, noAfterPhotos: afterPhotos === 0 };
   }

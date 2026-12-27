@@ -96,7 +96,7 @@ class FranchiseInfoDto {
 
   @IsOptional()
   @nullable()
-  @IsUUID()
+  @IsUUID('loose')
   royaltyPlanId?: string | null;
 
   @IsOptional()
@@ -107,7 +107,7 @@ class FranchiseInfoDto {
 }
 
 class RoyaltyPlanDto {
-  @IsOptional() @IsUUID() id?: string;
+  @IsOptional() @IsUUID('loose') id?: string;
   @IsString() @MaxLength(40) name!: string;
   @IsNumber() @Min(0) amount!: number;
 }
@@ -120,8 +120,8 @@ class RoyaltyPlansDto {
 }
 
 class RoyaltyAssignItem {
-  @IsUUID() orgUnitId!: string;
-  @IsOptional() @IsUUID() royaltyPlanId?: string | null;
+  @IsUUID('loose') orgUnitId!: string;
+  @IsOptional() @IsUUID('loose') royaltyPlanId?: string | null;
 }
 class RoyaltyAssignDto {
   @IsArray()

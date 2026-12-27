@@ -39,7 +39,7 @@ export class CreateTicketDto {
 
   /** 고객 — 없으면 customerName·customerPhone으로 찾거나 만든다 */
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   customerId?: string;
 
   @IsOptional()
@@ -54,11 +54,11 @@ export class CreateTicketDto {
 
   /** 관련 접수(견적건) — 같은 고객의 접수만 */
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   leadId?: string;
 
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   contractId?: string;
 
   @IsOptional()
@@ -70,7 +70,7 @@ export class CreateTicketDto {
   priority?: string;
 
   @IsOptional()
-  @IsUUID()
+  @IsUUID('loose')
   assigneeEmpId?: string;
 }
 

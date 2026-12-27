@@ -27,7 +27,7 @@ export class CreateNoticeDto {
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(50)
-  @IsUUID('all', { each: true })
+  @IsUUID('loose', { each: true })
   orgUnitIds?: string[];
 
   @IsOptional()

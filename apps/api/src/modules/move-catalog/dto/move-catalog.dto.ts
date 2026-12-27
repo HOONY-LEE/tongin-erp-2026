@@ -47,7 +47,7 @@ export class UpdateRoomTemplateDto extends PartialType(CreateRoomTemplateDto) {}
 export class SetRoomItemsDto {
   @IsArray()
   @ArrayMaxSize(200)
-  @IsUUID('all', { each: true })
+  @IsUUID('loose', { each: true })
   itemIds!: string[];
 }
 
