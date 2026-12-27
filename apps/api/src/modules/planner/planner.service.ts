@@ -107,6 +107,9 @@ const LEAD_INCLUDE = {
 } satisfies Prisma.LeadInclude;
 type LeadRow = Prisma.LeadGetPayload<{ include: typeof LEAD_INCLUDE }>;
 
+/** 앱 목록에 보여 주는 접수 수 */
+const LIST_MAX = 300;
+
 /**
  * 플래너(견적사원) 앱 — 내게 배정된 접수, 방문 예약, 견적 첨부.
  * 견적 내용(물품·옵션·금액)은 CS works와 같은 견적 API(/estimates)를 그대로 쓴다 —
@@ -131,17 +134,34 @@ export class PlannerService {
    */
   private async whereFor(p: AuthPrincipal, scope: 'mine' | 'org'): Promise<Prisma.LeadWhereInput> {
     const ids = await this.scope.orgScopeIds(p);
-    const and: Prisma.LeadWhereInput[] = [];
-    if (ids !== null) and.push({ orgUnitId: { in: ids } });
-    if (scope === 'mine' && p.employeeId) {
-      and.push({
-        OR: [
-          { plannerEmpId: p.employeeId },
-          { estimates: { some: { estimatorEmpId: p.employeeId } } },
-        ],
-      });
-    }
-    return { AND: and };
+    if (scope === 'mine' && p.employeeId) return { id: { in: await this.myLeadIds(p, ids) } };
+    return ids === null ? {} : { orgUnitId: { in: ids } };
+  }
+
+  /**
+   * 내 접수 id — 최근 것부터 LIST_MAX건.
+   * '플래너이거나 견적사원'을 OR 한 번으로 물으면 담당 건이 적은 사람일수록 접수 전체(옛 CS 45만 건)를
+   * 날짜순으로 끝까지 훑어 수십 초가 걸린다 → 둘을 따로 찾아 합친다(각각 색인을 탄다).
+   */
+  private async myLeadIds(p: AuthPrincipal, orgIds: string[] | null): Promise<string[]> {
+    const org =
+      orgIds === null ? Prisma.empty : Prisma.sql`AND l.org_unit_id = ANY(${orgIds}::uuid[])`;
+    const rows = await this.prisma.$queryRaw<{ id: string }[]>`
+      WITH as_planner AS (
+        SELECT l.id, l.created_at FROM lead l
+        WHERE l.planner_emp_id = ${p.employeeId}::uuid ${org}
+        ORDER BY l.created_at DESC LIMIT ${LIST_MAX}
+      ), as_estimator AS MATERIALIZED (
+        SELECT DISTINCT e.lead_id FROM estimate e
+        WHERE e.estimator_emp_id = ${p.employeeId}::uuid AND e.lead_id IS NOT NULL
+      )
+      SELECT id FROM (
+        SELECT id, created_at FROM as_planner
+        UNION
+        SELECT l.id, l.created_at FROM as_estimator m JOIN lead l ON l.id = m.lead_id WHERE true ${org}
+      ) t
+      ORDER BY created_at DESC LIMIT ${LIST_MAX}`;
+    return rows.map((r) => r.id);
   }
 
   private toRow(l: LeadRow): PlannerLeadRow {
@@ -176,7 +196,7 @@ export class PlannerService {
       where: await this.whereFor(p, scope),
       include: LEAD_INCLUDE,
       orderBy: { createdAt: 'desc' },
-      take: 300,
+      take: LIST_MAX,
     });
     return rows.map((r) => this.toRow(r));
   }

@@ -579,6 +579,7 @@ model Lead {
 
   @@index([status])
   @@index([orgUnitId])
+  @@index([plannerEmpId, createdAt])
   @@index([legacyNo])
   @@index([fromAddr, moveDate])
   @@index([customerId])
@@ -668,6 +669,7 @@ model Estimate {
 
   @@index([leadId])
   @@index([customerId])
+  @@index([estimatorEmpId])
   @@map("estimate")
 }
 
