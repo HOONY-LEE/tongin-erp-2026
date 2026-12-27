@@ -277,10 +277,10 @@
 .cell {
   width: 100%;
   min-width: 0;
-  height: 36px;
+  height: var(--ark-input-height-md, 36px);
   padding: 0 8px;
-  border: 1px solid var(--ark-color-border);
-  border-radius: 8px;
+  border: 1px solid var(--ark-input-border-color, var(--ark-color-border));
+  border-radius: var(--ark-input-radius, 10px);
   background: var(--ark-color-bg);
   font: inherit;
   color: var(--ark-color-text);
@@ -467,8 +467,5 @@
   :global(html[data-app='planner']) .costGrid {
     padding-right: 0;
     padding-left: 0;
-  }
-  :global(html[data-app='planner']) .cell {
-    height: 46px;
   }
 }
