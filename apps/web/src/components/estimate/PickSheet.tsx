@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { Check, ChevronLeft, PencilLine, Plus, X, type LucideIcon } from 'lucide-react';
 import type { MoveItemDef } from '@tongin/shared';
 import { itemLook, roomLook } from './moveIcons';
-import { InlineNumberPad, usesNumberPad } from '../ui';
+import { InlineNumberPad, usesNumberPad, useToast } from '../ui';
 import { UnitField, type PadOptions } from './parts';
 import p from './PickSheet.module.css';
 
@@ -25,12 +25,15 @@ export const itemPad = (isTon: boolean): PadOptions =>
 /** 고르기 창 틀 — 폰은 아래에서 올라오고, 태블릿·PC는 가운데 뜬다 */
 export function Sheet({
   title,
+  icon: Icon,
   onClose,
   onBack,
   footer,
   children,
 }: {
   title: string;
+  /** 제목 앞 그림(고른 물품) */
+  icon?: LucideIcon;
   onClose: () => void;
   /** 있으면 제목 앞에 뒤로 단추 — 바깥이나 Esc를 눌러도 닫지 않고 뒤로 간다 */
   onBack?: () => void;
@@ -82,7 +85,10 @@ export function Sheet({
               <ChevronLeft size={24} />
             </button>
           )}
-          <h2>{title}</h2>
+          <h2>
+            {Icon && <Icon size={24} strokeWidth={1.8} aria-hidden />}
+            {title}
+          </h2>
           <button type="button" className={p.close} onClick={onClose} aria-label={t('est.close')}>
             <X size={22} />
           </button>
@@ -177,13 +183,69 @@ export function RoomSheet({
   );
 }
 
-/** 물품 적는 창의 아래 단추 — 새로 넣을 때는 추가, 넣은 것을 열었을 때는 빼기·저장 */
+/** 방(공간) 이름 바꾸기 — 이름만 바뀌고 넣은 물품·아이콘은 그대로 */
+export function RenameSheet({
+  title,
+  name: initial,
+  onSave,
+  onClose,
+}: {
+  title: string;
+  name: string;
+  onSave: (name: string) => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const [name, setName] = useState(initial);
+  const input = useRef<HTMLInputElement>(null);
+  // 창이 초점을 잡은 다음에 이름 칸으로 — 바로 지우고 적을 수 있게 전체 선택
+  useEffect(() => {
+    const id = requestAnimationFrame(() => input.current?.select());
+    return () => cancelAnimationFrame(id);
+  }, []);
+  const save = () => {
+    if (!name.trim()) return;
+    onSave(name.trim());
+    onClose();
+  };
+  return (
+    <Sheet
+      title={title}
+      onClose={onClose}
+      footer={
+        <button type="button" className={p.done} disabled={!name.trim()} onClick={save}>
+          {t('est.save')}
+        </button>
+      }
+    >
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          save();
+        }}
+      >
+        <input
+          ref={input}
+          className={p.input}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          aria-label={title}
+          maxLength={50}
+        />
+      </form>
+    </Sheet>
+  );
+}
+
+/** 물품 적는 창의 아래 단추 — 1단계(부피·수량)는 다음, 2단계(처리방법·메모)는 추가·저장. 넣은 것을 열었으면 빼기도 */
 export function ItemFoot({
   formId,
+  step,
   disabled,
   onRemove,
 }: {
   formId: string;
+  step: 1 | 2;
   disabled: boolean;
   /** 이미 넣은 물품일 때만 */
   onRemove?: () => void;
@@ -197,46 +259,7 @@ export function ItemFoot({
         </button>
       )}
       <button type="submit" form={formId} className={p.done} disabled={disabled}>
-        {onRemove ? t('est.save') : t('est.itemPut')}
-      </button>
-    </div>
-  );
-}
-
-/** 같은 물품을 이미 넣었을 때 — 몇 번째 것을 고칠지, 하나 더 넣을지 */
-export function TwinChips({
-  twins,
-  at,
-  onPick,
-}: {
-  /** 같은 물품의 줄 번호들 */
-  twins: number[];
-  at: number | null;
-  /** null이면 하나 더 */
-  onPick: (at: number | null) => void;
-}) {
-  const { t } = useTranslation();
-  if (!twins.length) return null;
-  return (
-    <div className={p.chips}>
-      {twins.map((x, i) => (
-        <button
-          key={x}
-          type="button"
-          className={p.chip}
-          aria-pressed={at === x}
-          onClick={() => onPick(x)}
-        >
-          {t('est.itemNth', { n: i + 1 })}
-        </button>
-      ))}
-      <button
-        type="button"
-        className={p.chip}
-        aria-pressed={at === null}
-        onClick={() => onPick(null)}
-      >
-        <Plus size={16} aria-hidden /> {t('est.itemOneMore')}
+        {step === 1 ? t('est.itemNext') : onRemove ? t('est.save') : t('est.itemPut')}
       </button>
     </div>
   );
@@ -310,37 +333,6 @@ export function AmountField({
 /** 숫자판으로 적다 만 값('1.'·'0.')을 숫자로 */
 export const cleanAmount = (v: string) => (v === '' ? '' : String(Number(v) || 0));
 
-/** 메모 — 평소에는 '메모 추가' 단추만, 누르거나 적어 둔 메모가 있으면 칸이 보인다 */
-function MemoField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const { t } = useTranslation();
-  const [open, setOpen] = useState(!!value);
-  const [asked, setAsked] = useState(false);
-  if (!open)
-    return (
-      <button
-        type="button"
-        className={p.memoAdd}
-        onClick={() => {
-          setOpen(true);
-          setAsked(true);
-        }}
-      >
-        <Plus size={16} aria-hidden /> {t('est.memoAdd')}
-      </button>
-    );
-  return (
-    <input
-      className={p.input}
-      value={value}
-      autoFocus={asked}
-      placeholder={t('est.memo')}
-      aria-label={t('est.memo')}
-      onChange={(e) => onChange(e.target.value)}
-      maxLength={500}
-    />
-  );
-}
-
 /** 창에서 적는 물품 한 줄 */
 export interface ItemDraft {
   itemName: string;
@@ -353,8 +345,8 @@ export interface ItemDraft {
 const ITEM_TILES = 20;
 
 /**
- * 물품 추가 — 물품을 누르면 같은 창에서 부피(수량)·처리방법·메모를 바로 적고, 추가하면 창이 닫힌다.
- * 이미 넣은 물품은 체크되어 있고, 누르면 적은 내용을 고치거나 빼거나 하나 더 넣는다.
+ * 물품 추가 — 물품을 누르면 부피(수량)를 적고, 다음에서 처리방법·메모를 적어 추가하면 창이 닫힌다.
+ * 한 방에 같은 물품은 하나 — 이미 넣은 물품은 체크되어 있고, 누르면 적은 내용을 고치거나 뺀다.
  */
 export function ItemSheet({
   roomName,
@@ -397,6 +389,9 @@ export function ItemSheet({
         : null;
     },
   );
+  /** 1 부피(수량) → 2 처리방법·메모 */
+  const [step, setStep] = useState<1 | 2>(1);
+  const toast = useToast();
   const listId = useId();
 
   const fresh = (itemName: string): ItemDraft => ({
@@ -423,6 +418,7 @@ export function ItemSheet({
 
   const pick = (name: string) => {
     const at = sameName(name).pop();
+    setStep(1);
     setEdit(
       at === undefined
         ? { at: null, custom: false, d: fresh(name) }
@@ -447,14 +443,17 @@ export function ItemSheet({
               key={n}
               name={n}
               icon={itemLook(n)}
-              count={sameName(n).length}
+              count={sameName(n).length ? 1 : 0}
               onPick={() => pick(n)}
             />
           ))}
           <Tile
             name={t('est.itemCustom')}
             icon={PencilLine}
-            onPick={() => setEdit({ at: null, custom: true, d: fresh('') })}
+            onPick={() => {
+              setStep(1);
+              setEdit({ at: null, custom: true, d: fresh('') });
+            }}
           />
         </div>
       </Sheet>
@@ -463,11 +462,19 @@ export function ItemSheet({
   const { at, custom, d } = edit;
   // 빠르게 이어 눌러도 앞서 누른 값이 사라지지 않게 지금 값에 덧붙인다
   const set = (patch: Partial<ItemDraft>) => setEdit((e) => e && { ...e, d: { ...e.d, ...patch } });
-  const back = () => setEdit(null);
+  const back = step === 2 ? () => setStep(1) : startAt === null ? () => setEdit(null) : undefined;
   const name = d.itemName.trim();
-  const twins = custom ? [] : sameName(name);
   const submit = () => {
     if (!name) return;
+    if (step === 1) {
+      // 한 방에 같은 물품은 하나 — 이름을 직접 적어 겹치게 만들 때만 막는다
+      if ((at === null || rows[at].itemName.trim() !== name) && sameName(name).length) {
+        toast({ type: 'warning', title: t('est.itemDup', { name }) });
+        return;
+      }
+      setStep(2);
+      return;
+    }
     const draft = { ...d, itemName: name, value: cleanAmount(d.value) };
     if (at === null) onAdd(draft);
     else onChange(at, draft);
@@ -476,12 +483,14 @@ export function ItemSheet({
 
   return (
     <Sheet
-      title={custom ? t('est.itemCustom') : name}
+      title={custom && step === 1 ? t('est.itemCustom') : name}
+      icon={custom && step === 1 ? PencilLine : itemLook(name)}
       onClose={onClose}
-      onBack={startAt === null ? back : undefined}
+      onBack={back}
       footer={
         <ItemFoot
           formId={`${listId}-form`}
+          step={step}
           disabled={!name}
           onRemove={
             at === null
@@ -502,43 +511,52 @@ export function ItemSheet({
           submit();
         }}
       >
-        <TwinChips
-          twins={twins}
-          at={at}
-          onPick={(x) => setEdit({ at: x, custom, d: x === null ? fresh(name) : rows[x] })}
-        />
-        {custom && (
-          <label className={p.field}>
-            <span>{t('est.itemName')}</span>
-            <input
-              className={p.input}
-              value={d.itemName}
-              list={listId}
-              onChange={(e) => set({ itemName: e.target.value })}
-              maxLength={100}
+        {step === 1 ? (
+          <>
+            {custom && (
+              <label className={p.field}>
+                <span>{t('est.itemName')}</span>
+                <input
+                  className={p.input}
+                  value={d.itemName}
+                  list={listId}
+                  onChange={(e) => set({ itemName: e.target.value })}
+                  maxLength={100}
+                />
+                <datalist id={listId}>
+                  {items.map((i) => (
+                    <option key={i.id} value={i.name} />
+                  ))}
+                </datalist>
+              </label>
+            )}
+            <AmountField
+              label={isTon ? t('est.qty') : t('est.volume')}
+              value={d.value}
+              unit={unitText}
+              isInt={isTon}
+              onChange={(value) => set({ value })}
             />
-            <datalist id={listId}>
-              {items.map((i) => (
-                <option key={i.id} value={i.name} />
-              ))}
-            </datalist>
-          </label>
+          </>
+        ) : (
+          <>
+            <HandlingPick
+              value={d.handling}
+              options={handlings}
+              onChange={(handling) => set({ handling })}
+            />
+            <label className={p.field}>
+              <span>{t('est.memo')}</span>
+              <input
+                className={p.input}
+                value={d.memo}
+                placeholder={t('est.itemMemoPh')}
+                onChange={(e) => set({ memo: e.target.value })}
+                maxLength={500}
+              />
+            </label>
+          </>
         )}
-        <AmountField
-          // 다른 줄로 옮기면 새 칸으로
-          key={`v${at}`}
-          label={isTon ? t('est.qty') : t('est.volume')}
-          value={d.value}
-          unit={unitText}
-          isInt={isTon}
-          onChange={(value) => set({ value })}
-        />
-        <HandlingPick
-          value={d.handling}
-          options={handlings}
-          onChange={(handling) => set({ handling })}
-        />
-        <MemoField key={`m${at}`} value={d.memo} onChange={(memo) => set({ memo })} />
       </form>
     </Sheet>
   );

@@ -282,6 +282,26 @@
   text-align: left;
   cursor: pointer;
 }
+/* 펼친 방은 머리줄이 둘로 나뉜다 — [아이콘·이름] 연필 [개수·화살표] */
+.headName {
+  flex: 0 1 auto;
+}
+.headRest {
+  justify-content: flex-end;
+  padding-left: 0;
+}
+.renameBtn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ark-color-text-tertiary);
+  cursor: pointer;
+}
 .roomName {
   font-size: var(--ark-font-size-md);
   font-weight: 700;

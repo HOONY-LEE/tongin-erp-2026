@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, MessageSquareText, Minus } from 'lucide-react';
+import { Check, MessageSquareText, Minus, Pencil } from 'lucide-react';
 import { Button, NumberPad, usesNumberPad, type NumberPadKind } from '../ui';
 import { PHONE_Q, useMediaQuery } from '../../lib/useMediaQuery';
 import { useAutoSaveStep, type SaveFn } from './autoSave';
@@ -358,5 +358,14 @@ export function SaveBar({
         {saving ? t('est.saving') : t('est.save')}
       </Button>
     </div>
+  );
+}
+
+/** 방(공간) 이름 옆 연필 — 이름 바꾸기 */
+export function RenameButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type="button" className={styles.renameBtn} aria-label={label} onClick={onClick}>
+      <Pencil size={15} aria-hidden />
+    </button>
   );
 }
