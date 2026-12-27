@@ -155,7 +155,7 @@ export class EstimateController {
 
   // ── 견적 상세 4단계 탭 저장 ──
 
-  /** 직원만 보는 메모 저장 */
+  /** 메모 저장 — 고객 계약서 왼쪽 칸에 나온다 */
   @Put(':id/memo')
   @RequirePermissions('ESTIMATE.UPDATE')
   saveMemo(
@@ -163,7 +163,7 @@ export class EstimateController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: SaveMemoDto,
   ) {
-    return this.estimateService.saveMemo(id, dto.memo, user);
+    return this.estimateService.saveMemo(id, dto, user);
   }
 
   /** 1. 기본정보(이사종류·주소·상담일·이사일). 주소·날짜는 접수에도 반영된다. */

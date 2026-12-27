@@ -167,6 +167,15 @@ export class PublicSignController {
     return new StreamableFile(await this.esign.publicPhoto(token, page));
   }
 
+  /** 더 작은 계약서 사진 — 큰 사진을 통신사가 안 받았을 때 */
+  @Public()
+  @Get('sign/:token/photo/small/:page.jpg')
+  @Header('Content-Type', 'image/jpeg')
+  @Header('Cache-Control', 'private, max-age=300')
+  async smallPhoto(@Param('token') token: string, @Param('page', ParseIntPipe) page: number) {
+    return new StreamableFile(await this.esign.publicPhoto(token, page, 'small'));
+  }
+
   @Public()
   @Post('sign/:token')
   @HttpCode(200)

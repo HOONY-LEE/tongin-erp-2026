@@ -24,6 +24,8 @@ export interface SendResult {
   reason?: string;
   /** 발송사가 받지 않은 것이 확실한지 — 다시 보내도 두 번 가지 않는다 */
   rejected?: boolean;
+  /** 발송사가 준 메시지 번호 — 나중에 배달 결과를 물어본다 */
+  id?: string;
   /** 실제로 발송사에 보냈는지(false면 스텁·차단) */
   delivered?: boolean;
 }
@@ -281,6 +283,35 @@ export class StubNotificationProvider implements NotificationProvider {
         : this.sendAligo(recipient, message, opts.title);
   }
 
+  /**
+   * 보낸 문자의 진짜 결과 — 발송사는 먼저 '접수'만 하고 통신사 결과는 몇 초~1분 뒤에 나온다.
+   * 아직 모르면 null(다시 물어본다).
+   */
+  async result(id: string): Promise<{ ok: boolean; code?: string; reason?: string } | null> {
+    if (!this.katLive) return null;
+    try {
+      const res = await fetch(
+        `${this.kat.base}/v1/accounts/${encodeURIComponent(this.kat.account!)}/messages/${encodeURIComponent(id)}`,
+        {
+          headers: { Authorization: `Bearer ${this.kat.key}` },
+          signal: AbortSignal.timeout(10_000),
+        },
+      );
+      if (!res.ok) return null;
+      const m = (await res.json()) as {
+        status?: string;
+        failureCode?: string | null;
+        failureMessage?: string | null;
+      };
+      if (m.status === 'sent') return { ok: true };
+      if (m.status !== 'failed') return null;
+      const code = m.failureCode ?? 'unknown';
+      return { ok: false, code, reason: m.failureMessage ?? code };
+    } catch {
+      return null;
+    }
+  }
+
   /** 한국AI통신 — POST /messages. 유형(SMS/LMS)은 길이로 한국AI통신이 정한다. 장문이면 제목 */
   private async sendKat(
     recipient: string,
@@ -317,7 +348,8 @@ export class StubNotificationProvider implements NotificationProvider {
       this.logger.log(
         `[${images.length ? `MMS ${images.length}장` : 'SMS'}·한국AI통신] → ${recipient}`,
       );
-      return { ok: true, delivered: true };
+      const body = (await res.json().catch(() => ({}))) as { messageId?: string };
+      return { ok: true, delivered: true, id: body.messageId };
     } catch (e) {
       const reason = e instanceof Error ? e.message : String(e);
       this.logger.warn(`[SMS·한국AI통신] 연결 실패: ${reason}`);

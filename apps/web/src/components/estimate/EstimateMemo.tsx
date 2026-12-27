@@ -1,23 +1,26 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Lock } from 'lucide-react';
+import { FileText, Lock } from 'lucide-react';
 import { api, ApiError } from '../../lib/api';
 import { Button, Textarea, useToast } from '../ui';
 import styles from './estimate.module.css';
 
 /**
- * 견적 메모 — 직원만 본다(고객 견적서·계약서에 나오지 않는다). 통인 WORKS의 기본정보 탭 맨 아래에 있다.
- * 고객에게 보여 줄 작업 지시는 기본정보의 '작업 지시사항'에 적는다.
+ * 견적 메모 — 고객 계약서 1쪽 왼쪽 칸에 나온다(기업이전 문서에는 그 칸이 없어 직원만 본다).
+ * 통인 WORKS의 기본정보 탭 맨 아래에 있다.
  */
 export function EstimateMemo({
   estimateId,
   memo,
   canEdit,
+  onContract,
   onSaved,
 }: {
   estimateId: string;
   memo: string | null;
   canEdit: boolean;
+  /** 고객 계약서에 나오는 견적인가(기업이전이 아니면) */
+  onContract: boolean;
   onSaved: (memo: string | null) => void;
 }) {
   const { t } = useTranslation();
@@ -59,7 +62,8 @@ export function EstimateMemo({
       <div className={styles.memoHead}>
         <b>{t('est.memoTitle')}</b>
         <span className={styles.memoOnly}>
-          <Lock size={12} aria-hidden /> {t('est.memoStaffOnly')}
+          {onContract ? <FileText size={12} aria-hidden /> : <Lock size={12} aria-hidden />}{' '}
+          {t(onContract ? 'est.memoOnContract' : 'est.memoStaffOnly')}
         </span>
       </div>
       <Textarea
@@ -67,7 +71,7 @@ export function EstimateMemo({
         maxLength={4000}
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder={t('est.memoPh')}
+        placeholder={t(onContract ? 'est.memoContractPh' : 'est.memoPh')}
         aria-label={t('est.memoTitle')}
         disabled={!canEdit}
       />

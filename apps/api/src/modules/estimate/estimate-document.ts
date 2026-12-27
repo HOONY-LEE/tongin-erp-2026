@@ -88,6 +88,8 @@ export interface EstimateDocInput {
   depositAmount: Num;
   balanceAmount: Num;
   workInstructions: string | null;
+  /** 견적 메모 — 작업 지시사항 아래에 이어서 나온다 */
+  memo: string | null;
   zones: { id: string; name: string; roomKey: string | null }[];
   lines: DocLine[];
   addons: DocAddon[];
@@ -432,8 +434,11 @@ export function renderEstimateDocument(d: EstimateDocInput): string {
     !!d.signatureImage && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(d.signatureImage);
   const docDate = (m.contractDate ?? m.consultDate ?? m.receivedDate)?.replace(/-/g, '.');
 
-  /** 작업 지시가 길면 글자를 줄여 한 쪽에 담는다(그래도 넘치면 쪽이 늘어난다) */
-  const note = d.workInstructions ?? '';
+  /** 왼쪽 칸 — 작업 지시사항과 메모. 길면 글자를 줄여 한 쪽에 담는다(그래도 넘치면 쪽이 늘어난다) */
+  const note = [d.workInstructions, d.memo]
+    .map((x) => x?.trim())
+    .filter(Boolean)
+    .join('\n\n');
   const noteLimit = 122 - Math.max(0, svcRows.length - 2) * 7 - Math.max(0, asmLen - 4) * 7.4;
   const notePx =
     [13, 12, 11, 10, 9, 8].find((px) => {
