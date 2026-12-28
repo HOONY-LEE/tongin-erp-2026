@@ -6,17 +6,7 @@ import { api, ApiError } from '../../lib/api';
 import { phoneDigits } from '../../lib/phone';
 import styles from './account.module.css';
 
-const FIELDS = [
-  'phone',
-  'email',
-  'zipcode',
-  'addr',
-  'addrDetail',
-  'birthDate',
-  'emergencyName',
-  'emergencyPhone',
-  'emergencyRelation',
-] as const;
+const FIELDS = ['phone', 'email', 'zipcode', 'addr', 'addrDetail', 'birthDate'] as const;
 type Form = Record<(typeof FIELDS)[number], string>;
 const EMPTY = Object.fromEntries(FIELDS.map((k) => [k, ''])) as Form;
 
@@ -39,12 +29,10 @@ export function ProfileSetup({
   employeeId,
   onDone,
   onLater,
-  onLogout,
 }: {
   employeeId: string;
   onDone: () => Promise<void>;
   onLater: () => void;
-  onLogout: () => void;
 }) {
   const { t } = useTranslation();
   const [form, setForm] = useState<Form>(EMPTY);
@@ -64,7 +52,6 @@ export function ProfileSetup({
         setForm({
           ...(Object.fromEntries(FIELDS.map((k) => [k, p[k] ?? ''])) as Form),
           phone: phoneDigits(p.phone ?? ''),
-          emergencyPhone: phoneDigits(p.emergencyPhone ?? ''),
           birthDate: p.birthDate?.slice(0, 10) ?? '',
         });
         setLoaded(true);
@@ -158,34 +145,6 @@ export function ProfileSetup({
           />
           {!birthFine && <small className={styles.forceErr}>{t('account.setup.birthBad')}</small>}
         </label>
-        <div className={styles.setupField}>
-          <span>{opt(t('account.setup.emergency'))}</span>
-          <div className={styles.setupRow}>
-            <Input
-              aria-label={`${t('account.setup.emergency')} ${t('account.setup.emName')}`}
-              placeholder={t('account.setup.emName')}
-              value={form.emergencyName}
-              onChange={(e) => set('emergencyName', e.target.value)}
-              disabled={!loaded}
-              maxLength={50}
-            />
-            <Input
-              aria-label={`${t('account.setup.emergency')} ${t('account.setup.emRelation')}`}
-              placeholder={t('account.setup.emRelation')}
-              value={form.emergencyRelation}
-              onChange={(e) => set('emergencyRelation', e.target.value)}
-              disabled={!loaded}
-              maxLength={30}
-            />
-          </div>
-          <PhoneInput
-            aria-label={`${t('account.setup.emergency')} ${t('account.setup.phone')}`}
-            autoComplete="off"
-            value={form.emergencyPhone}
-            onChange={(v) => set('emergencyPhone', v)}
-            disabled={!loaded}
-          />
-        </div>
         <p>{t('account.setup.note')}</p>
         {/* 아래에 늘 보이는 단추 */}
         <div className={styles.setupFoot}>
@@ -197,14 +156,9 @@ export function ProfileSetup({
           <Button variant="primary" type="submit" disabled={!ready || busy}>
             {busy ? t('account.setup.saving') : t('account.setup.save')}
           </Button>
-          <div className={styles.setupRow}>
-            <Button variant="outline" type="button" onClick={onLater}>
-              {t('account.setup.later')}
-            </Button>
-            <Button variant="outline" type="button" onClick={onLogout}>
-              {t('account.force.logout')}
-            </Button>
-          </div>
+          <Button variant="outline" type="button" onClick={onLater} disabled={busy}>
+            {t('account.setup.later')}
+          </Button>
         </div>
       </form>
     </div>
