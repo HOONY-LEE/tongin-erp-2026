@@ -125,7 +125,7 @@ function UploadSheet({
   const [error, setError] = useState<string | null>(null);
   const [customer, setCustomer] = useState(false);
   const [planner, setPlanner] = useState(false);
-  const [photo, setPhoto] = useState(true);
+  const [photo, setPhoto] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     let alive = true;

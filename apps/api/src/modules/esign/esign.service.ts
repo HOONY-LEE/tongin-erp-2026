@@ -415,19 +415,15 @@ export class EsignService {
     estimateId: string,
     token: string | null,
     size: PhotoSize,
-  ): Promise<{ images: string[]; whole: boolean }> {
-    const none = { images: [], whole: false };
-    if (!token || !this.canPhoto) return none;
+  ): Promise<string[]> {
+    if (!token || !this.canPhoto) return [];
     try {
-      const { photos, whole } = await this.photo.photos(
-        await this.estimates.document(estimateId),
-        size,
-      );
+      const photos = await this.photo.photos(await this.estimates.document(estimateId), size);
       const at = `${WEB_APP_URL}/api/public/sign/${token}/photo${size === 'small' ? '/small' : ''}`;
-      return { images: photos.map((_, i) => `${at}/${i + 1}.jpg`), whole };
+      return photos.map((_, i) => `${at}/${i + 1}.jpg`);
     } catch (err) {
       this.logger.warn(`계약서 사진 실패 → 글만 보냄: ${err instanceof Error ? err.message : err}`);
-      return none;
+      return [];
     }
   }
 
@@ -441,7 +437,7 @@ export class EsignService {
     } | null,
     signed: boolean,
     photos: number,
-    link: string | null,
+    link: string,
   ): string[] {
     const { e, total, deposit } = ctx;
     const balance = round2(total - deposit);
@@ -451,7 +447,9 @@ export class EsignService {
       `견적번호 ${e.estimateNo}${ctx.moveDate ? ` · 이사일 ${ctx.moveDate}` : ''}`,
       `총 비용 ${won(total)}${e.vatMode === 'INCLUDED' ? '(부가세 포함)' : '(부가세 별도)'}`,
       `계약금 ${won(deposit)} / 잔금 ${won(balance)}`,
-      ...(link ? ['', signed ? '▶ 계약서 확인' : '▶ 견적서 확인 · 전자서명', link] : []),
+      '',
+      signed ? '▶ 계약서 확인' : '▶ 견적서 확인 · 전자서명',
+      link,
       '',
       '▶ 이사화물 표준약관',
       `${WEB_APP_URL}/terms`,
@@ -499,18 +497,9 @@ export class EsignService {
     const link = `${WEB_APP_URL}/s/${contract.signToken}`;
     const title = signed ? '이사 계약서' : '이사 견적서';
     const attempt = async (size: PhotoSize | null) => {
-      const { images, whole } = size
-        ? await this.photoLinks(e.id, contract.signToken, size)
-        : { images: [], whole: false };
+      const images = size ? await this.photoLinks(e.id, contract.signToken, size) : [];
       const count = images.length;
-      // 사진에 다 들어 있고 더 하실 일(서명)이 없으면 링크를 빼서 스팸처럼 보이지 않게 한다
-      const message = this.customerText(
-        ctx,
-        pay,
-        signed,
-        count,
-        signed && whole && count ? null : link,
-      ).join('\n');
+      const message = this.customerText(ctx, pay, signed, count, link).join('\n');
       const result = await this.sms.send('SMS', ctx.phone, message, {
         title,
         transactional: true,
@@ -657,7 +646,7 @@ export class EsignService {
   async publicPhoto(token: string, page: number, size: PhotoSize = 'large'): Promise<Buffer> {
     const c = await this.byToken(token);
     if (!this.photo.available) throw new NotFoundException('사진이 없습니다.');
-    const { photos } = await this.photo.photos(await this.estimates.document(c.estimate.id), size);
+    const photos = await this.photo.photos(await this.estimates.document(c.estimate.id), size);
     if (!photos[page - 1]) throw new NotFoundException('없는 쪽입니다.');
     return photos[page - 1];
   }

@@ -19,12 +19,6 @@ const TIMEOUT = 25_000;
 const KEEP_MS = 24 * 3_600_000;
 const KEEP_MAX = 20;
 
-export interface ContractPhotos {
-  photos: Buffer[];
-  /** 모든 쪽이 다 들어갔는지(3쪽이 넘으면 앞 3쪽만) */
-  whole: boolean;
-}
-
 /**
  * 계약서 HTML → 쪽마다 사진(JPG) — 링크를 누르지 않아도 문자에서 바로 보이게.
  * 서버의 크롬(CHROMIUM_PATH)으로 그린다. 크롬이 없으면 available=false이고 문자는 글만 나간다.
@@ -34,13 +28,13 @@ export interface ContractPhotos {
 export class ContractPhotoService {
   private readonly logger = new Logger('ContractPhoto');
   private readonly browser = process.env.CHROMIUM_PATH;
-  private readonly cache = new Map<string, { at: number; photos: Promise<ContractPhotos> }>();
+  private readonly cache = new Map<string, { at: number; photos: Promise<Buffer[]> }>();
   private queue: Promise<unknown> = Promise.resolve();
 
   readonly available = !!this.browser && existsSync(this.browser);
 
   /** 같은 문서는 하루 동안 다시 그리지 않는다 */
-  photos(html: string, size: PhotoSize = 'large'): Promise<ContractPhotos> {
+  photos(html: string, size: PhotoSize = 'large'): Promise<Buffer[]> {
     const key = `${size}:${createHash('sha256').update(html).digest('hex')}`;
     const now = Date.now();
     for (const [k, v] of this.cache)
@@ -54,7 +48,7 @@ export class ContractPhotoService {
     return photos;
   }
 
-  private async draw(html: string, size: PhotoSize): Promise<ContractPhotos> {
+  private async draw(html: string, size: PhotoSize): Promise<Buffer[]> {
     if (!this.available) throw new Error('크롬이 없습니다(CHROMIUM_PATH)');
     const started = Date.now();
     const browser = await launch({
@@ -94,7 +88,7 @@ export class ContractPhotoService {
       this.logger.log(
         `계약서 사진(${size}) ${out.map((b) => `${Math.round(b.length / 1024)}KB`).join('·')} ${Date.now() - started}ms`,
       );
-      return { photos: out, whole: pages.length <= MAX_PHOTOS };
+      return out;
     } finally {
       await browser.close().catch(() => browser.process()?.kill('SIGKILL'));
     }

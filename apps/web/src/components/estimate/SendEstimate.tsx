@@ -56,7 +56,7 @@ export function SendEstimateModal({
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<SendResult | null>(null);
   const [copied, setCopied] = useState(false);
-  const [photo, setPhoto] = useState(true);
+  const [photo, setPhoto] = useState(false);
 
   useEffect(() => {
     if (!open) return;
