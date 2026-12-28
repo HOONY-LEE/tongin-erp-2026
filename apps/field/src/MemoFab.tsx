@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pencil, X } from 'lucide-react';
 import { api, ApiError } from '@web/lib/api';
+import { useAuth } from '@web/auth/AuthContext';
+import { dropDraft, readDraft, writeDraft } from '@web/components/estimate/draft';
 import { useToast } from './ui';
 import s from './planner.module.css';
 
@@ -26,9 +28,21 @@ export function MemoFab({
 }) {
   const { t } = useTranslation();
   const toast = useToast();
-  const [open, setOpen] = useState(false);
+  const { user } = useAuth();
+  const key = `${user?.userId}.${estimateId}.memo`;
+  /** 저장 못 하고 닫힌 글 — 되살려 메모장을 열어 둔다(그 사이 메모가 바뀌었으면 아래에 붙인다) */
+  const [kept] = useState<string | null>(() => {
+    const d = canEdit ? readDraft<string>(key) : null;
+    if (!d || d.form.trim() === (memo ?? '')) return null;
+    return d.base === JSON.stringify(memo ?? '') || !memo ? d.form : `${memo}\n\n${d.form}`;
+  });
+  const [open, setOpen] = useState(kept !== null);
   /** 적던 글 — 손대지 않았으면 null(서버 메모를 그대로 보여 준다) */
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, setDraft] = useState<string | null>(kept);
+  useEffect(() => {
+    if (draft === null) dropDraft(key);
+    else writeDraft(key, memo ?? '', draft);
+  }, [key, draft, memo]);
   const text = draft ?? memo ?? '';
 
   // 저장은 한 번에 하나씩 차례로 — 늦게 끝난 옛 저장이 새 글을 덮지 않게

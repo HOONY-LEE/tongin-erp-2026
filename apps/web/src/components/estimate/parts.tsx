@@ -1,9 +1,10 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, MessageSquareText, Minus, Pencil } from 'lucide-react';
+import { Check, CloudOff, MessageSquareText, Minus, Pencil } from 'lucide-react';
 import { Button, NumberPad, usesNumberPad, type NumberPadKind } from '../ui';
 import { PHONE_Q, useMediaQuery } from '../../lib/useMediaQuery';
-import { useAutoSaveStep, type SaveFn } from './autoSave';
+import { createPortal } from 'react-dom';
+import { useAutoSave, useAutoSaveStep, type SaveFn } from './autoSave';
 import styles from './estimate.module.css';
 
 export interface StepDef {
@@ -30,6 +31,7 @@ export function StepTabs({
 }) {
   const { t } = useTranslation();
   const phone = useMediaQuery(PHONE_Q);
+  const auto = useAutoSave();
   const onKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
     e.preventDefault();
@@ -39,7 +41,7 @@ export function StepTabs({
       e.currentTarget.parentElement?.children[steps.indexOf(next)] as HTMLElement | undefined
     )?.focus();
   };
-  return (
+  const tabs = (
     <div className={styles.steps} role="tablist" aria-label={t('est.steps')}>
       {steps.map((s, i) => {
         const active = s.key === value;
@@ -63,6 +65,14 @@ export function StepTabs({
           </button>
         );
       })}
+    </div>
+  );
+  if (!auto) return tabs;
+  // 통인 FIELD — 탭 바로 아래에 저장 줄 자리(저장 줄이 여기로 들어온다)
+  return (
+    <div data-step-head>
+      {tabs}
+      <div ref={auto.setSlot} />
     </div>
   );
 }
@@ -279,7 +289,7 @@ export function UnitField({
   );
 }
 
-/** 탭 맨 아래에 붙어 따라오는 저장 바 */
+/** 저장 바 — 탭 맨 아래에 붙어 따라온다. 통인 FIELD는 단계 탭 바로 아래(오른쪽에 저장 단추) */
 export function SaveBar({
   step,
   soft = false,
@@ -308,6 +318,7 @@ export function SaveBar({
   canSave?: boolean;
 }) {
   const { t } = useTranslation();
+  const host = useAutoSave();
   const auto = useAutoSaveStep(
     step,
     { dirty, canSave, soft, save: onSave },
@@ -321,30 +332,66 @@ export function SaveBar({
       </div>
     );
   }
-  if (auto.enabled) {
-    // 고칠 것이 없을 때의 안내는 화면 아래에 붙어 따라다니지 않게 제자리에
-    const idle = !dirty && !saving && !auto.saved;
-    if (idle && !hint) return null;
-    return (
-      <div className={idle ? styles.saveNote : styles.saveBar}>
-        <span className={styles.saveHint}>
-          {saving
-            ? t('est.saving')
-            : dirty
-              ? t(canSave ? 'est.autoPending' : 'est.autoNeed')
-              : hint}
+  if (host) {
+    const offer = host.offers[step];
+    const press = async () => {
+      if (!(await onSave())) void host.checkLink();
+    };
+    const row = offer ? (
+      <>
+        <span className={styles.saveHint}>{t('est.draftAsk')}</span>
+        <Button variant="ghost" size="sm" onClick={offer.drop}>
+          {t('est.draftDrop')}
+        </Button>
+        <Button variant="primary" size="sm" onClick={offer.apply}>
+          {t('est.draftLoad')}
+        </Button>
+      </>
+    ) : (
+      <>
+        <span className={styles.saveHint} role="status">
+          {saving ? (
+            t('est.saving')
+          ) : dirty && host.down ? (
+            <>
+              <CloudOff size={15} aria-hidden /> {t('est.draftKept')}
+            </>
+          ) : dirty ? (
+            t(canSave ? 'est.unsaved' : 'est.autoNeed')
+          ) : (
+            auto.saved && (
+              <>
+                <Check size={15} aria-hidden /> {t('est.autoSaved')}
+              </>
+            )
+          )}
         </span>
-        {auto.saved && !saving && (
-          <span className={styles.autoSaved} role="status">
-            <Check size={15} aria-hidden /> {t('est.autoSaved')}
-          </span>
-        )}
         {dirty && (
-          <Button variant="ghost" onClick={onReset} disabled={saving}>
+          <Button variant="ghost" size="sm" onClick={onReset} disabled={saving}>
             {t('est.revert')}
           </Button>
         )}
-      </div>
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={() => void press()}
+          disabled={!dirty || !canSave || saving}
+        >
+          {t('est.save')}
+        </Button>
+      </>
+    );
+    return (
+      <>
+        {hint && (
+          <div className={styles.saveNote}>
+            <span className={styles.saveHint}>{hint}</span>
+          </div>
+        )}
+        {host.active === step &&
+          host.slot &&
+          createPortal(<div className={styles.saveTop}>{row}</div>, host.slot)}
+      </>
     );
   }
   return (

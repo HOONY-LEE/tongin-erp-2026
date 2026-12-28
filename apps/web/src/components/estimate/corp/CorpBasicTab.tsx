@@ -69,7 +69,7 @@ const Req = () => <span style={{ color: 'var(--ark-color-error-500)' }}> *</span
 export function CorpBasicTab({ estimateId, data, canEdit, onSaved, onDirtyChange }: CorpTabProps) {
   const { t } = useTranslation();
   const toast = useToast();
-  const { form, setForm, dirty, reset, accept } = useCorpForm(data, derive, onDirtyChange);
+  const { form, setForm, dirty, reset, accept } = useCorpForm(data, derive, onDirtyChange, 'basic');
   const [saving, setSaving] = useState(false);
   // 고객 서명 뒤에도 고칠 수 있다(금액이 아닌 값)
   const editable = canEdit;

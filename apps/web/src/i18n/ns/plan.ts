@@ -240,7 +240,9 @@ export default defineNs({
       call: '고객에게 전화',
     },
     leaveTitle: '저장하지 못한 내용',
-    leaveAsk: '저장하지 못한 내용이 있습니다. 그냥 나갈까요?',
+    leaveAsk:
+      '저장하지 못한 내용은 이 기기에 보관됩니다. 이 접수를 다시 열면 이어서 쓸 수 있습니다. 나갈까요?',
+    offlineDoc: '인터넷이 연결되면 다시 눌러 주세요. 적은 내용은 이 기기에 보관돼 있습니다.',
     leaveGo: '나가기',
     set: {
       unit: '견적 단위',
@@ -515,7 +517,9 @@ export default defineNs({
       call: 'Call customer',
     },
     leaveTitle: 'Unsaved changes',
-    leaveAsk: 'Some changes were not saved. Leave anyway?',
+    leaveAsk:
+      'Unsaved changes are kept on this device. Open this lead again to continue. Leave now?',
+    offlineDoc: 'Try again once you are online. Your changes are kept on this device.',
     leaveGo: 'Leave',
     set: {
       unit: 'Estimate unit',
@@ -777,7 +781,8 @@ export default defineNs({
       call: '致电客户',
     },
     leaveTitle: '有未保存的内容',
-    leaveAsk: '有内容未能保存。仍要离开吗？',
+    leaveAsk: '未保存的内容会保留在本设备上，再次打开此受理即可继续。要离开吗？',
+    offlineDoc: '联网后请再点一次。已填写的内容保存在本设备上。',
     leaveGo: '离开',
     set: {
       unit: '报价单位',

@@ -8,6 +8,9 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useToast } from '../ui';
+import { sweepDrafts } from './draft';
 
 /** 저장 함수 — 조용히(quiet)면 '저장했습니다' 알림을 띄우지 않는다. 저장됐으면 true */
 export type SaveFn = (quiet?: boolean) => Promise<boolean>;
@@ -21,13 +24,40 @@ interface Entry {
   save: SaveFn;
 }
 
+/** 이 기기에 남은 보관분 — 그 사이 견적이 바뀌어 불러올지 묻는다 */
+interface Offer {
+  apply: () => void;
+  drop: () => void;
+}
+
 interface AutoSaveValue {
   /** false면 버튼을 눌러 저장(계약이 만들어진 뒤) */
   enabled: boolean;
   register: (step: string, entry: { current: Entry }) => () => void;
   /** 단계 옮기기 — 옮기면서 저장하고, 저장이 안 되면 그 단계로 되돌린다 */
   move: (to: string, setTab: (step: string) => void) => void;
+  /** 지금 보이는 단계 — 저장 줄은 이 단계 것만 탭 아래에 띄운다 */
+  active: string;
+  /** 탭 바로 아래 저장 줄 자리 */
+  slot: HTMLElement | null;
+  setSlot: (el: HTMLElement | null) => void;
+  /** 저장 못 한 입력을 이 기기에 보관할 때 쓰는 이름(사람.견적) — 없으면 보관하지 않는다 */
+  draftKey: string | null;
+  restored: () => void;
+  offers: Record<string, Offer>;
+  setOffer: (step: string, offer: Offer | null) => void;
+  /** 서버에 닿지 않는 중 */
+  down: boolean;
+  /** 저장이 안 됐을 때 — 인터넷 때문인지 알아본다 */
+  checkLink: () => Promise<boolean>;
 }
+
+/** 서버에 닿는지 — 핫스팟은 연결돼 있어도 인터넷이 안 될 때가 있어 직접 물어본다 */
+const reachable = () =>
+  fetch('/api/health', { cache: 'no-store', signal: AbortSignal.timeout(5000) })
+    .then((r) => r.ok)
+    .catch(() => false);
+const RETRY_MS = 8000;
 
 const Ctx = createContext<AutoSaveValue | null>(null);
 
@@ -38,7 +68,12 @@ export const useAutoSave = () => useContext(Ctx);
  * 견적 단계 자동 저장 — 화면이 한 번 부르고 Provider로 감싼다.
  * 단계 이동·견적서 보기·보내기·화면 떠나기·앱 내리기 때 저장 안 한 단계를 차례로 저장한다.
  */
-export function useAutoSaveHost(enabled: boolean) {
+export function useAutoSaveHost(
+  enabled: boolean,
+  { active, draftKey }: { active: string; draftKey: string | null },
+) {
+  const { t } = useTranslation();
+  const toast = useToast();
   const entries = useRef(new Map<string, { current: Entry }>());
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const alive = useRef(true);
@@ -47,32 +82,50 @@ export function useAutoSaveHost(enabled: boolean) {
   const on = useRef(enabled);
   on.current = enabled;
 
+  const [down, setDown] = useState(false);
+  const downRef = useRef(false);
+  const mark = useCallback((v: boolean) => {
+    downRef.current = v;
+    if (alive.current) setDown(v);
+  }, []);
+  const checkLink = useCallback(async () => {
+    const ok = await reachable();
+    mark(!ok);
+    return ok;
+  }, [mark]);
+
   /** 빈칸 안내를 이미 한 단계 — 단계를 옮길 때마다 되풀이하지 않게 */
   const warned = useRef(new Set<string>());
 
   /** 저장 안 한 단계를 모두 저장한다. 저장하지 못한 단계가 있으면 그 이름, 없으면 null */
-  const flush = useCallback((why: 'move' | 'hide' | 'leave' = 'leave'): Promise<string | null> => {
-    const list = [...entries.current];
-    const job = queue.current.then(async () => {
-      let failed: string | null = null;
-      for (const [step, entry] of list) {
-        const e = entry.current;
-        if (!e.dirty || e.canSave) warned.current.delete(step);
-        if (!e.dirty) continue;
-        if (!e.canSave) {
-          if (why === 'hide' || (why === 'move' && warned.current.has(step))) continue;
-          warned.current.add(step);
+  const flush = useCallback(
+    (why: 'move' | 'hide' | 'leave' = 'leave'): Promise<string | null> => {
+      const list = [...entries.current];
+      const job = queue.current.then(async () => {
+        let failed: string | null = null;
+        // 끊긴 동안에는 보내 보지 않는다 — 이 기기에 보관해 두고 연결되면 저장한다
+        if (downRef.current) return list.find(([, e]) => e.current.dirty)?.[0] ?? null;
+        for (const [step, entry] of list) {
+          const e = entry.current;
+          if (!e.dirty || e.canSave) warned.current.delete(step);
+          if (!e.dirty) continue;
+          if (!e.canSave) {
+            if (why === 'hide' || (why === 'move' && warned.current.has(step))) continue;
+            warned.current.add(step);
+          }
+          const ok = await e.save(true);
+          // 저장 결과가 화면 상태(dirty)에 반영된 다음에 이어 간다
+          await new Promise((r) => setTimeout(r, 0));
+          if (!ok) failed ??= step;
+          if (!ok && e.canSave && !(await checkLink())) break;
         }
-        const ok = await e.save(true);
-        // 저장 결과가 화면 상태(dirty)에 반영된 다음에 이어 간다
-        await new Promise((r) => setTimeout(r, 0));
-        if (!ok) failed ??= step;
-      }
-      return failed;
-    });
-    queue.current = job;
-    return job;
-  }, []);
+        return failed;
+      });
+      queue.current = job;
+      return job;
+    },
+    [checkLink],
+  );
 
   const hasUnsaved = useCallback(
     () => [...entries.current.values()].some((e) => e.current.dirty),
@@ -94,6 +147,48 @@ export function useAutoSaveHost(enabled: boolean) {
     };
   }, [flush]);
 
+  // 끊기면 이따금 확인하고, 다시 닿으면 밀린 단계를 저장한다
+  useEffect(() => {
+    const off = () => mark(true);
+    const on = () => void checkLink();
+    window.addEventListener('offline', off);
+    window.addEventListener('online', on);
+    return () => {
+      window.removeEventListener('offline', off);
+      window.removeEventListener('online', on);
+    };
+  }, [mark, checkLink]);
+  useEffect(() => {
+    if (!down) return;
+    const timer = setInterval(() => void checkLink(), RETRY_MS);
+    return () => {
+      clearInterval(timer);
+      if (alive.current && on.current && !downRef.current) void flush('hide');
+    };
+  }, [down, checkLink, flush]);
+
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const [offers, setOffers] = useState<Record<string, Offer>>({});
+  const setOffer = useCallback(
+    (step: string, offer: Offer | null) =>
+      setOffers((o) => {
+        if (!offer && !o[step]) return o;
+        const next = { ...o };
+        if (offer) next[step] = offer;
+        else delete next[step];
+        return next;
+      }),
+    [],
+  );
+  useEffect(sweepDrafts, []);
+  /** 여러 단계를 한꺼번에 되살려도 안내는 한 번 */
+  const told = useRef(0);
+  const restored = useCallback(() => {
+    if (Date.now() - told.current < 3000) return;
+    told.current = Date.now();
+    toast({ type: 'info', title: t('est.draftBack') });
+  }, [toast, t]);
+
   const register = useCallback((step: string, entry: { current: Entry }) => {
     entries.current.set(step, entry);
     return () => {
@@ -114,17 +209,35 @@ export function useAutoSaveHost(enabled: boolean) {
       }
       setTab(to);
       void flush('move').then((step) => {
-        if (step && alive.current && entries.current.get(step)?.current.canSave) setTab(step);
+        // 인터넷이 끊겨 못 한 저장이면 그대로 다음 단계를 적게 둔다
+        if (step && !downRef.current && alive.current && entries.current.get(step)?.current.canSave)
+          setTab(step);
       });
     },
     [flush],
   );
 
-  const value = useMemo(() => ({ enabled, register, move }), [enabled, register, move]);
+  const value = useMemo(
+    () => ({
+      enabled,
+      register,
+      move,
+      active,
+      slot,
+      setSlot,
+      draftKey,
+      restored,
+      offers,
+      setOffer,
+      down,
+      checkLink,
+    }),
+    [enabled, register, move, active, slot, draftKey, restored, offers, setOffer, down, checkLink],
+  );
   const discard = useCallback(() => {
     discarded.current = true;
   }, []);
-  return { value, flush, hasUnsaved, discard };
+  return { value, flush, hasUnsaved, discard, down };
 }
 
 export function AutoSaveProvider({
@@ -151,5 +264,5 @@ export function useAutoSaveStep(step: string, entry: Entry, saving: boolean, edi
     if (was.current && !saving && !entry.dirty) setSaved(true);
     was.current = saving;
   }, [saving, entry.dirty]);
-  return { enabled: !!auto?.enabled, saved: saved && !entry.dirty };
+  return { saved: saved && !entry.dirty };
 }

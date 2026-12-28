@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useDraft } from './draft';
 import type { EstimateDetailData } from './types';
 
 /**
@@ -11,6 +12,9 @@ export function useTabForm<T>(
   data: EstimateDetailData,
   derive: (d: EstimateDetailData) => T,
   onDirtyChange: (dirty: boolean) => void,
+  /** 단계 이름 — 저장 못 한 입력을 이 기기에 보관할 때 쓴다 */
+  step: string,
+  signed = false,
 ) {
   // derive는 렌더마다 새 함수일 수 있어 ref로 고정한다
   const deriveRef = useRef(derive);
@@ -29,6 +33,7 @@ export function useTabForm<T>(
   }, [base]);
 
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
+  useDraft(step, signed, { base, form, dirty, setForm });
 
   const reset = useCallback(() => setForm(base), [base]);
   /** 저장 직후 — 서버가 돌려준 값이 곧 새 기준이므로 폼도 그 값으로 맞춘다 */

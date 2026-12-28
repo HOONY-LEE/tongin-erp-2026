@@ -45,7 +45,13 @@ function Line({ label, value, strong }: { label: ReactNode; value: string; stron
 export function SummaryTab({ data, canEdit, onSaved, onDirtyChange, lockedReason }: TabProps) {
   const { t } = useTranslation();
   const toast = useToast();
-  const { form, setForm, dirty, reset, accept } = useTabForm(data, derive, onDirtyChange);
+  const { form, setForm, dirty, reset, accept } = useTabForm(
+    data,
+    derive,
+    onDirtyChange,
+    'summary',
+    !!lockedReason,
+  );
   const [saving, setSaving] = useState(false);
 
   const unit = data.volumeUnit ?? 'CBM';

@@ -178,7 +178,13 @@ export function CorpCostTab({
 }: CorpTabProps) {
   const { t } = useTranslation();
   const toast = useToast();
-  const { form, setForm, dirty, reset, accept } = useCorpForm(data, derive, onDirtyChange);
+  const { form, setForm, dirty, reset, accept } = useCorpForm(
+    data,
+    derive,
+    onDirtyChange,
+    'cost',
+    !!priceLocked,
+  );
   const [saving, setSaving] = useState(false);
   const [sheetNo, setSheetNo] = useState(1);
   const editable = canEdit;
