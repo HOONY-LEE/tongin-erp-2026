@@ -33,6 +33,7 @@ const DashboardTemplateSettings = lazy(() => import('./pages/DashboardTemplateSe
 const Leads = lazy(() => import('./pages/Leads'));
 const LeadWorkspace = lazy(() => import('./pages/LeadWorkspace'));
 const PublicSign = lazy(() => import('./pages/PublicSign'));
+const PublicTerms = lazy(() => import('./pages/PublicTerms'));
 const PublicLeadEdit = lazy(() => import('./pages/PublicLeadEdit'));
 const Estimates = lazy(() => import('./pages/Estimates'));
 const EstimateDetail = lazy(() => import('./pages/EstimateDetail'));
@@ -250,6 +251,11 @@ export default function App() {
             <Route
               path="/s/:token"
               element={<ErrorBoundary fullPage>{page(<PublicSign />)}</ErrorBoundary>}
+            />
+            {/* 이사화물 표준약관 — 고객 문자에 넣는 링크 */}
+            <Route
+              path="/terms"
+              element={<ErrorBoundary fullPage>{page(<PublicTerms />)}</ErrorBoundary>}
             />
             {/* 고객이 문자로 받은 접수결과 링크 — 이사일·주소를 직접 고친다 */}
             <Route
