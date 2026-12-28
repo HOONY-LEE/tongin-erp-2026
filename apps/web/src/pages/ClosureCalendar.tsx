@@ -15,7 +15,7 @@ import {
   useClosures,
   type ClosureLog,
 } from '../components/closure/useClosures';
-import { Button, ListPage, Modal, useToast } from '../components/ui';
+import { Button, ListPage, Modal, usePageLoading, useToast } from '../components/ui';
 import { useMenuLabel } from '../lib/menu';
 import styles from './ClosureCalendar.module.css';
 
@@ -42,6 +42,7 @@ export default function ClosureCalendar() {
     params.get('org') ?? (hq ? (direct ?? own) : (own ?? direct)) ?? branches[0]?.id ?? null;
   const orgName = branches.find((b) => b.id === org)?.name ?? '';
   const { data, reload } = useClosures(ym, org);
+  usePageLoading(!data);
   const editable = canEdit(org);
   const todayKey = today();
   const [y, m] = ym.split('-').map(Number);

@@ -56,7 +56,7 @@ import {
   uploadDriveFile,
   type FolderPick,
 } from '../lib/drive';
-import { Button, PopoutButton, useToast } from '../components/ui';
+import { Button, PopoutButton, usePageLoading, useToast } from '../components/ui';
 import {
   MoveModal,
   PreviewModal,
@@ -131,6 +131,7 @@ export default function Drive() {
   const [listing, setListing] = useState<Listing | null>(null);
   const [viewItems, setViewItems] = useState<DriveItemView[]>([]);
   const [loading, setLoading] = useState(false);
+  usePageLoading(loading);
   const [sel, setSel] = useState<Set<string>>(new Set());
   const anchor = useRef<string | null>(null);
   const [layout, setLayout] = useState<'list' | 'grid'>(readLayout);

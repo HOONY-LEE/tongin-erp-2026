@@ -1,6 +1,61 @@
+import {
+  useEffect,
+  useLayoutEffect,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+} from 'react';
 import { useTranslation } from 'react-i18next';
-import type { CSSProperties } from 'react';
+import { Loader2 } from 'lucide-react';
 import styles from './skeleton.module.css';
+
+// 지금 화면에 떠 있는 스켈레톤 수 — 하나라도 있으면 PageLoader가 '불러오는 중'을 띄운다
+let showing = 0;
+const listeners = new Set<() => void>();
+const count = (n: number) => {
+  showing += n;
+  listeners.forEach((f) => f());
+};
+const subscribe = (f: () => void) => {
+  listeners.add(f);
+  return () => void listeners.delete(f);
+};
+
+/** 스켈레톤이 없는 화면(캘린더·지도·그래프 등)에서 불러오는 동안 '불러오는 중' 표시를 띄운다 */
+export function usePageLoading(loading: boolean) {
+  useLayoutEffect(() => {
+    if (!loading) return;
+    count(1);
+    return () => count(-1);
+  }, [loading]);
+}
+
+/** 금방 끝나는 로딩에는 띄우지 않는다(깜빡임 방지) */
+const LOADER_DELAY_MS = 250;
+
+/**
+ * 본문 가운데 뜨는 '불러오는 중' 표시 — 화면마다 넣지 않고 틀(AppLayout)에 한 번만 둔다.
+ * 스켈레톤이 떠 있는 동안 보인다. 화면 읽기 프로그램에는 스켈레톤 쪽이 이미 알리므로 숨긴다.
+ */
+export function PageLoader() {
+  const { t } = useTranslation();
+  const loading = useSyncExternalStore(subscribe, () => showing > 0);
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    if (!loading) return setShow(false);
+    const id = setTimeout(() => setShow(true), LOADER_DELAY_MS);
+    return () => clearTimeout(id);
+  }, [loading]);
+  if (!show) return null;
+  return (
+    <div className={styles.loader} aria-hidden>
+      <span className={styles.loaderPill}>
+        <Loader2 size={22} className="ark-spin" />
+        {t('ui.loadingShort')}
+      </span>
+    </div>
+  );
+}
 
 /**
  * 스켈레톤 — 데이터가 오기 전 글자·숫자 자리를 연한 상자로 채워 '곧 뜬다'를 보여 준다(토스 앱처럼).
@@ -17,6 +72,10 @@ export function Skeleton({
   radius?: number;
   style?: CSSProperties;
 }) {
+  useLayoutEffect(() => {
+    count(1);
+    return () => count(-1);
+  }, []);
   return (
     <span
       className={styles.box}

@@ -100,3 +100,39 @@
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 16px 24px;
 }
+
+/* 본문 가운데 '불러오는 중' — 스크롤해도 같은 자리, 뒤 내용은 그대로 누를 수 있다 */
+.loader {
+  position: sticky;
+  top: 40vh;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  flex-shrink: 0;
+  height: 0;
+  pointer-events: none;
+}
+.loaderPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 22px 0 18px;
+  border: 1px solid var(--ark-color-border);
+  border-radius: 999px;
+  background: var(--ark-color-bg);
+  box-shadow: 0 8px 28px rgb(15 23 42 / 0.16);
+  color: var(--ark-color-text);
+  font-size: var(--ark-font-size-md, 15px);
+  font-weight: 600;
+  animation: loaderIn 0.18s ease-out;
+}
+.loaderPill svg {
+  color: var(--ark-color-primary-500);
+}
+@keyframes loaderIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}

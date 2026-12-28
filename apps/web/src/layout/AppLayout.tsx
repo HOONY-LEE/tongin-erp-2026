@@ -9,6 +9,7 @@ import {
   SidebarGroup,
   SidebarItem,
   NotificationBell,
+  PageLoader,
   type EditorTab,
   type NotificationBellItem,
 } from '../components/ui';
@@ -250,6 +251,7 @@ export default function AppLayout() {
   if (isPopoutWindow())
     return (
       <div className={styles.popout}>
+        <PageLoader />
         <div
           className={[styles.contentInner, flush ? styles.contentInnerFlush : '']
             .filter(Boolean)
@@ -482,6 +484,7 @@ export default function AppLayout() {
         </aside>
 
         <main className={styles.contentArea}>
+          <PageLoader />
           <div
             className={[
               styles.contentInner,

@@ -30,6 +30,7 @@ import {
   type FormField,
   type Row,
   type StatusMap,
+  usePageLoading,
 } from '../components/ui';
 import { thisMonth } from '../lib/workMenus';
 
@@ -98,6 +99,7 @@ export default function Settlement() {
   const [ruleOpen, setRuleOpen] = useState(false);
   // 규칙 목록을 처음 받기 전에는 상세가 '찾을 수 없음'으로 보이지 않게
   const [rulesLoading, setRulesLoading] = useState(true);
+  usePageLoading(rulesLoading);
   /** 수수료 규칙 표 검색 옆 필터 */
   const [ruleFlt, setRuleFlt] = useState<FilterValues>({});
   const { id: detailId, open: openDetail, close: closeDetail } = useDetailParam();

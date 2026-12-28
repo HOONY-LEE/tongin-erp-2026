@@ -22,6 +22,8 @@ export async function reloadExtensions() {
   listeners.forEach((l) => l(cache!));
   return cache;
 }
+/** 한 번이라도 다 받았는지 — 받기 전에는 '없음' 대신 불러오는 중으로 보인다 */
+export const extensionsReady = () => cache !== null;
 export function useExtensions() {
   const [list, setList] = useState<Extension[]>(cache ?? []);
   useEffect(() => {
