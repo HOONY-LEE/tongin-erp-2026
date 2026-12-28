@@ -386,9 +386,7 @@ function BranchTerritory() {
           <p className={styles.hint}>{editable ? t('terr.hint') : t('terr.hintRead')}</p>
         </aside>
         <div className={styles.mapWrap}>
-          {error ? (
-            <div className={styles.center}>{error}</div>
-          ) : null}
+          {error ? <div className={styles.center}>{error}</div> : null}
           <div ref={box} className={styles.map} />
         </div>
       </div>
