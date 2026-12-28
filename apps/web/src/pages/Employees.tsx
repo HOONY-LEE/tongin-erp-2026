@@ -153,9 +153,6 @@ export default function Employees({ view = 'list', branch }: Props) {
     { name: 'birthDate', label: t('employees.birthDate'), type: 'date' },
     { name: 'email', label: t('employees.email') },
     { name: 'address', label: t('employees.address'), type: 'address' },
-    { name: 'emergencyName', label: t('employees.emergencyName'), pairWithNext: true },
-    { name: 'emergencyRelation', label: t('employees.relation') },
-    { name: 'emergencyPhone', label: t('employees.emergencyPhone'), type: 'tel' },
     { name: 'memo', label: t('employees.memo') },
   ];
 
@@ -260,9 +257,6 @@ export default function Employees({ view = 'list', branch }: Props) {
                   zipcode: editing.zipcode,
                   addr: editing.addr,
                   addrDetail: editing.addrDetail,
-                  emergencyName: editing.emergencyName,
-                  emergencyRelation: editing.emergencyRelation,
-                  emergencyPhone: editing.emergencyPhone,
                   memo: editing.memo,
                 }).map(([k, v]) => [k, v === null || v === undefined ? '' : String(v)]),
               )

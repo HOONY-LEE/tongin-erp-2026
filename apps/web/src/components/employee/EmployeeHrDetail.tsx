@@ -51,9 +51,6 @@ export interface HrRecord {
   employmentType: EmploymentType;
   resignDate: string | null;
   resignReason: string | null;
-  emergencyName: string | null;
-  emergencyPhone: string | null;
-  emergencyRelation: string | null;
   memo: string | null;
   /** 프로필 사진이 바뀐 시각(없으면 사진 없음) */
   photoAt: string | null;
@@ -237,12 +234,6 @@ export function EmployeeHrDetail({
             : null,
         },
         { label: t('employees.birthDate'), value: d10(rec.birthDate) },
-        {
-          label: t('employees.f.emergency'),
-          value: rec.emergencyName
-            ? `${rec.emergencyName}${rec.emergencyRelation ? `(${rec.emergencyRelation})` : ''}${rec.emergencyPhone ? ` · ${formatPhone(rec.emergencyPhone)}` : ''}`
-            : null,
-        },
       ]
     : [];
 
