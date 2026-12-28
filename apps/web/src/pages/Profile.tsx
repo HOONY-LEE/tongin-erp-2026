@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { Camera, KeyRound, Pencil } from 'lucide-react';
 import { type EmploymentType } from '@tongin/shared';
 import { codeLabel } from '../i18n';
-import { Badge, Button, FormModal, PageHeader, Spinner, useToast } from '../components/ui';
-import type { FormField } from '../components/ui/types';
+import { Badge, Button, PageHeader, Spinner, useToast } from '../components/ui';
 import { EmployeeAvatar } from '../components/employee/EmployeeAvatar';
 import { PhotoCropModal } from '../components/employee/PhotoCropModal';
+import { ProfileEditModal } from '../components/account/ProfileEditModal';
 import { PasswordChangeModal } from '../components/account/PasswordChangeModal';
 import { useAuth } from '../auth/AuthContext';
 import { api, ApiError } from '../lib/api';
@@ -37,13 +37,17 @@ interface ProfileData {
   addr?: string | null;
   addrDetail?: string | null;
   memo?: string | null;
+  birthDate?: string | null;
+  emergencyName?: string | null;
+  emergencyPhone?: string | null;
+  emergencyRelation?: string | null;
 }
 
 const d10 = (v: string | null) => (v ? v.slice(0, 10) : null);
 
 /**
  * 프로필 — 누구나 볼 수 있는 직원 정보 페이지(/profile = 내 프로필, /profile/:id = 그 직원).
- * 내 프로필이면 오른쪽 위에 '비밀번호 변경'·'수정'(연락처·이메일·주소), 사진도 바꿀 수 있다.
+ * 내 프로필이면 오른쪽 위에 '비밀번호 변경'·'수정'(연락처·이메일·주소·생년월일·비상 연락처), 사진도 바꿀 수 있다.
  */
 export default function Profile() {
   const { id: paramId } = useParams();
@@ -136,6 +140,22 @@ export default function Profile() {
         ]
       : []),
     { label: t('profile.f.email'), value: p.email },
+    ...(showPrivate
+      ? [
+          { label: t('employees.birthDate'), value: d10(p.birthDate ?? null) },
+          {
+            label: t('employees.f.emergency'),
+            value:
+              [
+                p.emergencyName &&
+                  `${p.emergencyName}${p.emergencyRelation ? `(${p.emergencyRelation})` : ''}`,
+                p.emergencyPhone && formatPhone(p.emergencyPhone),
+              ]
+                .filter(Boolean)
+                .join(' · ') || null,
+          },
+        ]
+      : []),
     ...(showPrivate ? [{ label: t('profile.f.memo'), wide: true, value: p.memo }] : []),
     {
       label: t('profile.f.roles'),
@@ -150,12 +170,6 @@ export default function Profile() {
         </span>
       ) : null,
     },
-  ];
-
-  const editFields: FormField[] = [
-    { name: 'phone', label: t('profile.f.phone'), type: 'tel' },
-    { name: 'email', label: t('profile.f.email') },
-    { name: 'address', label: t('profile.f.address'), type: 'address', addrPrefix: '' },
   ];
 
   return (
@@ -216,43 +230,7 @@ export default function Profile() {
 
       {p.self && (
         <>
-          <FormModal
-            open={editOpen}
-            onOpenChange={setEditOpen}
-            title={t('profile.editTitle')}
-            size="sm"
-            fields={editFields}
-            initialValues={{
-              phone: p.phone ?? '',
-              email: p.email ?? '',
-              zipcode: p.zipcode ?? '',
-              addr: p.addr ?? '',
-              addrDetail: p.addrDetail ?? '',
-            }}
-            onSubmit={async (v) => {
-              try {
-                setP(
-                  await api<ProfileData>(`/employees/${p.id}/profile`, {
-                    method: 'PATCH',
-                    body: JSON.stringify({
-                      phone: v.phone ?? null,
-                      email: v.email ?? null,
-                      zipcode: v.zipcode ?? null,
-                      addr: v.addr ?? null,
-                      addrDetail: v.addrDetail ?? null,
-                    }),
-                  }),
-                );
-                toast({ type: 'success', title: t('profile.saved') });
-              } catch (e) {
-                toast({
-                  type: 'error',
-                  title: e instanceof ApiError ? e.message : t('profile.saveFailed'),
-                });
-                throw e;
-              }
-            }}
-          />
+          <ProfileEditModal profile={p} open={editOpen} onOpenChange={setEditOpen} onSaved={setP} />
           <PasswordChangeModal open={pwOpen} onClose={() => setPwOpen(false)} />
           <PhotoCropModal
             open={cropOpen}
