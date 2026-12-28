@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api';
 import { useUpdatedAt } from '../lib/useUpdatedAt';
-import { Spinner, useToast } from '../components/ui';
+import { usePageLoading, useToast } from '../components/ui';
 import CalendarGrid, { type CalendarSource } from '../components/calendar/CalendarGrid';
 import EventModal, { type EventFormValues } from '../components/calendar/EventModal';
 import { ClosureDayModal } from '../components/closure/ClosureDayModal';
@@ -65,6 +65,7 @@ export default function CalendarPage() {
   const [orgUnits, setOrgUnits] = useState<OrgUnitRow[]>([]);
   const [google, setGoogle] = useState<GoogleStatus | null>(null);
   const [loading, setLoading] = useState(false);
+  usePageLoading(loading);
   const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const { touch } = useUpdatedAt();
@@ -420,13 +421,9 @@ export default function CalendarPage() {
               position: 'absolute',
               inset: 0,
               zIndex: 5,
-              display: 'grid',
-              placeItems: 'center',
               background: 'color-mix(in srgb, var(--ark-color-bg) 60%, transparent)',
             }}
-          >
-            <Spinner />
-          </div>
+          />
         )}
         <CalendarGrid
           view={view}

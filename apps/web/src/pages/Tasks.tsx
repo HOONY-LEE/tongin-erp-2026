@@ -44,6 +44,7 @@ import {
   type FormField,
   type Row,
   SearchInput,
+  usePageLoading,
 } from '../components/ui';
 import { TaskComments } from '../components/work/TaskComments';
 import { AssignModal, TaskHistory } from '../components/work/TaskHistory';
@@ -139,6 +140,7 @@ export default function Tasks() {
   }, []);
   const [rows, setRows] = useState<Task[]>([]);
   const [loading, setLoading] = useState(false);
+  usePageLoading(loading && rows.length === 0);
   const [status, setStatus] = useState<'ALL' | TaskStatus>('ALL');
   /** 목록 보기 검색 옆 필터 — 기간·우선순위·팀·담당자·기한 지남 */
   const [flt, setFlt] = useState<FilterValues>({});

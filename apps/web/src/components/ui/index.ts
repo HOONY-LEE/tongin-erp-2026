@@ -21,7 +21,14 @@ export {
 export { ColorPicker } from './ColorPicker';
 export { Select } from './Select';
 export { TimePicker } from './TimePicker';
-export { Skeleton, SkeletonText, TableSkeleton, PageSkeleton } from './Skeleton';
+export {
+  PageLoader,
+  usePageLoading,
+  Skeleton,
+  SkeletonText,
+  TableSkeleton,
+  PageSkeleton,
+} from './Skeleton';
 export { FormModal } from './FormModal';
 export { StatusBadge, type StatusMap } from './StatusBadge';
 export { AddressView } from './AddressView';

@@ -38,6 +38,7 @@ import {
   type FilterField,
   type FilterValues,
   type Row,
+  usePageLoading,
 } from '../components/ui';
 import { Markdown } from '../components/ai/Markdown';
 import { KnowledgeGraphView } from '../components/knowledge/KnowledgeGraphView';
@@ -106,6 +107,7 @@ export default function Knowledge() {
   const [docs, setDocs] = useState<KnowledgeDocRow[]>([]);
   const [graph, setGraph] = useState<KnowledgeGraph>({ nodes: [], links: [] });
   const [loading, setLoading] = useState(false);
+  usePageLoading(loading && docs.length === 0);
   const [q, setQ] = useState('');
   /** 목록 보기 검색 옆 필터 — 수정일·분류·AI 정리·수정한 사람 */
   const [flt, setFlt] = useState<FilterValues>({});

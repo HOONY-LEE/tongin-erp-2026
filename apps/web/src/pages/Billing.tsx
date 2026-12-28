@@ -25,6 +25,7 @@ import {
   type FormField,
   type Row,
   type StatusMap,
+  usePageLoading,
 } from '../components/ui';
 
 const won = (v: unknown) => (v != null ? Number(v).toLocaleString() : '-');
@@ -100,6 +101,7 @@ export default function Billing() {
   const [receiptInv, setReceiptInv] = useState<Invoice | null>(null);
   // 청구서 목록을 처음 받기 전에는 상세가 '찾을 수 없음'으로 보이지 않게
   const [invLoading, setInvLoading] = useState(true);
+  usePageLoading(invLoading);
   /** 청구서 표 검색 옆 필터 */
   const [invFlt, setInvFlt] = useState<FilterValues>({});
   /** 청구서 표 검색칸 — 서버에서 찾는다(청구번호·제목·거래처) */

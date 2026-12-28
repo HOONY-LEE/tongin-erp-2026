@@ -5,7 +5,12 @@ import { Phone as PhoneCell } from 'softium-ui/table';
 import { api, ApiError } from '../lib/api';
 import { useAuth } from '../auth/AuthContext';
 import { useWorkDirectory } from '../lib/workMenus';
-import { reloadExtensions, useExtensions, type Extension } from '../lib/extensions';
+import {
+  extensionsReady,
+  reloadExtensions,
+  useExtensions,
+  type Extension,
+} from '../lib/extensions';
 import {
   Button,
   ConfirmModal,
@@ -145,6 +150,7 @@ export default function Extensions() {
         pageSize={20}
         filters={<FilterButton fields={filterFields} value={flt} onChange={setFlt} />}
         columns={columns}
+        loading={!extensionsReady() || undefined}
         rows={
           filterRows(
             rows,

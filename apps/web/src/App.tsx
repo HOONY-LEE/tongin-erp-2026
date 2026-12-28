@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { ToastProvider } from '@sunghoon_lee/akron-ui';
-import { PageSkeleton } from './components/ui';
+import { PageLoader, PageSkeleton } from './components/ui';
 import { ToHubTab } from './pages/ToHubTab';
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { ThemeProvider } from './theme/ThemeProvider';
@@ -109,6 +109,7 @@ function Shell() {
   if (loading) {
     return (
       <div style={{ minHeight: '100vh', padding: 24, boxSizing: 'border-box' }}>
+        <PageLoader />
         <PageSkeleton cards={3} />
       </div>
     );

@@ -14,7 +14,7 @@ import {
   ListPage,
   SearchInput,
   SegmentedControl,
-  Spinner,
+  usePageLoading,
   useToast,
 } from '../components/ui';
 import { AreaRankMap } from './AreaRankMap';
@@ -67,6 +67,7 @@ function BranchTerritory() {
 
   const [regions, setRegions] = useState<SigunguRegion[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  usePageLoading(!regions && !error);
   /** 서버에 저장된 배정 / 지금 화면의 배정 */
   const [saved, setSaved] = useState<Map<string, string>>(new Map());
   const [assign, setAssign] = useState<Map<string, string>>(new Map());
@@ -387,10 +388,6 @@ function BranchTerritory() {
         <div className={styles.mapWrap}>
           {error ? (
             <div className={styles.center}>{error}</div>
-          ) : !regions ? (
-            <div className={styles.center}>
-              <Spinner />
-            </div>
           ) : null}
           <div ref={box} className={styles.map} />
         </div>
