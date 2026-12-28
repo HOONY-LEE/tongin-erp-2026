@@ -5,6 +5,7 @@ import { CalendarDays, ChevronRight, Truck, Users } from 'lucide-react';
 import { SkeletonText } from '../ui';
 import type { FieldWorkOrder } from '@web/field/fieldTypes';
 import { dayLabel, todayKey } from '../plannerTypes';
+import { HomeMenu, type HomeCard } from '../HomeMenu';
 import { useCrew } from './CrewData';
 import { WORK_COLOR, inTab, workStatusLabel } from './crewTypes';
 import s from '../planner.module.css';
@@ -52,9 +53,11 @@ export default function CrewHome() {
     };
   }, [works, today]);
 
-  const cards = [
+  const cards: HomeCard[] = [
     {
       key: 'works',
+      title: t('plan.crew.cards.works'),
+      desc: t('plan.crew.cards.worksDesc'),
       to: '/works',
       icon: <Truck size={26} />,
       color: '#3a6ff0',
@@ -62,32 +65,17 @@ export default function CrewHome() {
     },
     {
       key: 'calendar',
+      title: t('plan.crew.cards.calendar'),
+      desc: t('plan.crew.cards.calendarDesc'),
       to: '/calendar',
       icon: <CalendarDays size={26} />,
       color: '#7b61ff',
-      badge: 0,
     },
-  ] as const;
+  ];
 
   return (
     <>
-      <div className={s.menuGrid}>
-        {cards.map((c) => (
-          <button key={c.key} type="button" className={s.menuCard} onClick={() => navigate(c.to)}>
-            <span className={s.menuIcon} style={{ background: `${c.color}1f`, color: c.color }}>
-              {c.icon}
-            </span>
-            <span className={s.menuText}>
-              <div className={s.menuTitle}>
-                {t(`plan.crew.cards.${c.key}`)}
-                {c.badge > 0 && <span className={s.pill}>{c.badge}</span>}
-              </div>
-              <div className={s.menuDesc}>{t(`plan.crew.cards.${c.key}Desc`)}</div>
-            </span>
-            <ChevronRight size={22} className={s.muted} />
-          </button>
-        ))}
-      </div>
+      <HomeMenu cards={cards} />
 
       <div className={s.homeCols}>
         <section className={s.card}>
