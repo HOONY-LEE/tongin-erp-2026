@@ -332,3 +332,120 @@
   font-size: calc(12px * var(--font-scale, 1));
   font-weight: 600;
 }
+
+/* 머리의 연도·월 — 누르면 바로 고른다 */
+.titles {
+  display: inline-flex;
+  gap: 2px;
+}
+.titleBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ark-color-text);
+  font: inherit;
+  font-size: calc(15px * var(--font-scale, 1));
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.titleBtn svg {
+  color: var(--ark-color-text-secondary);
+  transition: transform 0.15s;
+}
+.titleBtn:hover,
+.titleBtn[aria-expanded='true'] {
+  background: var(--ark-color-bg-muted, #f2f2f7);
+}
+.titleBtn[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+/* ── 통인현장앱 — 손가락으로 누르기 좋게 크게 ── */
+.app {
+  width: min(360px, calc(100vw - 16px));
+  padding: 14px;
+  border-radius: 18px;
+}
+.app .titleBtn {
+  height: 40px;
+  padding: 0 8px;
+  font-size: calc(18px * var(--font-scale, 1));
+  font-weight: 700;
+}
+.app .nav button {
+  width: 44px;
+  height: 40px;
+}
+.app .dow {
+  font-size: calc(13px * var(--font-scale, 1));
+}
+.app .day {
+  height: 44px;
+  font-size: calc(17px * var(--font-scale, 1));
+}
+.app .day.son::after {
+  bottom: 4px;
+  left: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+}
+.app .month {
+  height: 56px;
+  font-size: calc(16px * var(--font-scale, 1));
+}
+.app .foot {
+  align-items: center;
+}
+.app .footBtn {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: calc(16px * var(--font-scale, 1));
+}
+.app .sonKey {
+  font-size: calc(14px * var(--font-scale, 1));
+}
+.app .sonKey i {
+  width: 8px;
+  height: 8px;
+}
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgb(15 23 42 / 0.4);
+  touch-action: none;
+  /* 창(모달) 안에서 열려도 눌리게 */
+  pointer-events: auto;
+}
+.sheet {
+  top: auto;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: auto;
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  border: 0;
+  border-radius: 22px 22px 0 0;
+  animation: sheetIn 0.2s ease-out;
+}
+@keyframes sheetIn {
+  from {
+    transform: translateY(40%);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet {
+    animation: none;
+  }
+}
