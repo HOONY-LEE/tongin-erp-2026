@@ -190,9 +190,9 @@ export default function PlannerLeadDetail() {
   const tab = (STEPS.find((x) => x.key === params.get('tab'))?.key ?? 'basic') as StepKey;
   const setTab = (key: string) => setParams({ tab: key }, { replace: true, state: navState });
 
-  // 계약이 만들어지기 전에는 단계를 옮기거나 화면을 나갈 때 저절로 저장한다.
-  // 계약 뒤에는 저장마다 수정 이력이 남고 금액 변경은 결재로 올라가서, 버튼을 눌러 저장한다
-  const autoOn = !!est && !est.meta.contractNo;
+  // 단계를 옮기거나 화면을 나갈 때 저절로 저장한다.
+  // 계약 뒤 금액 변경만은 결재로 올라갈 수 있어 단추를 눌러 반영한다(SaveBar의 confirm)
+  const autoOn = !!est;
   /** 끊긴 채 열어 이 기기에 받아 둔 견적을 보는 중 */
   const [copy, setCopy] = useState(false);
   /** 다시 연결돼 새 견적을 받으면 단계를 새로 그린다 — 보관한 입력을 새 값과 견주어 되살리게 */
@@ -202,6 +202,7 @@ export default function PlannerLeadDetail() {
     value: auto,
     flush,
     hasUnsaved,
+    needsConfirm,
     discard,
     down,
     checkLink,
@@ -232,6 +233,7 @@ export default function PlannerLeadDetail() {
   const saveFirst = async (then: () => void) => {
     if (autoOn && (await flush())) {
       if (down) toast({ type: 'warning', title: t('plan.offlineDoc') });
+      else if (needsConfirm()) toast({ type: 'warning', title: t('est.moneyAsk') });
       return;
     }
     then();
