@@ -120,7 +120,13 @@ const ROW_H = 6.1;
 const LINE_H = 3.8;
 const ROOM_GAP = 1;
 /** 항목 칸 한 줄에 들어가는 글자 폭(em) */
-const NAME_EM = 17;
+const NAME_EM = 16;
+/** 계약서에만 짧게 적는 서비스 이름 — 상품 이름은 그대로 둔다 */
+const SHORT_NAME: Record<string, string> = {
+  '탈취살균(새집증후군)서비스': '탈취살균서비스',
+  '무브제 디렉터 상담': '무브제 상담',
+};
+const shortName = (s: string) => SHORT_NAME[s] ?? s;
 
 interface SheetRow {
   name: string;
@@ -206,7 +212,7 @@ function layoutRooms(rooms: SheetRoom[], isTon: boolean, totalText: string): Col
   return cols;
 }
 const ITEM_COLS =
-  '<colgroup><col style="width:7%"><col><col style="width:11.5%"><col style="width:14%"><col style="width:14%"></colgroup>';
+  '<colgroup><col style="width:7%"><col><col style="width:14%"><col style="width:14%"><col style="width:14%"></colgroup>';
 
 /** 단 하나 — 남은 자리는 회색 '여백 영역' */
 function columnHtml(c: Column | undefined): string {
@@ -242,6 +248,7 @@ th{background:#ebebeb}
 .t th,.t td{border:1px solid #bbb;border-top:0}
 .t th:first-child{border-left:0}
 .t td:last-child{border-right:0}
+.t td.addr{padding:0 2.6mm;text-align:left}
 .who{border-bottom:2px solid #111}
 .who th,.who td{border-right:0;border-left:0}
 .who tr:last-child>*{border-bottom:0}
@@ -324,7 +331,7 @@ export function renderEstimateDocument(d: EstimateDocInput): string {
     ['사다리차 비용', sumOf((a) => groupOf(a) === 'LADDER')],
     ['옵션 비용', sumOf((a) => groupOf(a) === 'ASSEMBLY')],
     ...livingNamed.map(
-      (c) => [c.name, sumOf((a) => a.addonServiceId === c.id)] as [string, number],
+      (c) => [shortName(c.name), sumOf((a) => a.addonServiceId === c.id)] as [string, number],
     ),
     [
       '기타서비스',
@@ -352,7 +359,7 @@ export function renderEstimateDocument(d: EstimateDocInput): string {
       )
       .join(', ');
     const date = picked.find((a) => a.serviceDate)?.serviceDate;
-    return `<th${small(c.name, 7)}>${esc(c.name)}</th><td>${esc(kind) || '-'}</td><td>${date ? date.toISOString().slice(0, 10) : '-'}</td>`;
+    return `<th${small(shortName(c.name), 7)}>${esc(shortName(c.name))}</th><td>${esc(kind) || '-'}</td><td>${date ? date.toISOString().slice(0, 10) : '-'}</td>`;
   });
   const svcRows: string[] = [];
   for (let i = 0; i < svcCells.length; i += 3) {
@@ -462,8 +469,8 @@ export function renderEstimateDocument(d: EstimateDocInput): string {
 <tr><th>담당자</th><td>${dash(m.estimatorName)}</td><th>지점명</th><td>${dash(m.orgUnitName)}</td><th>담당자 연락처</th><td>${dash(m.estimatorPhone ? formatPhone(m.estimatorPhone) : null)}</td></tr>
 </table>
 <table class="t"><colgroup><col style="width:15%"><col><col style="width:12.8%"><col style="width:11.2%"><col style="width:11.2%"></colgroup>
-<tr><th>이사 전 주소</th><td>${addr(d.fromAddr, d.fromAddrDetail)}</td><th>작업조건 (전)</th><td>${d.fromPyeong ?? 0}(평)</td><td>${access(d.fromAccess, d.fromAccessNote)}</td></tr>
-<tr><th>이사 후 주소</th><td>${addr(d.toAddr, d.toAddrDetail)}</td><th>작업조건 (후)</th><td>${d.toPyeong ?? 0}(평)</td><td>${access(d.toAccess, d.toAccessNote)}</td></tr>
+<tr><th>이사 전 주소</th><td class="addr">${addr(d.fromAddr, d.fromAddrDetail)}</td><th>작업조건 (전)</th><td>${d.fromPyeong ?? 0}(평)</td><td>${access(d.fromAccess, d.fromAccessNote)}</td></tr>
+<tr><th>이사 후 주소</th><td class="addr">${addr(d.toAddr, d.toAddrDetail)}</td><th>작업조건 (후)</th><td>${d.toPyeong ?? 0}(평)</td><td>${access(d.toAccess, d.toAccessNote)}</td></tr>
 </table>
 <table class="t"><colgroup>${'<col style="width:8.3%"><col style="width:16.7%">'.repeat(4)}</colgroup>
 <tr><th>접수일</th><td>${dash(m.receivedDate)}</td><th>상담일</th><td>${dash(m.consultDate)}</td><th>계약일</th><td>${dash(m.contractDate)}</td><th>이사일</th><td>${dash(m.workDate)}</td></tr>
