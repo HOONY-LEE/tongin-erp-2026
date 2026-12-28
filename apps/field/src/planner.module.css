@@ -1097,6 +1097,15 @@
   padding: 0;
   overflow: visible;
 }
+/* 단계 탭과 저장 줄 — 내려가도 위쪽 줄 아래에 붙어 있다 */
+.estimate [data-step-head] {
+  position: sticky;
+  top: calc(var(--pl-header-h) + env(safe-area-inset-top, 0px));
+  z-index: 26;
+  margin: 0 calc(var(--pl-pad) * -1);
+  padding: 8px var(--pl-pad) 10px;
+  background: var(--ark-color-bg);
+}
 .estimate [role='tablist'] [role='tab'] {
   justify-content: center;
   min-height: calc(var(--pl-touch) + 4px);
@@ -1873,13 +1882,9 @@ textarea.intakeInput {
   .headTablet {
     display: none;
   }
-  .estimate [role='tablist'] {
-    position: sticky;
-    top: calc(var(--pl-header-h) + env(safe-area-inset-top, 0px));
-    z-index: 26;
-    margin: -16px calc(var(--pl-pad) * -1) 0;
-    padding: 12px var(--pl-pad) 10px;
-    background: var(--ark-color-bg);
+  .estimate [data-step-head] {
+    margin-top: -16px;
+    padding-top: 12px;
   }
   .phoneBasic {
     display: flex;

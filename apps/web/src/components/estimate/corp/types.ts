@@ -89,7 +89,9 @@ export interface CorpTabProps {
 }
 
 let uidSeq = 0;
-export const uid = () => `c${++uidSeq}`;
+/** 이 기기에 보관했다 되살린 줄과 겹치지 않게 연 시각을 붙인다 */
+const opened = Date.now().toString(36);
+export const uid = () => `c${opened}-${++uidSeq}`;
 
 /** 숫자 입력값(문자열) → 숫자 */
 export const num = (v: string | number | null | undefined) => {

@@ -871,15 +871,26 @@
   }
 }
 
-/* 자동 저장 — 저장됨 표시 */
-.autoSaved {
+/* 저장 줄(통인 FIELD) — 단계 탭 바로 아래, 오른쪽에 저장 단추 */
+.saveTop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding-top: 8px;
+}
+.saveTop .saveHint {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  min-width: 0;
+  font-weight: 600;
+}
+.saveTop button {
   flex: none;
-  font-size: calc(13px * var(--font-scale, 1));
-  font-weight: 700;
-  color: var(--ark-color-text-secondary);
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: calc(15px * var(--font-scale, 1));
 }
 
 /* 방 추가 단추(통인 FIELD) — 누르면 방 고르는 창이 뜬다 */

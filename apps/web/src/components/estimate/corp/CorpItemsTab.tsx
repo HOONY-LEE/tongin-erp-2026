@@ -83,7 +83,7 @@ export function CorpItemsTab({
 }: CorpTabProps) {
   const { t } = useTranslation();
   const toast = useToast();
-  const { form, setForm, dirty, reset, accept } = useCorpForm(data, derive, onDirtyChange);
+  const { form, setForm, dirty, reset, accept } = useCorpForm(data, derive, onDirtyChange, 'items');
   const [saving, setSaving] = useState(false);
   const flash = useFlash();
   const [sheet, setSheet] = useState(1);

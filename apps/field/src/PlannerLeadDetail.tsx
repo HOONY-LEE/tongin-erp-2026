@@ -165,7 +165,7 @@ export default function PlannerLeadDetail() {
   const { id } = useParams<{ id: string }>();
   const { t } = useTranslation();
   const toast = useToast();
-  const { can } = useAuth();
+  const { can, user } = useAuth();
   const { patch } = usePlanner();
   const [lead, setLead] = useState<Detail | null>(null);
   const [est, setEst] = useState<EstimateDetailData | null>(null);
@@ -192,7 +192,18 @@ export default function PlannerLeadDetail() {
   // 계약이 만들어지기 전에는 단계를 옮기거나 화면을 나갈 때 저절로 저장한다.
   // 계약 뒤에는 저장마다 수정 이력이 남고 금액 변경은 결재로 올라가서, 버튼을 눌러 저장한다
   const autoOn = !!est && !est.meta.contractNo;
-  const { value: auto, flush, hasUnsaved, discard } = useAutoSaveHost(autoOn);
+  const finished = !!lead && ['DONE', 'CANCELED', 'UNCLOSED'].includes(lead.status);
+  const {
+    value: auto,
+    flush,
+    hasUnsaved,
+    discard,
+    down,
+  } = useAutoSaveHost(autoOn, {
+    active: params.get('tab') ?? 'basic',
+    draftKey:
+      est && user && can('ESTIMATE.UPDATE') && !finished ? `${user.userId}.${est.id}` : null,
+  });
   const [leaveAsk, setLeaveAsk] = useState<{ answer: (leave: boolean) => void } | null>(null);
   const { guard, go } = useShell();
   useEffect(() => {
@@ -212,7 +223,10 @@ export default function PlannerLeadDetail() {
   }, [shownTab]);
   /** 견적서를 보거나 보내기 전에 — 적던 내용이 견적서에 들어가게 */
   const saveFirst = async (then: () => void) => {
-    if (autoOn && (await flush())) return;
+    if (autoOn && (await flush())) {
+      if (down) toast({ type: 'warning', title: t('plan.offlineDoc') });
+      return;
+    }
     then();
   };
 
@@ -257,6 +271,14 @@ export default function PlannerLeadDetail() {
     };
   }, [loadLead, loadEstimate, toast, t]);
 
+  // 끊긴 채 열어 견적을 못 받았으면 — 다시 연결될 때 저절로 불러온다
+  useEffect(() => {
+    if (!estError) return;
+    const again = () => void loadEstimate();
+    window.addEventListener('online', again);
+    return () => window.removeEventListener('online', again);
+  }, [estError, loadEstimate]);
+
   const [dirtyHandlers] = useState(
     () =>
       Object.fromEntries(
@@ -283,9 +305,8 @@ export default function PlannerLeadDetail() {
   // 폰은 이름 줄이 없다 — 견적을 불러오는 동안에도(잠깐 보였다 사라지지 않게). 견적이 없는 접수만 보인다
   const headClass = estError || oldOnly ? '' : s.headTablet;
 
-  const closed = ['DONE', 'CANCELED', 'UNCLOSED'].includes(lead.status);
-  const canEdit = can('ESTIMATE.UPDATE') && !closed;
-  const canVisit = can('LEAD.UPDATE') && !closed;
+  const canEdit = can('ESTIMATE.UPDATE') && !finished;
+  const canVisit = can('LEAD.UPDATE') && !finished;
 
   // 기본정보 탭에서 방문일·이사일·주소를 고치면 왼쪽 요약도 같이 맞춘다
   const onSaved = (next: EstimateDetailData) => {
@@ -582,7 +603,6 @@ export default function PlannerLeadDetail() {
         title={t('plan.leaveTitle')}
         message={t('plan.leaveAsk')}
         confirmLabel={t('plan.leaveGo')}
-        danger
         onConfirm={() => {
           discard();
           leaveAsk?.answer(true);

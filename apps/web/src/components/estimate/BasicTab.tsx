@@ -75,7 +75,7 @@ export function BasicTab({
   const { t } = useTranslation();
   const toast = useToast();
   const { can } = useAuth();
-  const { form, setForm, dirty, reset, accept } = useTabForm(data, derive, onDirtyChange);
+  const { form, setForm, dirty, reset, accept } = useTabForm(data, derive, onDirtyChange, 'basic');
   // 방문 예약(현장 앱 예약 창 등)으로 상담일이 바뀌면 다른 칸을 고치던 중이어도 상담일만은 새 값으로
   const savedVisit = data.lead?.visitDate ?? '';
   useEffect(() => {

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { plain, useDraft } from '../draft';
 import type { CorpData } from './types';
 
 /**
@@ -6,18 +7,18 @@ import type { CorpData } from './types';
  * 서버 값이 새로 와도(다른 탭 저장) 이 탭에 저장 안 한 변경이 있으면 덮어쓰지 않는다.
  * 비교는 화면에만 쓰는 uid를 빼고 한다.
  */
-const strip = (v: unknown) => JSON.stringify(v, (k, x: unknown) => (k === 'uid' ? undefined : x));
-
 export function useCorpForm<T>(
   data: CorpData,
   derive: (d: CorpData) => T,
   onDirtyChange: (dirty: boolean) => void,
+  step: string,
+  signed = false,
 ) {
   const deriveRef = useRef(derive);
   deriveRef.current = derive;
   const base = useMemo(() => deriveRef.current(data), [data]);
   const [form, setForm] = useState<T>(base);
-  const dirty = useMemo(() => strip(form) !== strip(base), [form, base]);
+  const dirty = useMemo(() => plain(form) !== plain(base), [form, base]);
 
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
@@ -25,6 +26,7 @@ export function useCorpForm<T>(
     if (!dirtyRef.current) setForm(base);
   }, [base]);
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
+  useDraft(step, signed, { base, form, dirty, setForm });
 
   const reset = useCallback(() => setForm(base), [base]);
   // 저장을 시작한 뒤 더 고친 내용이 있으면 덮지 않는다(그대로 '저장 안 됨'으로 남는다)

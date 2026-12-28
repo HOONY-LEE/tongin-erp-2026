@@ -92,7 +92,13 @@ export function OptionsTab({
   const money = canEdit && !priceLocked;
   const { t } = useTranslation();
   const toast = useToast();
-  const { form, setForm, dirty, reset, accept } = useTabForm(data, derive, onDirtyChange);
+  const { form, setForm, dirty, reset, accept } = useTabForm(
+    data,
+    derive,
+    onDirtyChange,
+    'options',
+    !!priceLocked,
+  );
   const [saving, setSaving] = useState(false);
 
   const services = useMemo(

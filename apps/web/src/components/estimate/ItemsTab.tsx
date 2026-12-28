@@ -117,7 +117,9 @@ const nextRoomName = (base: string, rooms: RoomForm[]) => {
 };
 
 let seq = 0;
-const newUid = (p: string) => `${p}:new${++seq}`;
+/** 이 기기에 보관했다 되살린 줄과 번호표가 겹치지 않게 연 시각을 붙인다 */
+const opened = Date.now().toString(36);
+const newUid = (p: string) => `${p}:new${opened}-${++seq}`;
 
 /**
  * 2. 물품정보 — 방을 넣고(기본 방이 깔려 있음), 방마다 물품을 추가해 부피(또는 수량)·처리방법·메모를 적는다.
@@ -135,7 +137,7 @@ export function ItemsTab({
 }) {
   const { t } = useTranslation();
   const toast = useToast();
-  const { form, setForm, dirty, reset, accept } = useTabForm(data, derive, onDirtyChange);
+  const { form, setForm, dirty, reset, accept } = useTabForm(data, derive, onDirtyChange, 'items');
   const [saving, setSaving] = useState(false);
   const [picking, setPicking] = useState(false);
   /** 지울지 묻고 있는 방 */
