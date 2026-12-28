@@ -3,7 +3,7 @@ import { ToastProvider } from '@sunghoon_lee/akron-ui';
 import { useTranslation } from 'react-i18next';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { EstimateSkeleton } from '@web/components/estimate/EstimateSkeleton';
-import { ListSkeleton, PageSkeleton } from './ui';
+import { ListSkeleton, PageLoader, PageSkeleton } from './ui';
 import { ThemeProvider } from '@web/theme/ThemeProvider';
 import { AuthProvider, isFieldUser, useAuth } from '@web/auth/AuthContext';
 import { ErrorBoundary } from '@web/components/ErrorBoundary';
@@ -41,6 +41,7 @@ function Shell() {
   if (loading) {
     return (
       <div style={{ minHeight: '100vh', padding: 24, boxSizing: 'border-box' }}>
+        <PageLoader />
         <PageSkeleton cards={3} />
       </div>
     );

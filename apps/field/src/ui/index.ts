@@ -15,6 +15,7 @@ export { PHONE_Q, PORTRAIT_Q, SIDEBAR_Q, useMediaQuery } from './useMediaQuery';
 export {
   Checkbox,
   ConfirmModal,
+  PageLoader,
   PageSkeleton,
   SegmentedControl,
   SkeletonText,

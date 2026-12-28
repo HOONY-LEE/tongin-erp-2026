@@ -37,7 +37,7 @@ const LOADER_DELAY_MS = 250;
  * 본문 가운데 뜨는 '불러오는 중' 표시 — 화면마다 넣지 않고 틀(AppLayout)에 한 번만 둔다.
  * 스켈레톤이 떠 있는 동안 보인다. 화면 읽기 프로그램에는 스켈레톤 쪽이 이미 알리므로 숨긴다.
  */
-export function PageLoader() {
+export function PageLoader({ className }: { className?: string }) {
   const { t } = useTranslation();
   const loading = useSyncExternalStore(subscribe, () => showing > 0);
   const [show, setShow] = useState(false);
@@ -48,7 +48,7 @@ export function PageLoader() {
   }, [loading]);
   if (!show) return null;
   return (
-    <div className={styles.loader} aria-hidden>
+    <div className={[styles.loader, className].filter(Boolean).join(' ')} aria-hidden>
       <span className={styles.loaderPill}>
         <Loader2 size={22} className="ark-spin" />
         {t('ui.loadingShort')}
@@ -66,16 +66,16 @@ export function Skeleton({
   height = 14,
   radius = 6,
   style,
+  quiet = false,
 }: {
   width?: number | string;
   height?: number | string;
   radius?: number;
   style?: CSSProperties;
+  /** 화면 일부만 기다리는 자리 — 가운데 '불러오는 중' 표시는 띄우지 않는다 */
+  quiet?: boolean;
 }) {
-  useLayoutEffect(() => {
-    count(1);
-    return () => count(-1);
-  }, []);
+  usePageLoading(!quiet);
   return (
     <span
       className={styles.box}
@@ -86,11 +86,19 @@ export function Skeleton({
 }
 
 /** 여러 줄 글 — 마지막 줄은 짧게 */
-export function SkeletonText({ lines = 3, gap = 8 }: { lines?: number; gap?: number }) {
+export function SkeletonText({
+  lines = 3,
+  gap = 8,
+  quiet,
+}: {
+  lines?: number;
+  gap?: number;
+  quiet?: boolean;
+}) {
   return (
     <span className={styles.stack} style={{ gap }} aria-hidden>
       {Array.from({ length: lines }, (_, i) => (
-        <Skeleton key={i} width={i === lines - 1 && lines > 1 ? '60%' : '100%'} />
+        <Skeleton key={i} quiet={quiet} width={i === lines - 1 && lines > 1 ? '60%' : '100%'} />
       ))}
     </span>
   );
