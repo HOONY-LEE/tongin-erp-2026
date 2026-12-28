@@ -96,6 +96,46 @@ async function prefetchDetails(listResponse, request) {
   );
 }
 
+// ── 푸시 알림 — 통인 WORKS 로그인 확인 ──
+const tellPages = async (message) => {
+  const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  for (const p of pages) p.postMessage(message);
+  return pages;
+};
+
+self.addEventListener('push', (event) => {
+  let m = {};
+  try {
+    m = event.data ? event.data.json() : {};
+  } catch {
+    // 내용을 읽지 못해도 알림은 띄운다(아이폰은 알림을 띄우지 않으면 구독을 끊는다)
+  }
+  event.waitUntil(
+    Promise.all([
+      self.registration.showNotification(m.title || '통인현장앱', {
+        body: m.body || '',
+        tag: m.tag || 'tongin',
+        renotify: true,
+        icon: '/icon-192.png',
+        badge: '/icon-192.png',
+        lang: 'ko',
+      }),
+      tellPages({ type: m.tag }),
+    ]),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    (async () => {
+      const pages = await tellPages({ type: event.notification.tag, clicked: true });
+      if (pages[0]) return pages[0].focus();
+      return self.clients.openWindow('/');
+    })(),
+  );
+});
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);

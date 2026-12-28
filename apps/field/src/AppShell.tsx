@@ -23,6 +23,7 @@ import { AppSettings } from './AppSettings';
 import { LoginCodeSheet, usePendingLogin } from './LoginCodeSheet';
 import { ProfileMenu } from './ProfileMenu';
 import { PORTRAIT_Q, SIDEBAR_Q, useMediaQuery } from './ui/useMediaQuery';
+import { PushAsk } from './PushAsk';
 import s from './planner.module.css';
 
 const SIDE_KEY = 'field.sideCollapsed';
@@ -240,6 +241,7 @@ export function AppShell({
 
       <main className={s.main}>
         {!online && <div className={s.offline}>{t('plan.offline')}</div>}
+        <PushAsk />
         <ErrorBoundary>
           <Outlet context={shell} />
         </ErrorBoundary>

@@ -81,7 +81,7 @@ export function LoginVerify({
             ? t('signin.verify.sms', { v0: step.phone })
             : t('signin.verify.noPhone')
           : step.appReady
-            ? t('signin.verify.app')
+            ? t(step.pushed ? 'signin.verify.appPushed' : 'signin.verify.app')
             : t('signin.verify.appFirst', { v0: FIELD_URL })}
       </p>
       <input

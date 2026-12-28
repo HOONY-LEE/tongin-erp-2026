@@ -192,6 +192,8 @@ model Customer {
   @@index([legacyNo])
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "customer_name_trgm_idx")
   @@index([phonePrimary(ops: raw("gin_trgm_ops"))], type: Gin, map: "customer_phone_primary_trgm_idx")
+  @@index([createdAt])
+  @@index([grade])
   @@map("customer")
 }
 
@@ -290,8 +292,24 @@ model AuthSession {
   lastSeenAt DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
   revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(6)
 
+  pushSubscriptions PushSubscription[]
+
   @@index([userId])
   @@map("auth_session")
+}
+
+/// 휴대폰 앱 푸시 알림을 받을 곳 — 로그인에 붙고, 로그아웃하면 보내지 않는다
+model PushSubscription {
+  id        String      @id @default(uuid()) @db.Uuid
+  sessionId String      @map("session_id") @db.Uuid
+  session   AuthSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  endpoint  String      @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([sessionId])
+  @@map("push_subscription")
 }
 
 /// 비밀번호는 맞았고 인증번호를 기다리는 로그인
@@ -676,6 +694,10 @@ model Lead {
   @@index([leadNo(ops: raw("gin_trgm_ops"))], type: Gin, map: "lead_lead_no_trgm_idx")
   @@index([customerName(ops: raw("gin_trgm_ops"))], type: Gin, map: "lead_customer_name_trgm_idx")
   @@index([legacyNo(ops: raw("gin_trgm_ops"))], type: Gin, map: "lead_legacy_no_trgm_idx")
+  @@index([fromSido])
+  @@index([ownerEmpId, status])
+  @@index([createdAt, orgUnitId, status, id])
+  @@index([id, status])
   @@map("lead")
 }
 

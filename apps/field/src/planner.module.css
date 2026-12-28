@@ -1996,12 +1996,52 @@ textarea.intakeInput {
   background: var(--ark-color-bg-muted, #f5f5f7);
   text-align: center;
 }
+.loginCode[hidden] {
+  display: none;
+}
 .loginCode b {
   font-size: 44px;
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: 0.06em;
   font-variant-numeric: tabular-nums;
+}
+.loginDone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 12px;
+  text-align: center;
+}
+.loginDone svg {
+  color: var(--ark-color-success, #16a34a);
+}
+.loginDone b {
+  font-size: 22px;
+}
+.pushAsk {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 12px;
+  margin-bottom: 14px;
+  padding: 16px;
+  border: 1px solid var(--ark-color-border, #e5e5ea);
+  border-radius: 16px;
+}
+.pushAsk p {
+  margin: 4px 0 0;
+  color: var(--ark-color-text-muted, #6b7280);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.pushAskBtns {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 8px;
+}
+.pushAskBtns button {
+  flex: 1;
 }
 .loginCode b[data-over] {
   opacity: 0.3;
