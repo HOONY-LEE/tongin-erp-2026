@@ -14,6 +14,9 @@ import { isDesktop } from '../lib/desktop';
 // 마지막으로 확인된 로그인 정보 — 신호 없는 현장에서 앱을 열어도 로그인 화면으로 튕기지 않도록
 const CACHED_ME = 'tongin_me';
 const SETUP_LATER = 'tongin_setup_later';
+/** 비밀번호 '다음에 변경하기'를 누른 날 — 그날은 다시 묻지 않는다(로그아웃하면 지운다) */
+const PW_LATER = 'tongin_pw_later';
+const today = () => new Date().toDateString();
 
 export interface Principal {
   userId: string;
@@ -28,7 +31,7 @@ export interface Principal {
   partnerId: string | null;
   /** 직책·직급(표시용) */
   positionName?: string | null;
-  /** 임시 비밀번호로 들어온 상태 — 바꾸기 전에는 다른 화면을 열지 않는다 */
+  /** 임시 비밀번호로 들어온 상태 — 바꾸라고 먼저 묻는다(그날은 넘길 수 있다) */
   mustChangePassword?: boolean;
   /** 아직 자기 정보(연락처 등)를 확인하지 않은 직원 — 로그인 뒤 '내 정보 입력'을 먼저 보여 준다 */
   needsProfile?: boolean;
@@ -116,7 +119,7 @@ function readDevices(): Record<string, Device> {
 }
 
 /** 사람마다 다른 브라우저 저장값 — 로그아웃 때 지운다(접두어.사용자id 형식 포함) */
-const SESSION_KEYS = ['tongin_menu', 'ai.lastView'];
+const SESSION_KEYS = ['tongin_menu', 'ai.lastView', PW_LATER];
 
 export function AuthProvider({
   children,
@@ -134,6 +137,14 @@ export function AuthProvider({
   const [setupLater, setSetupLater] = useState(() => {
     try {
       return !!sessionStorage.getItem(SETUP_LATER);
+    } catch {
+      return false;
+    }
+  });
+
+  const [pwLater, setPwLater] = useState(() => {
+    try {
+      return localStorage.getItem(PW_LATER) === today();
     } catch {
       return false;
     }
@@ -172,6 +183,7 @@ export function AuthProvider({
       clearSession();
       setUser(null);
       setSetupLater(false);
+      setPwLater(false);
     };
     window.addEventListener('tongin:unauthorized', onUnauth);
     return () => window.removeEventListener('tongin:unauthorized', onUnauth);
@@ -227,6 +239,7 @@ export function AuthProvider({
         clearSession();
         setUser(null);
         setSetupLater(false);
+        setPwLater(false);
       });
   };
 
@@ -235,9 +248,19 @@ export function AuthProvider({
 
   return (
     <Ctx.Provider value={{ user, loading, login, verifyLogin, logout, can }}>
-      {user?.mustChangePassword ? (
-        // 임시 비밀번호 — 자기 비밀번호로 바꾸기 전에는 다른 화면을 열지 않는다
-        <ForcePasswordChange loginId={user.loginId} onDone={loadMe} onLogout={logout} />
+      {user?.mustChangePassword && !pwLater ? (
+        // 임시 비밀번호 — 자기 비밀번호로 바꾸거나 '다음에 변경하기'로 넘긴다
+        <ForcePasswordChange
+          onDone={loadMe}
+          onLater={() => {
+            try {
+              localStorage.setItem(PW_LATER, today());
+            } catch {
+              // 저장소가 막힌 브라우저 — 이 화면을 연 동안만 넘긴다
+            }
+            setPwLater(true);
+          }}
+        />
       ) : user?.needsProfile && user.employeeId && !setupLater ? (
         // 계정을 처음 받은 직원 — 자기 연락처 등을 확인·입력하고 시작한다
         <ProfileSetup

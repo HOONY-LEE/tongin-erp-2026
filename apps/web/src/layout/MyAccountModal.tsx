@@ -4,6 +4,8 @@ import { Button, Modal, PasswordInput, useToast } from '../components/ui';
 import { useAuth } from '../auth/AuthContext';
 import { api, ApiError } from '../lib/api';
 import { useDirectory } from '../lib/approvals';
+import { PasswordMeter } from '../components/account/PasswordMeter';
+import { passwordOk } from '../components/account/passwordRules';
 import styles from './profileMenu.module.css';
 
 /** 내 계정 — 내 정보 보기 + 비밀번호 바꾸기(프로필 메뉴의 창) */
@@ -45,8 +47,7 @@ export function AccountSettings({ onDone }: { onDone?: () => void }) {
   };
 
   const mismatch = !!again && next !== again;
-  const tooShort = !!next && next.length < 6;
-  const ready = !!cur && next.length >= 6 && next === again;
+  const ready = !!cur && passwordOk(next) && next === again && next !== cur;
 
   const save = async () => {
     setSaving(true);
@@ -102,8 +103,8 @@ export function AccountSettings({ onDone }: { onDone?: () => void }) {
             autoComplete="new-password"
             onChange={(e) => setNext(e.target.value)}
           />
-          {tooShort && <span className={styles.err}>{t('settings.acct.tooShort')}</span>}
         </label>
+        <PasswordMeter value={next} current={cur} />
         <label>
           {t('settings.acct.again')} <span className={styles.req}>*</span>
           <PasswordInput
