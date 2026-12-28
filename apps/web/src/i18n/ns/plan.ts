@@ -218,6 +218,9 @@ export default defineNs({
       done: '현장접수가 등록됐습니다.',
       failed: '현장접수를 등록하지 못했습니다.',
       needs: '고객명·전화번호·전 주소를 넣으면 등록할 수 있습니다.',
+      restored: '적던 내용을 되살렸습니다.',
+      startOver: '지우고 새로 쓰기',
+      kept: '연결이 끊겨 등록하지 못했습니다. 적은 내용은 이 기기에 보관했으니, 연결되면 다시 눌러 주세요.',
     },
     crew: {
       nav: { works: '내 작업' },
@@ -489,6 +492,9 @@ export default defineNs({
       done: 'Intake registered.',
       failed: 'Could not register the intake.',
       needs: 'Enter name, phone and from-address to register.',
+      restored: 'Restored an intake that was not registered.',
+      startOver: 'Clear and start over',
+      kept: 'Not registered — you are offline. Your entries are kept on this device; try again once online.',
     },
     crew: {
       nav: { works: 'My jobs' },
@@ -759,6 +765,9 @@ export default defineNs({
       done: '现场受理已登记。',
       failed: '无法登记现场受理。',
       needs: '填写客户姓名、电话和原地址后即可登记。',
+      restored: '已恢复未登记的内容。',
+      startOver: '清空重新填写',
+      kept: '连接已断开，未能登记。内容已保存在本设备上，联网后请再试一次。',
     },
     crew: {
       nav: { works: '我的作业' },
