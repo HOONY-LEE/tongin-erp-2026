@@ -70,7 +70,16 @@ export const useAutoSave = () => useContext(Ctx);
  */
 export function useAutoSaveHost(
   enabled: boolean,
-  { active, draftKey }: { active: string; draftKey: string | null },
+  {
+    active,
+    draftKey,
+    paused = false,
+  }: {
+    active: string;
+    draftKey: string | null;
+    /** 끊긴 채 열어 받아 둔 견적을 보는 중 — 새 견적을 받기 전에는 저장하지 않는다(옛 값으로 덮지 않게) */
+    paused?: boolean;
+  },
 ) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -82,7 +91,11 @@ export function useAutoSaveHost(
   const on = useRef(enabled);
   on.current = enabled;
 
-  const [down, setDown] = useState(false);
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
+
+  const [linkDown, setDown] = useState(false);
+  const down = linkDown || paused;
   const downRef = useRef(false);
   const mark = useCallback((v: boolean) => {
     downRef.current = v;
@@ -104,7 +117,8 @@ export function useAutoSaveHost(
       const job = queue.current.then(async () => {
         let failed: string | null = null;
         // 끊긴 동안에는 보내 보지 않는다 — 이 기기에 보관해 두고 연결되면 저장한다
-        if (downRef.current) return list.find(([, e]) => e.current.dirty)?.[0] ?? null;
+        if (downRef.current || pausedRef.current)
+          return list.find(([, e]) => e.current.dirty)?.[0] ?? null;
         for (const [step, entry] of list) {
           const e = entry.current;
           if (!e.dirty || e.canSave) warned.current.delete(step);
@@ -159,13 +173,13 @@ export function useAutoSaveHost(
     };
   }, [mark, checkLink]);
   useEffect(() => {
-    if (!down) return;
+    if (!linkDown) return;
     const timer = setInterval(() => void checkLink(), RETRY_MS);
     return () => {
       clearInterval(timer);
       if (alive.current && on.current && !downRef.current) void flush('hide');
     };
-  }, [down, checkLink, flush]);
+  }, [linkDown, checkLink, flush]);
 
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [offers, setOffers] = useState<Record<string, Offer>>({});
@@ -210,7 +224,13 @@ export function useAutoSaveHost(
       setTab(to);
       void flush('move').then((step) => {
         // 인터넷이 끊겨 못 한 저장이면 그대로 다음 단계를 적게 둔다
-        if (step && !downRef.current && alive.current && entries.current.get(step)?.current.canSave)
+        if (
+          step &&
+          !downRef.current &&
+          !pausedRef.current &&
+          alive.current &&
+          entries.current.get(step)?.current.canSave
+        )
           setTab(step);
       });
     },
@@ -237,7 +257,7 @@ export function useAutoSaveHost(
   const discard = useCallback(() => {
     discarded.current = true;
   }, []);
-  return { value, flush, hasUnsaved, discard, down };
+  return { value, flush, hasUnsaved, discard, down, checkLink };
 }
 
 export function AutoSaveProvider({

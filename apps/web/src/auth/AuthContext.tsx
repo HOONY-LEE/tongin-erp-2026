@@ -101,6 +101,8 @@ function clearSession() {
       if (SESSION_KEYS.some((p) => k === p || k.startsWith(`${p}.`))) localStorage.removeItem(k);
     }
     sessionStorage.clear();
+    // 통인현장앱이 끊길 때를 위해 받아 둔 접수·견적(sw.js의 DATA)
+    if ('caches' in window) void caches.delete('tongin-planner-data-v1');
   } catch {
     // 저장소가 막힌 브라우저 — 지울 것도 없다
   }

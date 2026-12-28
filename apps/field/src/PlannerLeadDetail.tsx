@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { CalendarClock, ChevronLeft, FileText, X } from 'lucide-react';
@@ -13,6 +13,7 @@ import { ContractMaker, OldDocsSheet, PaperSheet, useOldDocs } from './ContractM
 import { DocPreview } from '@web/components/estimate/doc/DocPreview';
 import { MemoFab } from './MemoFab';
 import { usePhoneTitle, useShell } from './AppShell';
+import { readDraft, writeDraft } from '@web/components/estimate/draft';
 import { AutoSaveProvider, useAutoSaveHost } from '@web/components/estimate/autoSave';
 import { useUnitPref } from './unitPref';
 import { EstimateSkeleton } from '@web/components/estimate/EstimateSkeleton';
@@ -192,6 +193,10 @@ export default function PlannerLeadDetail() {
   // 계약이 만들어지기 전에는 단계를 옮기거나 화면을 나갈 때 저절로 저장한다.
   // 계약 뒤에는 저장마다 수정 이력이 남고 금액 변경은 결재로 올라가서, 버튼을 눌러 저장한다
   const autoOn = !!est && !est.meta.contractNo;
+  /** 끊긴 채 열어 이 기기에 받아 둔 견적을 보는 중 */
+  const [copy, setCopy] = useState(false);
+  /** 다시 연결돼 새 견적을 받으면 단계를 새로 그린다 — 보관한 입력을 새 값과 견주어 되살리게 */
+  const [round, setRound] = useState(0);
   const finished = !!lead && ['DONE', 'CANCELED', 'UNCLOSED'].includes(lead.status);
   const {
     value: auto,
@@ -199,7 +204,9 @@ export default function PlannerLeadDetail() {
     hasUnsaved,
     discard,
     down,
+    checkLink,
   } = useAutoSaveHost(autoOn, {
+    paused: copy,
     active: params.get('tab') ?? 'basic',
     draftKey:
       est && user && can('ESTIMATE.UPDATE') && !finished ? `${user.userId}.${est.id}` : null,
@@ -237,6 +244,8 @@ export default function PlannerLeadDetail() {
     return next;
   }, [id, patch]);
 
+  const shown = useRef<{ id: string | undefined; copy: boolean } | null>(null);
+  const estIdKey = `${user?.userId}.estimateOf.${id}`;
   const loadEstimate = useCallback(async () => {
     try {
       // 접수의 견적(없으면 만들어서) — CS works '접수 상세 = 견적서'와 같은 견적
@@ -245,15 +254,51 @@ export default function PlannerLeadDetail() {
       });
       setOldOnly(!estimateId);
       if (!estimateId) return;
-      setEst(await api<EstimateDetailData>(`/estimates/${estimateId}`));
+      const fresh = await api<EstimateDetailData>(`/estimates/${estimateId}`);
+      writeDraft(estIdKey, null, estimateId);
+      setEst(fresh);
       setEstError(null);
+      if (shown.current?.copy) setRound((n) => n + 1);
+      shown.current = { id, copy: false };
+      setCopy(false);
     } catch (e) {
+      const lost = e instanceof ApiError && ['OFFLINE', 'NETWORK', 'BAD_RESPONSE'].includes(e.code);
+      if (lost && shown.current?.id === id) return; // 보고 있던 견적을 그대로 둔다
+      const known = lost ? readDraft<string>(estIdKey)?.form : null;
+      if (known) {
+        try {
+          // 끊긴 채 열었다 — 전에 열어 본 견적이면 이 기기에 받아 둔 것을 보여 준다(sw.js)
+          setEst(await api<EstimateDetailData>(`/estimates/${known}`));
+          setEstError(null);
+          shown.current = { id, copy: true };
+          setCopy(true);
+          void checkLink();
+          return;
+        } catch {
+          // 받아 둔 것이 없다 — 아래 안내로
+        }
+      }
       setEstError(e instanceof ApiError ? e.message : t('plan.estimateOpenFailed'));
     }
-  }, [id, t]);
+  }, [id, t, estIdKey, checkLink]);
+
+  // 받아 둔 견적을 보는 동안 — 연결되면 새로 받는다
+  useEffect(() => {
+    if (!copy) return;
+    const timer = setInterval(() => void loadEstimate(), 8000);
+    return () => clearInterval(timer);
+  }, [copy, loadEstimate]);
+  // 새로 받아 되살린 입력은 바로 저장한다(되살리기가 끝난 뒤에)
+  useEffect(() => {
+    if (!round) return;
+    const timer = setTimeout(() => void flush('hide'), 1000);
+    return () => clearTimeout(timer);
+  }, [round, flush]);
 
   useEffect(() => {
     let alive = true;
+    shown.current = null;
+    setCopy(false);
     setLoading(true);
     setLead(null);
     setEst(null);
@@ -465,6 +510,7 @@ export default function PlannerLeadDetail() {
           {est?.estimateForm === 'B2B' ? (
             // 기업이전 — 옛 '기업이전 견적서'와 같은 3단계(기본정보·물품정보·산출내역서)
             <CorpEstimate
+              key={round}
               estimateId={est.id}
               canEdit={canEdit}
               priceLocked={!!signedLock}
@@ -484,7 +530,7 @@ export default function PlannerLeadDetail() {
                 onChange={(k) => auto.move(k, setTab)}
                 dirty={dirty}
               />
-              <div className={s.estimateBody}>
+              <div className={s.estimateBody} key={round}>
                 <div className={s.estimatePanel} hidden={tab !== 'basic'}>
                   <BasicTab {...tabProps} visit={visitCell} onDirtyChange={dirtyHandlers.basic} />
                   {phoneRequests}

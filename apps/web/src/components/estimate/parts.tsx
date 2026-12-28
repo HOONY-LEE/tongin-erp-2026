@@ -356,14 +356,16 @@ export function SaveBar({
             <>
               <CloudOff size={15} aria-hidden /> {t('est.draftKept')}
             </>
-          ) : dirty ? (
-            t(canSave ? 'est.unsaved' : 'est.autoNeed')
+          ) : dirty && !canSave ? (
+            t('est.autoNeed')
+          ) : !dirty && auto.saved ? (
+            <>
+              <Check size={15} aria-hidden /> {t('est.autoSaved')}
+            </>
+          ) : host.enabled ? (
+            t('est.autoOn')
           ) : (
-            auto.saved && (
-              <>
-                <Check size={15} aria-hidden /> {t('est.autoSaved')}
-              </>
-            )
+            dirty && t('est.unsaved')
           )}
         </span>
         {dirty && (
@@ -371,14 +373,17 @@ export function SaveBar({
             {t('est.revert')}
           </Button>
         )}
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={() => void press()}
-          disabled={!dirty || !canSave || saving}
-        >
-          {t('est.save')}
-        </Button>
+        {/* 계약 전에는 저절로 저장돼 단추가 없다. 계약 뒤에는 저장이 곧 수정 이력·결재라 눌러서 저장한다 */}
+        {!host.enabled && (
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => void press()}
+            disabled={!dirty || !canSave || saving}
+          >
+            {t('est.save')}
+          </Button>
+        )}
       </>
     );
     return (
