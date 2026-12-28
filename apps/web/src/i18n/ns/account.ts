@@ -6,7 +6,7 @@ export default defineNs({
     force: {
       title: '비밀번호를 새로 정해 주세요',
       temp: '받은 임시 비밀번호',
-      save: '바꾸고 시작하기',
+      save: '비밀번호 변경하기',
       later: '다음에 변경하기',
       logout: '로그아웃',
     },
@@ -62,7 +62,7 @@ export default defineNs({
     force: {
       title: 'Set a new password',
       temp: 'Temporary password you received',
-      save: 'Change and start',
+      save: 'Change password',
       later: 'Change later',
       logout: 'Sign out',
     },
@@ -118,7 +118,7 @@ export default defineNs({
     force: {
       title: '请设置新密码',
       temp: '收到的临时密码',
-      save: '修改并开始',
+      save: '修改密码',
       later: '下次再改',
       logout: '退出登录',
     },

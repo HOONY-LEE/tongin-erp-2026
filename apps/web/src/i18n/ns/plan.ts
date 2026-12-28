@@ -262,6 +262,7 @@ export default defineNs({
     leaveGo: '나가기',
     set: {
       unit: '견적 단위',
+      password: '비밀번호',
       unitHint: '아직 물품을 적지 않은 견적부터 적용됩니다. 이미 물품을 적은 견적은 그대로예요.',
       title: '설정',
       theme: '화면 테마',
@@ -555,6 +556,7 @@ export default defineNs({
     leaveGo: 'Leave',
     set: {
       unit: 'Estimate unit',
+      password: 'Password',
       unitHint:
         'Applies to estimates with no items yet. Estimates that already have items keep their unit.',
       title: 'Settings',
@@ -834,6 +836,7 @@ export default defineNs({
     leaveGo: '离开',
     set: {
       unit: '报价单位',
+      password: '密码',
       unitHint: '适用于尚未填写物品的报价。已填写物品的报价保持不变。',
       title: '设置',
       theme: '界面主题',
