@@ -42,14 +42,23 @@ export class AuthService {
     return { ok: true };
   }
 
-  async changePassword(userId: string, current: string, next: string, sessionId?: string) {
+  /** 임시 비밀번호로 막 들어온 사람(mustChangePassword)은 지금 비밀번호를 다시 묻지 않는다 */
+  async changePassword(
+    userId: string,
+    current: string | undefined,
+    next: string,
+    sessionId?: string,
+  ) {
     const user = await this.prisma.appUser.findUnique({ where: { id: userId } });
     if (!user?.passwordHash)
       throw new BadRequestException('이 계정은 비밀번호로 로그인하지 않습니다.');
-    if (!(await bcrypt.compare(current, user.passwordHash))) {
+    if (current === undefined) {
+      if (!user.mustChangePassword) throw new BadRequestException('지금 비밀번호를 넣어 주세요.');
+    } else if (!(await bcrypt.compare(current, user.passwordHash))) {
       throw new BadRequestException('지금 비밀번호가 맞지 않습니다.');
     }
-    if (current === next) throw new BadRequestException('새 비밀번호가 지금과 같습니다.');
+    if (await bcrypt.compare(next, user.passwordHash))
+      throw new BadRequestException('새 비밀번호가 지금과 같습니다.');
     if (PUBLIC_DEFAULT_PASSWORDS.includes(next)) {
       throw new BadRequestException(
         '누구나 아는 기본 비밀번호는 쓸 수 없습니다. 다른 비밀번호로 해 주세요.',

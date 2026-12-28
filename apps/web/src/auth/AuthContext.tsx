@@ -274,7 +274,6 @@ export function AuthProvider({
             }
             setSetupLater(true);
           }}
-          onLogout={logout}
         />
       ) : (
         children
