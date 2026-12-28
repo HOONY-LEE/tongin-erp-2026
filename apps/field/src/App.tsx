@@ -15,6 +15,9 @@ const PlannerLeads = lazy(() => import('./PlannerLeads'));
 const PlannerLeadDetail = lazy(() => import('./PlannerLeadDetail'));
 const PlannerCalendar = lazy(() => import('./PlannerCalendar'));
 const PlannerSiteIntake = lazy(() => import('./PlannerSiteIntake'));
+const PlannerPromo = lazy(() => import('./PlannerPromo'));
+const PromoDoc = lazy(() => import('./PlannerPromo').then((m) => ({ default: m.PromoDoc })));
+const PromoVideo = lazy(() => import('./PlannerPromo').then((m) => ({ default: m.PromoVideo })));
 const CrewLayout = lazy(() => import('./crew/CrewLayout'));
 const CrewHome = lazy(() => import('./crew/CrewHome'));
 const CrewWorks = lazy(() => import('./crew/CrewWorks'));
@@ -75,6 +78,9 @@ function Shell() {
         <Route path="leads/new" element={page(<PlannerSiteIntake />, <PageSkeleton />)} />
         <Route path="leads/:id" element={page(<PlannerLeadDetail />, <EstimateSkeleton />)} />
         <Route path="calendar" element={page(<PlannerCalendar />)} />
+        <Route path="promo" element={page(<PlannerPromo />)} />
+        <Route path="promo/docs/:key" element={page(<PromoDoc />, <PageSkeleton />)} />
+        <Route path="promo/videos/:key" element={page(<PromoVideo />, <PageSkeleton />)} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

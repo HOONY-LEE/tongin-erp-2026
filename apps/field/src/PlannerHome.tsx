@@ -1,11 +1,24 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { CalendarDays, ChevronRight, ClipboardList } from 'lucide-react';
+import {
+  Building2,
+  CalendarDays,
+  ChevronRight,
+  FileText,
+  Megaphone,
+  Store,
+  Truck,
+} from 'lucide-react';
+import { useAuth } from '@web/auth/AuthContext';
 import { SkeletonText } from './ui';
+import { HomeMenu, type HomeCard } from './HomeMenu';
 import { usePlanner } from './PlannerData';
 import { dayLabel, fullAddr, stageOf, timeLabel, todayKey, type PlannerLead } from './plannerTypes';
 import s from './planner.module.css';
+
+/** 통인 자재몰(이사 자재 구매) */
+const MALL_URL = 'https://tonginexpress.com/';
 
 function AgendaRow({ lead, when }: { lead: PlannerLead; when: string }) {
   const navigate = useNavigate();
@@ -25,6 +38,7 @@ function AgendaRow({ lead, when }: { lead: PlannerLead; when: string }) {
 export default function PlannerHome() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { can } = useAuth();
   const { leads, loading } = usePlanner();
   const today = todayKey();
 
@@ -44,42 +58,31 @@ export default function PlannerHome() {
     };
   }, [leads, today]);
 
-  const cards = [
+  const card = (key: string) => ({
+    key,
+    title: t(`plan.cards.${key}`),
+    desc: t(`plan.cards.${key}Desc`),
+  });
+  const cards: HomeCard[] = [
     {
-      key: 'leads',
+      ...card('leads'),
       to: '/leads',
-      icon: <ClipboardList size={26} />,
+      icon: <FileText size={26} />,
       color: '#ff7a3d',
       badge: todoCount,
     },
-    {
-      key: 'calendar',
-      to: '/calendar',
-      icon: <CalendarDays size={26} />,
-      color: '#7b61ff',
-      badge: 0,
-    },
-  ] as const;
+    ...(can('LEAD.CREATE')
+      ? [{ ...card('intake'), to: '/leads/new', icon: <Truck size={26} />, color: '#2f9e5b' }]
+      : []),
+    { ...card('mall'), to: MALL_URL, icon: <Store size={26} />, color: '#e5484d' },
+    { ...card('promo'), to: '/promo', icon: <Megaphone size={26} />, color: '#e79a1c' },
+    { ...card('corp'), to: '/corp', icon: <Building2 size={26} />, color: '#3a6ff0' },
+    { ...card('calendar'), to: '/calendar', icon: <CalendarDays size={26} />, color: '#7b61ff' },
+  ];
 
   return (
     <>
-      <div className={s.menuGrid}>
-        {cards.map((c) => (
-          <button key={c.key} type="button" className={s.menuCard} onClick={() => navigate(c.to)}>
-            <span className={s.menuIcon} style={{ background: `${c.color}1f`, color: c.color }}>
-              {c.icon}
-            </span>
-            <span className={s.menuText}>
-              <div className={s.menuTitle}>
-                {t(`plan.cards.${c.key}`)}
-                {c.badge > 0 && <span className={s.pill}>{c.badge}</span>}
-              </div>
-              <div className={s.menuDesc}>{t(`plan.cards.${c.key}Desc`)}</div>
-            </span>
-            <ChevronRight size={22} className={s.muted} />
-          </button>
-        ))}
-      </div>
+      <HomeMenu cards={cards} />
 
       <div className={s.homeCols}>
         <section className={s.card}>

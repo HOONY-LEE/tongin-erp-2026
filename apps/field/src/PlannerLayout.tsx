@@ -21,19 +21,23 @@ export default function PlannerLayout() {
   const current =
     pathname === '/'
       ? 'home'
-      : pathname.startsWith('/calendar')
-        ? 'calendar'
-        : pathname === '/corp' || fromCorp || corpIntake
-          ? 'corp'
-          : pathname === '/leads/new'
-            ? 'intake'
-            : 'leads';
+      : pathname.startsWith('/promo')
+        ? 'promo'
+        : pathname.startsWith('/calendar')
+          ? 'calendar'
+          : pathname === '/corp' || fromCorp || corpIntake
+            ? 'corp'
+            : pathname === '/leads/new'
+              ? 'intake'
+              : 'leads';
   // 견적·기업이전 상세와 현장접수 — 적는 화면이라 폰 아래 메뉴바 없이 뒤로 단추만
   const inner = /^\/leads\/.+/.test(pathname);
+  // 홍보 자료는 메뉴바에 없는 화면 — 목록은 홈으로, 자료·영상은 목록으로 돌아간다
+  const promoBack = current === 'promo' ? (pathname === '/promo' ? '/' : '/promo') : undefined;
   return (
     <PlannerDataProvider>
       <AppShell
-        back={inner ? (current === 'corp' ? '/corp' : '/leads') : undefined}
+        back={inner ? (current === 'corp' ? '/corp' : '/leads') : promoBack}
         hideTabbar={inner}
         current={current}
         tabs={[

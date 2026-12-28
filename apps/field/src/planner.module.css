@@ -620,6 +620,16 @@
 }
 
 /* ── 홈 ── */
+.hello {
+  margin: 4px 0 2px;
+  font-size: calc(24px * var(--font-scale, 1));
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.hello em {
+  color: var(--pl-brand);
+  font-style: normal;
+}
 .menuGrid {
   display: grid;
   grid-template-columns: 1fr;
@@ -628,20 +638,27 @@
 @media (min-width: 768px) {
   .menuGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+@media (min-width: 1000px) and (orientation: landscape) {
+  .menuGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 .menuCard {
   display: flex;
   align-items: center;
-  gap: 14px;
-  min-height: 88px;
-  padding: 16px 18px;
+  gap: 16px;
+  min-height: 104px;
+  padding: 18px 20px;
   border: 1px solid var(--pl-line);
   border-radius: 16px;
   background: var(--ark-color-bg);
   font: inherit;
   color: inherit;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
 }
 .menuCard:active {
@@ -650,8 +667,8 @@
 .menuIcon {
   display: grid;
   place-items: center;
-  width: 50px;
-  height: 50px;
+  width: 54px;
+  height: 54px;
   border-radius: 14px;
   flex-shrink: 0;
 }
@@ -667,7 +684,9 @@
   font-weight: 800;
 }
 .menuDesc {
-  margin-top: 2px;
+  display: block;
+  word-break: keep-all;
+  margin-top: 4px;
   font-size: calc(14px * var(--font-scale, 1));
   color: var(--ark-color-text-secondary);
 }
@@ -1749,21 +1768,9 @@ textarea.intakeInput {
   .card:last-child {
     border-bottom: none;
   }
-  .menuGrid {
-    gap: 0;
-  }
   .cards,
   .skelList {
     gap: 12px;
-  }
-  .menuCard {
-    border: none;
-    border-bottom: 1px solid var(--pl-line);
-    border-radius: 0;
-  }
-  .menuCard {
-    min-height: 80px;
-    padding: 14px 0;
   }
 }
 
@@ -2046,4 +2053,142 @@ textarea.intakeInput {
 .loginCode b[data-over] {
   opacity: 0.3;
   text-decoration: line-through;
+}
+
+/* ── 홍보 자료 ── */
+.promoHead {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.promoHead h1 {
+  margin: 0;
+  font-size: calc(24px * var(--font-scale, 1));
+  font-weight: 800;
+}
+@media (max-width: 767px) {
+  .promoHead {
+    display: none;
+  }
+}
+.promoSection {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.promoSection + .promoSection {
+  margin-top: 12px;
+}
+.promoDocs {
+  display: grid;
+  gap: 12px;
+}
+.promoDocs .menuCard {
+  min-height: 84px;
+  padding: 14px 16px;
+}
+.promoVideos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 12px;
+}
+@media (min-width: 768px) {
+  .promoDocs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .promoVideos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px 16px;
+  }
+}
+.videoCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.videoCard:disabled {
+  cursor: default;
+}
+.videoThumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--ark-color-bg-muted);
+}
+.videoThumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.videoPlay {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding-left: 2px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+}
+.videoName {
+  font-size: calc(15.5px * var(--font-scale, 1));
+  font-weight: 700;
+}
+.videoFrame {
+  aspect-ratio: 16 / 9;
+  /* 가로 태블릿에서 영상이 화면 높이를 넘지 않게 */
+  width: min(100%, calc((100dvh - 180px) * 16 / 9));
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #000;
+}
+.videoFrame iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+@media (max-width: 767px) {
+  .videoFrame {
+    width: 100%;
+  }
+}
+.videoRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 10px 0;
+  border: none;
+  border-top: 1px solid var(--pl-line);
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.videoRow img {
+  width: 112px;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.videoRow span {
+  flex: 1;
 }
