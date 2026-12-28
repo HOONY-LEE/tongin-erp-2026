@@ -191,7 +191,12 @@ export default function Spaces() {
     { title: t('space.col.booker'), dataIndex: 'bookedByName', width: 110 },
     ...(manager
       ? [
-          { title: t('space.col.customer'), dataIndex: 'customer', width: 150 },
+          {
+            title: t('space.col.customer'),
+            dataIndex: 'customer',
+            width: 150,
+            mask: 'name' as const,
+          },
           { title: t('space.col.people'), dataIndex: 'headcount', width: 70, numeric: true },
           { title: t('space.col.fee'), dataIndex: 'feeText', width: 120, numeric: true },
           {
@@ -425,6 +430,7 @@ export default function Spaces() {
           toolbarActions={actions}
           exportable
           exportFileName={t('space.exportName', { v0: date.slice(0, 7) })}
+          customerExport={{ title: t('nav.spaces'), date: 'startAt' }}
         />
       )}
 

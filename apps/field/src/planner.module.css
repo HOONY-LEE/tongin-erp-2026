@@ -1206,7 +1206,6 @@
 }
 .contractBar .btn {
   flex: 1 1 0;
-  max-width: 260px;
   padding: 0 6px;
   white-space: nowrap;
 }
@@ -1919,9 +1918,19 @@ textarea.intakeInput {
 }
 
 /* 견적 상세(폰) — 위쪽 줄 바로 아래에 단계 탭을 고정한다 */
-.phoneBasic,
+.phoneBasic {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 14px;
+}
 .phoneVisit {
-  display: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  font-size: calc(15px * var(--font-scale, 1));
 }
 @media (max-width: 767px) {
   .headTablet {
@@ -1931,23 +1940,9 @@ textarea.intakeInput {
     margin-top: -16px;
     padding-top: 12px;
   }
-  .phoneBasic {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    margin-top: 14px;
-  }
-  .phoneVisit {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 14px;
-    font-size: calc(15px * var(--font-scale, 1));
-  }
 }
 
-/* 기본정보 회색 칸 속 방문 예약 — 폰만(태블릿은 이름 줄에 있다) */
+/* 기본정보 회색 칸 속 방문 예약(폰·태블릿) */
 .visitCell {
   display: flex;
   flex-direction: column;
@@ -1968,11 +1963,6 @@ textarea.intakeInput {
 }
 .visitCell .visitBtn {
   margin-top: 4px;
-}
-@media (min-width: 768px) {
-  .visitCell {
-    display: none;
-  }
 }
 .paperForm {
   display: flex;

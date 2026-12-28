@@ -69,7 +69,7 @@ export function BasicTab({
   onDirtyChange,
   visit,
 }: TabProps & {
-  /** 현장 앱(폰) — 계약담당자 옆 '방문 예약' 칸 */
+  /** 현장 앱 — 계약담당자 옆 '방문 예약' 칸 */
   visit?: ReactNode;
 }) {
   const { t } = useTranslation();

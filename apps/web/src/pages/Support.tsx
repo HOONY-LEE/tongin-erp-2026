@@ -417,6 +417,7 @@ export default function Support() {
         exportable
         exportCompact
         exportFileName="as"
+        customerExport={{ title: t('nav.support'), date: 'createdAt' }}
         toolbarActions={
           <>
             {/* 접수 유형 관리 — 관리자만 */}

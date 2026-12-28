@@ -952,7 +952,7 @@
   background: var(--ark-color-bg-muted);
 }
 
-/* 물품 추가 — 이 화면에서 가장 많이 누르는 단추라 검은색으로 */
+/* 물품 추가 — 점선 단추에 아주 연한 회색 바탕 */
 .itemAddBtn {
   display: flex;
   align-items: center;
@@ -960,17 +960,17 @@
   gap: 6px;
   width: 100%;
   min-height: 52px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--ark-color-text);
-  color: var(--ark-color-bg);
+  border: 1.5px dashed var(--ark-color-gray-300, var(--ark-color-border));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ark-color-text) 4%, var(--ark-color-bg));
+  color: var(--ark-color-text);
   font: inherit;
   font-size: calc(16px * var(--font-scale, 1));
   font-weight: 700;
   cursor: pointer;
 }
 .itemAddBtn:active {
-  opacity: 0.85;
+  background: var(--ark-color-bg-muted);
 }
 
 .roomIcon {

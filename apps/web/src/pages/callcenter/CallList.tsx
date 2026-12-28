@@ -302,6 +302,7 @@ export function CallList({
         onRowClick={(r) => onOpen(r.id as string)}
         exportable
         exportFileName={t('cc.exportName')}
+        customerExport={{ title: t('cc.exportName'), date: 'receivedAt' }}
         exportCompact
         toolbarActions={<DialButton />}
       />

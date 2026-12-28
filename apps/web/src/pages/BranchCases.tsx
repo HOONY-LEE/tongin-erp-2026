@@ -488,6 +488,7 @@ export default function BranchCases() {
         }
         exportable
         exportFileName={t('biz.caseExport')}
+        customerExport={{ title: t('biz.caseExport'), date: 'occurredAt' }}
       />
       {formModal}
     </ListPage>

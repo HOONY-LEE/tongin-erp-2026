@@ -4,8 +4,13 @@ import { fmtDateTime } from '../../lib/dateFormat';
 /** 승인받는 내보내기 조건(서버 SmsExportParams와 같은 모양) */
 export interface ExportParams {
   scope?: 'mine' | 'all';
-  from: string;
-  to: string;
+  /** 표 내보내기 — 화면 표의 내용을 맡아 둔 것(문자 내역은 조건으로 서버가 만든다) */
+  table?: boolean;
+  what?: string;
+  columns?: string[];
+  /** 표에 날짜가 없으면 비어 있다 */
+  from?: string;
+  to?: string;
   f?: string;
   q?: string;
   unmask: boolean;
@@ -40,6 +45,27 @@ export function exportSummary(
   p: ExportParams,
   rowCount?: number | null,
 ): [string, string][] {
+  const period: [string, string][] = p.from
+    ? [[t('dacc.exp.period'), `${p.from} ~ ${p.to}`.replace(/-/g, '.')]]
+    : [];
+  const tail: [string, string][] = [
+    [t('dacc.exp.privacy'), t(p.unmask ? 'dacc.exp.open' : 'dacc.exp.hidden')],
+    ...(rowCount != null
+      ? [
+          [t('dacc.exp.count'), t('dacc.exp.rows', { v0: rowCount.toLocaleString() })] as [
+            string,
+            string,
+          ],
+        ]
+      : []),
+  ];
+  if (p.table)
+    return [
+      [t('dacc.col.menu'), p.what ?? '-'],
+      ...period,
+      [t('dacc.exp.columns'), (p.columns ?? []).join(', ')],
+      ...tail,
+    ];
   let f: { ok?: string; type?: string; employeeName?: string[] } = {};
   try {
     f = JSON.parse(p.f ?? '{}') as typeof f;
@@ -53,18 +79,10 @@ export function exportSummary(
     p.q && `${t('dacc.exp.search')} '${p.q}'`,
   ].filter(Boolean);
   return [
-    [t('dacc.exp.period'), `${p.from} ~ ${p.to}`.replace(/-/g, '.')],
+    ...period,
     [t('dacc.exp.scope'), t(p.scope === 'all' ? 'camp.allSms' : 'camp.mySms')],
     ...(more.length ? [[t('dacc.exp.filter'), more.join(' · ')] as [string, string]] : []),
-    [t('dacc.exp.privacy'), t(p.unmask ? 'dacc.exp.open' : 'dacc.exp.hidden')],
-    ...(rowCount != null
-      ? [
-          [t('dacc.exp.count'), t('dacc.exp.rows', { v0: rowCount.toLocaleString() })] as [
-            string,
-            string,
-          ],
-        ]
-      : []),
+    ...tail,
   ];
 }
 

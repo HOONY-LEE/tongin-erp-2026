@@ -1,9 +1,10 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { basename, extname } from 'path';
 import type Anthropic from '@anthropic-ai/sdk';
+import type { AuthPrincipal } from '@tongin/shared';
 import { FileStoreService } from '../prisma/file-store.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { PiiVault } from './pii-vault';
+import { PiiVault, maskFilesFor } from './pii-vault';
 
 /** 파일 하나 최대 크기 — 데모라 DB(bytea)에 두므로 너무 큰 파일은 받지 않는다 */
 export const AI_FILE_MAX_BYTES = 20 * 1024 * 1024;
@@ -94,7 +95,7 @@ export class AiFiles {
   }
 
   /** 내려받기 — 대화 주인·실행한 사람만(다른 사람 파일은 없는 것처럼) */
-  async get(id: string, userId: string, isAdmin = false) {
+  async get(id: string, user: AuthPrincipal, isAdmin = false) {
     const f = await this.prisma.aiFile.findUnique({
       where: { id },
       include: {
@@ -103,12 +104,14 @@ export class AiFiles {
       },
     });
     const owner = f?.conversation?.userId ?? f?.agentRun?.createdBy;
-    if (!f || (!isAdmin && owner !== userId)) {
+    if (!f || (!isAdmin && owner !== user.userId)) {
       throw new NotFoundException('파일을 찾을 수 없습니다.');
     }
     // 코드 실행 샌드박스는 가명만 받아 파일을 만든다 — 내려받을 때 만든 사람의 가명을 실제 값으로
     const raw = await this.store.read(f);
-    const bytes = owner ? await this.vault.revealFile(owner, f.name, f.mediaType, raw) : raw;
+    const bytes = owner
+      ? await this.vault.revealFile(owner, f.name, f.mediaType, raw, maskFilesFor(user))
+      : raw;
     return { name: f.name, mediaType: f.mediaType, bytes };
   }
 

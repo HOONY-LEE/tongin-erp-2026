@@ -210,7 +210,7 @@ export class AiController {
     @Param('id', ParseUUIDPipe) id: string,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const f = await this.files.get(id, user.userId);
+    const f = await this.files.get(id, user);
     res.set({
       'Content-Type': f.mediaType,
       'Content-Disposition': contentDisposition(f.name),

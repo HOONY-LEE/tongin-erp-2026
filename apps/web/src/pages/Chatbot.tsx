@@ -155,6 +155,7 @@ export default function Chatbot() {
         onRowClick={(r) => setOpen(r.id as string)}
         exportable
         exportFileName={t('bot.export')}
+        customerExport={{ title: t('bot.title'), date: 'createdAt' }}
       />
       <ChatSessionModal id={openId} onClose={close} />
     </ListPage>

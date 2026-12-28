@@ -348,7 +348,8 @@ export default function PlannerLeadDetail() {
   const waiting = <EstimateSkeleton steps={backTo === '/corp' ? 3 : 4} />;
   if (!lead) return loading ? <section className={s.estimate}>{waiting}</section> : null;
   // 폰은 이름 줄이 없다 — 견적을 불러오는 동안에도(잠깐 보였다 사라지지 않게). 견적이 없는 접수만 보인다
-  const headClass = estError || oldOnly ? '' : s.headTablet;
+  const noEstimate = !!estError || oldOnly;
+  const headClass = noEstimate ? '' : s.headTablet;
 
   const canEdit = can('ESTIMATE.UPDATE') && !finished;
   const canVisit = can('LEAD.UPDATE') && !finished;
@@ -445,7 +446,7 @@ export default function PlannerLeadDetail() {
       )}
     </div>
   );
-  /** 폰 — 위쪽 이름 줄 대신: 방문 예약은 기본정보 맨 위, 고객 요청사항은 맨 아래 */
+  /** 폰·태블릿 — 방문 예약은 기본정보 맨 위, 고객 요청사항은 맨 아래 */
   const phoneVisit = visitChip && (
     <div className={s.phoneVisit}>
       <b>{t('plan.visitTitle')}</b>
@@ -482,9 +483,8 @@ export default function PlannerLeadDetail() {
             {statusLabel(lead)}
           </span>
           <span className={`${s.detailNo} ${s.tabletUp}`}>{lead.leadNo}</span>
-          {/* 상담(방문) 예약 — 이름 줄. 예약 전엔 '방문 예약 잡기' 단추 하나, 예약 뒤엔 날짜만(눌러서 바꾸기).
-            예약하면 기본정보 상담일도 같이 바뀐다 */}
-          {visitChip}
+          {/* 상담(방문) 예약은 기본정보 안에 — 견적이 없는 접수만 여기에 */}
+          {noEstimate && visitChip}
         </div>
         {lead.status === 'CANCELED' && (
           <div className={s.offline}>
@@ -493,8 +493,8 @@ export default function PlannerLeadDetail() {
           </div>
         )}
 
-        {/* 상담 때 받은 요청·업체 특이사항 — 폰은 기본정보 맨 아래에 */}
-        {requests && <div className={headClass}>{requests}</div>}
+        {/* 상담 때 받은 요청·업체 특이사항은 기본정보 맨 아래에 — 견적이 없는 접수만 여기에 */}
+        {noEstimate && requests}
         {est && (
           <MemoFab
             key={est.id}

@@ -9,6 +9,13 @@ export default defineNs({
       EXPORT_OPEN: '내보내기(가림 해제)',
     },
     exp: {
+      tableTitle: '{{v0}} 내보내기',
+      tableMaskHint: '고객명과 전화번호를 가립니다. 글 속 이름과 번호도 가립니다.',
+      maskAddr: '주소도 가리기',
+      maskScreen: '화면 표에서도 가리기',
+      tableHint:
+        '지금 표에 보이는 조건 그대로 내보냅니다. 기간이나 조건은 표의 필터에서 바꿔 주세요.',
+      columns: '들어 있는 칸',
       title: '문자 발송 내역 내보내기',
       period: '기간',
       from: '시작일',
@@ -31,7 +38,7 @@ export default defineNs({
       needTitle: '대표님 승인이 필요합니다',
       need: {
         UNMASK: '고객명·전화번호를 가리지 않고 내보냅니다.',
-        YEAR: '1년치 이상이거나 1년 지난 문자가 들어 있습니다.',
+        YEAR: '1년치 이상이거나 1년 지난 자료가 들어 있습니다.',
       },
       reasonPh: '어디에 쓸지 적어 주세요. 예: 12월 이사 고객 만족도 조사',
       ask: '대표님께 승인 요청',
@@ -111,6 +118,13 @@ export default defineNs({
       EXPORT_OPEN: 'Export (unmasked)',
     },
     exp: {
+      tableTitle: 'Export {{v0}}',
+      tableMaskHint: 'Customer names and phone numbers are masked, including those inside text.',
+      maskAddr: 'Mask addresses too',
+      maskScreen: 'Mask on screen as well',
+      tableHint:
+        'Exports exactly what the table shows now. Change the period or filters on the table.',
+      columns: 'Columns',
       title: 'Export SMS history',
       period: 'Period',
       from: 'Start date',
@@ -133,7 +147,7 @@ export default defineNs({
       needTitle: 'CEO approval is required',
       need: {
         UNMASK: 'Customer names and phone numbers will not be masked.',
-        YEAR: 'It covers a year or more, or includes messages over a year old.',
+        YEAR: 'It covers a year or more, or includes data over a year old.',
       },
       reasonPh: 'What is it for? e.g. Satisfaction survey for December moves',
       ask: 'Ask the CEO for approval',
@@ -214,6 +228,12 @@ export default defineNs({
       EXPORT_OPEN: '导出(不遮盖)',
     },
     exp: {
+      tableTitle: '导出{{v0}}',
+      tableMaskHint: '遮盖客户名和电话号码，文字中的姓名和号码也会遮盖。',
+      maskAddr: '地址也遮盖',
+      maskScreen: '表格画面也遮盖',
+      tableHint: '按表格当前条件导出。期间和条件请在表格筛选中修改。',
+      columns: '包含的列',
       title: '导出短信发送记录',
       period: '期间',
       from: '开始日期',
@@ -236,7 +256,7 @@ export default defineNs({
       needTitle: '需要代表批准',
       need: {
         UNMASK: '导出时不遮盖客户名和电话号码。',
-        YEAR: '期间达一年以上，或包含一年前的短信。',
+        YEAR: '期间达一年以上，或包含一年前的数据。',
       },
       reasonPh: '请填写用途。例: 12月搬家客户满意度调查',
       ask: '向代表申请批准',
