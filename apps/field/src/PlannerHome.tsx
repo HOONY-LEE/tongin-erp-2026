@@ -93,7 +93,7 @@ export default function PlannerHome() {
             <span className={s.muted}>{dayLabel(today)}</span>
           </div>
           {loading && !leads ? (
-            <SkeletonText lines={3} />
+            <SkeletonText lines={3} quiet />
           ) : todays.length ? (
             <div className={s.agenda}>
               {todays.map((l) => (
@@ -137,7 +137,7 @@ export default function PlannerHome() {
             </button>
           </div>
           {loading && !leads ? (
-            <SkeletonText lines={3} />
+            <SkeletonText lines={3} quiet />
           ) : needVisit.length ? (
             <div className={s.agenda}>
               {needVisit.slice(0, 6).map((l) => (

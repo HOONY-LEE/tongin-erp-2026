@@ -86,7 +86,7 @@ export default function CrewHome() {
             <span className={s.muted}>{dayLabel(today)}</span>
           </div>
           {loading && !works ? (
-            <SkeletonText lines={3} />
+            <SkeletonText lines={3} quiet />
           ) : todays.length ? (
             <div className={s.agenda}>
               {todays.map((w) => (
@@ -126,7 +126,7 @@ export default function CrewHome() {
             </button>
           </div>
           {loading && !works ? (
-            <SkeletonText lines={3} />
+            <SkeletonText lines={3} quiet />
           ) : upcoming.length ? (
             <div className={s.agenda}>
               {upcoming.map((w) => (

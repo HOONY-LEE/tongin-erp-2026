@@ -351,6 +351,10 @@
   min-width: 0;
   overflow-x: clip;
 }
+/* '불러오는 중' 표시가 나타나도 아래 내용이 밀리지 않게 — .main의 gap만큼 되당긴다 */
+.pageLoader {
+  margin-bottom: -16px;
+}
 
 /* ── 아래 탭(폰) ── */
 .tabbar,

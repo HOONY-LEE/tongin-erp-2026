@@ -22,6 +22,7 @@ import { ErrorBoundary } from '@web/components/ErrorBoundary';
 import { AppSettings } from './AppSettings';
 import { LoginCodeSheet, usePendingLogin } from './LoginCodeSheet';
 import { ProfileMenu } from './ProfileMenu';
+import { PageLoader } from './ui';
 import { PORTRAIT_Q, SIDEBAR_Q, useMediaQuery } from './ui/useMediaQuery';
 import { PushAsk } from './PushAsk';
 import s from './planner.module.css';
@@ -240,6 +241,7 @@ export function AppShell({
       {!sidebar && headerExtra && <div className={s.phoneExtra}>{headerExtra}</div>}
 
       <main className={s.main}>
+        <PageLoader className={s.pageLoader} />
         {!online && <div className={s.offline}>{t('plan.offline')}</div>}
         <PushAsk />
         <ErrorBoundary>
