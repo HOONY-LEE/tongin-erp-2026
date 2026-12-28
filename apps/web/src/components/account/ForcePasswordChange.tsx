@@ -8,6 +8,7 @@ import styles from './account.module.css';
 
 /**
  * 임시 비밀번호로 들어온 사람이 처음 보는 화면 — 자기 비밀번호로 바꾸게 권한다.
+ * 방금 비밀번호를 치고 들어왔으니 지금 비밀번호는 다시 묻지 않는다.
  * '다음에 변경하기'로 넘기면 그날은 묻지 않고, 다음 날 다시 묻는다(AuthContext).
  */
 export function ForcePasswordChange({
@@ -18,12 +19,11 @@ export function ForcePasswordChange({
   onLater: () => void;
 }) {
   const { t } = useTranslation();
-  const [cur, setCur] = useState('');
   const [next, setNext] = useState('');
   const [again, setAgain] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const ready = !!cur && passwordOk(next) && next === again && next !== cur;
+  const ready = passwordOk(next) && next === again;
 
   const save = async () => {
     setBusy(true);
@@ -31,7 +31,7 @@ export function ForcePasswordChange({
     try {
       await api('/auth/password', {
         method: 'POST',
-        body: JSON.stringify({ currentPassword: cur, newPassword: next }),
+        body: JSON.stringify({ newPassword: next }),
       });
       await onDone();
     } catch (e) {
@@ -51,23 +51,15 @@ export function ForcePasswordChange({
       >
         <h1>{t('account.force.title')}</h1>
         <PasswordInput
-          label={t('account.force.temp')}
-          value={cur}
-          onChange={(e) => setCur(e.target.value)}
-          autoComplete="current-password"
-          showToggle
-          fullWidth
-          autoFocus
-        />
-        <PasswordInput
           label={t('account.pw.new')}
           value={next}
           onChange={(e) => setNext(e.target.value)}
           autoComplete="new-password"
           showToggle
           fullWidth
+          autoFocus
         />
-        <PasswordMeter value={next} current={cur} />
+        <PasswordMeter value={next} />
         <PasswordInput
           label={t('account.pw.again')}
           value={again}

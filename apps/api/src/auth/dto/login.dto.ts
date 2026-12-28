@@ -41,10 +41,12 @@ export class LoginResendDto {
 
 /** 내 비밀번호 바꾸기 — 새 비밀번호 규칙은 계정 만들 때와 같다(6~100자) */
 export class ChangePasswordDto {
+  /** 지금 비밀번호 — 임시 비밀번호로 들어온 사람이 처음 바꿀 때만 비워도 된다(서버가 확인) */
+  @IsOptional()
   @IsString()
   @MinLength(1)
   @MaxLength(200)
-  currentPassword!: string;
+  currentPassword?: string;
 
   /** 8자 이상, 영문·숫자를 모두 넣는다(화면의 '가능' 기준과 같다) */
   @IsString()
