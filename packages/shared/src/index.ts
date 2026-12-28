@@ -974,7 +974,7 @@ export const ROLE_FIELD = 'FIELD';
 /** 이 역할들은 로그인 시 관리자 ERP가 아니라 현장 화면(/field)으로 들어간다. */
 export const FIELD_ROLES: string[] = [ROLE_FIELD, ROLE_OUTSOURCE];
 
-/** 어디서 로그인하는지 — APP: 휴대폰 앱(통인 FIELD), WEB: 브라우저, DESKTOP: 데스크톱 앱 */
+/** 어디서 로그인하는지 — APP: 휴대폰 앱(통인현장앱), WEB: 브라우저, DESKTOP: 데스크톱 앱 */
 export const LOGIN_CLIENTS = ['APP', 'WEB', 'DESKTOP'] as const;
 export type LoginClient = (typeof LOGIN_CLIENTS)[number];
 

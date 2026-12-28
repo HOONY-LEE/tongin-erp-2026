@@ -1,4 +1,4 @@
-// 숫자 계산기(키패드) 창 — 통인 FIELD 숫자 칸을 누르면 뜬다
+// 숫자 계산기(키패드) 창 — 통인현장앱 숫자 칸을 누르면 뜬다
 import { defineNs } from './define';
 
 export default defineNs({

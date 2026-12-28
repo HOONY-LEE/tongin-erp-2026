@@ -158,12 +158,16 @@ function DemoAccountMenu({
  * 로그인 — 전자계약시스템 로그인과 같은 디자인.
  * PC·태블릿 가로 = 좌(브랜드)·우(폼) 2분할 / 태블릿 세로·모바일 = 위 배너 + 아래 폼.
  */
-/** 다른 앱(통인 FIELD 등)이 같은 로그인 화면을 쓸 때 제품 이름·안내 문구만 바꾼다 */
+/**
+ * 다른 앱(통인현장앱)이 같은 로그인 화면을 쓸 때 제품 이름·안내 문구만 바꾼다.
+ * fit — 휴대폰·태블릿에서 스크롤 없이 한 화면에 딱 들어가게(안내 문구 빼고 간격을 줄인다)
+ */
 export default function Login({
   productName = PRODUCT_NAME,
   lead1,
   lead2,
-}: { productName?: string; lead1?: string; lead2?: string } = {}) {
+  fit = false,
+}: { productName?: string; lead1?: string; lead2?: string; fit?: boolean } = {}) {
   const { login } = useAuth();
   const { t } = useTranslation();
   const toast = useToast();
@@ -209,7 +213,7 @@ export default function Login({
   };
 
   return (
-    <div className={styles.page}>
+    <div className={fit ? `${styles.page} ${styles.fit}` : styles.page}>
       {/* ── 브랜드 패널 ── */}
       <div className={styles.brand}>
         <div className={[styles.circle, styles.circleA].join(' ')} />
@@ -241,7 +245,7 @@ export default function Login({
         ) : (
           <form className={styles.form} onSubmit={onSubmit}>
             <h1 className={styles.h1}>{t('common.login')}</h1>
-            <p className={styles.sub}>{t('signin.sub')}</p>
+            {!fit && <p className={styles.sub}>{t('signin.sub')}</p>}
 
             <div className={styles.fields}>
               <label className={styles.field}>

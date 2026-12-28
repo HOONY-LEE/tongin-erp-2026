@@ -68,7 +68,7 @@ export function StepTabs({
     </div>
   );
   if (!auto) return tabs;
-  // 통인 FIELD — 탭 바로 아래에 저장 줄 자리(저장 줄이 여기로 들어온다)
+  // 통인현장앱 — 탭 바로 아래에 저장 줄 자리(저장 줄이 여기로 들어온다)
   return (
     <div data-step-head>
       {tabs}
@@ -238,7 +238,7 @@ export function UnitField({
   const shownPlaceholder =
     money && /^\d+$/.test(placeholder) ? Number(placeholder).toLocaleString('ko-KR') : placeholder;
 
-  // 통인 FIELD(손가락 입력)는 칸을 누르면 숫자 계산기 창이 뜬다 — 옛 전자계약 앱과 같은 방식
+  // 통인현장앱(손가락 입력)는 칸을 누르면 숫자 계산기 창이 뜬다 — 옛 전자계약 앱과 같은 방식
   if (usesNumberPad()) {
     return (
       <>
@@ -289,7 +289,7 @@ export function UnitField({
   );
 }
 
-/** 저장 바 — 탭 맨 아래에 붙어 따라온다. 통인 FIELD는 단계 탭 바로 아래(오른쪽에 저장 단추) */
+/** 저장 바 — 탭 맨 아래에 붙어 따라온다. 통인현장앱은 단계 탭 바로 아래(오른쪽에 저장 단추) */
 export function SaveBar({
   step,
   soft = false,

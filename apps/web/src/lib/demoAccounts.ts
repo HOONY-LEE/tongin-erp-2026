@@ -290,13 +290,13 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     name: '유봉기',
     desc: '분당구미',
   },
-  // 통인 FIELD 작업팀 화면 시험용(현장 작업팀 권한) — 나중에 지움
+  // 통인현장앱 작업팀 화면 시험용(현장 작업팀 권한) — 나중에 지움
   {
     group: '현장 작업팀',
     loginId: 'crew_test',
     password: DEMO_PASSWORD,
     name: '작업팀 시험',
-    desc: '현장 작업팀 · 통인 FIELD 시험',
+    desc: '현장 작업팀 · 통인현장앱 시험',
   },
 ];
 export const DEMO_GROUPS = [...new Set(DEMO_ACCOUNTS.map((a) => a.group))];

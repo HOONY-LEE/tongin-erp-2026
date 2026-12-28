@@ -154,7 +154,7 @@
 .unitField input:disabled {
   color: var(--ark-color-text-tertiary);
 }
-/* 통인 FIELD — 누르면 계산기 창이 뜨는 칸(입력칸과 같은 모양) */
+/* 통인현장앱 — 누르면 계산기 창이 뜨는 칸(입력칸과 같은 모양) */
 .unitFieldBtn {
   width: 100%;
   font: inherit;
@@ -858,7 +858,7 @@
   gap: 8px;
 }
 
-/* 통인 FIELD 폰 — 상자 테두리 없이 바로 펼친다 */
+/* 통인현장앱 폰 — 상자 테두리 없이 바로 펼친다 */
 @media (max-width: 767px) {
   :global(html[data-app='planner']) .panel {
     padding: 0;
@@ -871,7 +871,7 @@
   }
 }
 
-/* 저장 줄(통인 FIELD) — 단계 탭 바로 아래, 오른쪽에 저장 단추 */
+/* 저장 줄(통인현장앱) — 단계 탭 바로 아래, 오른쪽에 저장 단추 */
 .saveTop {
   display: flex;
   align-items: center;
@@ -893,7 +893,7 @@
   font-size: calc(15px * var(--font-scale, 1));
 }
 
-/* 방 추가 단추(통인 FIELD) — 누르면 방 고르는 창이 뜬다 */
+/* 방 추가 단추(통인현장앱) — 누르면 방 고르는 창이 뜬다 */
 .roomAddBtn {
   display: flex;
   align-items: center;

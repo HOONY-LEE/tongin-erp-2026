@@ -64,7 +64,7 @@ export default defineNs({
       PASSWORD: { name: '비밀번호만', desc: '아이디와 비밀번호만으로 로그인합니다.' },
       PHONE: {
         name: '휴대폰 문자 인증',
-        desc: '휴대폰 앱(통인 FIELD)은 처음 쓰는 휴대폰에서 한 번 문자로 확인합니다. 웹·데스크톱은 비밀번호만 씁니다.',
+        desc: '휴대폰의 통인현장앱은 처음 쓰는 휴대폰에서 한 번 문자로 확인합니다. 웹·데스크톱은 비밀번호만 씁니다.',
       },
       FULL: {
         name: '휴대폰 문자 + 앱 인증',
@@ -315,7 +315,7 @@ export default defineNs({
       PASSWORD: { name: 'Password only', desc: 'Sign in with ID and password only.' },
       PHONE: {
         name: 'Phone text verification',
-        desc: 'The phone app (Tongin FIELD) is verified by text once per new phone. Web and desktop use the password only.',
+        desc: 'The Tongin Field App is verified by text once per new phone. Web and desktop use the password only.',
       },
       FULL: {
         name: 'Phone text + app code',
@@ -561,7 +561,7 @@ export default defineNs({
       PASSWORD: { name: '仅密码', desc: '仅用账号和密码登录。' },
       PHONE: {
         name: '手机短信验证',
-        desc: '手机应用（通仁 FIELD）在新手机上首次登录时用短信验证一次。网页和桌面仅用密码。',
+        desc: '手机上的通仁现场应用在新手机上首次登录时用短信验证一次。网页和桌面仅用密码。',
       },
       FULL: {
         name: '手机短信 + 应用验证',

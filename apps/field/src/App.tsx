@@ -30,7 +30,7 @@ const page = (el: ReactNode, waiting: ReactNode = <ListSkeleton />) => (
  * 로그인한 사람에 따라 화면이 갈린다.
  *  - 현장 작업팀·전속업체 계정 → 작업팀 화면(내 작업·작업지시서·사진·시작/완료)
  *  - 그 밖의 직원(플래너 등) → 플래너 화면
- * 통인 FIELD — 플래너·현장 작업팀·제휴팀이 쓰는 앱. 계정과 서버는 CS works 것 그대로.
+ * 통인현장앱 — 플래너·현장 작업팀·제휴팀이 쓰는 앱. 계정과 서버는 CS works 것 그대로.
  */
 function Shell() {
   const { t } = useTranslation();
@@ -45,6 +45,7 @@ function Shell() {
   if (!user)
     return (
       <Login
+        fit
         productName={t('plan.appName')}
         lead1={t('plan.loginLead1')}
         lead2={t('plan.loginLead2')}
