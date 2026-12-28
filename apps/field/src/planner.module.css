@@ -1552,6 +1552,19 @@ button.visitWhen {
   flex-direction: column;
   gap: 22px;
 }
+/* 등록하지 못한 입력을 되살렸을 때 */
+.intakeKept {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 600;
+}
+.intakeKept .btn {
+  flex: none;
+  min-height: 40px;
+}
 .intakeMe {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

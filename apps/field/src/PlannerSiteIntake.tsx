@@ -1,19 +1,25 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import { useAuth } from '@web/auth/AuthContext';
 import { api, ApiError } from '@web/lib/api';
 import { AddressField, DatePicker, Input, PhoneInput, Select, Textarea, useToast } from './ui';
+import { dropDraft, readDraft, sweepDrafts, writeDraft } from '@web/components/estimate/draft';
 import { SERVICE_LINES } from '@web/lib/leadCodes';
 import { usePlanner } from './PlannerData';
-import { todayKey, type PlannerLeadDetail } from './plannerTypes';
+import { todayKey, type PlannerLead, type PlannerLeadDetail } from './plannerTypes';
 import s from './planner.module.css';
 
 /** 현장접수에서 고를 상품 구분 — 일반(GENERAL)은 상담용이라 뺀다 */
 const LINES = SERVICE_LINES.filter((l) => l.value !== 'GENERAL');
 
 const NUM_KEYS = ['fromLat', 'fromLng', 'toLat', 'toLng'];
+
+/** 등록을 보냈는데 응답을 못 받은 적이 있다 — 다시 보내기 전에 이미 들어갔는지 본다(화면용, 서버로 보내지 않음) */
+const SENT = '_sent';
+/** 서버에 들어갔는지 알 수 없는 실패 */
+const LOST = ['OFFLINE', 'NETWORK', 'BAD_RESPONSE'];
 
 /**
  * 현장접수 — 옛 플래너 앱의 '현장접수'와 같은 칸(고객·이사 종류·전/후 주소·접수/상담/이사일).
@@ -30,8 +36,21 @@ export default function PlannerSiteIntake() {
   const presetLine = LINES.some((l) => l.value === params.get('line'))
     ? params.get('line')!
     : 'MOVING';
-  const [v, setV] = useState<Record<string, string>>({ serviceLine: presetLine });
+  // 등록하지 못한 입력은 이 기기에 보관했다가, 다시 열면 되살린다
+  const draftKey = `${user?.userId}.intake.${presetLine}`;
+  const [kept, setKept] = useState(() => readDraft<Record<string, string>>(draftKey)?.form ?? null);
+  const [v, setV] = useState<Record<string, string>>(kept ?? { serviceLine: presetLine });
   const [busy, setBusy] = useState(false);
+  useEffect(sweepDrafts, []);
+  useEffect(() => {
+    const typed = Object.entries(v).some(([k, val]) => k !== 'serviceLine' && !!val?.trim());
+    if (typed) writeDraft(draftKey, null, v);
+    else dropDraft(draftKey);
+  }, [draftKey, v]);
+  const startOver = () => {
+    setV({ serviceLine: presetLine });
+    setKept(null);
+  };
   const set = (k: string, val: string) => setV((cur) => ({ ...cur, [k]: val }));
 
   const phoneDigits = (v.customerPhone ?? '').replace(/\D/g, '');
@@ -40,10 +59,31 @@ export default function PlannerSiteIntake() {
   const submit = async () => {
     if (!valid || busy) return;
     setBusy(true);
+    const open = (lead: PlannerLead) => {
+      dropDraft(draftKey);
+      toast({ type: 'success', title: t('plan.site.done') });
+      void reload();
+      navigate(`/leads/${lead.id}`, {
+        replace: true,
+        state: v.serviceLine === 'B2B_MOVING' ? { from: '/corp' } : undefined,
+      });
+    };
     try {
+      if (v[SENT]) {
+        const mine = await api<PlannerLead[]>('/planner/leads?scope=mine');
+        const already = mine.find(
+          (l) =>
+            l.site &&
+            l.receivedDate.slice(0, 10) === v[SENT] &&
+            l.serviceLine === v.serviceLine &&
+            l.customerName === v.customerName.trim() &&
+            (l.customerPhone ?? '').replace(/\D/g, '') === phoneDigits,
+        );
+        if (already) return open(already);
+      }
       const body: Record<string, string | number> = {};
       for (const [k, val] of Object.entries(v)) {
-        if (!val?.trim()) continue;
+        if (k === SENT || !val?.trim()) continue;
         body[k] = NUM_KEYS.includes(k) ? Number(val) : val.trim();
       }
       body.customerPhone = phoneDigits;
@@ -51,14 +91,14 @@ export default function PlannerSiteIntake() {
         method: 'POST',
         body: JSON.stringify(body),
       });
-      toast({ type: 'success', title: t('plan.site.done') });
-      void reload();
-      navigate(`/leads/${created.id}`, {
-        replace: true,
-        state: body.serviceLine === 'B2B_MOVING' ? { from: '/corp' } : undefined,
-      });
+      open(created);
     } catch (e) {
-      toast({ type: 'error', title: e instanceof ApiError ? e.message : t('plan.site.failed') });
+      if (e instanceof ApiError && LOST.includes(e.code)) {
+        setV((cur) => ({ ...cur, [SENT]: cur[SENT] || todayKey() }));
+        toast({ type: 'warning', title: t('plan.site.kept') });
+      } else {
+        toast({ type: 'error', title: e instanceof ApiError ? e.message : t('plan.site.failed') });
+      }
     } finally {
       setBusy(false);
     }
@@ -78,6 +118,14 @@ export default function PlannerSiteIntake() {
       </div>
 
       <section className={`${s.card} ${s.intake}`}>
+        {kept && (
+          <div className={s.intakeKept} role="status">
+            <span>{t('plan.site.restored')}</span>
+            <button type="button" className={s.btn} onClick={startOver}>
+              {t('plan.site.startOver')}
+            </button>
+          </div>
+        )}
         {/* 담당자(나) — 읽기만 */}
         <div className={s.intakeMe}>
           <div className={s.kvItem}>
