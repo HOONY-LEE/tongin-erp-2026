@@ -36,15 +36,12 @@ const FULL_LAYOUT: MenuLayout = mergeLayouts([
 ]);
 
 /**
- * 권한으로만 정해지는 메뉴 — 메뉴 구성에 없어도 붙인다(사이드바는 권한 없는 메뉴를 안 보여 준다).
- * 새로 만든 메뉴를 부서별 구성마다 손으로 넣지 않아도 권한을 받은 사람에게 바로 보이게. [메뉴, 뒤에 붙일 메뉴]
+ * 사람에게 따로 준 권한으로 정해지는 메뉴 — 메뉴 구성에 없어도 붙인다(사이드바는 권한 없는 메뉴를 안 보여 준다).
+ * 챗봇·마감·담당 영역처럼 본사 직원 모두가 권한을 가진 메뉴는 넣지 않는다 — 팀 구성에 넣은 팀만 본다. [메뉴, 뒤에 붙일 메뉴]
  */
 const PERM_MENUS: [string, string][] = [
   ['toss', 'leads'],
-  ['closures', 'toss'],
   ['assign-rules', 'toss'],
-  ['chatbot', 'smsHistory'],
-  ['territory', 'closures'],
   ['ceo-approvals', 'access-logs'],
   // 업무 흐름 — 대표님 지시로 모든 직원이 보고 답을 함께 적는다(직원 연결 계정이면 누구나)
   ['business-flow', 'knowledge'],
