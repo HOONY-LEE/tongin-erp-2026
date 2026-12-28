@@ -20,6 +20,7 @@ import {
 import { ChevronLeft, PanelLeftClose, PanelLeftOpen, type LucideIcon } from 'lucide-react';
 import { ErrorBoundary } from '@web/components/ErrorBoundary';
 import { AppSettings } from './AppSettings';
+import { LoginCodeSheet, usePendingLogin } from './LoginCodeSheet';
 import { ProfileMenu } from './ProfileMenu';
 import { PORTRAIT_Q, SIDEBAR_Q, useMediaQuery } from './ui/useMediaQuery';
 import s from './planner.module.css';
@@ -92,6 +93,8 @@ export function AppShell({
     if (moved !== 'POP') window.scrollTo(0, 0);
   }, [pathname, moved]);
   const [settings, setSettings] = useState(false);
+  const [codeOpen, setCodeOpen] = useState(false);
+  const [pendingLogin, clearPending] = usePendingLogin();
   /** 상세 화면이 메뉴 이름 대신 띄우는 제목(접수번호) */
   const [title, setTitle] = useState<PhoneTitle | null>(null);
   const guard = useRef<(() => Promise<boolean>) | null>(null);
@@ -140,7 +143,12 @@ export function AppShell({
     </button>
   );
   const currentAt = tabs.findIndex((tab) => tab.key === current);
-  const me = <ProfileMenu onSettings={() => setSettings(true)} beforeLogout={mayLeave} />;
+  const menu = {
+    onSettings: () => setSettings(true),
+    onLoginCode: () => setCodeOpen(true),
+    beforeLogout: mayLeave,
+  };
+  const me = <ProfileMenu {...menu} />;
 
   return (
     <div
@@ -225,7 +233,7 @@ export function AppShell({
             <span>{title ? title.text : tabs.find((tab) => tab.key === current)?.label}</span>
             {title?.tail && <small>({title.tail})</small>}
           </h1>
-          <ProfileMenu round onSettings={() => setSettings(true)} beforeLogout={mayLeave} />
+          <ProfileMenu round {...menu} />
         </header>
       )}
       {!sidebar && headerExtra && <div className={s.phoneExtra}>{headerExtra}</div>}
@@ -236,6 +244,17 @@ export function AppShell({
           <Outlet context={shell} />
         </ErrorBoundary>
       </main>
+
+      {(codeOpen || pendingLogin) && (
+        <LoginCodeSheet
+          key={pendingLogin?.id ?? 'menu'}
+          from={pendingLogin}
+          onClose={() => {
+            setCodeOpen(false);
+            clearPending();
+          }}
+        />
+      )}
 
       {!hideTabbar && (
         <nav

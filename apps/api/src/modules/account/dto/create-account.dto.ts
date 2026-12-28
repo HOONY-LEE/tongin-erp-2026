@@ -14,7 +14,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import { DATA_SCOPES, type DataScope } from '@tongin/shared';
+import { DATA_SCOPES, LOGIN_LEVELS, type DataScope, type LoginLevel } from '@tongin/shared';
 import { RoleAssignmentDto } from '../../access/dto/access.dto';
 import { PhoneDigits } from '../../../common/phone';
 
@@ -138,4 +138,15 @@ export class CheckLoginIdDto {
   @IsString()
   @MaxLength(50)
   loginId!: string;
+}
+
+/** 로그인 보안 단계 */
+export class LoginSecurityDto {
+  @IsIn([...LOGIN_LEVELS])
+  level!: LoginLevel;
+
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsString({ each: true })
+  testLoginIds!: string[];
 }

@@ -1,9 +1,15 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { FIELD_ROLES } from '@tongin/shared';
+import {
+  FIELD_ROLES,
+  type LoginClient,
+  type LoginResponse,
+  type LoginVerifyStep,
+} from '@tongin/shared';
 import { ApiError, api, getToken, setToken } from '../lib/api';
 import { ForcePasswordChange } from '../components/account/ForcePasswordChange';
 import { ProfileSetup } from '../components/account/ProfileSetup';
 import { resetAiActivity } from '../lib/aiActivity';
+import { isDesktop } from '../lib/desktop';
 
 // 마지막으로 확인된 로그인 정보 — 신호 없는 현장에서 앱을 열어도 로그인 화면으로 튕기지 않도록
 const CACHED_ME = 'tongin_me';
@@ -26,6 +32,8 @@ export interface Principal {
   mustChangePassword?: boolean;
   /** 아직 자기 정보(연락처 등)를 확인하지 않은 직원 — 로그인 뒤 '내 정보 입력'을 먼저 보여 준다 */
   needsProfile?: boolean;
+  /** 확인된 휴대폰 앱 — 웹·데스크톱 로그인에 넣을 번호를 띄울 수 있다 */
+  loginCode?: boolean;
   permissions: string[];
   scopes: {
     roleCode: string;
@@ -52,7 +60,9 @@ export function isFieldUser(user: Principal | null): boolean {
 interface AuthCtx {
   user: Principal | null;
   loading: boolean;
-  login: (loginId: string, password: string) => Promise<void>;
+  /** 비밀번호 확인 — 바로 들어가면 null, 인증번호를 넣어야 하면 그 단계 */
+  login: (loginId: string, password: string) => Promise<LoginVerifyStep | null>;
+  verifyLogin: (challengeId: string, code: string) => Promise<void>;
   logout: () => void;
   can: (permission: string) => boolean;
 }
@@ -94,10 +104,27 @@ function clearSession() {
   resetAiActivity();
 }
 
+/** 확인해 둔 휴대폰 — 아이디마다 하나. 로그아웃해도 남겨, 같은 휴대폰에서는 문자를 다시 묻지 않는다 */
+const DEVICE_KEY = 'tongin_device';
+type Device = { id: string; secret: string };
+function readDevices(): Record<string, Device> {
+  try {
+    return JSON.parse(localStorage.getItem(DEVICE_KEY) ?? '{}') as Record<string, Device>;
+  } catch {
+    return {};
+  }
+}
+
 /** 사람마다 다른 브라우저 저장값 — 로그아웃 때 지운다(접두어.사용자id 형식 포함) */
 const SESSION_KEYS = ['tongin_menu', 'ai.lastView'];
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+export function AuthProvider({
+  children,
+  client = isDesktop ? 'DESKTOP' : 'WEB',
+}: {
+  children: ReactNode;
+  client?: LoginClient;
+}) {
   // 캐시된 로그인 정보가 있으면 /auth/me를 기다리지 않고 바로 화면을 그린다(콜드 스타트에도 즉시 열림).
   // /auth/me는 뒤에서 확인하고, 401이면 아래 로그아웃 흐름이 로그인 화면으로 돌려보낸다.
   const [user, setUser] = useState<Principal | null>(() => (getToken() ? readCachedMe() : null));
@@ -111,6 +138,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return false;
     }
   });
+
+  /** 인증번호를 넣는 중인 아이디 */
+  const [verifying, setVerifying] = useState('');
 
   const loadMe = async () => {
     try {
@@ -148,11 +178,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = async (loginId: string, password: string) => {
-    const r = await api<{ accessToken: string }>('/auth/login', {
+    const device = client === 'APP' ? readDevices()[loginId.toLowerCase()] : undefined;
+    const r = await api<LoginResponse>('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ loginId, password }),
+      body: JSON.stringify({
+        loginId,
+        password,
+        client,
+        ...(device ? { deviceId: device.id, deviceSecret: device.secret } : {}),
+      }),
     });
-    setToken(r.accessToken);
+    if (r.verify) {
+      setVerifying(loginId.toLowerCase());
+      return r.verify;
+    }
+    setToken(r.accessToken ?? null);
+    await loadMe();
+    return null;
+  };
+
+  const verifyLogin = async (challengeId: string, code: string) => {
+    const r = await api<LoginResponse>('/auth/login/verify', {
+      method: 'POST',
+      body: JSON.stringify({ challengeId, code }),
+    });
+    if (r.device) {
+      try {
+        localStorage.setItem(
+          DEVICE_KEY,
+          JSON.stringify({ ...readDevices(), [verifying]: r.device }),
+        );
+      } catch {
+        // 저장소가 막혔으면 다음 로그인 때 문자를 한 번 더 받는다
+      }
+    }
+    setToken(r.accessToken ?? null);
     await loadMe();
   };
 
@@ -162,6 +222,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then((m) => m.disablePhone())
       .catch(() => undefined)
       .finally(() => {
+        // 서버에도 이 로그인이 끝났다고 알린다(토큰은 요청을 만들 때 이미 실린다)
+        if (getToken()) void api('/auth/logout', { method: 'POST' }).catch(() => undefined);
         clearSession();
         setUser(null);
         setSetupLater(false);
@@ -172,7 +234,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     !!user && (user.permissions.includes('*') || user.permissions.includes(permission));
 
   return (
-    <Ctx.Provider value={{ user, loading, login, logout, can }}>
+    <Ctx.Provider value={{ user, loading, login, verifyLogin, logout, can }}>
       {user?.mustChangePassword ? (
         // 임시 비밀번호 — 자기 비밀번호로 바꾸기 전에는 다른 화면을 열지 않는다
         <ForcePasswordChange loginId={user.loginId} onDone={loadMe} onLogout={logout} />

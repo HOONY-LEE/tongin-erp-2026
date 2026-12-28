@@ -9,6 +9,7 @@ import { useDetailParam } from '../../lib/useDetailParam';
 import {
   Badge,
   Button,
+  ConfirmModal,
   DataTable,
   FilterButton,
   filterRows,
@@ -100,6 +101,10 @@ export default function AccountList() {
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState<Account | 'new' | null>(null);
   const [resetting, setResetting] = useState<Account | null>(null);
+  /** 방금 내준 로그인 인증번호(닫으면 다시 볼 수 없다) */
+  const [loginCode, setLoginCode] = useState<string | null>(null);
+  /** 모든 기기에서 로그아웃시킬 계정 */
+  const [kicking, setKicking] = useState<Account | null>(null);
   const [bulkTemp, setBulkTemp] = useState(false);
   const { id: detailId, open: openDetail, close: closeDetail } = useDetailParam();
   const orgs = useOptions('/org-units', 'name');
@@ -314,6 +319,27 @@ export default function AccountList() {
     },
   ];
 
+  const giveCode = async (a: Account) => {
+    try {
+      const r = await api<{ secretCode: string }>(`/accounts/${a.id}/login-code`, {
+        method: 'POST',
+      });
+      setLoginCode(r.secretCode);
+    } catch (e) {
+      toast({ type: 'error', title: e instanceof ApiError ? e.message : t('acc.saveFailed') });
+    }
+  };
+  const kick = async () => {
+    if (!kicking) return;
+    try {
+      await api(`/accounts/${kicking.id}/logout-all`, { method: 'POST' });
+      toast({ type: 'success', title: t('acc.sec.kicked') });
+      setKicking(null);
+    } catch (e) {
+      toast({ type: 'error', title: e instanceof ApiError ? e.message : t('acc.saveFailed') });
+    }
+  };
+
   const detail = detailId ? rows.find((r) => r.id === detailId) : null;
   const modal = editing && (
     <AccountModal
@@ -348,6 +374,17 @@ export default function AccountList() {
               <>
                 {detail.id !== user?.userId && (
                   <>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={!detail.isActive}
+                      onClick={() => void giveCode(detail)}
+                    >
+                      {t('acc.sec.giveCode')}
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => setKicking(detail)}>
+                      {t('acc.sec.kick')}
+                    </Button>
                     <Button variant="outline" size="sm" onClick={() => setResetting(detail)}>
                       {t('acc.resetPw')}
                     </Button>
@@ -411,6 +448,31 @@ export default function AccountList() {
         />
         {modal}
         {resetting && <ResetPasswordModal account={resetting} onClose={() => setResetting(null)} />}
+        <Modal
+          open={!!loginCode}
+          onOpenChange={(o) => !o && setLoginCode(null)}
+          title={t('acc.sec.giveCode')}
+          footer={
+            <Button variant="primary" onClick={() => setLoginCode(null)}>
+              {t('acc.temp.close')}
+            </Button>
+          }
+        >
+          <div className={styles.section}>
+            <span className={styles.codeBig}>
+              {loginCode?.slice(0, 3)} {loginCode?.slice(3)}
+            </span>
+            <span className={styles.hint}>{t('acc.sec.codeHelp')}</span>
+          </div>
+        </Modal>
+        <ConfirmModal
+          open={!!kicking}
+          title={t('acc.sec.kick')}
+          message={t('acc.sec.kickAsk', { v0: kicking?.employeeName ?? kicking?.loginId ?? '' })}
+          danger
+          onConfirm={() => void kick()}
+          onClose={() => setKicking(null)}
+        />
       </>
     );
   }

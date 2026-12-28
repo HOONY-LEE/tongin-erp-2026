@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { ExternalLink, LogOut, Settings } from 'lucide-react';
+import { ExternalLink, KeyRound, LogOut, Settings } from 'lucide-react';
 import { useAuth } from '@web/auth/AuthContext';
 import s from './planner.module.css';
 
@@ -12,10 +12,13 @@ import s from './planner.module.css';
 export function ProfileMenu({
   round,
   onSettings,
+  onLoginCode,
   beforeLogout,
 }: {
   round?: boolean;
   onSettings: () => void;
+  /** 웹·데스크톱 로그인 번호 띄우기 */
+  onLoginCode: () => void;
   /** 로그아웃하기 전에 적던 내용을 저장한다 — false면 머문다 */
   beforeLogout: () => Promise<boolean>;
 }) {
@@ -122,6 +125,12 @@ export function ProfileMenu({
               <Settings size={20} aria-hidden />
               {t('plan.nav.settings')}
             </button>
+            {user?.loginCode && (
+              <button type="button" role="menuitem" onClick={run(onLoginCode)}>
+                <KeyRound size={20} aria-hidden />
+                {t('plan.code.menu')}
+              </button>
+            )}
             {canErp && (
               <button
                 type="button"

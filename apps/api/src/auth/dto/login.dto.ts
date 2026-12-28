@@ -1,5 +1,5 @@
-import { Matches, IsString, MaxLength, MinLength } from 'class-validator';
-import type { LoginRequest } from '@tongin/shared';
+import { IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength } from 'class-validator';
+import { LOGIN_CLIENTS, type LoginClient, type LoginRequest } from '@tongin/shared';
 
 export class LoginDto implements LoginRequest {
   @IsString()
@@ -10,6 +10,33 @@ export class LoginDto implements LoginRequest {
   @MinLength(4)
   @MaxLength(200)
   password!: string;
+
+  @IsOptional()
+  @IsIn([...LOGIN_CLIENTS])
+  client?: LoginClient;
+
+  @IsOptional()
+  @IsUUID()
+  deviceId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  deviceSecret?: string;
+}
+
+/** 인증번호 넣기 */
+export class LoginCodeDto {
+  @IsUUID()
+  challengeId!: string;
+
+  @Matches(/^\d{6}$/, { message: '인증번호 6자리를 넣어 주세요.' })
+  code!: string;
+}
+
+export class LoginResendDto {
+  @IsUUID()
+  challengeId!: string;
 }
 
 /** 내 비밀번호 바꾸기 — 새 비밀번호 규칙은 계정 만들 때와 같다(6~100자) */
