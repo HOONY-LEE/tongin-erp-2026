@@ -66,5 +66,9 @@ export function maskValue(kind: MaskKind, s: string): string {
   if (!s || !/[\p{L}\p{N}]/u.test(s)) return s;
   if (kind === 'phone') return maskPhone(s);
   if (kind === 'address') return maskAddress(s);
-  return maskName(s);
+  // '이름 · 번호'처럼 한 칸에 같이 적은 표도 있다
+  return s
+    .split(' · ')
+    .map((x) => (/\d{3}/.test(x) ? maskPhone(x) : maskName(x)))
+    .join(' · ');
 }

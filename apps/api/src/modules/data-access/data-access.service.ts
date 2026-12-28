@@ -2,7 +2,10 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
+  type OnModuleDestroy,
+  type OnModuleInit,
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PERM_DATA_APPROVE, PERMISSION_WILDCARD, type AuthPrincipal } from '@tongin/shared';
@@ -10,11 +13,16 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { InboxService } from '../../inbox/inbox.service';
 import { PushService } from '../../auth/push.service';
 import { currentResponse } from '../../events/request-context';
+import { writeAccessLog } from '../../audit/access-log';
+import { tableFile, type ExportCell, type ExportFormat } from '../../common/util/table-file';
 
 /** 목록이 기본으로 보여 주는 기간(일) — 이보다 오래된 데이터는 대표 승인 */
 export const DATA_RECENT_DAYS = 365;
 /** 요청할 수 있는 열람 시간(분) */
 export const DATA_ACCESS_MINUTES = [20, 40, 60, 120, 240];
+/** 답이 없는 내보내기 요청은 이만큼 지나면 거둔다(일) */
+const EXPORT_WAIT_DAYS = 7;
+export const TABLE_EXPORT_LIMITS = { rows: 5000, columns: 60 };
 /** 승인된 내보내기를 내려받을 수 있는 시간(분) */
 export const EXPORT_MINUTES = 24 * 60;
 
@@ -40,12 +48,46 @@ const PERSON = {
  * 대표(DATA_ACCESS.APPROVE)와 최고 관리자는 승인 없이 본다.
  */
 @Injectable()
-export class DataAccessService {
+export class DataAccessService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger('DataAccess');
+  private timer?: NodeJS.Timeout;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly inbox: InboxService,
     private readonly push: PushService,
   ) {}
+
+  onModuleInit() {
+    this.timer = setInterval(() => void this.sweep(), 3_600_000);
+    this.timer.unref();
+  }
+  onModuleDestroy() {
+    clearInterval(this.timer);
+  }
+
+  /** 맡아 둔 내보내기 내용 지우기 — 답 없이 오래된 요청은 거두고, 기한이 지난 것은 내용만 */
+  async sweep() {
+    try {
+      await this.prisma.dataAccessRequest.updateMany({
+        where: {
+          kind: 'EXPORT',
+          status: 'PENDING',
+          createdAt: { lt: new Date(Date.now() - EXPORT_WAIT_DAYS * 86_400_000) },
+        },
+        data: { status: 'CANCELED' },
+      });
+      await this.prisma.exportSnapshot.deleteMany({
+        where: {
+          request: {
+            OR: [{ status: { in: ['REJECTED', 'CANCELED'] } }, { expiresAt: { lt: new Date() } }],
+          },
+        },
+      });
+    } catch (e) {
+      this.logger.warn(`내보내기 내용 지우기 실패: ${(e as Error).message}`);
+    }
+  }
 
   /** 승인 없이 오래된 데이터를 보는 사람 */
   exempt(p?: AuthPrincipal | null) {
@@ -184,7 +226,14 @@ export class DataAccessService {
 
   async requestExport(
     p: AuthPrincipal,
-    dto: { reason: string; menu: string; what: string; params: object; rowCount: number },
+    dto: {
+      reason: string;
+      menu: string;
+      what: string;
+      params: object;
+      rowCount: number;
+      snapshot?: { headers: string[]; rows: ExportCell[][] };
+    },
   ) {
     const reason = dto.reason.trim();
     if (reason.length < 2) throw new BadRequestException('요청 사유를 적어 주세요.');
@@ -202,6 +251,7 @@ export class DataAccessService {
         menu: dto.menu,
         params: dto.params as Prisma.InputJsonObject,
         rowCount: dto.rowCount,
+        ...(dto.snapshot && { snapshot: { create: dto.snapshot } }),
       },
       include: { requester: PERSON },
     });
@@ -211,6 +261,77 @@ export class DataAccessService {
       reason,
     });
     return { id: row.id };
+  }
+
+  /**
+   * 표 내보내기 승인 요청 — 화면 표의 지금 내용을 맡아 두고, 승인되면 바로 그 내용만 내려받게 한다.
+   * from·to = 표에 든 줄의 날짜 범위(날짜가 없는 표는 비움)
+   */
+  async requestTable(
+    p: AuthPrincipal,
+    dto: {
+      menu: string;
+      what: string;
+      reason: string;
+      unmask: boolean;
+      from?: string;
+      to?: string;
+      headers: string[];
+      rows: ExportCell[][];
+    },
+  ) {
+    if (this.exempt(p)) throw new BadRequestException('승인 없이 내려받을 수 있습니다.');
+    const { rows, headers, unmask, from, to, what, menu } = dto;
+    if (!rows.length) throw new BadRequestException('내보낼 내용이 없습니다.');
+    if (rows.length > TABLE_EXPORT_LIMITS.rows || headers.length > TABLE_EXPORT_LIMITS.columns)
+      throw new BadRequestException('한 번에 5,000줄까지 내보낼 수 있습니다. 조건을 좁혀 주세요.');
+    const plain = (v: unknown) => v === null || ['string', 'number', 'boolean'].includes(typeof v);
+    if (!rows.every((r) => Array.isArray(r) && r.length === headers.length && r.every(plain)))
+      throw new BadRequestException('표 내용을 읽을 수 없습니다. 화면을 새로고침해 주세요.');
+    const DAY = 86_400_000;
+    const old =
+      !!from &&
+      !!to &&
+      ((Date.parse(to) - Date.parse(from)) / DAY + 1 >= DATA_RECENT_DAYS ||
+        (Date.now() - Date.parse(from)) / DAY >= DATA_RECENT_DAYS);
+    const needs = [...(unmask ? ['UNMASK'] : []), ...(old ? ['YEAR'] : [])];
+    if (!needs.length) throw new BadRequestException('승인 없이 내려받을 수 있습니다.');
+    return this.requestExport(p, {
+      reason: dto.reason,
+      menu,
+      what,
+      params: { table: true, what, from, to, unmask, needs, columns: headers },
+      rowCount: rows.length,
+      snapshot: { headers, rows },
+    });
+  }
+
+  /** 승인된 표 내보내기 파일 */
+  async tableFile(p: AuthPrincipal, id: string, format: ExportFormat) {
+    const r = await this.approvedExport(p, id);
+    const snap = await this.prisma.exportSnapshot.findUnique({ where: { requestId: id } });
+    if (!snap) throw new NotFoundException('내보내기 내용을 찾을 수 없습니다. 다시 요청해 주세요.');
+    const headers = snap.headers as string[];
+    const rows = snap.rows as ExportCell[][];
+    const bytes = await tableFile(format, headers, rows);
+    const params = r.params as { what?: string; unmask?: boolean };
+    await this.markDownloaded(id);
+    await writeAccessLog(this.prisma, {
+      resource: `table:${r.menu}`,
+      action: 'EXPORT',
+      actorUserId: p.userId,
+      method: 'GET',
+      path: r.menu ?? '',
+      detail: {
+        fileName: params.what,
+        format,
+        rowCount: rows.length,
+        columns: headers,
+        masked: params.unmask ? [] : ['고객명·전화번호'],
+        approvedRequestId: id,
+      },
+    });
+    return bytes;
   }
 
   /** 이 화면에서 내가 요청한 내보내기 — 최근 7일 */
@@ -239,9 +360,9 @@ export class DataAccessService {
   }
 
   /** 승인된 내보내기 — 본인 것이고 기한이 남았을 때만. 조건을 돌려준다 */
-  async approvedExport(p: AuthPrincipal, id: string, menu: string) {
+  async approvedExport(p: AuthPrincipal, id: string, menu?: string) {
     const r = await this.prisma.dataAccessRequest.findUnique({ where: { id } });
-    if (!r || r.kind !== 'EXPORT' || r.menu !== menu || r.requesterUserId !== p.userId)
+    if (!r || r.kind !== 'EXPORT' || (menu && r.menu !== menu) || r.requesterUserId !== p.userId)
       throw new NotFoundException('요청을 찾을 수 없습니다.');
     if (r.status !== 'APPROVED') throw new ForbiddenException('아직 승인되지 않은 요청입니다.');
     if (!r.expiresAt || r.expiresAt.getTime() <= Date.now())
@@ -260,6 +381,7 @@ export class DataAccessService {
     const r = await this.prisma.dataAccessRequest.findUnique({ where: { id } });
     if (!r || r.requesterUserId !== p.userId) throw new NotFoundException('요청을 찾을 수 없어요.');
     if (r.status !== 'PENDING') throw new BadRequestException('이미 처리된 요청이에요.');
+    await this.prisma.exportSnapshot.deleteMany({ where: { requestId: id } });
     return this.prisma.dataAccessRequest.update({ where: { id }, data: { status: 'CANCELED' } });
   }
 
@@ -324,6 +446,7 @@ export class DataAccessService {
       },
     });
     if (!count) throw new BadRequestException('이미 처리된 요청이에요.');
+    if (!dto.approve) await this.prisma.exportSnapshot.deleteMany({ where: { requestId: id } });
     const title = isExport
       ? dto.approve
         ? '내보내기가 승인됐습니다. 24시간 안에 내려받아 주세요'

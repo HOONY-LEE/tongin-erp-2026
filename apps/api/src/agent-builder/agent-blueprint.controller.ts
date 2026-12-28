@@ -383,7 +383,7 @@ export class AgentRunController {
     @Param('fileId', ParseUUIDPipe) fileId: string,
     @Res({ passthrough: true }) res: Response,
   ) {
-    return sendFile(res, await this.files.get(fileId, user.userId, isSuperAdmin(user)));
+    return sendFile(res, await this.files.get(fileId, user, isSuperAdmin(user)));
   }
 
   @Get(':id')
@@ -434,7 +434,7 @@ export class AgentCallController {
     @Param('fileId', ParseUUIDPipe) fileId: string,
     @Res({ passthrough: true }) res: Response,
   ) {
-    return sendFile(res, await this.files.get(fileId, user.userId));
+    return sendFile(res, await this.files.get(fileId, user));
   }
 
   @Get()

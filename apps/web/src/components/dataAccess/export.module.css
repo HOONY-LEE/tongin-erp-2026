@@ -97,3 +97,8 @@
 .itemText small {
   color: var(--ark-color-text-secondary);
 }
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}

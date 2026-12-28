@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { fmtDateTime } from '../../lib/dateFormat';
 import { useTranslation } from 'react-i18next';
 import { createPortal } from 'react-dom';
@@ -10,8 +10,19 @@ import { Select } from './Select';
 import type { MouseEvent, ReactNode } from 'react';
 import { Table, useTable, type ReactColumnDef } from 'softium-ui/table';
 import type { Column, Row } from './types';
-import { ExportMenu, nodeText, type MaskableColumn } from './tableExport';
-import { guessMaskKind, maskValue, type MaskKind } from '../../lib/mask';
+import { downloadTableExport } from 'softium-ui/table';
+import {
+  downloadCsv,
+  ExportMenu,
+  logExport,
+  nodeText,
+  tableContent,
+  type MaskableColumn,
+} from './tableExport';
+import { guessMaskKind, maskAddress, maskValue, type MaskKind } from '../../lib/mask';
+import { maskMessage, maskPersonName, maskPhoneCell } from '@tongin/shared';
+import { TableExport } from '../dataAccess/TableExport';
+import { useExportLink } from '../dataAccess/ExportParts';
 
 const colKey = (c: Column, i: number) => c.dataIndex ?? `__col_${i}`;
 const titleOf = (c: Column) => (typeof c.title === 'string' ? c.title : nodeText(c.title));
@@ -22,10 +33,61 @@ const maskKindOf = (c: Column): MaskKind | null =>
 const cellText = (c: Column, data: Row) =>
   c.render ? nodeText(c.render(data)) : String(data[c.dataIndex ?? ''] ?? '');
 
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}/;
+/** 시각이 든 값은 이 컴퓨터(한국) 날짜로 */
+const localDay = (s: string) => {
+  if (s.length <= 10) return s;
+  const d = new Date(s);
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()]
+    .map((n) => String(n).padStart(2, '0'))
+    .join('-');
+};
 /** 원본 값 그대로 그리는 칸 — 시각(ISO)은 2026-11-20 16:14로(앱 공통 표기) */
 const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 const cellValue = (v: unknown) =>
   typeof v === 'string' && ISO_TIME.test(v) ? fmtDateTime(v) : String(v ?? '');
+
+/** 내보내기 값(가리기 전) — 지정값 > 화면에 그린 글자 > 원본 필드 */
+const rawExport = (c: Column, data: Row) => {
+  const v = c.exportValue
+    ? c.exportValue(data)
+    : c.render
+      ? nodeText(c.render(data)) || null
+      : (data[c.dataIndex ?? ''] as string | number | null | undefined);
+  return v === null || v === undefined || v === '' ? null : v;
+};
+
+/** 고객 정보 표를 내보내는 동안의 규칙 — 화면에서 고른 가리기 대신 쓴다 */
+interface ExportRule {
+  unmask: boolean;
+  address: boolean;
+  /** 줄마다 고객명(글 속 이름을 가릴 때) */
+  names: Map<Row, string[]>;
+}
+/** 고객명·전화번호 칸은 가리고, 다른 칸도 글 속 이름·번호를 가린다 */
+function guarded(c: Column, all: Column[], data: Row, rule: ExportRule) {
+  const v = rawExport(c, data);
+  // 담당자처럼 고객 정보가 아니라고 정해 둔 칸, '-' 같은 빈 표시는 그대로
+  if (rule.unmask || v === null || c.mask === false || !/[\p{L}\p{N}]/u.test(String(v))) return v;
+  const kind = maskKindOf(c);
+  if (kind === 'phone') return maskPhoneCell(String(v));
+  // '이름 · 번호'처럼 한 칸에 같이 적은 표도 있다
+  if (kind === 'name')
+    return String(v)
+      .split(' · ')
+      .map((x) => (/\d{3}/.test(x) ? maskPhoneCell(x) : maskPersonName(x)))
+      .join(' · ');
+  if (kind === 'address' && rule.address) return maskAddress(String(v));
+  if (typeof v !== 'string') return v;
+  let names = rule.names.get(data);
+  if (!names) {
+    names = all
+      .filter((x) => maskKindOf(x) === 'name')
+      .flatMap((x) => String(rawExport(x, data) ?? '').split(' · '));
+    rule.names.set(data, names);
+  }
+  return maskMessage(v, names);
+}
 
 interface Props {
   columns: Column[];
@@ -42,6 +104,11 @@ interface Props {
   exportable?: boolean;
   /** 내보내기 파일명(확장자 제외). 기본 'table'. */
   exportFileName?: string;
+  /**
+   * 고객 정보가 든 표 — 내보낼 때 고객명·전화번호를 가리고, 가림 해제·1년치 이상은 대표 승인을 받는다.
+   * title = 승인 요청에 보일 이름, date = 줄의 날짜 칸(1년치인지 셀 때)
+   */
+  customerExport?: { title: string; date?: string };
   /** 내보내기 버튼을 아이콘만(축약형)으로 — 좁은 카드 안 목록 */
   exportCompact?: boolean;
   /** 한 페이지 행 수. 0을 주면 페이지 없이 전체를 그린다(상세 화면의 짧은 목록 등). */
@@ -155,6 +222,7 @@ export function DataTable({
   filters,
   exportable,
   exportFileName,
+  customerExport,
   exportCompact,
   pageSize,
   fit,
@@ -182,6 +250,7 @@ export function DataTable({
 
   // 개인정보 가리기 — 내보내기의 '가려서 받기'로 고른 칸은 화면 표에서도 가리고, 내려받는 파일에도 가린다
   const [mask, setMask] = useState<Set<string>>(() => new Set());
+  const exportRule = useRef<ExportRule | null>(null);
   const maskable: MaskableColumn[] = useMemo(
     () =>
       columns
@@ -253,12 +322,8 @@ export function DataTable({
         })(),
         // 내보내기 값 — 지정값 > 화면에 그린 글자 > 원본 필드 (원본만 읽으면 render로 그리는 칸이 비거나 코드로 나간다)
         exportValue: (data: Row) => {
-          const v = c.exportValue
-            ? c.exportValue(data)
-            : c.render
-              ? nodeText(c.render(data)) || null
-              : (data[c.dataIndex ?? ''] as string | number | null | undefined);
-          const out = v === null || v === undefined || v === '' ? null : v;
+          if (exportRule.current) return guarded(c, columns, data, exportRule.current);
+          const out = rawExport(c, data);
           // '가려서 받기'로 고른 칸
           return kind && out !== null && mask.has(key) ? maskValue(kind, String(out)) : out;
         },
@@ -395,6 +460,11 @@ export function DataTable({
       }
     : undefined;
 
+  // 고객 정보 표 — 가림·승인을 묻는 창
+  const [exporting, setExporting] = useState(false);
+  const showExport = useCallback(() => setExporting(true), []);
+  useExportLink(!!customerExport, showExport);
+
   // 내보내기 — 라이브러리 메뉴 대신(그쪽 CSV는 BOM이 없어 엑셀에서 한글이 깨진다)
   const exportMenu = exportable ? (
     <ExportMenu
@@ -404,9 +474,39 @@ export function DataTable({
       mask={mask}
       onMaskChange={setMask}
       compact={exportCompact}
+      onOpen={customerExport ? showExport : undefined}
     />
   ) : null;
   const hasActions = !!(exportable || toolbarActions);
+
+  const latest = useRef({ table, columns, date: customerExport?.date });
+  latest.current = { table, columns, date: customerExport?.date };
+  const withRule = useCallback(<R,>(o: { unmask: boolean; address: boolean }, run: () => R): R => {
+    exportRule.current = { ...o, names: new Map() };
+    try {
+      return run();
+    } finally {
+      exportRule.current = null;
+    }
+  }, []);
+  const readExport = useCallback(
+    (o: { unmask: boolean; address: boolean }) => {
+      const { table: tb, date } = latest.current;
+      const days = date
+        ? tb
+            .getAllRows()
+            .map((r) => String(r.data[date] ?? ''))
+            .filter((s) => ISO_DAY.test(s))
+            .map(localDay)
+            .sort()
+        : [];
+      return {
+        ...withRule(o, () => tableContent(tb)),
+        ...(days.length > 0 && { from: days[0], to: days[days.length - 1] }),
+      };
+    },
+    [withRule],
+  );
 
   return (
     <div
@@ -457,6 +557,43 @@ export function DataTable({
         }
         disableVirtualization={multiline}
       />
+      {customerExport && (
+        <TableExport
+          open={exporting}
+          onOpenChange={setExporting}
+          title={customerExport.title}
+          hasAddress={columns.some((c) => maskKindOf(c) === 'address')}
+          read={readExport}
+          save={(o, format, fileName, rowCount) => {
+            withRule(o, () =>
+              format === 'csv'
+                ? downloadCsv(table, fileName)
+                : downloadTableExport(table, format, { fileName }),
+            );
+            logExport({
+              fileName,
+              format,
+              rowCount,
+              columns: withRule(o, () => tableContent(table)).headers,
+              masked: o.unmask
+                ? []
+                : [t('dacc.exp.privacy'), ...(o.address ? [t('dacc.exp.maskAddr')] : [])],
+            });
+          }}
+          onScreenMask={(on, address) =>
+            setMask(
+              new Set(
+                on
+                  ? columns.flatMap((c, i) => {
+                      const k = maskKindOf(c);
+                      return k && (k !== 'address' || address) ? [colKey(c, i)] : [];
+                    })
+                  : [],
+              ),
+            )
+          }
+        />
+      )}
       {sizeSlot &&
         table.getPageSize() > 0 &&
         createPortal(

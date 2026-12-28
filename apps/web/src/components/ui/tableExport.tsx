@@ -47,7 +47,7 @@ const csvCell = (v: Cell) => {
  * CSV 내려받기 — 맨 앞에 UTF-8 BOM을 붙인다. BOM이 없으면 한국어 윈도우 엑셀이 CP949로 읽어
  * 한글이 전부 깨진다(라이브러리 기본 CSV가 그랬다). 화면 여백용 빈 칸(__spacer)은 뺀다.
  */
-function downloadCsv<T>(table: TableInstance<T>, fileName: string) {
+export function downloadCsv<T>(table: TableInstance<T>, fileName: string) {
   const { headers, rows } = buildExportTable(table);
   const keys = table.getRenderColumns().map((c) => c.key);
   const keep = keys.map((k) => k !== '__spacer');
@@ -63,6 +63,29 @@ function downloadCsv<T>(table: TableInstance<T>, fileName: string) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
+
+/** 표 내용 한 벌(여백 칸 빼고) */
+export function tableContent<T>(table: TableInstance<T>) {
+  const { headers, rows } = buildExportTable(table);
+  const keep = table.getRenderColumns().map((c) => c.key !== '__spacer');
+  return {
+    headers: headers.filter((_, i) => keep[i]).map(String),
+    rows: rows.map((r) => r.filter((_, i) => keep[i]).map((v) => (v ?? null) as Cell)),
+  };
+}
+
+/** 내려받은 기록 — 누가 어느 화면에서 몇 건·어떤 칸을 받았는지 */
+export const logExport = (d: {
+  fileName: string;
+  format: string;
+  rowCount: number;
+  columns: string[];
+  masked: string[];
+}) =>
+  void api('/access-logs/export', {
+    method: 'POST',
+    body: JSON.stringify({ screen: window.location.pathname, ...d }),
+  }).catch(() => undefined);
 
 /** 형식마다 파일 아이콘·색(각 형식에서 흔히 쓰는 색) */
 const FORMATS = [
@@ -132,6 +155,7 @@ export function ExportMenu<T>({
   mask,
   onMaskChange,
   compact = false,
+  onOpen,
 }: {
   table: TableInstance<T>;
   fileName?: string;
@@ -141,6 +165,8 @@ export function ExportMenu<T>({
   onMaskChange: (next: Set<string>) => void;
   /** 아이콘만 있는 축약형 버튼 */
   compact?: boolean;
+  /** 주면 메뉴 대신 이것을 부른다(고객 정보 표 — 가림·승인 창) */
+  onOpen?: () => void;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -152,17 +178,13 @@ export function ExportMenu<T>({
     if (format === 'csv') downloadCsv(table, fileName);
     else downloadTableExport(table, format, { fileName });
     const columns = headers.filter((_, i) => keys[i] !== '__spacer').map(String);
-    void api('/access-logs/export', {
-      method: 'POST',
-      body: JSON.stringify({
-        screen: window.location.pathname,
-        fileName,
-        format,
-        rowCount: rows.length,
-        columns,
-        masked: maskable.filter((c) => mask.has(c.key)).map((c) => c.label),
-      }),
-    }).catch(() => undefined);
+    logExport({
+      fileName,
+      format,
+      rowCount: rows.length,
+      columns,
+      masked: maskable.filter((c) => mask.has(c.key)).map((c) => c.label),
+    });
     setOpen(false);
   };
 
@@ -171,11 +193,11 @@ export function ExportMenu<T>({
       <button
         type="button"
         className={`sft-export__trigger${compact ? ' dt-export-compact' : ''}`}
-        aria-haspopup="menu"
+        aria-haspopup={onOpen ? 'dialog' : 'menu'}
         aria-expanded={open}
         aria-label={compact ? t('table.export') : undefined}
         title={compact ? t('table.export') : undefined}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => (onOpen ? onOpen() : setOpen((v) => !v))}
       >
         <Download size={compact ? 17 : 15} />
         {!compact && <span>{t('table.export')}</span>}

@@ -222,6 +222,8 @@ const EXCLUDED_ROUTES = new Set([
   'cs-sms.exportFile',
   'cs-sms.exportApproved',
   'data-access.decide',
+  'data-access.requestTable',
+  'data-access.tableFile',
 ]);
 /** GET이 아니어도 데이터를 바꾸지 않는 라우트 */
 const READ_ONLY_POSTS = new Set(['geo.geocode']);

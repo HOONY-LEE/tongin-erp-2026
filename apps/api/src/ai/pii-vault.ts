@@ -1,6 +1,13 @@
 import { createHash, randomInt } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import JSZip from 'jszip';
+import {
+  PERM_DATA_APPROVE,
+  PERMISSION_WILDCARD,
+  maskPersonName,
+  maskPhoneCell,
+  type AuthPrincipal,
+} from '@tongin/shared';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -9,7 +16,7 @@ import { PrismaService } from '../prisma/prisma.service';
  *
  *   AI로 나가는 것(도구 결과·질문)        → hide: 실제 값 → [[전화:K7Q2M9]] · [[이름:…]] · [[주소:서울 강남구 …]]
  *   AI가 부르는 도구 입력(문자 보내기 등) → reveal: 가명 → 실제 값(그 사람 가명만 풀린다)
- *   화면에 보여 줄 답·AI가 만든 파일     → reveal
+ *   화면에 보여 줄 답·AI가 만든 파일     → reveal(파일은 관리자·대표가 아니면 고객명·전화번호를 가려서)
  *
  * 사람마다 따로 둔다(남이 받은 가명은 풀 수 없다). 같은 값은 늘 같은 가명이라 AI가 같은 사람을 알아본다.
  * 시·도·시·군·구는 남긴다(지역별 집계·일정 묶기는 그대로 되게). 이름·주소·전화가 어느 칸에 있는지는
@@ -72,6 +79,10 @@ function regionOf(addr: string): string {
 
 const randomCode = () =>
   Array.from({ length: CODE_LEN }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
+
+/** 파일에 고객명·전화번호를 그대로 담아도 되는 사람 — 최고 관리자·대표. 그 밖은 가려서 */
+export const maskFilesFor = (p: AuthPrincipal) =>
+  !p.permissions.includes(PERMISSION_WILDCARD) && !p.permissions.includes(PERM_DATA_APPROVE);
 
 interface Found {
   kind: PiiKind;
@@ -138,7 +149,7 @@ export class PiiVault {
   // ── AI에서 들어오는 쪽·화면 ──
 
   /** 가명 → 실제 값(이 사람 가명만). 모르는 가명은 그대로 둔다 */
-  async reveal<T>(userId: string, value: T): Promise<T> {
+  async reveal<T>(userId: string, value: T, mask = false): Promise<T> {
     if (value === null || value === undefined) return value;
     const codes = new Set<string>();
     this.strings(value, (s) => {
@@ -146,7 +157,7 @@ export class PiiVault {
       return s;
     });
     if (!codes.size) return value;
-    const map = await this.valuesFor(userId, [...codes]);
+    const map = await this.valuesFor(userId, [...codes], mask);
     return this.strings(value, (s) =>
       s.replace(TOKEN_RE, (all, _l, code: string) => map.get(code) ?? all),
     ) as T;
@@ -161,6 +172,7 @@ export class PiiVault {
     name: string,
     mediaType: string,
     bytes: Buffer,
+    mask = false,
   ): Promise<Buffer> {
     const ext = name.toLowerCase().split('.').pop() ?? '';
     const office = ['xlsx', 'docx', 'pptx'].includes(ext);
@@ -178,6 +190,7 @@ export class PiiVault {
         userId,
         text,
         csv ? 'csv' : ext === 'html' ? 'xml' : 'plain',
+        mask,
       );
       return Buffer.from(out, 'utf8');
     }
@@ -189,7 +202,7 @@ export class PiiVault {
         for (const p of parts) {
           const xml = await zip.file(p)!.async('string');
           if (!xml.includes('[[')) continue;
-          const out = await this.revealText(userId, xml, 'xml');
+          const out = await this.revealText(userId, xml, 'xml', mask);
           if (out !== xml) {
             zip.file(p, out);
             changed = true;
@@ -213,10 +226,15 @@ export class PiiVault {
   }
 
   /** 글자 파일 안 가명 풀기 — XML은 이스케이프, CSV는 칸 하나가 통째로 가명이면 따옴표로 */
-  private async revealText(userId: string, text: string, mode: 'plain' | 'xml' | 'csv') {
+  private async revealText(
+    userId: string,
+    text: string,
+    mode: 'plain' | 'xml' | 'csv',
+    mask: boolean,
+  ) {
     const codes = [...new Set([...text.matchAll(TOKEN_RE)].map((m) => m[2]))];
     if (!codes.length) return text;
-    const map = await this.valuesFor(userId, codes);
+    const map = await this.valuesFor(userId, codes, mask);
     const xmlEsc = (s: string) =>
       s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     return text.replace(TOKEN_RE, (all, _l, code: string, offset: number, whole: string) => {
@@ -265,12 +283,35 @@ export class PiiVault {
     return out;
   }
 
-  private async valuesFor(userId: string, codes: string[]): Promise<Map<string, string>> {
+  private async valuesFor(
+    userId: string,
+    codes: string[],
+    mask: boolean,
+  ): Promise<Map<string, string>> {
     const rows = await this.prisma.aiPiiToken.findMany({
       where: { userId, code: { in: codes } },
-      select: { code: true, value: true },
+      select: { code: true, kind: true, value: true },
     });
-    return new Map(rows.map((r) => [r.code, r.value]));
+    if (!mask) return new Map(rows.map((r) => [r.code, r.value]));
+    // 직원 이름은 고객 정보가 아니라 그대로(직원별 실적표 등)
+    const staff = new Set(
+      (
+        await this.prisma.employee.findMany({
+          where: { name: { in: rows.filter((r) => r.kind === 'NAME').map((r) => r.value.trim()) } },
+          select: { name: true },
+        })
+      ).map((e) => e.name),
+    );
+    return new Map(
+      rows.map((r) => [
+        r.code,
+        r.kind === 'PHONE'
+          ? maskPhoneCell(r.value)
+          : r.kind === 'NAME' && !staff.has(r.value.trim())
+            ? maskPersonName(r.value)
+            : r.value,
+      ]),
+    );
   }
 
   /**

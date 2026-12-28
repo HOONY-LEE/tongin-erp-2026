@@ -456,6 +456,7 @@ export default function Leads() {
         exportable
         exportCompact
         exportFileName="leads"
+        customerExport={{ title: t('nav.leads'), date: 'createdAt' }}
       />
 
       <FormModal

@@ -21,7 +21,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ApiCatalog } from './api-catalog';
 import { DomainTools } from './domain-tools';
 import { SYSTEM_PROMPT, contextBlock } from './prompt';
-import { PiiVault, PSEUDONYM_GUIDE } from './pii-vault';
+import { PiiVault, PSEUDONYM_GUIDE, maskFilesFor } from './pii-vault';
 import { ToolError, type AiTool, type ToolContext } from './ai-tool.types';
 import { AiFiles, type AiFileMeta } from './ai-files.service';
 import { defaultModel, isChatModel, modelOptions, resolveChatModel } from './ai-models';
@@ -634,7 +634,9 @@ export class AiService implements OnModuleInit {
     try {
       // AI가 넣은 가명은 서버에서 실제 값으로 바꿔 실행하고, 결과는 다시 가명으로 바꿔 AI에 돌려준다
       const uid = ctx.principal.userId;
-      const raw = await tool.run(await this.vault.reveal(uid, call.input), {
+      // 파일로 나가는 표는 관리자·대표가 아니면 고객명·전화번호를 가린다(내보내기와 같은 규칙)
+      const mask = tool.name === 'create_report_file' && maskFilesFor(ctx.principal);
+      const raw = await tool.run(await this.vault.reveal(uid, call.input, mask), {
         ...ctx,
         conversationId: id,
         toolUseId: call.toolUseId,

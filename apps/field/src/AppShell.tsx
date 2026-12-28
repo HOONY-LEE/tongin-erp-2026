@@ -17,7 +17,7 @@ import {
   useNavigationType,
   useOutletContext,
 } from 'react-router-dom';
-import { ChevronLeft, PanelLeftClose, PanelLeftOpen, type LucideIcon } from 'lucide-react';
+import { ChevronLeft, Menu, type LucideIcon } from 'lucide-react';
 import { ErrorBoundary } from '@web/components/ErrorBoundary';
 import { AppSettings } from './AppSettings';
 import { LoginCodeSheet, usePendingLogin } from './LoginCodeSheet';
@@ -176,7 +176,7 @@ export function AppShell({
             aria-label={t('plan.nav.expand')}
             aria-expanded={expanded}
           >
-            <PanelLeftOpen size={22} />
+            <Menu size={24} />
           </button>
           <span className={s.spacer} />
           {headerExtra}
@@ -199,7 +199,7 @@ export function AppShell({
                 aria-label={t(expanded ? 'plan.nav.collapse' : 'plan.nav.expand')}
                 aria-expanded={expanded}
               >
-                {expanded ? <PanelLeftClose size={22} /> : <PanelLeftOpen size={22} />}
+                <Menu size={24} />
               </button>
             </div>
             <nav className={s.sideNav} aria-label={t('plan.nav.menu')}>

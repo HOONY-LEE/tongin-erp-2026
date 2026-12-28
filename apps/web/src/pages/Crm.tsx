@@ -682,6 +682,7 @@ export default function Crm({ pipeline }: { pipeline: CrmPipelineKey }) {
             loading={loading}
             exportable
             exportFileName={`${def.label.replace(/\s/g, '')}_${phase === 'all' ? t('crm.scope.all') : def.phaseLabels[phase]}`}
+            customerExport={{ title: hub?.title ?? def.label, date: 'createdAt' }}
             filters={filters}
             viewSwitch={viewSwitch}
             toolbarActions={addButton}

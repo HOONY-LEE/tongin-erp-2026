@@ -268,6 +268,7 @@ export function FollowupList({
         }}
         exportable
         exportFileName={L.title}
+        customerExport={{ title: L.title, date: 'moveDate' }}
         exportCompact
         toolbarActions={<DialButton />}
       />

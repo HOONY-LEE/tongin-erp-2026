@@ -3,10 +3,10 @@ import { BadRequestException, ForbiddenException, Injectable, Logger } from '@ne
 import type { Prisma } from '@prisma/client';
 import ExcelJS from 'exceljs';
 import type { Response } from 'express';
-import type { AuthPrincipal } from '@tongin/shared';
+import { maskMessage, maskPersonName, maskPhoneCell, type AuthPrincipal } from '@tongin/shared';
 import { writeAccessLog } from '../../audit/access-log';
 import { parseFilter } from '../../common/list-filter';
-import { maskMessage, maskPersonName, maskPhoneCell } from '../../common/util/pii-text';
+import { EXPORT_TYPES, csvCell } from '../../common/util/table-file';
 import { PrismaService } from '../../prisma/prisma.service';
 import { DATA_RECENT_DAYS, DataAccessService } from '../data-access/data-access.service';
 import { CsSmsService, type SmsQuery } from './cs-sms.service';
@@ -31,10 +31,6 @@ const DAY = 86_400_000;
 const today = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
 /** 문자 길이(EUC-KR) — 화면과 같은 기준, 90바이트 넘으면 장문 */
 const isLong = (s: string) => [...s].reduce((n, c) => n + (c.charCodeAt(0) < 128 ? 1 : 2), 0) > 90;
-const csvCell = (v: string) => {
-  const s = /^[=+@\t\r]/.test(v) ? `'${v}` : v;
-  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-};
 const kst = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Asia/Seoul',
   dateStyle: 'short',
@@ -134,12 +130,7 @@ export class CsSmsExportService {
       const type = parseFilter(q.f).type;
       const mask = q.unmask !== true;
       res.setHeader('Cache-Control', 'no-store');
-      res.setHeader(
-        'Content-Type',
-        format === 'csv'
-          ? 'text/csv; charset=utf-8'
-          : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      );
+      res.setHeader('Content-Type', EXPORT_TYPES[format]);
       const book =
         format === 'xlsx' ? new ExcelJS.stream.xlsx.WorkbookWriter({ stream: res }) : null;
       const sheet = book?.addWorksheet('문자 발송 내역');
