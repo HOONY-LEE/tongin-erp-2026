@@ -384,6 +384,17 @@ export default {
     경영관리: 'Management',
     '경영 현황': 'Business overview',
     '결재·업무': 'Approvals & work',
+    '이사 운영': 'Moving operations',
+    '입금·정산': 'Payments & settlement',
+    '조직·관리': 'Organization & admin',
+    '기준정보·관리': 'Master data & admin',
+    '배정·일정': 'Assignment & schedule',
+    '배정·제휴': 'Assignment & alliances',
+    참고: 'Reference',
+    '제휴·전속': 'Alliances & exclusives',
+    '마케팅·홍보': 'Marketing & PR',
+    '부동산·공간': 'Real estate & spaces',
+    현장: 'Field',
   },
   /** 헤더·사이드바·프로필 메뉴·탭 */
   shell: {

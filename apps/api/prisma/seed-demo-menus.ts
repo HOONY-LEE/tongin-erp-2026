@@ -20,12 +20,6 @@ import {
 
 const prisma = new PrismaClient();
 
-const MY = {
-  label: '내 업무',
-  items: ['approvals', 'drive', 'spaces', 'leave', 'attendance'],
-  collapsed: true,
-};
-
 interface Spec {
   name: string;
   description: string;
@@ -39,73 +33,69 @@ interface Spec {
   layout: MenuLayout;
 }
 
+/** 운영 DB는 마이그레이션 20261229000000_menu_defaults가 같은 구성으로 맞춘다 */
 const SPECS: Spec[] = [
   {
     name: '대표님',
-    description: '전사 실적·결재·조직을 한눈에 — 회장·대표이사·대표 직책',
+    description: '전사 실적·결재·승인·조직을 한눈에 — 회장·대표이사·대표 직책',
     priority: 10,
     positions: ['회장', '대표이사', '대표'],
     layout: {
       groups: [
-        // 운영 DB는 마이그레이션 20261127100000_ceo_menu_layout이 같은 구성으로 바꾼다
         {
           label: '홈',
-          items: [
-            'dashboard',
-            'notices',
-            'tasks',
-            'calendar',
-            'approvals',
-            'ai',
-            'payments-confirm',
-          ],
+          items: ['dashboard', 'approvals', 'ceo-approvals', 'notices', 'calendar', 'ai'],
         },
         {
-          label: '관리',
-          items: ['org-mgmt', 'branches', 'branch-cases', 'accounts', 'hr', 'performance'],
+          label: '이사 운영',
+          items: ['leads', 'toss', 'assign-rules', 'closures', 'territory', 'support'],
+        },
+        { label: '입금·정산', items: ['payments-confirm', 'settlements', 'billing'] },
+        {
+          label: '조직·관리',
+          items: ['branches', 'org-mgmt', 'accounts', 'hr', 'performance', 'assets'],
         },
         {
-          label: '기타',
-          items: ['drive', 'agent-builder', 'settlements', 'duties', 'dashboard-admin'],
+          label: '내 업무',
+          items: ['tasks', 'duties', 'drive', 'spaces', 'knowledge', 'business-flow'],
+          collapsed: true,
         },
       ],
     },
   },
   {
     name: '경영관리팀',
-    description: '정산·미수금·인사·총무(계약·자산)',
+    description: '정산·미수금·청구·인사·총무(계약·자산)',
     priority: 50,
     orgs: ['경영관리'],
     layout: {
       groups: [
-        { label: '홈', items: ['dashboard', 'ai', 'notices', 'tasks', 'duties'] },
-        {
-          label: '정산·회계',
-          items: ['settlements', 'payments-confirm', 'billing', 'material-orders', 'materials'],
-        },
+        { label: '홈', items: ['dashboard', 'notices', 'tasks', 'ai'] },
+        { label: '정산·회계', items: ['settlements', 'payments-confirm', 'billing', 'materials'] },
         {
           label: '인사·총무',
-          items: [
-            'hr',
-            'performance',
-            'assets',
-            'spaces',
-            'approvals',
-            'drive',
-            'leave',
-            'attendance',
-          ],
+          items: ['hr', 'performance', 'attendance', 'leave', 'approvals', 'assets', 'spaces'],
         },
         {
-          label: '관리',
+          label: '이사 운영',
+          items: ['leads', 'toss', 'assign-rules', 'closures', 'territory', 'branches'],
+          collapsed: true,
+        },
+        {
+          label: '기준정보·관리',
           items: [
-            'branches',
             'partner-mgmt',
-            'accounts',
             'org-mgmt',
+            'accounts',
+            'extensions',
             'menu-mgmt',
             'dashboard-admin',
           ],
+          collapsed: true,
+        },
+        {
+          label: '내 업무',
+          items: ['duties', 'drive', 'knowledge', 'business-flow'],
           collapsed: true,
         },
       ],
@@ -113,111 +103,40 @@ const SPECS: Spec[] = [
   },
   {
     name: '고객관리팀',
-    description: '접수 상담·클레임/A/S·리빙케어·고객 문자',
+    description: '전화 상담·접수·문자·클레임/A/S·입금 확인',
     priority: 50,
     orgs: ['고객관리부'],
     layout: {
       groups: [
-        { label: '홈', items: ['dashboard', 'ai', 'notices', 'tasks', 'duties'] },
+        { label: '홈', items: ['dashboard', 'notices', 'tasks', 'ai'] },
         {
           label: '고객 응대',
-          items: [
-            'callcenter',
-            'leads',
-            'support',
-            'service-orders',
-            'customers',
-            'alliances',
-            'calendar',
-          ],
+          items: ['callcenter', 'smsHistory', 'chatbot', 'leads', 'support', 'customers'],
         },
-        { label: '입금·안내', items: ['payments-confirm', 'campaigns'] },
-        { label: '기준정보', items: ['product-mgmt', 'partner-mgmt'], collapsed: true },
-        MY,
-      ],
-    },
-  },
-  {
-    name: '기업영업팀',
-    description: '기업 이전 영업·견적·파트너',
-    priority: 50,
-    orgs: ['기업영업'],
-    users: ['minkeun_shin'], // 부동산사업부 신민근 소장 — 기업 영업도 함께 본다
-    layout: {
-      groups: [
-        { label: '홈', items: ['dashboard', 'ai', 'notices', 'tasks', 'duties'] },
         {
-          label: '기업 영업',
-          items: ['b2b-crm', 'leads', 'customers', 'calendar', 'payments-confirm', 'support'],
+          label: '배정·일정',
+          items: ['toss', 'assign-rules', 'closures', 'territory', 'calendar'],
         },
-        { label: '파트너·기준', items: ['partner-mgmt', 'product-mgmt'] },
-        MY,
-      ],
-    },
-  },
-  {
-    name: '통인TF팀',
-    description: '무브제·전속제휴 — 사업별 추진 업무 중심',
-    priority: 50,
-    orgs: ['무브제', '전속제휴'],
-    layout: {
-      groups: [
-        { label: '홈', items: ['dashboard', 'ai', 'notices'] },
-        { label: '사업 추진', items: ['tasks', 'duties', 'leads', 'service-orders', 'campaigns'] },
-        { label: '제휴', items: ['partner-mgmt', 'customers'] },
-        MY,
-      ],
-    },
-  },
-  {
-    name: '가맹팀',
-    description: '지점(가맹점) 관리·점검 기록·발주·지점 정산',
-    priority: 50,
-    orgs: ['가맹'],
-    layout: {
-      groups: [
-        { label: '홈', items: ['dashboard', 'ai', 'notices', 'tasks', 'duties'] },
+        { label: '입금·안내', items: ['payments-confirm', 'alliances', 'campaigns'] },
         {
-          label: '가맹',
-          items: [
-            'franchise',
-            'franchise-leads',
-            'branches',
-            'branch-cases',
-            'material-orders',
-            'materials',
-            'settlements',
-          ],
+          label: '기준정보',
+          items: ['branches', 'extensions', 'product-mgmt', 'partner-mgmt'],
+          collapsed: true,
         },
-        { label: '현장·고객', items: ['support', 'leads', 'calendar'] },
-        MY,
-      ],
-    },
-  },
-  // 디자인·마케팅은 따로 있는 부서 — 하는 일이 맞닿아 메뉴는 같은 모양으로 둔다
-  {
-    name: '디자인팀',
-    description: '디자인·홍보물 요청 처리 — 팀 업무 중심',
-    priority: 50,
-    orgs: ['디자인'],
-    layout: {
-      groups: [
-        { label: '홈', items: ['dashboard', 'ai', 'notices'] },
-        { label: '디자인·홍보', items: ['tasks', 'duties', 'campaigns', 'branches'] },
-        MY,
-      ],
-    },
-  },
-  {
-    name: '마케팅팀',
-    description: '마케팅 캠페인·홍보 — 캠페인과 팀 업무 중심',
-    priority: 50,
-    orgs: ['마케팅'],
-    layout: {
-      groups: [
-        { label: '홈', items: ['dashboard', 'ai', 'notices'] },
-        { label: '마케팅·홍보', items: ['campaigns', 'tasks', 'duties', 'branches'] },
-        MY,
+        {
+          label: '내 업무',
+          items: [
+            'duties',
+            'approvals',
+            'leave',
+            'attendance',
+            'drive',
+            'spaces',
+            'knowledge',
+            'business-flow',
+          ],
+          collapsed: true,
+        },
       ],
     },
   },
@@ -228,34 +147,267 @@ const SPECS: Spec[] = [
     orgs: ['홈플래너'],
     layout: {
       groups: [
-        { label: '홈', items: ['dashboard', 'ai', 'notices', 'tasks', 'duties'] },
-        { label: '상담·견적', items: ['leads', 'calendar', 'customers', 'payments-confirm'] },
-        { label: '서비스', items: ['service-orders', 'support'] },
-        MY,
+        { label: '홈', items: ['dashboard', 'notices', 'tasks', 'ai'] },
+        {
+          label: '상담·견적',
+          items: ['leads', 'calendar', 'customers', 'payments-confirm', 'support'],
+        },
+        {
+          label: '배정·제휴',
+          items: ['toss', 'assign-rules', 'closures', 'alliances', 'branches'],
+        },
+        {
+          label: '내 업무',
+          items: [
+            'duties',
+            'approvals',
+            'leave',
+            'attendance',
+            'drive',
+            'spaces',
+            'knowledge',
+            'business-flow',
+          ],
+          collapsed: true,
+        },
+      ],
+    },
+  },
+  {
+    name: '기업영업팀',
+    description: '기업 이전 영업·견적·거래처',
+    priority: 50,
+    orgs: ['기업영업'],
+    users: ['minkeun_shin'],
+    layout: {
+      groups: [
+        { label: '홈', items: ['dashboard', 'notices', 'tasks', 'ai'] },
+        {
+          label: '기업 영업',
+          items: ['partner-mgmt', 'leads', 'calendar', 'customers', 'payments-confirm', 'support'],
+        },
+        {
+          label: '참고',
+          items: ['alliances', 'branches', 'closures', 'product-mgmt'],
+          collapsed: true,
+        },
+        {
+          label: '내 업무',
+          items: [
+            'duties',
+            'approvals',
+            'leave',
+            'attendance',
+            'drive',
+            'spaces',
+            'knowledge',
+            'business-flow',
+          ],
+          collapsed: true,
+        },
+      ],
+    },
+  },
+  {
+    name: '통인TF팀',
+    description: '무브제·전속제휴 — 제휴·전속 고객 이사',
+    priority: 50,
+    orgs: ['무브제', '전속제휴'],
+    layout: {
+      groups: [
+        { label: '홈', items: ['dashboard', 'notices', 'tasks', 'ai'] },
+        {
+          label: '제휴·전속',
+          items: [
+            'alliances',
+            'partner-mgmt',
+            'leads',
+            'calendar',
+            'customers',
+            'payments-confirm',
+            'support',
+          ],
+        },
+        { label: '참고', items: ['campaigns', 'branches', 'closures'], collapsed: true },
+        {
+          label: '내 업무',
+          items: [
+            'duties',
+            'approvals',
+            'leave',
+            'attendance',
+            'drive',
+            'spaces',
+            'knowledge',
+            'business-flow',
+          ],
+          collapsed: true,
+        },
+      ],
+    },
+  },
+  {
+    name: '가맹팀',
+    description: '가맹점 관리·점검 기록·자재 발주·지점 정산·담당 영역',
+    priority: 50,
+    orgs: ['가맹'],
+    layout: {
+      groups: [
+        { label: '홈', items: ['dashboard', 'notices', 'tasks', 'ai'] },
+        { label: '가맹', items: ['branches', 'territory', 'closures', 'materials', 'settlements'] },
+        {
+          label: '현장·고객',
+          items: ['leads', 'support', 'calendar', 'campaigns', 'partner-mgmt'],
+        },
+        {
+          label: '내 업무',
+          items: [
+            'duties',
+            'approvals',
+            'leave',
+            'attendance',
+            'drive',
+            'spaces',
+            'knowledge',
+            'business-flow',
+          ],
+          collapsed: true,
+        },
+      ],
+    },
+  },
+  {
+    name: '마케팅팀',
+    description: '마케팅 캠페인·홍보',
+    priority: 50,
+    orgs: ['마케팅'],
+    layout: {
+      groups: [
+        { label: '홈', items: ['dashboard', 'notices', 'tasks', 'ai'] },
+        { label: '마케팅·홍보', items: ['campaigns', 'alliances', 'branches'] },
+        {
+          label: '내 업무',
+          items: [
+            'duties',
+            'approvals',
+            'leave',
+            'attendance',
+            'drive',
+            'spaces',
+            'knowledge',
+            'business-flow',
+          ],
+          collapsed: true,
+        },
+      ],
+    },
+  },
+  {
+    name: '디자인팀',
+    description: '디자인·홍보물 요청 처리 — 팀 업무 중심',
+    priority: 50,
+    orgs: ['디자인'],
+    layout: {
+      groups: [
+        { label: '홈', items: ['dashboard', 'notices', 'tasks', 'ai'] },
+        { label: '디자인·홍보', items: ['campaigns', 'branches'] },
+        {
+          label: '내 업무',
+          items: [
+            'duties',
+            'approvals',
+            'leave',
+            'attendance',
+            'drive',
+            'spaces',
+            'knowledge',
+            'business-flow',
+          ],
+          collapsed: true,
+        },
+      ],
+    },
+  },
+  {
+    name: '부동산사업부',
+    description: '부동산·공간 대관',
+    priority: 50,
+    orgs: ['부동산사업부'],
+    layout: {
+      groups: [
+        { label: '홈', items: ['dashboard', 'notices', 'tasks', 'ai'] },
+        { label: '부동산·공간', items: ['spaces', 'partner-mgmt', 'customers', 'calendar'] },
+        {
+          label: '내 업무',
+          items: [
+            'duties',
+            'approvals',
+            'leave',
+            'attendance',
+            'drive',
+            'spaces',
+            'knowledge',
+            'business-flow',
+          ],
+          collapsed: true,
+        },
+      ],
+    },
+  },
+  {
+    name: '통인에이치앤씨',
+    description: '자금·정산 확인',
+    priority: 50,
+    orgs: ['통인에이치앤씨'],
+    layout: {
+      groups: [
+        { label: '홈', items: ['dashboard', 'notices', 'tasks', 'ai'] },
+        {
+          label: '정산·회계',
+          items: ['payments-confirm', 'settlements', 'billing', 'partner-mgmt'],
+        },
+        {
+          label: '내 업무',
+          items: [
+            'duties',
+            'approvals',
+            'leave',
+            'attendance',
+            'drive',
+            'spaces',
+            'knowledge',
+            'business-flow',
+          ],
+          collapsed: true,
+        },
       ],
     },
   },
   {
     name: '가맹점(지점)',
-    description: '지점 계정 — 접수·일정·입금·자재 발주',
+    description: '지점 계정 — 접수·일정·마감·입금·자재 발주',
     priority: 60,
     roles: [ROLE_FRANCHISE],
     layout: {
       groups: [
         {
           label: '운영',
-          items: [
-            'dashboard',
-            'ai',
-            'leads',
-            'calendar',
-            'payments-confirm',
-            'service-orders',
-            'support',
-          ],
+          items: ['dashboard', 'leads', 'calendar', 'closures', 'payments-confirm', 'support'],
         },
-        { label: '자재', items: ['materials', 'material-orders'] },
-        { label: '본사 소통', items: ['notices', 'tasks', 'duties'] },
+        { label: '자재', items: ['branches', 'materials'] },
+        { label: '본사 소통', items: ['notices', 'tasks', 'business-flow', 'ai'] },
+      ],
+    },
+  },
+  {
+    name: '현장 작업팀',
+    description: '작업팀·전속업체 — 일정과 본인 업무만(작업은 현장 앱에서)',
+    priority: 60,
+    roles: ['FIELD', 'OUTSOURCE'],
+    layout: {
+      groups: [
+        { label: '현장', items: ['calendar', 'notices', 'tasks'] },
+        { label: '내 업무', items: ['approvals', 'leave', 'attendance', 'drive', 'business-flow'] },
       ],
     },
   },
