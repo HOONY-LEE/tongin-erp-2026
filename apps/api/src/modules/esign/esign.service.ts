@@ -452,6 +452,9 @@ export class EsignService {
       `총 비용 ${won(total)}${e.vatMode === 'INCLUDED' ? '(부가세 포함)' : '(부가세 별도)'}`,
       `계약금 ${won(deposit)} / 잔금 ${won(balance)}`,
       ...(link ? ['', signed ? '▶ 계약서 확인' : '▶ 견적서 확인 · 전자서명', link] : []),
+      '',
+      '▶ 이사화물 표준약관',
+      `${WEB_APP_URL}/terms`,
     ];
     if (pay && pay.status !== 'PAID') {
       lines.push(

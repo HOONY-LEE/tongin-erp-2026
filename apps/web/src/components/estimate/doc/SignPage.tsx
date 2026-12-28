@@ -3,12 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { ChevronLeft } from 'lucide-react';
 import { Checkbox } from '../../ui';
 import { SignaturePad } from '../SignaturePad';
-import {
-  CONTRACT_NOTICES,
-  MOVING_TERMS,
-  MOVING_TERMS_TITLE,
-  PRIVACY_NOTICE,
-} from './contractTerms';
+import { CONTRACT_NOTICES, MOVING_TERMS_TITLE, PRIVACY_NOTICE } from './contractTerms';
+import { MovingTerms } from './MovingTerms';
 import p from './docPreview.module.css';
 
 export interface Signature {
@@ -42,17 +38,7 @@ function Terms() {
         </section>
       ))}
       <h3>{MOVING_TERMS_TITLE}</h3>
-      {MOVING_TERMS.map((x, i) =>
-        x.kind === 'chapter' ? (
-          <h3 key={i}>{x.text}</h3>
-        ) : x.kind === 'article' ? (
-          <h4 key={i}>{x.text}</h4>
-        ) : (
-          <p key={i} data-sub={x.kind === 'sub' || undefined}>
-            {x.text}
-          </p>
-        ),
-      )}
+      <MovingTerms />
     </div>
   );
 }
