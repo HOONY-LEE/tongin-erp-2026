@@ -1,6 +1,6 @@
 {
-  "name": "통인 FIELD",
-  "short_name": "통인 FIELD",
+  "name": "통인현장앱",
+  "short_name": "통인현장앱",
   "description": "통인익스프레스 현장 앱 — 플래너·현장 작업팀·제휴팀",
   "id": "/",
   "start_url": "/",
@@ -13,6 +13,11 @@
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

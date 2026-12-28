@@ -435,7 +435,7 @@
   }
 }
 
-/* 통인 FIELD — 누르면 숫자 계산기 창이 뜨는 칸 */
+/* 통인현장앱 — 누르면 숫자 계산기 창이 뜨는 칸 */
 .cellBtn {
   min-height: 34px;
   font: inherit;
@@ -445,7 +445,7 @@
   cursor: not-allowed;
 }
 
-/* 통인 FIELD 폰 — 상자 테두리 없이 바로 펼친다 */
+/* 통인현장앱 폰 — 상자 테두리 없이 바로 펼친다 */
 @media (max-width: 767px) {
   :global(html[data-app='planner']) .group {
     padding: 0;

@@ -182,7 +182,7 @@ export function CorpBasicTab({ estimateId, data, canEdit, onSaved, onDirtyChange
             <span className={styles.fieldLabel}>
               {t('corp.employees')} ({t('corp.people')})
             </span>
-            {/* 통인 FIELD는 숫자 계산기 창(정수), works는 그대로 타이핑 */}
+            {/* 통인현장앱은 숫자 계산기 창(정수), works는 그대로 타이핑 */}
             {usesNumberPad() ? (
               <UnitField
                 value={form.employeeCount}

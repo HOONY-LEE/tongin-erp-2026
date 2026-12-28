@@ -132,7 +132,7 @@ export function ItemsTab({
   onDirtyChange,
   unitPref,
 }: TabProps & {
-  /** 앱 설정에서 고른 단위 — 주면 이 화면에 CBM·톤 고르기를 띄우지 않는다(통인 FIELD) */
+  /** 앱 설정에서 고른 단위 — 주면 이 화면에 CBM·톤 고르기를 띄우지 않는다(통인현장앱) */
   unitPref?: VolumeUnit;
 }) {
   const { t } = useTranslation();

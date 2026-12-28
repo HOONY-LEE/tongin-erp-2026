@@ -1,4 +1,4 @@
-/** 통인 FIELD 화면 구간 — CSS(@media)와 같은 기준을 코드에서도 쓴다 */
+/** 통인현장앱 화면 구간 — CSS(@media)와 같은 기준을 코드에서도 쓴다 */
 export { PHONE_Q, useMediaQuery } from '@web/lib/useMediaQuery';
 /** 태블릿(가로·세로)과 PC — 왼쪽 사이드바 */
 export const SIDEBAR_Q = '(min-width: 768px)';

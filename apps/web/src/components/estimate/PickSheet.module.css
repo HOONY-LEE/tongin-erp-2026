@@ -316,7 +316,7 @@
   padding-bottom: 12px;
 }
 
-/* 통인 FIELD — 숫자판·처리방법·메모가 스크롤 없이 한 화면에 */
+/* 통인현장앱 — 숫자판·처리방법·메모가 스크롤 없이 한 화면에 */
 :global(html[data-app='planner']) .form {
   gap: 10px;
 }

@@ -1,4 +1,4 @@
-// 옛 CS 기록 카드(접수 상세·상담 콘솔·통인 FIELD 공통)
+// 옛 CS 기록 카드(접수 상세·상담 콘솔·통인현장앱 공통)
 import { defineNs } from './define';
 
 export default defineNs({

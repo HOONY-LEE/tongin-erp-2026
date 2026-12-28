@@ -103,6 +103,7 @@
 /* 임시 비밀번호로 들어왔을 때 — 화면 가운데 카드 하나 */
 .forceWrap {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;

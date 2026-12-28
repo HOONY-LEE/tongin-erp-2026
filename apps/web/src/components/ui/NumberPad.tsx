@@ -387,6 +387,6 @@ export function NumberPad({
   );
 }
 
-/** 계산기 창을 쓰는 화면인지 — 통인 FIELD(현장 앱, 손가락 입력)에서만. works(PC)는 바로 타이핑 */
+/** 계산기 창을 쓰는 화면인지 — 통인현장앱(현장 앱, 손가락 입력)에서만. works(PC)는 바로 타이핑 */
 export const usesNumberPad = () =>
   typeof document !== 'undefined' && document.documentElement.dataset.app === 'planner';

@@ -26,7 +26,7 @@ const loadCatalog = () => {
 
 /**
  * 기업이전 견적 — 옛 전자계약시스템 '기업이전 견적서'와 같은 3단계(기본정보·물품정보·산출내역서).
- * CS works 견적 상세와 통인 FIELD 접수 상세가 상품의 견적 틀이 B2B일 때 4단계 대신 이걸 그린다.
+ * CS works 견적 상세와 통인현장앱 접수 상세가 상품의 견적 틀이 B2B일 때 4단계 대신 이걸 그린다.
  */
 export function CorpEstimate({
   estimateId,

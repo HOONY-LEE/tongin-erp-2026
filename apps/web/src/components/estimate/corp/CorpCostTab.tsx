@@ -104,7 +104,7 @@ const totalsOf = (s: SheetF) =>
     quotedOverride: s.quotedOverride === '' ? null : num(s.quotedOverride),
   });
 
-/** 숫자 칸 — 보일 때만 천 단위 콤마. 통인 FIELD에서는 누르면 숫자 계산기 창이 뜬다 */
+/** 숫자 칸 — 보일 때만 천 단위 콤마. 통인현장앱에서는 누르면 숫자 계산기 창이 뜬다 */
 function NumCell({
   value,
   onChange,

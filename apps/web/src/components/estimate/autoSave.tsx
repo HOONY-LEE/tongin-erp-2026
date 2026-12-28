@@ -61,7 +61,7 @@ const RETRY_MS = 8000;
 
 const Ctx = createContext<AutoSaveValue | null>(null);
 
-/** 화면(통인 FIELD)이 자동 저장을 켜지 않았으면 null — 지금처럼 버튼으로 저장한다 */
+/** 화면(통인현장앱)이 자동 저장을 켜지 않았으면 null — 지금처럼 버튼으로 저장한다 */
 export const useAutoSave = () => useContext(Ctx);
 
 /**

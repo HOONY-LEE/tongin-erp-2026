@@ -300,7 +300,7 @@ export function HandlingPick({
 }
 
 /**
- * 부피·수량 칸 — 통인 FIELD는 창 안에 숫자판을 바로 놓고(계산기 창을 또 띄우지 않게), WORKS는 타이핑한다.
+ * 부피·수량 칸 — 통인현장앱은 창 안에 숫자판을 바로 놓고(계산기 창을 또 띄우지 않게), WORKS는 타이핑한다.
  */
 export function AmountField({
   label,
