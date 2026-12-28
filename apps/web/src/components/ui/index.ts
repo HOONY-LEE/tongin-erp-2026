@@ -3,6 +3,7 @@ export * from './types';
 export { PageCard } from './PageCard';
 export { PageHeader } from './PageHeader';
 export { ListPage } from './ListPage';
+export { PasswordInput } from './PasswordInput';
 export { SegmentedControl } from './SegmentedControl';
 export { DataTable } from './DataTable';
 export { ListToolbar } from './ListToolbar';
@@ -46,7 +47,6 @@ export {
   Switch,
   Textarea,
   Input,
-  PasswordInput,
   Modal,
   Spinner,
   Table,
