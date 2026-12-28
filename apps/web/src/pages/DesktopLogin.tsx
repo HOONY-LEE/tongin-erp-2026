@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { PRODUCT_NAME } from '@tongin/shared';
+import { PRODUCT_NAME, type LoginVerifyStep } from '@tongin/shared';
+import { LoginVerify } from '../components/account/LoginVerify';
 import { useAuth } from '../auth/AuthContext';
 import { ApiError } from '../lib/api';
 import {
@@ -162,13 +163,15 @@ export default function DesktopLogin() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const showDemo = useDemoLogin();
+  /** 비밀번호 다음 — 인증번호를 넣을 차례 */
+  const [verify, setVerify] = useState<LoginVerifyStep | null>(null);
 
   const doLogin = async (id: string, pw: string, name?: string) => {
     if (loading || !id || !pw) return;
     setLoading(true);
     setError('');
     try {
-      await login(id, pw);
+      const step = await login(id, pw);
       try {
         if (remember) {
           localStorage.setItem(REMEMBER_KEY, id);
@@ -179,6 +182,10 @@ export default function DesktopLogin() {
         }
       } catch {
         /* 기억하기만 건너뛴다 */
+      }
+      if (step) {
+        setVerify(step);
+        setLoading(false);
       }
     } catch (e) {
       setError(e instanceof ApiError ? e.message : t('signin.failed'));
@@ -191,6 +198,14 @@ export default function DesktopLogin() {
     setPassword(p.password ?? '');
     setError('');
   };
+
+  if (verify) {
+    return (
+      <div className={styles.page}>
+        <LoginVerify step={verify} onBack={() => setVerify(null)} />
+      </div>
+    );
+  }
 
   if (picked) {
     return (

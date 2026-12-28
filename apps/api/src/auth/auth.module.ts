@@ -7,6 +7,8 @@ import { AuthController } from './auth.controller';
 import { AuthService, TOKEN_TTL_SECONDS } from './auth.service';
 import { JWT_SECRET } from './jwt.constants';
 import { JwtStrategy } from './jwt.strategy';
+import { LoginVerifyService } from './login-verify.service';
+import { StubNotificationProvider } from '../notifications/notification.provider';
 import {
   LOGIN_ACCOUNT_THROTTLE,
   LOGIN_THROTTLE,
@@ -32,6 +34,8 @@ import { AuthSeederService } from './seeder.service';
   controllers: [AuthController],
   providers: [
     AuthService,
+    LoginVerifyService,
+    StubNotificationProvider,
     JwtStrategy,
     AuthSeederService,
     // 전역 가드: 인증(JWT) → 권한(RBAC) 순서. @Public()·@RequirePermissions()로 라우트별 제어.
@@ -39,6 +43,6 @@ import { AuthSeederService } from './seeder.service';
     { provide: APP_GUARD, useClass: PermissionsGuard },
   ],
   // 에이전트 예약 실행이 만든 사람 권한으로 돌 때 주체·토큰을 만든다
-  exports: [AuthService, JwtModule],
+  exports: [AuthService, LoginVerifyService, JwtModule],
 })
 export class AuthModule {}

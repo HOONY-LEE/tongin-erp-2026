@@ -974,15 +974,59 @@ export const ROLE_FIELD = 'FIELD';
 /** 이 역할들은 로그인 시 관리자 ERP가 아니라 현장 화면(/field)으로 들어간다. */
 export const FIELD_ROLES: string[] = [ROLE_FIELD, ROLE_OUTSOURCE];
 
+/** 어디서 로그인하는지 — APP: 휴대폰 앱(통인 FIELD), WEB: 브라우저, DESKTOP: 데스크톱 앱 */
+export const LOGIN_CLIENTS = ['APP', 'WEB', 'DESKTOP'] as const;
+export type LoginClient = (typeof LOGIN_CLIENTS)[number];
+
 export interface LoginRequest {
   loginId: string;
   password: string;
+  client?: LoginClient;
+  /** 문자로 확인해 둔 휴대폰이면 — 다시 묻지 않는다 */
+  deviceId?: string;
+  deviceSecret?: string;
 }
 
+/**
+ * 로그인 보안 단계(전체관리자가 정한다)
+ * PASSWORD: 비밀번호만 / PHONE: 휴대폰 앱은 처음 한 번 문자 확인 / FULL: 웹·데스크톱도 휴대폰 앱 번호로 확인
+ */
+export const LOGIN_LEVELS = ['PASSWORD', 'PHONE', 'FULL'] as const;
+export type LoginLevel = (typeof LOGIN_LEVELS)[number];
+
+export interface LoginSecurity {
+  level: LoginLevel;
+  /** 단계와 상관없이 가장 높은 단계로 먼저 써 보는 아이디 */
+  testLoginIds: string[];
+  /** 켜져 있는 계정 수 */
+  active: number;
+  /** 휴대폰 앱을 확인해 둔 사람 수 */
+  ready: number;
+  /** 문자를 받을 휴대폰 번호가 없는 계정 */
+  noPhone: { id: string; loginId: string; name: string | null }[];
+}
+
+/** 비밀번호는 맞았고 인증번호를 넣을 차례 */
+export interface LoginVerifyStep {
+  challengeId: string;
+  /** SMS: 휴대폰 문자로 받은 번호, APP: 휴대폰 앱이 보여 주는 번호 */
+  kind: 'SMS' | 'APP';
+  /** 문자를 보낸 번호(가운데 가림). null이면 등록된 휴대폰 번호가 없다 */
+  phone?: string | null;
+  /** 문자를 다시 받을 수 있을 때까지 남은 초 */
+  wait?: number;
+  /** 확인해 둔 휴대폰이 있는지 — 없으면 휴대폰 앱에 먼저 로그인해야 한다 */
+  appReady?: boolean;
+}
+
+/** accessToken(로그인됨) 아니면 verify(인증번호 차례) */
 export interface LoginResponse {
-  accessToken: string;
-  tokenType: 'Bearer';
-  expiresIn: number; // 초
+  accessToken?: string;
+  tokenType?: 'Bearer';
+  expiresIn?: number; // 초
+  verify?: LoginVerifyStep;
+  /** 방금 확인한 휴대폰 — 기기에 보관해 두고 다음 로그인 때 보낸다 */
+  device?: { id: string; secret: string };
 }
 
 // 현재 주체(사람/에이전트 공용) — /auth/me 응답 & request.user
@@ -1010,6 +1054,10 @@ export interface AuthPrincipal {
   mustChangePassword?: boolean;
   /** 아직 자기 정보(연락처 등)를 확인하지 않은 직원 — 로그인 뒤 '내 정보 입력'을 먼저 보여 준다 */
   needsProfile?: boolean;
+  /** 지금 로그인(세션) — 로그아웃·다른 기기 끊기에 쓴다 */
+  sessionId?: string;
+  /** 확인된 휴대폰 앱 — 웹·데스크톱 로그인 번호를 내줄 수 있다 */
+  loginCode?: boolean;
 }
 
 // ── SET-01: 입금/미수금 관리 (레거시 입금-고객입금관리/고객별미수금/월별금액 대체) ──

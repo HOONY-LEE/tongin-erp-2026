@@ -236,3 +236,74 @@
   font-size: var(--ark-font-size-sm);
   font-weight: 500;
 }
+
+/* 로그인 보안 */
+.sec {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 760px;
+  font-size: calc(14px * var(--font-scale, 1));
+}
+.sec section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sec h2 {
+  margin: 0 0 4px;
+  font-size: calc(15px * var(--font-scale, 1));
+  font-weight: 600;
+}
+.sec .sub {
+  line-height: 1.55;
+  word-break: keep-all;
+}
+.secLevels {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.secLevel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--ark-color-border);
+  border-radius: 12px;
+  background: var(--ark-color-bg);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.secLevel[aria-checked='true'] {
+  border-color: var(--ark-color-primary-500);
+  box-shadow: inset 0 0 0 1px var(--ark-color-primary-500);
+}
+.secLevel b {
+  padding-right: 80px;
+  font-weight: 600;
+}
+.secLevel span {
+  color: var(--ark-color-text-secondary);
+  line-height: 1.5;
+  word-break: keep-all;
+}
+.secLevel em {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  font-style: normal;
+  font-size: calc(12px * var(--font-scale, 1));
+  font-weight: 600;
+  color: var(--ark-color-text-secondary);
+}
+.codeBig {
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}

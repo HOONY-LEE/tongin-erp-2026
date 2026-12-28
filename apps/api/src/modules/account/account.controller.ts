@@ -16,6 +16,7 @@ import {
   AccountIdsDto,
   CheckLoginIdDto,
   CreateAccountDto,
+  LoginSecurityDto,
   ResetAccountPasswordDto,
   SetAccountEmployeeDto,
   SetAccountRolesDto,
@@ -39,6 +40,19 @@ export class AccountController {
   @RequirePermissions('USER.READ')
   roles() {
     return this.accountService.roles();
+  }
+
+  /** 로그인 보안 단계(전체관리자) */
+  @Get('login-security')
+  @RequirePermissions('USER.READ')
+  loginSecurity(@CurrentUser() user: AuthPrincipal) {
+    return this.accountService.loginSecurity(user);
+  }
+
+  @Put('login-security')
+  @RequirePermissions('USER.UPDATE')
+  setLoginSecurity(@CurrentUser() user: AuthPrincipal, @Body() dto: LoginSecurityDto) {
+    return this.accountService.setLoginSecurity(dto.level, dto.testLoginIds, user);
   }
 
   @Get('check-login-id')
@@ -100,6 +114,22 @@ export class AccountController {
     @Body() dto: ResetAccountPasswordDto,
   ) {
     return this.accountService.resetPassword(id, dto.password, user);
+  }
+
+  /** 로그인 인증번호 내주기(관리자) */
+  @Post(':id/login-code')
+  @HttpCode(200)
+  @RequirePermissions('USER.UPDATE')
+  loginCode(@CurrentUser() user: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.accountService.loginCode(id, user);
+  }
+
+  /** 모든 기기에서 로그아웃(관리자) */
+  @Post(':id/logout-all')
+  @HttpCode(200)
+  @RequirePermissions('USER.UPDATE')
+  logoutAll(@CurrentUser() user: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.accountService.logoutAll(id, user);
   }
 
   @Patch(':id')

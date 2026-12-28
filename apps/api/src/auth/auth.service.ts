@@ -1,5 +1,4 @@
 import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import {
   PERMISSION_WILDCARD,
@@ -11,21 +10,23 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { PUBLIC_DEFAULT_PASSWORDS, isDemoMode } from '../common/util/demo-mode';
 import { LoginDto } from './dto/login.dto';
+import { LoginVerifyService, type ClientInfo } from './login-verify.service';
 import { PrincipalCache } from './principal-cache.service';
 
 export interface JwtPayload {
   sub: string; // app_user.id
   loginId: string;
+  sid?: string; // auth_session.id — 없으면 예약 실행이 쓰는 짧은 토큰(또는 예전 토큰)
 }
 
-export const TOKEN_TTL_SECONDS = 24 * 60 * 60; // 24h — 로그인 유지 시간(하루)
+export const TOKEN_TTL_SECONDS = 24 * 60 * 60; // 시간을 정하지 않은 토큰의 기본값 — 사람 로그인은 LoginVerifyService가 정한다
 
 @Injectable()
 export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly jwt: JwtService,
     private readonly cache: PrincipalCache,
+    private readonly verify: LoginVerifyService,
   ) {}
 
   /**
@@ -41,7 +42,7 @@ export class AuthService {
     return { ok: true };
   }
 
-  async changePassword(userId: string, current: string, next: string) {
+  async changePassword(userId: string, current: string, next: string, sessionId?: string) {
     const user = await this.prisma.appUser.findUnique({ where: { id: userId } });
     if (!user?.passwordHash)
       throw new BadRequestException('이 계정은 비밀번호로 로그인하지 않습니다.');
@@ -58,11 +59,13 @@ export class AuthService {
       where: { id: userId },
       data: { passwordHash: await bcrypt.hash(next, 10), mustChangePassword: false },
     });
+    // 비밀번호를 바꾸면 다른 곳의 로그인은 끊는다(지금 쓰는 곳은 그대로)
+    await this.verify.revokeAll(userId, { except: sessionId });
     this.cache.invalidateUser(userId);
     return { ok: true };
   }
 
-  async login(dto: LoginDto): Promise<LoginResponse> {
+  async login(dto: LoginDto, info: ClientInfo): Promise<LoginResponse> {
     const user = await this.prisma.appUser.findUnique({ where: { loginId: dto.loginId } });
     if (!user || !user.isActive || !user.passwordHash) {
       throw new UnauthorizedException('아이디 또는 비밀번호가 올바르지 않습니다.');
@@ -76,9 +79,7 @@ export class AuthService {
       );
     }
 
-    const payload: JwtPayload = { sub: user.id, loginId: user.loginId };
-    const accessToken = await this.jwt.signAsync(payload);
-    return { accessToken, tokenType: 'Bearer', expiresIn: TOKEN_TTL_SECONDS };
+    return this.verify.afterPassword(user, info, { id: dto.deviceId, secret: dto.deviceSecret });
   }
 
   /**

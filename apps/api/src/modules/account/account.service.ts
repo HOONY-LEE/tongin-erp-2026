@@ -7,9 +7,10 @@ import {
 } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { Prisma } from '@prisma/client';
-import { PERMISSION_WILDCARD, type AuthPrincipal } from '@tongin/shared';
+import { PERMISSION_WILDCARD, type AuthPrincipal, type LoginLevel } from '@tongin/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { PrincipalCache } from '../../auth/principal-cache.service';
+import { LoginVerifyService } from '../../auth/login-verify.service';
 import { ScopeService } from '../../scope/scope.service';
 import { PUBLIC_DEFAULT_PASSWORDS } from '../../common/util/demo-mode';
 import { AccessService } from '../access/access.service';
@@ -26,6 +27,7 @@ export class AccountService {
     private readonly access: AccessService,
     private readonly principals: PrincipalCache,
     private readonly scope: ScopeService,
+    private readonly loginVerify: LoginVerifyService,
   ) {}
 
   /**
@@ -332,7 +334,47 @@ export class AccountService {
       data: { passwordHash: await bcrypt.hash(password, 10), mustChangePassword: true },
     });
     this.principals.invalidateUser(id);
+    await this.loginVerify.revokeAll(id);
     return { id };
+  }
+
+  private assertSuper(actor: AuthPrincipal) {
+    if (!actor.permissions.includes(PERMISSION_WILDCARD)) {
+      throw new ForbiddenException('전체관리자만 바꿀 수 있습니다.');
+    }
+  }
+
+  loginSecurity(actor: AuthPrincipal) {
+    this.assertSuper(actor);
+    return this.loginVerify.security();
+  }
+
+  setLoginSecurity(level: LoginLevel, testLoginIds: string[], actor: AuthPrincipal) {
+    this.assertSuper(actor);
+    return this.loginVerify.setSecurity(level, testLoginIds, actor);
+  }
+
+  /** 로그인 인증번호 내주기(관리자) — 전화번호가 없거나 휴대폰을 잃어버린 사람이 이 번호로 들어온다 */
+  async loginCode(id: string, actor: AuthPrincipal) {
+    if (actor.userId === id) {
+      throw new BadRequestException('본인 계정에는 인증번호를 내줄 수 없습니다.');
+    }
+    const user = await this.prisma.appUser.findUnique({
+      where: { id },
+      select: { isActive: true },
+    });
+    if (!user) throw new NotFoundException('계정을 찾을 수 없습니다.');
+    if (!user.isActive) throw new BadRequestException('꺼져 있는 계정입니다.');
+    await this.assertCanManage(id, actor);
+    return this.loginVerify.adminCode(id);
+  }
+
+  /** 모든 기기에서 로그아웃(관리자) — 확인한 휴대폰도 잊어, 다음 로그인은 문자 확인부터 */
+  async logoutAll(id: string, actor: AuthPrincipal) {
+    const user = await this.prisma.appUser.findUnique({ where: { id }, select: { id: true } });
+    if (!user) throw new NotFoundException('계정을 찾을 수 없습니다.');
+    await this.assertCanManage(id, actor);
+    return this.loginVerify.revokeAll(id, { devices: true });
   }
 
   /**

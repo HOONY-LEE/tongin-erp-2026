@@ -2,9 +2,10 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { SearchInput } from '../components/ui/SearchInput';
 import { useTranslation } from 'react-i18next';
 import { Check, ChevronDown, UserRound, X } from 'lucide-react';
-import { PRODUCT_NAME } from '@tongin/shared';
+import { PRODUCT_NAME, type LoginVerifyStep } from '@tongin/shared';
 import { useToast } from '../components/ui';
 import { useAuth } from '../auth/AuthContext';
+import { LoginVerify } from '../components/account/LoginVerify';
 import { ApiError } from '../lib/api';
 import { LangSwitch, ThemeSwitch } from '../components/Switchers';
 import {
@@ -173,6 +174,8 @@ export default function Login({
   const [loading, setLoading] = useState(false);
   const [demo, setDemo] = useState<string | null>(null);
   const showDemo = useDemoLogin();
+  /** 비밀번호 다음 — 인증번호를 넣을 차례 */
+  const [verify, setVerify] = useState<LoginVerifyStep | null>(null);
 
   const active = loginId.trim().length > 1 && password.length > 1;
 
@@ -180,12 +183,16 @@ export default function Login({
     if (loading) return;
     setLoading(true);
     try {
-      await login(id, pw);
+      const step = await login(id, pw);
       try {
         if (remember) localStorage.setItem(REMEMBER_KEY, id);
         else localStorage.removeItem(REMEMBER_KEY);
       } catch {
         /* 저장소를 못 쓰면 기억하기만 건너뛴다 */
+      }
+      if (step) {
+        setVerify(step);
+        setLoading(false);
       }
     } catch (err) {
       toast({
@@ -229,89 +236,93 @@ export default function Login({
           <LangSwitch />
           <ThemeSwitch />
         </div>
-        <form className={styles.form} onSubmit={onSubmit}>
-          <h1 className={styles.h1}>{t('common.login')}</h1>
-          <p className={styles.sub}>{t('signin.sub')}</p>
+        {verify ? (
+          <LoginVerify step={verify} onBack={() => setVerify(null)} />
+        ) : (
+          <form className={styles.form} onSubmit={onSubmit}>
+            <h1 className={styles.h1}>{t('common.login')}</h1>
+            <p className={styles.sub}>{t('signin.sub')}</p>
 
-          <div className={styles.fields}>
-            <label className={styles.field}>
-              <span className={styles.label}>{t('login.id')}</span>
-              <span className={styles.shell}>
-                <input
-                  value={loginId}
-                  onChange={(e) => {
-                    setLoginId(e.target.value);
-                    setDemo(null);
-                  }}
-                  placeholder={t('signin.idPh')}
-                  autoComplete="username"
-                  autoFocus={!remembered}
-                />
+            <div className={styles.fields}>
+              <label className={styles.field}>
+                <span className={styles.label}>{t('login.id')}</span>
+                <span className={styles.shell}>
+                  <input
+                    value={loginId}
+                    onChange={(e) => {
+                      setLoginId(e.target.value);
+                      setDemo(null);
+                    }}
+                    placeholder={t('signin.idPh')}
+                    autoComplete="username"
+                    autoFocus={!remembered}
+                  />
+                </span>
+              </label>
+              <label className={styles.field}>
+                <span className={styles.label}>{t('login.password')}</span>
+                <span className={styles.shell}>
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      setDemo(null);
+                    }}
+                    placeholder={t('signin.pwPh')}
+                    autoComplete="current-password"
+                    autoFocus={!!remembered}
+                  />
+                </span>
+              </label>
+            </div>
+
+            <button
+              type="button"
+              className={styles.toggle}
+              onClick={() => setRemember((v) => !v)}
+              aria-pressed={remember}
+            >
+              <span className={[styles.track, remember ? styles.on : ''].join(' ')}>
+                <span className={styles.knob} />
               </span>
-            </label>
-            <label className={styles.field}>
-              <span className={styles.label}>{t('login.password')}</span>
-              <span className={styles.shell}>
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    setDemo(null);
+              <span className={styles.toggleLabel}>{t('signin.remember')}</span>
+            </button>
+
+            <button
+              type="submit"
+              className={[styles.submit, active ? styles.submitOn : ''].join(' ')}
+              disabled={!active || loading}
+            >
+              {loading ? (
+                <span className={styles.spinner} aria-label={t('signin.loggingIn')} />
+              ) : (
+                t('common.login')
+              )}
+            </button>
+
+            {showDemo && (
+              <>
+                <div className={styles.divider}>
+                  <span>{t('signin.or')}</span>
+                </div>
+
+                <DemoAccountMenu
+                  disabled={loading}
+                  selected={demo}
+                  onPick={(a) => {
+                    setDemo(a.loginId);
+                    setLoginId(a.loginId);
+                    setPassword(a.password);
+                    void doLogin(a.loginId, a.password);
                   }}
-                  placeholder={t('signin.pwPh')}
-                  autoComplete="current-password"
-                  autoFocus={!!remembered}
                 />
-              </span>
-            </label>
-          </div>
-
-          <button
-            type="button"
-            className={styles.toggle}
-            onClick={() => setRemember((v) => !v)}
-            aria-pressed={remember}
-          >
-            <span className={[styles.track, remember ? styles.on : ''].join(' ')}>
-              <span className={styles.knob} />
-            </span>
-            <span className={styles.toggleLabel}>{t('signin.remember')}</span>
-          </button>
-
-          <button
-            type="submit"
-            className={[styles.submit, active ? styles.submitOn : ''].join(' ')}
-            disabled={!active || loading}
-          >
-            {loading ? (
-              <span className={styles.spinner} aria-label={t('signin.loggingIn')} />
-            ) : (
-              t('common.login')
+              </>
             )}
-          </button>
 
-          {showDemo && (
-            <>
-              <div className={styles.divider}>
-                <span>{t('signin.or')}</span>
-              </div>
-
-              <DemoAccountMenu
-                disabled={loading}
-                selected={demo}
-                onPick={(a) => {
-                  setDemo(a.loginId);
-                  setLoginId(a.loginId);
-                  setPassword(a.password);
-                  void doLogin(a.loginId, a.password);
-                }}
-              />
-            </>
-          )}
-
-          <div className={styles.copyright}>{t('signin.copyright')}</div>
-        </form>
+            <div className={styles.copyright}>{t('signin.copyright')}</div>
+          </form>
+        )}
       </div>
     </div>
   );

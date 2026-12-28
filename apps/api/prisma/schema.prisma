@@ -79,42 +79,42 @@ model CommonCode {
 }
 
 model Employee {
-  id                String            @id @default(uuid()) @db.Uuid
-  orgUnitId         String            @map("org_unit_id") @db.Uuid
-  orgUnit           OrgUnit           @relation(fields: [orgUnitId], references: [id])
-  empNo             String?           @unique @map("emp_no") // 사번 — 비우면 입사연도 4자리+일련번호 4자리로 자동(20260001)
-  name              String
-  csTransferTarget  CsTransferTarget? // 내선(있는 직원만)
-  positionId        String?           @map("position_id") @db.Uuid // 직책·직급(표시·인사용, 권한을 주지 않는다)
-  position          Position?         @relation(fields: [positionId], references: [id], onDelete: SetNull)
-  phone             String?
-  hireDate          DateTime?         @map("hire_date") @db.Date // 입사일 — 사번(입사연도+일련번호)의 기준
-  isActive          Boolean           @default(true) @map("is_active")
+  id                 String            @id @default(uuid()) @db.Uuid
+  orgUnitId          String            @map("org_unit_id") @db.Uuid
+  orgUnit            OrgUnit           @relation(fields: [orgUnitId], references: [id])
+  empNo              String?           @unique @map("emp_no") // 사번 — 비우면 입사연도 4자리+일련번호 4자리로 자동(20260001)
+  name               String
+  csTransferTarget   CsTransferTarget? // 내선(있는 직원만)
+  positionId         String?           @map("position_id") @db.Uuid // 직책·직급(표시·인사용, 권한을 주지 않는다)
+  position           Position?         @relation(fields: [positionId], references: [id], onDelete: SetNull)
+  phone              String?
+  hireDate           DateTime?         @map("hire_date") @db.Date // 입사일 — 사번(입사연도+일련번호)의 기준
+  isActive           Boolean           @default(true) @map("is_active")
   // ── 인사기록 ──
-  birthDate         DateTime?         @map("birth_date") @db.Date
-  email             String?
-  zipcode           String?
-  addr              String?
-  addrDetail        String?           @map("addr_detail")
-  employmentType    String            @default("REGULAR") @map("employment_type") // REGULAR | CONTRACT | PART_TIME | INTERN
-  resignDate        DateTime?         @map("resign_date") @db.Date
-  resignReason      String?           @map("resign_reason")
-  emergencyName     String?           @map("emergency_name")
-  emergencyPhone    String?           @map("emergency_phone")
-  emergencyRelation String?           @map("emergency_relation")
-  memo              String?
+  birthDate          DateTime?         @map("birth_date") @db.Date
+  email              String?
+  zipcode            String?
+  addr               String?
+  addrDetail         String?           @map("addr_detail")
+  employmentType     String            @default("REGULAR") @map("employment_type") // REGULAR | CONTRACT | PART_TIME | INTERN
+  resignDate         DateTime?         @map("resign_date") @db.Date
+  resignReason       String?           @map("resign_reason")
+  emergencyName      String?           @map("emergency_name")
+  emergencyPhone     String?           @map("emergency_phone")
+  emergencyRelation  String?           @map("emergency_relation")
+  memo               String?
   /// 프로필 사진(정사각형 JPEG) — S3면 photoKey, 아니면 photoBytes. photoAt은 바뀐 시각(화면 캐시 구분)
-  photoBytes        Bytes?            @map("photo_bytes")
-  photoKey          String?           @map("photo_key")
-  photoAt           DateTime?         @map("photo_at") @db.Timestamptz(6)
+  photoBytes         Bytes?            @map("photo_bytes")
+  photoKey           String?           @map("photo_key")
+  photoAt            DateTime?         @map("photo_at") @db.Timestamptz(6)
   /// 본인이 자기 정보(연락처 등)를 확인·입력한 시각 — 비어 있으면 로그인 뒤 '내 정보 입력'을 보여 준다
-  profileConfirmedAt DateTime?        @map("profile_confirmed_at") @db.Timestamptz(6)
-  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
-  appUsers          AppUser[]
-  ownedLeads        Lead[]            @relation("LeadOwner")
-  plannedLeads      Lead[]            @relation("LeadPlanner")
-  tossedLeads       Lead[]            @relation("LeadTossedBy")
-  tossRanks         TossRank[]
+  profileConfirmedAt DateTime?         @map("profile_confirmed_at") @db.Timestamptz(6)
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  appUsers           AppUser[]
+  ownedLeads         Lead[]            @relation("LeadOwner")
+  plannedLeads       Lead[]            @relation("LeadPlanner")
+  tossedLeads        Lead[]            @relation("LeadTossedBy")
+  tossRanks          TossRank[]
 
   estimatorEstimates Estimate[]
   assignments        WorkAssignment[]
@@ -199,19 +199,23 @@ model Customer {
 // DB스키마-설계.md §2 기반 + 설계노트 1-B(에이전트=1급 주체) 반영.
 
 model AppUser {
-  id                 String     @id @default(uuid()) @db.Uuid
-  employeeId         String?    @map("employee_id") @db.Uuid // 직원 계정(외부인·에이전트는 NULL)
-  employee           Employee?  @relation(fields: [employeeId], references: [id])
-  loginId            String     @unique @map("login_id")
-  passwordHash       String?    @map("password_hash") // 에이전트/워크플로우는 NULL(토큰 인증)
-  principalType      String     @default("HUMAN") @map("principal_type") // HUMAN | AGENT | WORKFLOW (1-B)
-  isExternal         Boolean    @default(false) @map("is_external")
-  isActive           Boolean    @default(true) @map("is_active")
+  id                 String          @id @default(uuid()) @db.Uuid
+  employeeId         String?         @map("employee_id") @db.Uuid // 직원 계정(외부인·에이전트는 NULL)
+  employee           Employee?       @relation(fields: [employeeId], references: [id])
+  loginId            String          @unique @map("login_id")
+  passwordHash       String?         @map("password_hash") // 에이전트/워크플로우는 NULL(토큰 인증)
+  principalType      String          @default("HUMAN") @map("principal_type") // HUMAN | AGENT | WORKFLOW (1-B)
+  isExternal         Boolean         @default(false) @map("is_external")
+  isActive           Boolean         @default(true) @map("is_active")
   /// 관리자가 정해 준 임시 비밀번호 — 로그인하면 먼저 자기 비밀번호로 바꿔야 다른 화면을 쓸 수 있다
-  mustChangePassword Boolean    @default(false) @map("must_change_password")
-  partnerId          String?    @map("partner_id") @db.Uuid // 외부 전속/제휴 사용자 소속(데이터범위 스코프, OPS-04)
-  partner            Partner?   @relation(fields: [partnerId], references: [id])
-  createdAt          DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  mustChangePassword Boolean         @default(false) @map("must_change_password")
+  partnerId          String?         @map("partner_id") @db.Uuid // 외부 전속/제휴 사용자 소속(데이터범위 스코프, OPS-04)
+  partner            Partner?        @relation(fields: [partnerId], references: [id])
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  authDevices        AuthDevice[]
+  authSessions       AuthSession[]
+  authChallenges     AuthChallenge[]
+  authCodes          AuthCode[]
   userRoles          UserRole[]
   apiTokens          ApiToken[]
 
@@ -242,6 +246,85 @@ model Role {
   positions   Position[]
 
   @@map("role")
+}
+
+/// 로그인 보안 단계(한 줄, id 'default') — PASSWORD(비밀번호만) | PHONE(휴대폰 앱 첫 로그인 문자 확인) | FULL(웹·데스크톱도 앱 번호)
+model AuthSetting {
+  id           String   @id
+  level        String   @default("PASSWORD")
+  /// 단계와 상관없이 FULL로 먼저 써 보는 아이디
+  testLoginIds String[] @default([]) @map("test_login_ids")
+  updatedBy    String?  @map("updated_by") @db.Uuid
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("auth_setting")
+}
+
+/// 문자로 확인한 휴대폰 — 같은 휴대폰에서는 다시 묻지 않는다
+model AuthDevice {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  user       AppUser   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  secretHash String    @map("secret_hash")
+  label      String?
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastUsedAt DateTime  @default(now()) @map("last_used_at") @db.Timestamptz(6)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(6)
+
+  @@index([userId])
+  @@map("auth_device")
+}
+
+/// 로그인 하나 — 로그아웃할 때까지 유지하고, 끊으면 revokedAt
+model AuthSession {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  user       AppUser   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client     String // APP | WEB | DESKTOP
+  deviceId   String?   @map("device_id") @db.Uuid
+  label      String?
+  ip         String?
+  /// 무엇으로 확인했는지 — SMS | APP | DEVICE | ADMIN, 비밀번호만이면 null
+  verifiedBy String?   @map("verified_by")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastSeenAt DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(6)
+
+  @@index([userId])
+  @@map("auth_session")
+}
+
+/// 비밀번호는 맞았고 인증번호를 기다리는 로그인
+model AuthChallenge {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  user      AppUser   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client    String
+  label     String?
+  ip        String?
+  attempts  Int       @default(0)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+
+  @@index([userId, createdAt])
+  @@map("auth_challenge")
+}
+
+/// 인증번호(원문은 남기지 않는다) — SMS | APP | ADMIN
+model AuthCode {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  user        AppUser   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  source      String
+  challengeId String?   @map("challenge_id") @db.Uuid
+  codeHash    String    @map("code_hash")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt      DateTime? @map("used_at") @db.Timestamptz(6)
+
+  @@index([userId, createdAt])
+  @@map("auth_code")
 }
 
 // 직책·직급(회장·대표·이사·부장…) — 관리자가 자유롭게 정의. 권한은 주지 않고,

@@ -86,7 +86,7 @@ export default function App() {
       <ToastProvider>
         <BrowserRouter>
           <ErrorBoundary fullPage>
-            <AuthProvider>
+            <AuthProvider client="APP">
               <Shell />
             </AuthProvider>
           </ErrorBoundary>
