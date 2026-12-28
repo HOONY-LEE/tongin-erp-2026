@@ -96,7 +96,7 @@ async function prefetchDetails(listResponse, request) {
   );
 }
 
-// ── 푸시 알림 — 통인 WORKS 로그인 확인 ──
+// ── 푸시 알림 — 통인 WORKS 로그인 확인(login)·대표 승인 요청(approval) ──
 const tellPages = async (message) => {
   const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
   for (const p of pages) p.postMessage(message);
@@ -131,7 +131,7 @@ self.addEventListener('notificationclick', (event) => {
     (async () => {
       const pages = await tellPages({ type: event.notification.tag, clicked: true });
       if (pages[0]) return pages[0].focus();
-      return self.clients.openWindow('/');
+      return self.clients.openWindow(event.notification.tag === 'approval' ? '/approvals' : '/');
     })(),
   );
 });

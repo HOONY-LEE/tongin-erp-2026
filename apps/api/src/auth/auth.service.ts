@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import {
+  PERM_DATA_APPROVE,
   PERMISSION_WILDCARD,
   type AuthPrincipal,
   type DataScope,
@@ -144,7 +145,10 @@ export class AuthService {
     if (ai?.builderAccess === 'ALLOW') permSet.add('AI.MANAGE');
     if (ai?.builderAccess === 'BLOCK') permSet.delete('AI.MANAGE');
 
-    const permissions = permSet.has(PERMISSION_WILDCARD) ? [PERMISSION_WILDCARD] : [...permSet];
+    // 대표 승인은 '전체 권한'에 묻히면 안 된다 — 최고 관리자 역할을 같이 가진 대표도 승인할 수 있게 남긴다
+    const permissions = permSet.has(PERMISSION_WILDCARD)
+      ? [PERMISSION_WILDCARD, ...(permSet.has(PERM_DATA_APPROVE) ? [PERM_DATA_APPROVE] : [])]
+      : [...permSet];
     return {
       userId: user.id,
       loginId: user.loginId,

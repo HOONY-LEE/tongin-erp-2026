@@ -140,7 +140,7 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     icon: 'ShieldCheck',
     perm: 'DATA_ACCESS.APPROVE',
     category: '관리',
-    desc: '1년 지난 데이터 열람 요청 승인 · 토스 권한 줄 사람 정하기',
+    desc: '1년 지난 데이터 열람·내보내기 요청 승인 · 토스 권한 줄 사람 정하기',
   },
   {
     key: 'business-flow',

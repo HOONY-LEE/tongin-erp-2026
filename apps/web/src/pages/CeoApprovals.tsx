@@ -1,10 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api';
 import { useAuth } from '../auth/AuthContext';
 import { fmtDateTime } from '../lib/dateFormat';
+import { MENU_CATALOG } from '@tongin/shared';
 import { useMenuLabel } from '../lib/menu';
 import { useUpdatedAt } from '../lib/useUpdatedAt';
+import {
+  downloadedText,
+  exportSummary,
+  type AccessRequest,
+} from '../components/dataAccess/exportSummary';
 import {
   Button,
   ConfirmModal,
@@ -24,22 +30,7 @@ import styles from './CeoApprovals.module.css';
 
 const MINUTES = [20, 40, 60, 120, 240];
 
-interface Req extends Row {
-  id: string;
-  createdAt: string;
-  requesterName: string;
-  requesterOrg: string | null;
-  requesterPosition: string | null;
-  menu: string | null;
-  reason: string;
-  minutes: number;
-  status: string;
-  expired: boolean;
-  expiresAt: string | null;
-  decidedAt: string | null;
-  deciderName: string | null;
-  decisionNote: string | null;
-}
+type Req = Row & AccessRequest;
 interface Holder extends Row {
   userId: string;
   employeeId: string | null;
@@ -117,8 +108,21 @@ function Requests() {
     }),
     [t],
   );
+  const kindOf = (r: Req) =>
+    t(
+      r.kind !== 'EXPORT'
+        ? 'dacc.kind.VIEW'
+        : r.params?.unmask
+          ? 'dacc.kind.EXPORT_OPEN'
+          : 'dacc.kind.EXPORT',
+    );
   const stOf = (r: Req) => (r.expired ? 'EXPIRED' : r.status);
-  const screen = (m: string | null) => (m ? menuLabel(m.split('/')[1] ?? '') : '-');
+  // 주소의 첫 마디로 메뉴를 찾는다(메뉴 키와 주소가 다를 수 있다 — /sms-history)
+  const screen = (m: string | null) => {
+    if (!m) return '-';
+    const first = m.split('/')[1] ?? '';
+    return menuLabel(MENU_CATALOG.find((x) => x.path === `/${first}`)?.key ?? first);
+  };
 
   const cols: Column[] = [
     {
@@ -148,12 +152,19 @@ function Requests() {
       width: 120,
       render: (r) => screen(r.menu as string | null),
     },
+    {
+      title: t('dacc.col.kind'),
+      dataIndex: 'kind',
+      width: 150,
+      render: (r) => kindOf(r as Req),
+    },
     { title: t('dacc.col.reason'), dataIndex: 'reason' },
     {
       title: t('dacc.col.minutes'),
       dataIndex: 'minutes',
       width: 80,
-      render: (r) => t('dacc.minN', { v0: r.minutes as number }),
+      render: (r) =>
+        r.kind === 'EXPORT' ? t('dacc.exp.h24') : t('dacc.minN', { v0: r.minutes as number }),
     },
     {
       title: t('dacc.col.status'),
@@ -191,7 +202,11 @@ function Requests() {
     try {
       await api(`/data-access/requests/${sel.id}/decide`, {
         method: 'POST',
-        body: JSON.stringify({ approve, minutes: Number(minutes), note }),
+        body: JSON.stringify({
+          approve,
+          ...(sel.kind !== 'EXPORT' && { minutes: Number(minutes) }),
+          note,
+        }),
       });
       toast({ type: 'success', title: approve ? t('dacc.approved') : t('dacc.rejected') });
       setSel(null);
@@ -258,6 +273,22 @@ function Requests() {
               <dd>{fmtDateTime(sel.createdAt)}</dd>
               <dt>{t('dacc.col.menu')}</dt>
               <dd>{screen(sel.menu)}</dd>
+              <dt>{t('dacc.col.kind')}</dt>
+              <dd>{kindOf(sel)}</dd>
+              {sel.kind === 'EXPORT' &&
+                sel.params &&
+                exportSummary(t, sel.params, sel.rowCount).map(([k, v]) => (
+                  <Fragment key={k}>
+                    <dt>{k}</dt>
+                    <dd>{v}</dd>
+                  </Fragment>
+                ))}
+              {sel.kind === 'EXPORT' && sel.status === 'APPROVED' && (
+                <>
+                  <dt>{t('dacc.exp.download')}</dt>
+                  <dd>{downloadedText(t, sel.downloadedAt)}</dd>
+                </>
+              )}
               <dt>{t('dacc.col.reason')}</dt>
               <dd className={styles.reason}>{sel.reason}</dd>
               <dt>{t('dacc.col.status')}</dt>
@@ -273,15 +304,21 @@ function Requests() {
             </dl>
             {pending && (
               <>
-                <label className={styles.label}>{t('dacc.minutes')}</label>
-                <SegmentedControl
-                  value={minutes}
-                  onChange={setMinutes}
-                  options={MINUTES.map((m) => ({
-                    value: String(m),
-                    label: t('dacc.minN', { v0: m }),
-                  }))}
-                />
+                {sel.kind === 'EXPORT' ? (
+                  <p className={styles.hint}>{t('dacc.exp.approveHint')}</p>
+                ) : (
+                  <>
+                    <label className={styles.label}>{t('dacc.minutes')}</label>
+                    <SegmentedControl
+                      value={minutes}
+                      onChange={setMinutes}
+                      options={MINUTES.map((m) => ({
+                        value: String(m),
+                        label: t('dacc.minN', { v0: m }),
+                      }))}
+                    />
+                  </>
+                )}
                 <label className={styles.label}>{t('dacc.note')}</label>
                 <Textarea
                   value={note}
