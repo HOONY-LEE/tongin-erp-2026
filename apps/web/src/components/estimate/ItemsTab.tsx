@@ -8,6 +8,7 @@ import { ConfirmModal, SegmentedControl, useToast } from '../ui';
 import { ItemLine, MinusButton, RenameButton, SaveBar, UnitField, VolumeStrip } from './parts';
 import { roomLook } from './moveIcons';
 import { ItemSheet, RenameSheet, RoomSheet, type ItemDraft } from './PickSheet';
+import { useFlash } from './useFlash';
 import { useTabForm } from './useTabForm';
 import { toNum, type EstimateDetailData, type EstimateLine, type TabProps } from './types';
 import styles from './estimate.module.css';
@@ -151,6 +152,7 @@ export function ItemsTab({
   };
   /** 방금 넣은 방 — 화면 가운데로 데려온다 */
   const added = useRef<string | null>(null);
+  const flash = useFlash();
   const catalog = data.moveCatalog;
   const itemByName = useMemo(() => new Map(catalog.items.map((i) => [i.name, i])), [catalog]);
   const roomDefByCode = useMemo(() => new Map(catalog.rooms.map((r) => [r.code, r])), [catalog]);
@@ -216,11 +218,14 @@ export function ItemsTab({
       memo: d.memo,
     };
   };
-  const addRow = (roomUid: string, d: ItemDraft) =>
+  const addRow = (roomUid: string, d: ItemDraft) => {
+    const uid = newUid(roomUid);
     patchRoom(roomUid, (r) => ({
       ...r,
-      rows: [...r.rows, { cbm: '', qty: '1', ...fromDraft(d), uid: newUid(roomUid) }],
+      rows: [...r.rows, { cbm: '', qty: '1', ...fromDraft(d), uid }],
     }));
+    flash.hold(uid);
+  };
   const removeRow = (roomUid: string, rowUid: string) =>
     patchRoom(roomUid, (r) => ({ ...r, rows: r.rows.filter((x) => x.uid !== rowUid) }));
 
@@ -235,6 +240,7 @@ export function ItemsTab({
     ]);
     setOpen((s) => new Set(s).add(uid));
     added.current = uid;
+    flash.flash(uid);
   };
   const removeRoom = (roomUid: string) =>
     setRooms((rooms) => rooms.filter((r) => r.uid !== roomUid));
@@ -281,6 +287,13 @@ export function ItemsTab({
           ...s,
           ...fresh.filter((_, i) => s.includes(form.rooms[i].uid)).map((f) => f.uid),
         ];
+        form.rooms.forEach((r, i) => {
+          flash.follow(r.uid, fresh[i].uid);
+          r.rows.forEach((row, j) => {
+            const to = fresh[i].rows[j];
+            if (to) flash.follow(row.uid, to.uid);
+          });
+        });
         setItemRoom(follow);
         setRenaming(follow);
         setOpen((s) => {
@@ -359,6 +372,7 @@ export function ItemsTab({
             key={room.uid}
             className={styles.room}
             ref={(el) => {
+              flash.paint(room.uid, el);
               if (!el || added.current !== room.uid) return;
               added.current = null;
               el.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -410,6 +424,7 @@ export function ItemsTab({
                 {room.rows.map((row, at) => (
                   <ItemLine
                     key={row.uid}
+                    rowRef={(el) => flash.paint(row.uid, el)}
                     name={row.itemName || t('est.item')}
                     value={row[valueKey]}
                     unit={unitText}
@@ -479,7 +494,10 @@ export function ItemsTab({
           onAdd={(d) => addRow(pickRoom.uid, d)}
           onChange={(at, d) => patchRow(pickRoom.uid, pickRoom.rows[at].uid, fromDraft(d))}
           onRemove={(at) => removeRow(pickRoom.uid, pickRoom.rows[at].uid)}
-          onClose={() => setItemRoom([])}
+          onClose={() => {
+            flash.release();
+            setItemRoom([]);
+          }}
         />
       )}
 
