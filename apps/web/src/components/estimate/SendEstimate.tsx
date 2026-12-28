@@ -195,6 +195,7 @@ export function SendEstimateModal({
           </div>
           {preview.canPhoto && (
             <Checkbox
+              id="send-photo"
               checked={photo}
               onCheckedChange={(v) => setPhoto(v === true)}
               label={t('est.photoToo')}

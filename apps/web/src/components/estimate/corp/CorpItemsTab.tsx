@@ -282,7 +282,9 @@ export function CorpItemsTab({
             </div>
             {isOpen && (
               <div className={c.spaceBody}>
-                {s.items.length === 0 && <div className={c.empty}>{t('corp.noItems')}</div>}
+                {s.items.length === 0 && !editable && (
+                  <div className={c.empty}>{t('corp.noItems')}</div>
+                )}
                 {s.items.length > 0 && (
                   <div className={c.itemList}>
                     {s.items.map((i, at) => (
@@ -307,10 +309,10 @@ export function CorpItemsTab({
                 {editable && (
                   <button
                     type="button"
-                    className={c.dashedBtn}
+                    className={styles.itemAddBtn}
                     onClick={() => openItems(s.uid, null)}
                   >
-                    <Plus size={16} /> {t('corp.addItem')}
+                    <Plus size={20} aria-hidden /> {t('corp.addItem')}
                   </button>
                 )}
               </div>

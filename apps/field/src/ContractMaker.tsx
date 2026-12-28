@@ -184,6 +184,8 @@ function UploadSheet({
   ) => (
     <div className={s.smsRow}>
       <Checkbox
+        id={`ct-send-${label}`}
+        size="lg"
         checked={checked}
         disabled={!info || !phone}
         onCheckedChange={(v) => set(v === true)}
@@ -211,6 +213,8 @@ function UploadSheet({
         {customer && info?.canPhoto && (
           <div className={s.smsRow} style={{ paddingLeft: 30 }}>
             <Checkbox
+              id="ct-photo"
+              size="lg"
               checked={photo}
               onCheckedChange={(v) => setPhoto(v === true)}
               label={t('est.photoToo')}

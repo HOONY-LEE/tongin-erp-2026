@@ -246,11 +246,15 @@ export function OptionsTab({
     return (
       <div key={def.id}>
         <div className={[styles.optRow, off ? styles.optOff : ''].filter(Boolean).join(' ')}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+          <div className={styles.optName}>
             {extra ? (
               <span className={styles.itemName}>{label}</span>
             ) : (
               <Checkbox
+                // id가 있어야 이름을 눌러도 체크된다
+                id={`est-opt-${def.id}`}
+                size="lg"
+                className={styles.optCheck}
                 checked={o.selected}
                 onCheckedChange={(v) => check(def, v === true)}
                 label={label}

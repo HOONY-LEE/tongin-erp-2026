@@ -93,7 +93,7 @@ export default defineNs({
     },
     estimateOptionGroup: {
       LADDER: '사다리차 서비스',
-      LIVING: '생활 서비스',
+      LIVING: '리빙 서비스',
       ASSEMBLY: '분해 · 설치',
       ETC: '기타',
     },

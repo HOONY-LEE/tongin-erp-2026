@@ -422,7 +422,9 @@ export function ItemsTab({
 
             {isOpen && (
               <>
-                {count === 0 && <div className={styles.roomEmpty}>{t('est.roomEmpty')}</div>}
+                {count === 0 && !canEdit && (
+                  <div className={styles.roomEmpty}>{t('est.roomEmpty')}</div>
+                )}
                 {room.rows.map((row, at) => (
                   <ItemLine
                     key={row.uid}
@@ -442,7 +444,7 @@ export function ItemsTab({
                   <div className={styles.roomFoot}>
                     <button
                       type="button"
-                      className={[styles.roomAddBtn, styles.itemAddBtn].join(' ')}
+                      className={styles.itemAddBtn}
                       onClick={() => openItems(room.uid, null)}
                     >
                       <Plus size={18} aria-hidden /> {t('est.itemAdd')}
