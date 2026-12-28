@@ -138,6 +138,7 @@ export function ItemLine({
   memo = '',
   memoSlot,
   onMemo,
+  rowRef,
 }: {
   name: ReactNode;
   value: string;
@@ -149,12 +150,13 @@ export function ItemLine({
   /** 같은 방에 메모 단추가 있는 줄이 있으면, 없는 줄도 그만큼 비워 처리방법 줄을 맞춘다 */
   memoSlot?: boolean;
   onMemo?: (memo: string) => void;
+  rowRef?: (el: HTMLDivElement | null) => void;
 }) {
   const { t } = useTranslation();
   const [memoOpen, setMemoOpen] = useState(false);
   const zero = !Number(value);
   return (
-    <div className={styles.itemLine}>
+    <div className={styles.itemLine} ref={rowRef}>
       <div className={styles.itemLineRow}>
         <button
           type="button"

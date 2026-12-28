@@ -23,6 +23,7 @@ import c from './corp.module.css';
 import { CorpItemSheet, type CorpItemDraft } from './CorpItemSheet';
 import { SheetPager } from './SheetPager';
 import { useCorpForm } from './useCorpForm';
+import { useFlash } from '../useFlash';
 import { cbm, num, uid, type CorpData, type CorpTabProps } from './types';
 
 interface ItemF extends CorpItemDraft {
@@ -84,6 +85,7 @@ export function CorpItemsTab({
   const toast = useToast();
   const { form, setForm, dirty, reset, accept } = useCorpForm(data, derive, onDirtyChange);
   const [saving, setSaving] = useState(false);
+  const flash = useFlash();
   const [sheet, setSheet] = useState(1);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [spacePick, setSpacePick] = useState(false);
@@ -139,6 +141,7 @@ export function CorpItemsTab({
     }));
     setOpen((o) => new Set(o).add(u));
     setSpacePick(false);
+    flash.flash(u);
   };
 
   const save = async (quiet = false): Promise<boolean> => {
@@ -169,6 +172,13 @@ export function CorpItemsTab({
           ...o,
           ...form.spaces.flatMap((s, i) => (o.includes(s.uid) ? [fresh.spaces[i].uid] : [])),
         ];
+        form.spaces.forEach((s, i) => {
+          flash.follow(s.uid, fresh.spaces[i].uid);
+          s.items.forEach((item, j) => {
+            const to = fresh.spaces[i].items[j];
+            if (to) flash.follow(item.uid, to.uid);
+          });
+        });
         setItemPickFor(follow);
         setRenaming(follow);
         setOpen((o) => {
@@ -229,7 +239,7 @@ export function CorpItemsTab({
         const eng = catalog.spaces.find((x) => x.code === s.spaceCode)?.nameEng;
         const isOpen = open.has(s.uid);
         return (
-          <div key={s.uid} className={c.space}>
+          <div key={s.uid} className={c.space} ref={(el) => flash.paint(s.uid, el)}>
             <div className={c.spaceHead}>
               <button
                 type="button"
@@ -278,6 +288,7 @@ export function CorpItemsTab({
                     {s.items.map((i, at) => (
                       <ItemLine
                         key={i.uid}
+                        rowRef={(el) => flash.paint(i.uid, el)}
                         name={
                           <>
                             <small className={c.itemCat}>{i.category}</small> {i.name}
@@ -339,9 +350,11 @@ export function CorpItemsTab({
           catalog={catalog}
           rows={pickSpace.items}
           startAt={startAt}
-          onAdd={(d) =>
-            patchSpace(pickSpace.uid, (x) => ({ ...x, items: [...x.items, { ...d, uid: uid() }] }))
-          }
+          onAdd={(d) => {
+            const u = uid();
+            patchSpace(pickSpace.uid, (x) => ({ ...x, items: [...x.items, { ...d, uid: u }] }));
+            flash.hold(u);
+          }}
           onChange={(at, d) =>
             patchSpace(pickSpace.uid, (x) => ({
               ...x,
@@ -351,7 +364,10 @@ export function CorpItemsTab({
           onRemove={(at) =>
             patchSpace(pickSpace.uid, (x) => ({ ...x, items: x.items.filter((_, i) => i !== at) }))
           }
-          onClose={() => setItemPickFor([])}
+          onClose={() => {
+            flash.release();
+            setItemPickFor([]);
+          }}
         />
       )}
 
