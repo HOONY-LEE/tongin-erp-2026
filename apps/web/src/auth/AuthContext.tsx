@@ -251,7 +251,6 @@ export function AuthProvider({
       {user?.mustChangePassword && !pwLater ? (
         // 임시 비밀번호 — 자기 비밀번호로 바꾸거나 '다음에 변경하기'로 넘긴다
         <ForcePasswordChange
-          loginId={user.loginId}
           onDone={loadMe}
           onLater={() => {
             try {

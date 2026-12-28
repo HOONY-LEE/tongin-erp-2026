@@ -26,6 +26,8 @@ import {
   PhoneInput,
 } from '../../components/ui';
 import { EmployeeChip } from '../../components/ui/EmployeeChip';
+import { PasswordMeter } from '../../components/account/PasswordMeter';
+import { passwordOk } from '../../components/account/passwordRules';
 import styles from './access.module.css';
 import { formatPhone } from '../../lib/phone';
 import { DatePicker } from '../../components/ui';
@@ -677,9 +679,8 @@ function ResetPasswordModal({ account, onClose }: { account: Account; onClose: (
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [saving, setSaving] = useState(false);
-  const short = password.length > 0 && password.length < 6;
   const mismatch = confirm.length > 0 && confirm !== password;
-  const canSubmit = password.length >= 6 && confirm === password;
+  const canSubmit = passwordOk(password) && confirm === password;
 
   const save = async () => {
     setSaving(true);
@@ -730,12 +731,12 @@ function ResetPasswordModal({ account, onClose }: { account: Account; onClose: (
           label={t('acc.newPw')}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          placeholder={t('acc.min6')}
+          placeholder={t('acc.pwRule')}
           autoComplete="new-password"
           showToggle
           fullWidth
-          error={short ? t('acc.min6Err') : undefined}
         />
+        <PasswordMeter value={password} />
         <PasswordInput
           label={t('acc.newPw2')}
           value={confirm}
@@ -876,7 +877,6 @@ function AccountModal({
   const setRow = (i: number, patch: Partial<Assign>) =>
     setAssigns((prev) => prev.map((a, k) => (k === i ? { ...a, ...patch } : a)));
 
-  const pwShort = password.length > 0 && password.length < 6;
   const pwMismatch = password2.length > 0 && password !== password2;
   const hadEmployee = !!account?.employeeId;
   // 외부 업체 계정은 직원이 아니다 — 직원 정보 칸을 두지 않는다
@@ -889,7 +889,7 @@ function AccountModal({
     (!wantsProfile || (!!name.trim() && !!orgUnitId)) &&
     (!isNew ||
       (idCheck.state === 'ok' &&
-        password.length >= 6 &&
+        passwordOk(password) &&
         password === password2 &&
         assigns.length > 0)) &&
     assigns.every((a) => !!a.roleId && (a.dataScope !== 'ORG' || !!a.orgScopeId));
@@ -912,7 +912,7 @@ function AccountModal({
         });
         return;
       }
-      if (password.length < 6) {
+      if (!passwordOk(password)) {
         toast({ type: 'warning', title: t('acc.pwMin') });
         return;
       }
@@ -1077,11 +1077,10 @@ function AccountModal({
                 label={t('acc.pwLabel')}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder={t('acc.min6')}
+                placeholder={t('acc.pwRule')}
                 autoComplete="new-password"
                 showToggle
                 fullWidth
-                error={pwShort ? t('acc.min6Err') : undefined}
               />
               <PasswordInput
                 label={t('acc.pw2Label')}
@@ -1095,6 +1094,7 @@ function AccountModal({
                 hint={password2.length > 0 && !pwMismatch ? t('acc.pwMatch') : undefined}
               />
             </div>
+            <PasswordMeter value={password} />
           </div>
         )}
 

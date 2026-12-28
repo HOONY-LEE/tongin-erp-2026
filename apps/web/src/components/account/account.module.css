@@ -30,11 +30,16 @@
   font-weight: 500;
   color: var(--ark-color-text-secondary, #6e6e73);
 }
+.meterBox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 .meter {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: -2px;
+  min-height: 18px;
 }
 .bars {
   display: grid;
@@ -49,7 +54,7 @@
   transition: background 0.15s;
 }
 .meter b {
-  width: 32px;
+  min-width: 32px;
   font-size: 12.5px;
   font-weight: 600;
   text-align: right;
@@ -68,6 +73,9 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
+}
+.rules .ruleNo {
+  color: #d70015;
 }
 .rules .ruleOk {
   color: #248a3d;
