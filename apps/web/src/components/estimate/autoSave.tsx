@@ -21,6 +21,8 @@ interface Entry {
   canSave: boolean;
   /** 필수 칸이 비었어도 다른 단계로는 갈 수 있다(기업이전 기본정보) */
   soft: boolean;
+  /** 계약 금액이 바뀐다 — 저절로 저장하지 않고 단추를 눌러야 한다(결재로 올라갈 수 있어서) */
+  confirm: boolean;
   save: SaveFn;
 }
 
@@ -31,8 +33,6 @@ interface Offer {
 }
 
 interface AutoSaveValue {
-  /** false면 버튼을 눌러 저장(계약이 만들어진 뒤) */
-  enabled: boolean;
   register: (step: string, entry: { current: Entry }) => () => void;
   /** 단계 옮기기 — 옮기면서 저장하고, 저장이 안 되면 그 단계로 되돌린다 */
   move: (to: string, setTab: (step: string) => void) => void;
@@ -123,6 +123,11 @@ export function useAutoSaveHost(
           const e = entry.current;
           if (!e.dirty || e.canSave) warned.current.delete(step);
           if (!e.dirty) continue;
+          // 계약 금액 — 다른 단계로 가도 입력은 그대로 두고, 화면을 나가거나 계약서를 볼 때만 알린다
+          if (e.confirm) {
+            if (why === 'leave') failed ??= step;
+            continue;
+          }
           if (!e.canSave) {
             if (why === 'hide' || (why === 'move' && warned.current.has(step))) continue;
             warned.current.add(step);
@@ -143,6 +148,12 @@ export function useAutoSaveHost(
 
   const hasUnsaved = useCallback(
     () => [...entries.current.values()].some((e) => e.current.dirty),
+    [],
+  );
+
+  /** 단추를 눌러야 하는 금액 변경이 남아 있나 */
+  const needsConfirm = useCallback(
+    () => [...entries.current.values()].some((e) => e.current.dirty && e.current.confirm),
     [],
   );
 
@@ -239,7 +250,6 @@ export function useAutoSaveHost(
 
   const value = useMemo(
     () => ({
-      enabled,
       register,
       move,
       active,
@@ -252,12 +262,12 @@ export function useAutoSaveHost(
       down,
       checkLink,
     }),
-    [enabled, register, move, active, slot, draftKey, restored, offers, setOffer, down, checkLink],
+    [register, move, active, slot, draftKey, restored, offers, setOffer, down, checkLink],
   );
   const discard = useCallback(() => {
     discarded.current = true;
   }, []);
-  return { value, flush, hasUnsaved, discard, down, checkLink };
+  return { value, flush, hasUnsaved, needsConfirm, discard, down, checkLink };
 }
 
 export function AutoSaveProvider({

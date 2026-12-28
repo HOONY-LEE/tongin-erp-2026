@@ -76,6 +76,15 @@ const derive = (d: EstimateDetailData): OptionsForm => {
   };
 };
 
+/** 금액이 되는 것만(고른 옵션·종류·금액) — 계약 뒤 금액이 바뀌었는지 볼 때 */
+const prices = (f: ReturnType<typeof derive>) =>
+  JSON.stringify(
+    Object.entries(f.options)
+      .filter(([, o]) => o.selected)
+      .map(([id, o]) => [id, o.variant, toNum(o.amount)])
+      .sort(),
+  );
+
 /**
  * 3. 옵션선택 — 작업조건과, 상품 구성(가정이사 등)에 든 상품 + 구성 밖 추가 상품.
  * 상품·구성은 상품관리에서 관리한다(서버가 견적 상세와 함께 내려준다). 가격은 견적마다 적는다.
@@ -387,6 +396,9 @@ export function OptionsTab({
 
       <SaveBar
         step="options"
+        confirm={
+          !!data.meta.contractNo && (legacy.length > 0 || prices(form) !== prices(derive(data)))
+        }
         lockedReason={lockedReason}
         dirty={dirty}
         saving={saving}

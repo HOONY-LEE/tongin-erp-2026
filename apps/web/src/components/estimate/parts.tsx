@@ -301,6 +301,7 @@ export function SaveBar({
   hint,
   lockedReason,
   canSave = true,
+  confirm = false,
 }: {
   /** 단계 이름 — 자동 저장이 저장 못 한 단계로 되돌릴 때 쓴다 */
   step: string;
@@ -314,6 +315,8 @@ export function SaveBar({
   hint?: ReactNode;
   /** 권한은 있지만 지금은 고칠 수 없는 이유(예: 고객 서명 완료) */
   lockedReason?: string;
+  /** 계약 금액이 바뀐다 — 자동 저장(현장 앱)이어도 단추를 눌러야 반영한다 */
+  confirm?: boolean;
   /** 필수 항목이 다 채워졌는지 — false면 저장 버튼을 막는다 */
   canSave?: boolean;
 }) {
@@ -321,7 +324,7 @@ export function SaveBar({
   const host = useAutoSave();
   const auto = useAutoSaveStep(
     step,
-    { dirty, canSave, soft, save: onSave },
+    { dirty, canSave, soft, confirm, save: onSave },
     saving,
     canEdit && !lockedReason,
   );
@@ -362,10 +365,10 @@ export function SaveBar({
             <>
               <Check size={15} aria-hidden /> {t('est.autoSaved')}
             </>
-          ) : host.enabled ? (
-            t('est.autoOn')
+          ) : dirty && confirm ? (
+            t('est.moneyAsk')
           ) : (
-            dirty && t('est.unsaved')
+            t('est.autoOn')
           )}
         </span>
         {dirty && (
@@ -373,15 +376,15 @@ export function SaveBar({
             {t('est.revert')}
           </Button>
         )}
-        {/* 계약 전에는 저절로 저장돼 단추가 없다. 계약 뒤에는 저장이 곧 수정 이력·결재라 눌러서 저장한다 */}
-        {!host.enabled && (
+        {/* 저절로 저장돼 단추가 없다. 계약 뒤 금액을 바꿨을 때만 눌러서 반영한다(결재로 올라갈 수 있다) */}
+        {dirty && confirm && (
           <Button
             variant="primary"
             size="sm"
             onClick={() => void press()}
-            disabled={!dirty || !canSave || saving}
+            disabled={!canSave || saving}
           >
-            {t('est.save')}
+            {t('est.moneySave')}
           </Button>
         )}
       </>

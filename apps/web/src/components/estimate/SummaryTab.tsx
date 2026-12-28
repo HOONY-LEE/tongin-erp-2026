@@ -303,6 +303,7 @@ export function SummaryTab({ data, canEdit, onSaved, onDirtyChange, lockedReason
 
       <SaveBar
         step="summary"
+        confirm={!!data.meta.contractNo}
         lockedReason={lockedReason}
         dirty={dirty}
         saving={saving}
