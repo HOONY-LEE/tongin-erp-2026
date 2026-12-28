@@ -50,7 +50,7 @@ const SPECS: Spec[] = [
           label: '이사 운영',
           items: ['leads', 'toss', 'assign-rules', 'closures', 'territory', 'support'],
         },
-        { label: '돈', items: ['payments-confirm', 'settlements', 'billing'] },
+        { label: '입금·정산', items: ['payments-confirm', 'settlements', 'billing'] },
         {
           label: '조직·관리',
           items: ['branches', 'org-mgmt', 'accounts', 'hr', 'performance', 'assets'],
@@ -394,7 +394,7 @@ const SPECS: Spec[] = [
           label: '운영',
           items: ['dashboard', 'leads', 'calendar', 'closures', 'payments-confirm', 'support'],
         },
-        { label: '자재·정산', items: ['branches', 'materials'] },
+        { label: '자재', items: ['branches', 'materials'] },
         { label: '본사 소통', items: ['notices', 'tasks', 'business-flow', 'ai'] },
       ],
     },
