@@ -5,17 +5,17 @@ import { api, ApiError } from '../../lib/api';
 import styles from './account.module.css';
 
 /**
- * 임시 비밀번호로 들어온 사람이 처음 보는 화면 — 자기 비밀번호로 바꿔야 다른 화면이 열린다.
- * (서버도 바꾸기 전에는 /auth/* 말고는 받지 않는다)
+ * 임시 비밀번호로 들어온 사람이 처음 보는 화면 — 자기 비밀번호로 바꾸게 권한다.
+ * '다음에 변경하기'로 넘기면 그날은 묻지 않고, 다음 날 다시 묻는다(AuthContext).
  */
 export function ForcePasswordChange({
   loginId,
   onDone,
-  onLogout,
+  onLater,
 }: {
   loginId: string;
   onDone: () => Promise<void>;
-  onLogout: () => void;
+  onLater: () => void;
 }) {
   const { t } = useTranslation();
   const [cur, setCur] = useState('');
@@ -86,8 +86,8 @@ export function ForcePasswordChange({
         <Button variant="primary" type="submit" disabled={!ready || busy}>
           {busy ? t('account.pw.saving') : t('account.force.save')}
         </Button>
-        <Button variant="outline" type="button" onClick={onLogout}>
-          {t('account.force.logout')}
+        <Button variant="outline" type="button" onClick={onLater} disabled={busy}>
+          {t('account.force.later')}
         </Button>
       </form>
     </div>

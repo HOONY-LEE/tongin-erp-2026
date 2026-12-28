@@ -1050,7 +1050,7 @@ export interface AuthPrincipal {
   }[];
   /** 직책·직급(표시용 — 권한과는 별개) */
   positionName?: string | null;
-  /** 임시 비밀번호로 들어온 상태 — 자기 비밀번호로 바꾸기 전에는 다른 화면·API를 쓸 수 없다 */
+  /** 임시 비밀번호로 들어온 상태 — 화면이 비밀번호 바꾸기를 먼저 묻는다(다음으로 넘길 수 있다) */
   mustChangePassword?: boolean;
   /** 아직 자기 정보(연락처 등)를 확인하지 않은 직원 — 로그인 뒤 '내 정보 입력'을 먼저 보여 준다 */
   needsProfile?: boolean;
