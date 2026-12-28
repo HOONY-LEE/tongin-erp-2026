@@ -2789,6 +2789,12 @@ model DataAccessRequest {
   id              String    @id @default(uuid()) @db.Uuid
   requesterUserId String    @map("requester_user_id") @db.Uuid
   requester       AppUser   @relation("DataAccessRequester", fields: [requesterUserId], references: [id], onDelete: Cascade)
+  /// VIEW(1년 지난 데이터 열람) | EXPORT(내보내기)
+  kind            String    @default("VIEW")
+  /// EXPORT — 승인받는 조건(기간·범위·필터·가림 여부). 승인 뒤에는 이 조건으로만 내려받는다
+  params          Json?
+  rowCount        Int?      @map("row_count")
+  downloadedAt    DateTime? @map("downloaded_at") @db.Timestamptz(6)
   /// 요청한 화면 경로(예: /leads)
   menu            String?
   reason          String

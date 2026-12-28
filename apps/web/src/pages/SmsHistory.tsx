@@ -2,13 +2,14 @@ import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fmtDateTime } from '../lib/dateFormat';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, UserRound, XCircle } from 'lucide-react';
+import { CheckCircle2, Download, UserRound, XCircle } from 'lucide-react';
 import { Phone as PhoneCell } from 'softium-ui/table';
 import { api, ApiError } from '../lib/api';
 import { LIST_LIMIT } from '../lib/serverFilter';
 import { formatPhone } from '../lib/phone';
 import { PhonePreview } from '../components/PhonePreview';
 import {
+  Button,
   DataTable,
   FilterButton,
   filterRows,
@@ -21,6 +22,7 @@ import {
   type FilterValues,
   type Row,
 } from '../components/ui';
+import { SmsExport } from './callcenter/SmsExport';
 import styles from './callcenter.module.css';
 
 interface SmsRow {
@@ -57,6 +59,7 @@ export default function SmsHistory() {
   const [canAll, setCanAll] = useState(false);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState<SmsRow | null>(null);
+  const [exporting, setExporting] = useState(false);
   const [flt, setFlt] = useState<FilterValues>({});
   /** 검색칸 — 서버에서 찾는다(번호·제목·본문·고객명) */
   const [q, setQ] = useState('');
@@ -241,8 +244,11 @@ export default function SmsHistory() {
         rows={shown as unknown as Row[]}
         loading={loading}
         onRowClick={(r) => setOpen(r as unknown as SmsRow)}
-        exportable
-        exportFileName={t('camp.smsExport')}
+        toolbarActions={
+          <Button variant="outline" size="sm" onClick={() => setExporting(true)}>
+            <Download size={15} /> {t('table.export')}
+          </Button>
+        }
       />
       <Modal
         open={!!open}
@@ -310,6 +316,21 @@ export default function SmsHistory() {
           </div>
         )}
       </Modal>
+      <SmsExport
+        open={exporting}
+        onOpenChange={setExporting}
+        scope={scope}
+        from={range.from}
+        to={range.to}
+        filter={JSON.stringify(
+          Object.fromEntries(
+            Object.entries(flt).filter(
+              ([k, v]) => k !== 'period' && (Array.isArray(v) ? v.length : !!v),
+            ),
+          ),
+        )}
+        q={q}
+      />
     </ListPage>
   );
 }

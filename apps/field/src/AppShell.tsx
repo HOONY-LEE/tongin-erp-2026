@@ -97,6 +97,14 @@ export function AppShell({
   const [settings, setSettings] = useState(false);
   const [codeOpen, setCodeOpen] = useState(false);
   const [pendingLogin, clearPending] = usePendingLogin();
+  // 승인 요청 알림을 누르면 그 화면으로
+  useEffect(() => {
+    const onPush = (e: MessageEvent<{ type?: string; clicked?: boolean }>) => {
+      if (e.data?.type === 'approval' && e.data.clicked) navigate('/approvals');
+    };
+    navigator.serviceWorker?.addEventListener('message', onPush);
+    return () => navigator.serviceWorker?.removeEventListener('message', onPush);
+  }, [navigate]);
   /** 상세 화면이 메뉴 이름 대신 띄우는 제목(접수번호) */
   const [title, setTitle] = useState<PhoneTitle | null>(null);
   const guard = useRef<(() => Promise<boolean>) | null>(null);

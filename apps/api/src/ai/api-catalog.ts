@@ -218,6 +218,10 @@ const EXCLUDED_ROUTES = new Set([
   'drive.googleAuthUrl',
   'drive.googleDisconnect',
   'drive.emptyTrash',
+  // 문자 내역 파일(고객 정보)과 대표 승인은 사람이 화면에서만
+  'cs-sms.exportFile',
+  'cs-sms.exportApproved',
+  'data-access.decide',
 ]);
 /** GET이 아니어도 데이터를 바꾸지 않는 라우트 */
 const READ_ONLY_POSTS = new Set(['geo.geocode']);

@@ -2196,3 +2196,85 @@ textarea.intakeInput {
 .videoRow span {
   flex: 1;
 }
+
+/* 대표 승인 */
+.apprCard {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--pl-line);
+  border-radius: 18px;
+  background: var(--ark-color-bg);
+}
+.apprCard header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.apprKind {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--pl-brand-soft);
+  color: var(--pl-brand);
+  font-size: 14px;
+  font-weight: 700;
+}
+.apprCard h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+.apprCard h2 small {
+  margin-left: 8px;
+  color: var(--ark-color-text-secondary);
+  font-size: 15px;
+  font-weight: 500;
+}
+.apprCard dl {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--ark-color-bg-subtle);
+  font-size: 16px;
+}
+.apprCard dl > div {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 8px;
+}
+.apprCard dt {
+  color: var(--ark-color-text-secondary);
+  word-break: keep-all;
+}
+.apprCard dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.apprBtns {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 10px;
+}
+.apprDone {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--pl-line);
+}
+.apprDone small {
+  display: block;
+  margin-top: 2px;
+  color: var(--ark-color-text-secondary);
+  font-size: 14px;
+}
+.apprDone > :last-child {
+  flex-shrink: 0;
+  text-align: right;
+}

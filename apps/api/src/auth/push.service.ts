@@ -58,12 +58,25 @@ export class PushService {
     return { ok: true };
   }
 
-  /** 이 사람의 확인된 휴대폰 앱(지금 로그인돼 있는 것)에 보낸다. 보낼 곳이 있었는지 돌려준다 — 결과는 기다리지 않는다 */
-  async toPhones(userId: string, message: PushMessage, ttlSeconds: number): Promise<boolean> {
+  /**
+   * 이 사람의 휴대폰 앱(지금 로그인돼 있는 것)에 보낸다. 보낼 곳이 있었는지 돌려준다 — 결과는 기다리지 않는다.
+   * 로그인 확인은 문자로 확인된 휴대폰에만(기본), 업무 알림은 anyPhone으로 로그인만 돼 있으면 보낸다.
+   */
+  async toPhones(
+    userId: string,
+    message: PushMessage,
+    ttlSeconds: number,
+    { anyPhone = false } = {},
+  ): Promise<boolean> {
     if (!this.publicKey) return false;
     const subs = await this.prisma.pushSubscription.findMany({
       where: {
-        session: { userId, client: 'APP', revokedAt: null, verifiedBy: { not: null } },
+        session: {
+          userId,
+          client: 'APP',
+          revokedAt: null,
+          ...(!anyPhone && { verifiedBy: { not: null } }),
+        },
       },
       orderBy: { createdAt: 'desc' },
       take: 10,

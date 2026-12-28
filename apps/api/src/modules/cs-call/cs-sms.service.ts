@@ -1,4 +1,5 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import type { AuthPrincipal } from '@tongin/shared';
 import {
   LIST_LIMIT,
@@ -52,6 +53,14 @@ const LIST_RULES: ListFilterRules = {
   ok: { one: { yes: { ok: true }, no: { ok: false } } },
 };
 
+export interface SmsQuery {
+  scope?: 'mine' | 'all';
+  from?: string;
+  to?: string;
+  f?: string;
+  q?: string;
+}
+
 @Injectable()
 export class CsSmsService {
   constructor(
@@ -59,6 +68,10 @@ export class CsSmsService {
     private readonly sms: StubNotificationProvider,
     private readonly dataAccess: DataAccessService,
   ) {}
+
+  private canAll(p: AuthPrincipal) {
+    return p.permissions.includes('*') || p.permissions.includes('CS_CALL.ALL');
+  }
 
   private me(p: AuthPrincipal) {
     if (!p.employeeId) throw new ForbiddenException('직원 계정만 쓸 수 있습니다.');
@@ -123,13 +136,9 @@ export class CsSmsService {
    * 문자 보내기 — 허용 번호 제한(시연·SMS_LIVE)은 발송 모듈이 그대로 지킨다.
    * 결과는 성공·실패 모두 기록(고객 이력에 남는다).
    */
-  /** 보낸 문자 내역(최근 1,000건) — 보낸 사람·고객 이름을 붙여서 */
-  async history(
-    p: AuthPrincipal,
-    q: { scope?: 'mine' | 'all'; from?: string; to?: string; f?: string; q?: string },
-  ) {
-    const canAll = p.permissions.includes('*') || p.permissions.includes('CS_CALL.ALL');
-    const all = canAll && q.scope === 'all';
+  /** 화면 조건(범위·기간·필터·검색) → DB 조건. 목록과 내보내기가 같이 쓴다 */
+  async smsWhere(p: AuthPrincipal, q: SmsQuery): Promise<Prisma.CsSmsWhereInput> {
+    const all = this.canAll(p) && q.scope === 'all';
     // 보낸 사람 이름 → 직원 id
     const senderNames = parseFilter(q.f).employeeName;
     const senders = Array.isArray(senderNames)
@@ -154,33 +163,38 @@ export class CsSmsService {
           })
         ).map((c) => c.id)
       : [];
+    return {
+      AND: [
+        ...listWhere(LIST_RULES, q.f),
+        ...(senderIds ? [{ employeeId: { in: senderIds } }] : []),
+        ...(text
+          ? [
+              {
+                OR: [
+                  ...text.OR,
+                  { phone: { contains: q.q!.trim().replace(/\D/g, '') || q.q!.trim() } },
+                  ...(custHit.length ? [{ customerId: { in: custHit } }] : []),
+                ],
+              },
+            ]
+          : []),
+      ],
+      ...(!all && { employeeId: p.employeeId ?? '00000000-0000-0000-0000-000000000000' }),
+      ...((q.from || q.to) && {
+        at: {
+          ...(q.from && { gte: new Date(`${q.from}T00:00:00+09:00`) }),
+          ...(q.to && { lt: new Date(+new Date(`${q.to}T00:00:00+09:00`) + 86400_000) }),
+        },
+      }),
+    };
+  }
+
+  /** 보낸 문자 내역(최근 1,000건) — 보낸 사람·고객 이름을 붙여서 */
+  async history(p: AuthPrincipal, q: SmsQuery) {
+    const canAll = this.canAll(p);
     const rows = await this.prisma.csSms.findMany({
-      where: {
-        AND: [
-          // 1년 지난 문자는 대표 승인 뒤에(전화번호로 찾기는 그대로)
-          await this.dataAccess.where(p, q.q, 'at'),
-          ...listWhere(LIST_RULES, q.f),
-          ...(senderIds ? [{ employeeId: { in: senderIds } }] : []),
-          ...(text
-            ? [
-                {
-                  OR: [
-                    ...text.OR,
-                    { phone: { contains: q.q!.trim().replace(/\D/g, '') || q.q!.trim() } },
-                    ...(custHit.length ? [{ customerId: { in: custHit } }] : []),
-                  ],
-                },
-              ]
-            : []),
-        ],
-        ...(!all && { employeeId: p.employeeId ?? '00000000-0000-0000-0000-000000000000' }),
-        ...((q.from || q.to) && {
-          at: {
-            ...(q.from && { gte: new Date(`${q.from}T00:00:00+09:00`) }),
-            ...(q.to && { lt: new Date(+new Date(`${q.to}T00:00:00+09:00`) + 86400_000) }),
-          },
-        }),
-      },
+      // 1년 지난 문자는 대표 승인 뒤에(전화번호로 찾기는 그대로)
+      where: { AND: [await this.dataAccess.where(p, q.q, 'at'), await this.smsWhere(p, q)] },
       orderBy: { at: 'desc' },
       take: LIST_LIMIT,
     });

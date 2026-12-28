@@ -11,6 +11,7 @@ import Login from '@web/pages/Login';
 
 const PlannerLayout = lazy(() => import('./PlannerLayout'));
 const PlannerHome = lazy(() => import('./PlannerHome'));
+const PlannerApprovals = lazy(() => import('./PlannerApprovals'));
 const PlannerLeads = lazy(() => import('./PlannerLeads'));
 const PlannerLeadDetail = lazy(() => import('./PlannerLeadDetail'));
 const PlannerCalendar = lazy(() => import('./PlannerCalendar'));
@@ -79,6 +80,7 @@ function Shell() {
         <Route path="leads/new" element={page(<PlannerSiteIntake />, <PageSkeleton />)} />
         <Route path="leads/:id" element={page(<PlannerLeadDetail />, <EstimateSkeleton />)} />
         <Route path="calendar" element={page(<PlannerCalendar />)} />
+        <Route path="approvals" element={page(<PlannerApprovals />)} />
         <Route path="promo" element={page(<PlannerPromo />)} />
         <Route path="promo/docs/:key" element={page(<PromoDoc />, <PageSkeleton />)} />
         <Route path="promo/videos/:key" element={page(<PromoVideo />, <PageSkeleton />)} />

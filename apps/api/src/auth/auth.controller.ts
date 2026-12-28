@@ -11,7 +11,13 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import type { AuthPrincipal, LoginClient, LoginResponse, LoginVerifyStep } from '@tongin/shared';
+import {
+  PERM_DATA_APPROVE,
+  type AuthPrincipal,
+  type LoginClient,
+  type LoginResponse,
+  type LoginVerifyStep,
+} from '@tongin/shared';
 import { AuthService } from './auth.service';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { Public } from './decorators/public.decorator';
@@ -109,7 +115,8 @@ export class AuthController {
   @Post('push')
   @HttpCode(200)
   pushOn(@CurrentUser() user: AuthPrincipal, @Body() dto: PushSubscribeDto) {
-    if (!user.loginCode || !user.sessionId)
+    // 확인된 휴대폰, 또는 승인 요청을 받아야 하는 대표
+    if (!user.sessionId || !(user.loginCode || user.permissions.includes(PERM_DATA_APPROVE)))
       throw new BadRequestException('확인된 휴대폰에서만 알림을 켤 수 있습니다.');
     const { endpoint, p256dh, auth } = dto;
     return this.push.subscribe(user.sessionId, { endpoint, p256dh, auth });

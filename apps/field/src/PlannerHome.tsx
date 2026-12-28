@@ -7,11 +7,13 @@ import {
   ChevronRight,
   FileText,
   Megaphone,
+  ShieldCheck,
   Store,
   Truck,
 } from 'lucide-react';
 import { useAuth } from '@web/auth/AuthContext';
 import { SkeletonText } from './ui';
+import { isApprover, useApprovalCount } from './approver';
 import { HomeMenu, type HomeCard } from './HomeMenu';
 import { usePlanner } from './PlannerData';
 import { dayLabel, fullAddr, stageOf, timeLabel, todayKey, type PlannerLead } from './plannerTypes';
@@ -38,7 +40,9 @@ function AgendaRow({ lead, when }: { lead: PlannerLead; when: string }) {
 export default function PlannerHome() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { can } = useAuth();
+  const { can, user } = useAuth();
+  const approver = isApprover(user);
+  const approvals = useApprovalCount(approver);
   const { leads, loading } = usePlanner();
   const today = todayKey();
 
@@ -64,6 +68,17 @@ export default function PlannerHome() {
     desc: t(`plan.cards.${key}Desc`),
   });
   const cards: HomeCard[] = [
+    ...(approver
+      ? [
+          {
+            ...card('approvals'),
+            to: '/approvals',
+            icon: <ShieldCheck size={26} />,
+            color: '#0f9488',
+            badge: approvals,
+          },
+        ]
+      : []),
     {
       ...card('leads'),
       to: '/leads',

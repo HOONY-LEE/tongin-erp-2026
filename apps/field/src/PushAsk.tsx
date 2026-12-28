@@ -4,6 +4,7 @@ import { BellRing } from 'lucide-react';
 import { useAuth } from '@web/auth/AuthContext';
 import { api } from '@web/lib/api';
 import { askPushLater, disablePush, enablePush, pushState, shouldAskPush, syncPush } from './push';
+import { isApprover } from './approver';
 import { useToast } from './ui';
 import s from './planner.module.css';
 
@@ -31,7 +32,9 @@ export function PushAsk() {
   const enable = useEnable();
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
-  const on = !!user?.loginCode;
+  // 로그인 확인을 받는 휴대폰 + 승인 요청을 받는 대표
+  const approver = isApprover(user);
+  const on = !!user?.loginCode || approver;
   useEffect(() => {
     if (!on) return;
     syncPush();
@@ -43,11 +46,14 @@ export function PushAsk() {
   }, [on]);
   if (!on || !show) return null;
   return (
-    <section className={s.pushAsk} aria-label={t('plan.push.title')}>
+    <section
+      className={s.pushAsk}
+      aria-label={t(approver ? 'plan.push.titleAppr' : 'plan.push.title')}
+    >
       <BellRing size={22} aria-hidden />
       <div>
-        <b>{t('plan.push.title')}</b>
-        <p>{t('plan.push.ask')}</p>
+        <b>{t(approver ? 'plan.push.titleAppr' : 'plan.push.title')}</b>
+        <p>{t(approver ? 'plan.push.askAppr' : 'plan.push.ask')}</p>
       </div>
       <div className={s.pushAskBtns}>
         <button
@@ -87,7 +93,8 @@ export function PushSetting() {
   const enable = useEnable();
   const [state, setState] = useState(pushState);
   const [busy, setBusy] = useState(false);
-  if (!user?.loginCode) return null;
+  const approver = isApprover(user);
+  if (!user?.loginCode && !approver) return null;
   const canToggle = state === 'on' || state === 'off';
   const pick = async (on: boolean) => {
     if (busy || on === (state === 'on')) return;
@@ -105,7 +112,9 @@ export function PushSetting() {
   };
   return (
     <div className={s.field}>
-      <span className={s.fieldLabel}>{t('plan.push.title')}</span>
+      <span className={s.fieldLabel}>
+        {t(approver ? 'plan.push.titleAppr' : 'plan.push.title')}
+      </span>
       {canToggle ? (
         <div className={s.choice}>
           {[true, false].map((v) => (
@@ -131,7 +140,9 @@ export function PushSetting() {
               ? 'plan.push.denied'
               : state === 'unsupported'
                 ? 'plan.push.unsupported'
-                : 'plan.push.hint',
+                : approver
+                  ? 'plan.push.askAppr'
+                  : 'plan.push.hint',
         )}
       </div>
     </div>
