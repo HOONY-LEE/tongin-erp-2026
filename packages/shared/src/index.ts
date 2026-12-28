@@ -1017,6 +1017,8 @@ export interface LoginVerifyStep {
   wait?: number;
   /** 확인해 둔 휴대폰이 있는지 — 없으면 휴대폰 앱에 먼저 로그인해야 한다 */
   appReady?: boolean;
+  /** 휴대폰 앱으로 알림을 보냈는지 */
+  pushed?: boolean;
 }
 
 /** accessToken(로그인됨) 아니면 verify(인증번호 차례) */

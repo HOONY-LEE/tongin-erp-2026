@@ -7,6 +7,7 @@ import { AuthController } from './auth.controller';
 import { AuthService, TOKEN_TTL_SECONDS } from './auth.service';
 import { JWT_SECRET } from './jwt.constants';
 import { JwtStrategy } from './jwt.strategy';
+import { PushService } from './push.service';
 import { LoginVerifyService } from './login-verify.service';
 import { StubNotificationProvider } from '../notifications/notification.provider';
 import {
@@ -35,6 +36,7 @@ import { AuthSeederService } from './seeder.service';
   providers: [
     AuthService,
     LoginVerifyService,
+    PushService,
     StubNotificationProvider,
     JwtStrategy,
     AuthSeederService,

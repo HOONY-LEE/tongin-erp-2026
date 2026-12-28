@@ -10,6 +10,7 @@ import { SUPPORTED_LANGS, setLang } from '@web/i18n';
 import { FONT_SIZES, useTheme, type FontSize, type ThemeMode } from '@web/theme/ThemeProvider';
 import { setUnitPref, useUnitPref } from './unitPref';
 import { useToast } from './ui';
+import { PushSetting } from './PushAsk';
 import s from './planner.module.css';
 
 const FONT_KEY = { sm: 'fontSm', md: 'fontMd', lg: 'fontLg', xl: 'fontXl' } as const;
@@ -138,6 +139,8 @@ export function AppSettings({ onClose }: { onClose: () => void }) {
             ))}
           </div>
         </div>
+
+        <PushSetting />
 
         {user?.employeeId && (
           <div className={s.field}>

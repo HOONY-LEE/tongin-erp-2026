@@ -39,6 +39,21 @@ export class LoginResendDto {
   challengeId!: string;
 }
 
+/** 휴대폰 앱 알림 켜기(브라우저가 준 구독 정보) */
+export class PushSubscribeDto {
+  @IsString()
+  @MaxLength(1000)
+  endpoint!: string;
+
+  @IsString()
+  @MaxLength(200)
+  p256dh!: string;
+
+  @IsString()
+  @MaxLength(100)
+  auth!: string;
+}
+
 /** 내 비밀번호 바꾸기 — 새 비밀번호 규칙은 계정 만들 때와 같다(6~100자) */
 export class ChangePasswordDto {
   /** 지금 비밀번호 — 임시 비밀번호로 들어온 사람이 처음 바꿀 때만 비워도 된다(서버가 확인) */

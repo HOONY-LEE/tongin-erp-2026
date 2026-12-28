@@ -52,6 +52,7 @@ export interface LeadSearch {
 
 /** 한 번에 보내는 최대 행 수 — 넘으면 limited로 알린다(필터·검색으로 좁히게) */
 const SEARCH_LIMIT = 1000;
+const REGION_CACHE_MS = 10 * 60_000;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** 검색에 걸린 고객이 이보다 많으면(성만 친 경우 등) 고객 목록 대신 조건을 그대로 건다 */
@@ -59,6 +60,9 @@ const CUSTOMER_HIT_LIMIT = 2000;
 
 @Injectable()
 export class LeadService {
+  /** 출발지 지역 고르기 목록 — 거의 안 바뀌는데 접수 전체를 훑으므로 잠깐 기억한다(볼 수 있는 조직마다) */
+  private readonly regionCache = new Map<string, { at: number; value: Promise<string[]> }>();
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly docNo: DocNoService,
@@ -221,11 +225,7 @@ export class LeadService {
       this.prisma.lead.groupBy({ by: ['status'], where: base, _count: { _all: true } }),
       this.prisma.lead.count({ where: { AND: [...and, this.stageWhere('REJECTED')] } }),
       // 출발지 지역 고르기 목록 — 볼 수 있는 접수 전체 기준
-      this.prisma.lead.groupBy({
-        by: ['fromSido'],
-        where: { AND: ids === null ? [] : [{ orgUnitId: { in: ids } }], fromSido: { not: null } },
-        orderBy: { fromSido: 'asc' },
-      }),
+      this.regions(ids),
     ]);
     const counts: Record<string, number> = { ALL: 0, REJECTED: rejected };
     for (const g of byStatus) {
@@ -238,8 +238,25 @@ export class LeadService {
       rows: rows.slice(0, SEARCH_LIMIT).map(withLeadName),
       limited: rows.length > SEARCH_LIMIT,
       counts,
-      regions: regions.map((r) => r.fromSido as string),
+      regions,
     };
+  }
+
+  private regions(ids: string[] | null) {
+    const key = ids === null ? '*' : [...ids].sort().join();
+    const hit = this.regionCache.get(key);
+    if (hit && Date.now() - hit.at < REGION_CACHE_MS) return hit.value;
+    const value = this.prisma.lead
+      .groupBy({
+        by: ['fromSido'],
+        where: { ...(ids === null ? {} : { orgUnitId: { in: ids } }), fromSido: { not: null } },
+        orderBy: { fromSido: 'asc' },
+      })
+      .then((r) => r.map((x) => x.fromSido as string));
+    value.catch(() => this.regionCache.delete(key));
+    if (this.regionCache.size > 500) this.regionCache.clear();
+    this.regionCache.set(key, { at: Date.now(), value });
+    return value;
   }
 
   async findOne(id: string, principal?: AuthPrincipal) {

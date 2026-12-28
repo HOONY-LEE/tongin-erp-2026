@@ -18,6 +18,7 @@ import {
 } from '@tongin/shared';
 import { PrismaService } from '../prisma/prisma.service';
 import { StubNotificationProvider } from '../notifications/notification.provider';
+import { PushService } from './push.service';
 import { JWT_SECRET } from './jwt.constants';
 
 /** 로그인은 로그아웃할 때까지 유지한다 — 끊는 일은 auth_session(로그아웃·관리자·비밀번호 재설정)이 맡는다 */
@@ -103,6 +104,7 @@ export class LoginVerifyService {
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly sms: StubNotificationProvider,
+    private readonly push: PushService,
   ) {}
 
   // ── 보안 단계 ──
@@ -223,7 +225,22 @@ export class LoginVerifyService {
     const devices = await this.prisma.authDevice.count({
       where: { userId: user.id, revokedAt: null },
     });
-    return { verify: { challengeId: challenge.id, kind: 'APP', appReady: devices > 0 } };
+    // 번호는 알림에 넣지 않는다 — 잠긴 화면에서도 보이므로 앱을 열어야 볼 수 있게
+    const where = [info.client === 'DESKTOP' ? '데스크톱 앱' : null, info.label]
+      .filter(Boolean)
+      .join(' · ');
+    const pushed = await this.push
+      .toPhones(
+        user.id,
+        {
+          title: '통인 WORKS 로그인 확인',
+          body: `${where || '웹'}에서 로그인하려고 합니다. 눌러서 인증번호를 확인하세요.`,
+          tag: 'login',
+        },
+        APP_CODE_SECONDS,
+      )
+      .catch(() => false);
+    return { verify: { challengeId: challenge.id, kind: 'APP', appReady: devices > 0, pushed } };
   }
 
   /** 문자 다시 받기 */
@@ -326,7 +343,8 @@ export class LoginVerifyService {
     const [usedCode, usedChallenge] = await this.prisma.$transaction([
       this.prisma.authCode.updateMany({
         where: { id: hit.id, usedAt: null },
-        data: { usedAt: now },
+        // 어느 로그인에 썼는지 — 앱이 '로그인되었습니다'로 바꾼다
+        data: { usedAt: now, challengeId: c.id },
       }),
       this.prisma.authChallenge.updateMany({ where: live, data: { usedAt: now } }),
     ]);
@@ -353,7 +371,19 @@ export class LoginVerifyService {
       data: { usedAt: new Date() },
     });
     const c = await this.newCode(user.userId, 'APP', APP_CODE_SECONDS * 1000);
-    return { code: c.value, seconds: APP_CODE_SECONDS };
+    return { id: c.id, code: c.value, seconds: APP_CODE_SECONDS };
+  }
+
+  /** 앱이 띄운 번호 — done: 이 번호로 로그인됨, live: 아직 쓸 수 있음 */
+  async appCodeState(user: AuthPrincipal, id: string) {
+    const c = await this.prisma.authCode.findFirst({
+      where: { id, userId: user.userId, source: 'APP' },
+      select: { usedAt: true, challengeId: true, expiresAt: true },
+    });
+    return {
+      done: !!c?.usedAt && !!c.challengeId,
+      live: !!c && !c.usedAt && c.expiresAt > new Date(),
+    };
   }
 
   /** 지금 웹·데스크톱에서 번호를 기다리는 내 로그인 — 앱을 열면 번호를 바로 띄운다 */
