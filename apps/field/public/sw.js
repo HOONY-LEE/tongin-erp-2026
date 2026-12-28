@@ -2,6 +2,7 @@
  * 현장용 서비스워커.
  *
  * 목표는 "신호가 끊겨도 오늘 작업과 작업지시서를 열어볼 수 있다"까지다.
+ * 견적도 한 번 열어 본 것은 끊긴 채 다시 열 수 있다(적던 내용은 화면이 따로 보관했다가 되살린다).
  * 쓰기(작업 시작·완료)는 큐잉하지 않는다 — 완료 여부가 정산·고객 알림으로
  * 이어지므로, 실제로 서버에 반영됐는지 확실하지 않은 상태를 만들지 않는다.
  */
@@ -13,7 +14,12 @@ const DATA = 'tongin-planner-data-v1';
 const SHELL_URLS = ['/', '/index.html', '/manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(SHELL_URLS)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches
+      .open(SHELL)
+      .then((c) => c.addAll(SHELL_URLS))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener('activate', (e) => {
@@ -27,11 +33,36 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+// 견적 본문(가정이사·기업이전)과 견적 화면의 선택지
+const ESTIMATE_READ =
+  /^\/api\/(products|estimates\/corp\/catalog|estimates\/[0-9a-f-]{36}(\/corp)?)$/;
+const ESTIMATE_WRITE = /^\/api\/estimates\/[0-9a-f-]{36}\//;
+
+/** 견적을 저장했으면 받아 둔 것도 새로 — 끊긴 채 다시 열었을 때 저장 전 내용이 보이지 않게 */
+async function refreshEstimate(url, request) {
+  const base = url.pathname.split('/').slice(0, 4).join('/');
+  const cache = await caches.open(DATA);
+  const headers = new Headers({ Authorization: request.headers.get('Authorization') ?? '' });
+  await Promise.all(
+    [base, `${base}/corp`].map(async (path) => {
+      const to = new URL(path, self.location.origin).toString();
+      if (!(await cache.match(to))) return;
+      try {
+        const res = await fetch(to, { headers });
+        if (res.ok) await cache.put(to, res);
+      } catch {
+        // 못 받으면 다음에 열 때 새로 받는다
+      }
+    }),
+  );
+}
+
 // 현장 작업 조회 + 플래너 앱의 내 접수 조회 — 끊겨도 마지막으로 받은 값을 보여 준다
 const isFieldRead = (url, method) =>
   method === 'GET' &&
   (url.pathname.startsWith('/api/field/work-orders') ||
-    url.pathname.startsWith('/api/planner/leads'));
+    url.pathname.startsWith('/api/planner/leads') ||
+    ESTIMATE_READ.test(url.pathname));
 
 const isFieldList = (url) => url.pathname === '/api/field/work-orders';
 
@@ -101,6 +132,18 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // 견적 저장 — 그대로 보내고, 되면 받아 둔 견적만 새로 받는다
+  if (['PUT', 'PATCH'].includes(request.method) && ESTIMATE_WRITE.test(url.pathname)) {
+    const sent = fetch(request);
+    event.respondWith(sent);
+    event.waitUntil(
+      sent
+        .then((res) => (res.ok ? refreshEstimate(url, request) : undefined))
+        .catch(() => undefined),
+    );
+    return;
+  }
+
   // 그 외 API(쓰기 포함)는 캐시하지 않는다 — 오래된 값이나 유령 성공을 만들지 않기 위해
   if (url.pathname.startsWith('/api/')) return;
 
@@ -116,7 +159,13 @@ self.addEventListener('fetch', (event) => {
       (hit) =>
         hit ??
         fetch(request).then((res) => {
-          if (res.ok && (request.destination === 'script' || request.destination === 'style' || request.destination === 'font' || request.destination === 'image')) {
+          if (
+            res.ok &&
+            (request.destination === 'script' ||
+              request.destination === 'style' ||
+              request.destination === 'font' ||
+              request.destination === 'image')
+          ) {
             const copy = res.clone();
             caches.open(SHELL).then((c) => c.put(request, copy));
           }

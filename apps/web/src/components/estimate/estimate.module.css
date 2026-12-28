@@ -491,8 +491,43 @@
 .optRow:first-of-type {
   border-top: none;
 }
-.optOff {
+/* 고르지 않은 옵션 — 옆 칸만 흐리게. 체크칸과 이름은 늘 또렷하게 */
+.optOff > :not(.optName) {
   opacity: 0.55;
+}
+.optName {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+/* 체크칸 — 이름까지 한 덩어리로 넓게 눌린다 */
+.optCheck {
+  --ark-checkbox-size-lg: 28px;
+  flex: 1;
+  min-width: 0;
+}
+.optCheck > div {
+  align-items: center;
+}
+.optCheck button {
+  margin-top: 0;
+}
+.optCheck svg {
+  width: 20px;
+  height: 20px;
+}
+.optCheck > div > div {
+  flex: 1;
+  min-width: 0;
+}
+.optCheck label {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  font-size: calc(16px * var(--font-scale, 1));
+  cursor: pointer;
+  user-select: none;
 }
 
 /* ── 저장 바 ── */
@@ -567,6 +602,10 @@
   }
   .optRow {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  /* 고를 것이 없는 자리는 비우지 않고 당긴다 — 금액이 이름 바로 옆에 */
+  .optRow > span:empty {
+    display: none;
   }
   .steps {
     gap: 4px;
@@ -913,10 +952,25 @@
   background: var(--ark-color-bg-muted);
 }
 
+/* 물품 추가 — 이 화면에서 가장 많이 누르는 단추라 검은색으로 */
 .itemAddBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   width: 100%;
-  min-height: 48px;
-  font-size: calc(15px * var(--font-scale, 1));
+  min-height: 52px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ark-color-text);
+  color: var(--ark-color-bg);
+  font: inherit;
+  font-size: calc(16px * var(--font-scale, 1));
+  font-weight: 700;
+  cursor: pointer;
+}
+.itemAddBtn:active {
+  opacity: 0.85;
 }
 
 .roomIcon {

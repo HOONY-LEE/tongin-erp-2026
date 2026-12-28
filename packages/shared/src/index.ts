@@ -243,7 +243,7 @@ export const ESTIMATE_OPTION_GROUPS = ['LADDER', 'LIVING', 'ASSEMBLY', 'ETC'] as
 export type EstimateOptionGroup = (typeof ESTIMATE_OPTION_GROUPS)[number];
 export const ESTIMATE_OPTION_GROUP_LABEL: Record<EstimateOptionGroup, string> = {
   LADDER: '사다리차 서비스',
-  LIVING: '생활 서비스',
+  LIVING: '리빙 서비스',
   ASSEMBLY: '분해 · 설치',
   ETC: '기타',
 };

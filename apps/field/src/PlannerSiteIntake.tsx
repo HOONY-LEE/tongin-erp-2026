@@ -206,7 +206,11 @@ export default function PlannerSiteIntake() {
             placeholder={t('plan.site.requestPh')}
           />
         </label>
+      </section>
 
+      {/* 등록 — 스크롤과 상관없이 늘 아래에. 꼭 필요한 칸을 다 넣어야 눌린다 */}
+      <div className={s.intakeBar}>
+        {!valid && <span className={s.muted}>{t('plan.site.needs')}</span>}
         <button
           type="button"
           className={s.intakeSubmit}
@@ -215,8 +219,7 @@ export default function PlannerSiteIntake() {
         >
           {busy ? t('plan.site.sending') : t('plan.site.submit')}
         </button>
-        {!valid && <div className={s.muted}>{t('plan.site.needs')}</div>}
-      </section>
+      </div>
     </>
   );
 }

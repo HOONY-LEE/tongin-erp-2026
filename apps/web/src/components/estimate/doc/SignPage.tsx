@@ -101,6 +101,8 @@ export function SignPage({
         {again && (
           <>
             <Checkbox
+              id="sign-agree"
+              size="lg"
               checked={agree}
               onCheckedChange={(v) => setAgree(v === true)}
               label={t('sign.agree')}
