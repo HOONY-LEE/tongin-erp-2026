@@ -21,8 +21,6 @@ interface Entry {
   canSave: boolean;
   /** 필수 칸이 비었어도 다른 단계로는 갈 수 있다(기업이전 기본정보) */
   soft: boolean;
-  /** 계약 금액이 바뀐다 — 저절로 저장하지 않고 단추를 눌러야 한다(결재로 올라갈 수 있어서) */
-  confirm: boolean;
   save: SaveFn;
 }
 
@@ -123,11 +121,6 @@ export function useAutoSaveHost(
           const e = entry.current;
           if (!e.dirty || e.canSave) warned.current.delete(step);
           if (!e.dirty) continue;
-          // 계약 금액 — 다른 단계로 가도 입력은 그대로 두고, 화면을 나가거나 계약서를 볼 때만 알린다
-          if (e.confirm) {
-            if (why === 'leave') failed ??= step;
-            continue;
-          }
           if (!e.canSave) {
             if (why === 'hide' || (why === 'move' && warned.current.has(step))) continue;
             warned.current.add(step);
@@ -148,12 +141,6 @@ export function useAutoSaveHost(
 
   const hasUnsaved = useCallback(
     () => [...entries.current.values()].some((e) => e.current.dirty),
-    [],
-  );
-
-  /** 단추를 눌러야 하는 금액 변경이 남아 있나 */
-  const needsConfirm = useCallback(
-    () => [...entries.current.values()].some((e) => e.current.dirty && e.current.confirm),
     [],
   );
 
@@ -267,7 +254,7 @@ export function useAutoSaveHost(
   const discard = useCallback(() => {
     discarded.current = true;
   }, []);
-  return { value, flush, hasUnsaved, needsConfirm, discard, down, checkLink };
+  return { value, flush, hasUnsaved, discard, down, checkLink };
 }
 
 export function AutoSaveProvider({
@@ -280,19 +267,11 @@ export function AutoSaveProvider({
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
-/** 저장 줄이 자기 단계를 등록한다. 자동 저장이 켜져 있으면 enabled, 방금 저장됐는지는 saved */
-export function useAutoSaveStep(step: string, entry: Entry, saving: boolean, editable: boolean) {
+/** 저장 줄이 자기 단계를 등록한다(자동 저장이 켜져 있을 때만 쓰인다) */
+export function useAutoSaveStep(step: string, entry: Entry, editable: boolean) {
   const auto = useAutoSave();
   const latest = useRef(entry);
   latest.current = { ...entry, dirty: entry.dirty && editable };
   const register = auto?.register;
   useEffect(() => register?.(step, latest), [register, step]);
-
-  const [saved, setSaved] = useState(false);
-  const was = useRef(false);
-  useEffect(() => {
-    if (was.current && !saving && !entry.dirty) setSaved(true);
-    was.current = saving;
-  }, [saving, entry.dirty]);
-  return { saved: saved && !entry.dirty };
 }

@@ -202,7 +202,8 @@
 /* ── 물량 합계 ── */
 .volStrip {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.15fr);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   margin: 0;
   border-radius: 12px;
   background: var(--ark-color-bg-muted);
@@ -216,7 +217,8 @@
 .volStrip > div + div {
   border-left: 1px solid var(--ark-color-border);
 }
-.volStrip > div:last-child {
+/* 네 번째 칸 = 전체물량(합계)만 진하게 — 4단계는 이사·폐기 두 칸뿐이라 강조가 없다 */
+.volStrip > div:nth-child(4) {
   background: var(--ark-color-gray-200, var(--ark-color-bg-muted));
 }
 .volStrip dt {

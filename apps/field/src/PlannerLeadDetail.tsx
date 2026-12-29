@@ -202,7 +202,6 @@ export default function PlannerLeadDetail() {
     value: auto,
     flush,
     hasUnsaved,
-    needsConfirm,
     discard,
     down,
     checkLink,
@@ -233,7 +232,6 @@ export default function PlannerLeadDetail() {
   const saveFirst = async (then: () => void) => {
     if (autoOn && (await flush())) {
       if (down) toast({ type: 'warning', title: t('plan.offlineDoc') });
-      else if (needsConfirm()) toast({ type: 'warning', title: t('est.moneyAsk') });
       return;
     }
     then();

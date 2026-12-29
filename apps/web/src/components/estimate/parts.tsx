@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, CloudOff, MessageSquareText, Minus, Pencil } from 'lucide-react';
+import { CloudOff, MessageSquareText, Minus, Pencil } from 'lucide-react';
 import { Button, NumberPad, usesNumberPad, type NumberPadKind } from '../ui';
 import { PHONE_Q, useMediaQuery } from '../../lib/useMediaQuery';
 import { createPortal } from 'react-dom';
@@ -301,7 +301,6 @@ export function SaveBar({
   hint,
   lockedReason,
   canSave = true,
-  confirm = false,
 }: {
   /** 단계 이름 — 자동 저장이 저장 못 한 단계로 되돌릴 때 쓴다 */
   step: string;
@@ -315,19 +314,19 @@ export function SaveBar({
   hint?: ReactNode;
   /** 권한은 있지만 지금은 고칠 수 없는 이유(예: 고객 서명 완료) */
   lockedReason?: string;
-  /** 계약 금액이 바뀐다 — 자동 저장(현장 앱)이어도 단추를 눌러야 반영한다 */
-  confirm?: boolean;
   /** 필수 항목이 다 채워졌는지 — false면 저장 버튼을 막는다 */
   canSave?: boolean;
 }) {
   const { t } = useTranslation();
   const host = useAutoSave();
-  const auto = useAutoSaveStep(
-    step,
-    { dirty, canSave, soft, confirm, save: onSave },
-    saving,
-    canEdit && !lockedReason,
-  );
+  /** 서버가 저장을 받아 주지 않았다(이미 결재 중인 금액 변경 등) — 되돌릴 길을 보여 준다 */
+  const [failed, setFailed] = useState(false);
+  const save: SaveFn = async (quiet) => {
+    const ok = await onSave(quiet);
+    setFailed(!ok);
+    return ok;
+  };
+  useAutoSaveStep(step, { dirty, canSave, soft, save }, canEdit && !lockedReason);
   if (!canEdit || lockedReason) {
     return (
       <div className={styles.saveNote}>
@@ -337,10 +336,10 @@ export function SaveBar({
   }
   if (host) {
     const offer = host.offers[step];
-    const press = async () => {
-      if (!(await onSave())) void host.checkLink();
-    };
-    const row = offer ? (
+    // 저절로 저장되니 평소엔 줄을 두지 않는다(자리 아낌) — 손댈 일이 있을 때만 보인다:
+    // 받아 둔 입력 되살리기, 끊겨서 보관 중, 빈 필수 칸, 저장 실패
+    const needRow = !!offer || (dirty && (host.down || !canSave || failed));
+    const row = !needRow ? null : offer ? (
       <>
         <span className={styles.saveHint}>{t('est.draftAsk')}</span>
         <Button variant="ghost" size="sm" onClick={offer.drop}>
@@ -355,38 +354,19 @@ export function SaveBar({
         <span className={styles.saveHint} role="status">
           {saving ? (
             t('est.saving')
-          ) : dirty && host.down ? (
+          ) : host.down ? (
             <>
               <CloudOff size={15} aria-hidden /> {t('est.draftKept')}
             </>
-          ) : dirty && !canSave ? (
+          ) : !canSave ? (
             t('est.autoNeed')
-          ) : !dirty && auto.saved ? (
-            <>
-              <Check size={15} aria-hidden /> {t('est.autoSaved')}
-            </>
-          ) : dirty && confirm ? (
-            t('est.moneyAsk')
           ) : (
-            t('est.autoOn')
+            t('est.saveFailed')
           )}
         </span>
-        {dirty && (
-          <Button variant="ghost" size="sm" onClick={onReset} disabled={saving}>
-            {t('est.revert')}
-          </Button>
-        )}
-        {/* 저절로 저장돼 단추가 없다. 계약 뒤 금액을 바꿨을 때만 눌러서 반영한다(결재로 올라갈 수 있다) */}
-        {dirty && confirm && (
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => void press()}
-            disabled={!canSave || saving}
-          >
-            {t('est.moneySave')}
-          </Button>
-        )}
+        <Button variant="ghost" size="sm" onClick={onReset} disabled={saving}>
+          {t('est.revert')}
+        </Button>
       </>
     );
     return (
@@ -396,7 +376,8 @@ export function SaveBar({
             <span className={styles.saveHint}>{hint}</span>
           </div>
         )}
-        {host.active === step &&
+        {row &&
+          host.active === step &&
           host.slot &&
           createPortal(<div className={styles.saveTop}>{row}</div>, host.slot)}
       </>
