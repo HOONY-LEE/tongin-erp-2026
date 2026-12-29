@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useMemo, useState, type ReactNode } from 'react';
 import { priceRequested } from './priceRequest';
-import { summarizeVolume } from '@tongin/shared';
+import { nextVatAmount, summarizeVolume } from '@tongin/shared';
 import { api, ApiError } from '../../lib/api';
 import { Button, SegmentedControl, useToast } from '../ui';
 import { SaveBar, UnitField, VolumeStrip } from './parts';
@@ -14,7 +14,6 @@ import { VOLUME_UNIT_LABEL } from '../../i18n/codes';
 interface AmountForm {
   moveAmount: string;
   vatMode: string;
-  vatAmount: string;
   depositAmount: string;
   balanceAmount: string;
 }
@@ -22,7 +21,6 @@ const num = (v: string | number | null) => (v == null || !Number(v) ? '' : Strin
 const derive = (d: EstimateDetailData): AmountForm => ({
   moveAmount: num(d.moveAmount),
   vatMode: d.vatMode,
-  vatAmount: num(d.vatAmount),
   depositAmount: num(d.depositAmount),
   balanceAmount: num(d.balanceAmount),
 });
@@ -75,7 +73,17 @@ export function SummaryTab({ data, canEdit, onSaved, onDirtyChange, lockedReason
   const suggested = Math.round(basis * unitPrice);
   const optionTotal = data.addons.reduce((s, a) => s + Number(a.amount || 0), 0);
   const included = form.vatMode === 'INCLUDED';
-  const total = toNum(form.moveAmount) + optionTotal + (included ? toNum(form.vatAmount) : 0);
+  // 부가세 '포함'이면 공급가의 10%가 총비용에 저절로 들어간다(서버와 같은 규칙)
+  const supply = toNum(form.moveAmount) + optionTotal;
+  const vat = nextVatAmount(
+    {
+      mode: data.vatMode,
+      vat: data.vatAmount == null ? null : Number(data.vatAmount),
+      supply: Number(data.baseAmount ?? 0),
+    },
+    { mode: form.vatMode, supply },
+  );
+  const total = supply + (vat ?? 0);
   const deposit = toNum(form.depositAmount);
   const balanceGap =
     form.depositAmount !== '' && form.balanceAmount !== ''
@@ -94,7 +102,6 @@ export function SummaryTab({ data, canEdit, onSaved, onDirtyChange, lockedReason
         body: JSON.stringify({
           moveAmount: n(form.moveAmount),
           vatMode: form.vatMode,
-          vatAmount: included ? n(form.vatAmount) : undefined,
           depositAmount: n(form.depositAmount),
           balanceAmount: n(form.balanceAmount),
         }),
@@ -126,13 +133,7 @@ export function SummaryTab({ data, canEdit, onSaved, onDirtyChange, lockedReason
         <VolumeStrip
           cells={[
             { label: t('est.vol.moving'), value: volume.moving, unit: itemText },
-            { label: t('est.vol.transit'), value: volume.transit, unit: itemText },
             { label: t('est.vol.discard'), value: volume.discard, unit: itemText },
-            {
-              label: isTon ? t('est.tonTotal') : t('est.vol.total'),
-              value: isTon ? tonTotal : volume.total,
-              unit: unitText,
-            },
           ]}
         />
       </div>
@@ -208,37 +209,16 @@ export function SummaryTab({ data, canEdit, onSaved, onDirtyChange, lockedReason
           </div>
           <div className={styles.field}>
             <span className={styles.fieldLabel}>{t('est.vat')}</span>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <SegmentedControl
-                value={form.vatMode}
-                onChange={(v) =>
-                  setForm((f) => ({
-                    ...f,
-                    vatMode: v,
-                    vatAmount: v === 'EXCLUDED' ? '' : f.vatAmount,
-                  }))
-                }
-                options={[
-                  { value: 'EXCLUDED', label: t('est.vatEx') },
-                  { value: 'INCLUDED', label: t('est.vatIn') },
-                ]}
-                size="sm"
-                disabled={!canEdit}
-              />
-              {included && (
-                <div style={{ flex: 1 }}>
-                  <UnitField
-                    value={form.vatAmount}
-                    unit="원"
-                    ariaLabel={t('est.vatAmount')}
-                    disabled={!canEdit}
-                    placeholder={String(Math.round((toNum(form.moveAmount) + optionTotal) * 0.1))}
-                    onChange={(v) => set('vatAmount', v)}
-                  />
-                </div>
-              )}
-            </div>
-            {included && !form.vatAmount && <span className={styles.sub}>{t('est.vatHint')}</span>}
+            <SegmentedControl
+              value={form.vatMode}
+              onChange={(v) => set('vatMode', v)}
+              options={[
+                { value: 'EXCLUDED', label: t('est.vatEx') },
+                { value: 'INCLUDED', label: t('est.vatIn') },
+              ]}
+              size="sm"
+              disabled={!canEdit}
+            />
           </div>
         </div>
 
@@ -303,7 +283,6 @@ export function SummaryTab({ data, canEdit, onSaved, onDirtyChange, lockedReason
 
       <SaveBar
         step="summary"
-        confirm={!!data.meta.contractNo}
         lockedReason={lockedReason}
         dirty={dirty}
         saving={saving}

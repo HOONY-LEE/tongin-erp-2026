@@ -195,6 +195,19 @@ export function summarizeVolume(
   };
 }
 
+/**
+ * 부가세 — '포함'이면 공급가(이사비용 + 옵션)의 10%를 총비용에 더한다. 불포함이면 null.
+ * 공급가도 구분도 그대로면 저장된 값을 둔다(금액을 건드리지 않은 저장이 옛 계약 금액을 바꾸지 않게).
+ */
+export function nextVatAmount(
+  cur: { mode: string; vat: number | null; supply: number },
+  next: { mode: string; supply: number },
+): number | null {
+  if (next.mode !== 'INCLUDED') return null;
+  if (cur.mode === 'INCLUDED' && cur.supply === next.supply) return cur.vat;
+  return Math.round(next.supply * 0.1);
+}
+
 /** 견적 물품정보에 내려주는 이사물량 카탈로그(방 틀·물품 사전·처리방법) */
 export interface MoveItemDef {
   id: string;

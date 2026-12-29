@@ -9,6 +9,7 @@ import {
 import { Prisma } from '@prisma/client';
 import {
   CLOSED_LEAD_STATUS,
+  nextVatAmount,
   optionLabel,
   PERMISSION_WILDCARD,
   summarizeVolume,
@@ -1031,10 +1032,10 @@ export class EstimateService implements OnModuleInit {
         ._sum.amount ?? 0,
     );
     const vatMode = dto.vatMode ?? cur.vatMode;
-    const total =
-      Number(dto.moveAmount ?? cur.moveAmount ?? 0) +
-      addonTotal +
-      (vatMode === 'INCLUDED' ? Number(dto.vatAmount ?? cur.vatAmount ?? 0) : 0);
+    const supply = Number(dto.moveAmount ?? cur.moveAmount ?? 0) + addonTotal;
+    // 부가세는 '포함'이면 공급가의 10%로 저절로 정한다. 금액을 직접 준 경우(종이 계약서)만 그 값
+    const vat = this.vatOf(cur, { mode: vatMode, supply }, dto.vatAmount);
+    const total = supply + (vat ?? 0);
     const deposit =
       dto.depositAmount ?? (cur.depositAmount == null ? null : Number(cur.depositAmount));
     if (deposit != null && deposit > total) {
@@ -1047,13 +1048,33 @@ export class EstimateService implements OnModuleInit {
       data: {
         moveAmount: dto.moveAmount,
         vatMode: dto.vatMode,
-        // 불포함으로 되돌리면 남아 있던 부가세 금액이 총액에 섞이지 않도록 지운다
-        vatAmount: dto.vatMode === 'EXCLUDED' ? null : dto.vatAmount,
+        // 불포함으로 되돌리면 남아 있던 부가세 금액이 총액에 섞이지 않도록 지운다(null)
+        vatAmount: vat,
         depositAmount: dto.depositAmount,
         balanceAmount: dto.balanceAmount,
       },
     });
-    return this.recomputeAmounts(estimateId);
+    return this.recomputeAmounts(estimateId, true);
+  }
+
+  private vatOf(
+    cur: {
+      vatMode: string;
+      vatAmount: Prisma.Decimal | null;
+      baseAmount: Prisma.Decimal | null;
+    },
+    next: { mode: string; supply: number },
+    given?: number,
+  ): number | null {
+    if (next.mode === 'INCLUDED' && given !== undefined) return given;
+    return nextVatAmount(
+      {
+        mode: cur.vatMode,
+        vat: cur.vatAmount == null ? null : Number(cur.vatAmount),
+        supply: Number(cur.baseAmount ?? 0),
+      },
+      next,
+    );
   }
 
   // ── 견적 탭 저장(공개) — 계약이 있으면 수정 권한·금액 승인·수정 이력을 거친다 ──
@@ -1187,6 +1208,7 @@ export class EstimateService implements OnModuleInit {
         moveAmount: true,
         vatMode: true,
         vatAmount: true,
+        baseAmount: true,
         depositAmount: true,
         balanceAmount: true,
         addons: { select: { name: true, variant: true, amount: true } },
@@ -1198,7 +1220,6 @@ export class EstimateService implements OnModuleInit {
     const num = (v: Prisma.Decimal | null) => (v == null ? null : Number(v));
     let move = num(cur.moveAmount);
     let vatMode = cur.vatMode;
-    let vat = num(cur.vatAmount);
     let deposit = num(cur.depositAmount);
     let balance = num(cur.balanceAmount);
     let addons = cur.addons.map((a) => ({
@@ -1209,7 +1230,6 @@ export class EstimateService implements OnModuleInit {
       const d = op.body as UpdateAmountsDto;
       if (d.moveAmount !== undefined) move = d.moveAmount;
       if (d.vatMode !== undefined) vatMode = d.vatMode;
-      vat = vatMode === 'EXCLUDED' ? null : d.vatAmount !== undefined ? d.vatAmount : vat;
       if (d.depositAmount !== undefined) deposit = d.depositAmount;
       if (d.balanceAmount !== undefined) balance = d.balanceAmount;
     } else {
@@ -1224,10 +1244,13 @@ export class EstimateService implements OnModuleInit {
         amount: Number(o.amount ?? 0),
       }));
     }
-    const total =
-      (move ?? 0) +
-      addons.reduce((t, a) => t + a.amount, 0) +
-      (vatMode === 'INCLUDED' ? (vat ?? 0) : 0);
+    const supply = (move ?? 0) + addons.reduce((t, a) => t + a.amount, 0);
+    const vat = this.vatOf(
+      cur,
+      { mode: vatMode, supply },
+      op.op === 'amounts' ? (op.body as UpdateAmountsDto).vatAmount : undefined,
+    );
+    const total = supply + (vat ?? 0);
     const out: Record<string, string> = {};
     for (const [k, v] of Object.entries(before)) if (!k.startsWith('옵션 · ')) out[k] = v;
     for (const a of addons) out[a.label] = won(a.amount);
@@ -1403,10 +1426,10 @@ export class EstimateService implements OnModuleInit {
    * 총액 재계산 = 이사비용 + 옵션합계 (+ 부가세는 '포함' 표기일 때만 더한다).
    * 부가세 불포함은 "총액에 세금이 안 들어간다"는 뜻이라 총액을 건드리지 않는다.
    */
-  private async recomputeAmounts(estimateId: string) {
+  private async recomputeAmounts(estimateId: string, keepVat = false) {
     const estimate = await this.prisma.estimate.findUnique({
       where: { id: estimateId },
-      select: { moveAmount: true, vatMode: true, vatAmount: true },
+      select: { moveAmount: true, vatMode: true, vatAmount: true, baseAmount: true },
     });
     if (!estimate) return null;
     const agg = await this.prisma.estimateAddon.aggregate({
@@ -1415,12 +1438,19 @@ export class EstimateService implements OnModuleInit {
     });
     const addonTotal = Number(agg._sum.amount ?? 0);
     const move = Number(estimate.moveAmount ?? 0);
-    const vat = estimate.vatMode === 'INCLUDED' ? Number(estimate.vatAmount ?? 0) : 0;
+    const supply = move + addonTotal;
+    // 옵션이 바뀌면 부가세도 따라 바뀐다. 금액 저장은 부가세를 이미 정했으니 그대로 둔다(keepVat)
+    const vat = keepVat
+      ? estimate.vatAmount == null
+        ? null
+        : Number(estimate.vatAmount)
+      : this.vatOf(estimate, { mode: estimate.vatMode, supply });
     return this.prisma.estimate.update({
       where: { id: estimateId },
       data: {
-        baseAmount: move + addonTotal,
-        totalAmount: move + addonTotal + vat,
+        vatAmount: vat,
+        baseAmount: supply,
+        totalAmount: supply + (vat ?? 0),
       },
     });
   }

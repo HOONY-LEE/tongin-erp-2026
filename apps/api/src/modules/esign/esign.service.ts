@@ -246,8 +246,8 @@ export class EsignService {
       throw new BadRequestException('계약금이 총 금액보다 큽니다');
 
     const b2b = e.product.estimateForm === 'B2B';
-    const vat =
-      e.vatMode === 'INCLUDED' ? Number(e.vatAmount ?? 0) || Math.round(dto.totalAmount / 11) : 0;
+    // 종이에 적힌 총액이 부가세를 품고 있다 — 공급가:부가세 = 10:1로 나눈다
+    const vat = e.vatMode === 'INCLUDED' ? Math.round(dto.totalAmount / 11) : 0;
     const move = round2(dto.totalAmount - e.addons.reduce((n, a) => n + Number(a.amount), 0) - vat);
     // 기업이전 금액은 산출내역서에서 나온다 — 종이에 적힌 금액과 다르면 산출내역서를 먼저 맞춘다
     if (b2b && Number(e.totalAmount ?? 0) !== dto.totalAmount)
