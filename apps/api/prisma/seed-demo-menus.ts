@@ -248,13 +248,16 @@ const SPECS: Spec[] = [
   },
   {
     name: '가맹팀',
-    description: '가맹점 관리·점검 기록·자재 발주·지점 정산·담당 영역',
+    description: '가맹점 관리·점검 기록·자재 발주·지점 정산·청구·담당 영역',
     priority: 50,
     orgs: ['가맹'],
     layout: {
       groups: [
         { label: '홈', items: ['dashboard', 'notices', 'tasks', 'ai'] },
-        { label: '가맹', items: ['branches', 'territory', 'closures', 'materials', 'settlements'] },
+        {
+          label: '가맹',
+          items: ['branches', 'territory', 'closures', 'materials', 'settlements', 'billing'],
+        },
         {
           label: '현장·고객',
           items: ['leads', 'support', 'calendar', 'campaigns', 'partner-mgmt'],
