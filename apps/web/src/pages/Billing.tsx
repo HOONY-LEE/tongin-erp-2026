@@ -415,12 +415,12 @@ export default function Billing() {
           actions={
             d ? (
               <>
-                {d.status === 'DRAFT' && (
+                {can('BILLING.UPDATE') && d.status === 'DRAFT' && (
                   <Button variant="primary" size="sm" onClick={() => issueInvoice(d.id)}>
                     {t('billing.issue')}
                   </Button>
                 )}
-                {(d.status === 'ISSUED' || d.status === 'COLLECTED') && (
+                {can('BILLING.UPDATE') && (d.status === 'ISSUED' || d.status === 'COLLECTED') && (
                   <Button variant="primary" size="sm" onClick={() => setReceiptInv(d)}>
                     {t('billing.addReceipt')}
                   </Button>
@@ -524,9 +524,11 @@ export default function Billing() {
         title={t('billing.invoices')}
         count={shownInvoices.length}
         actions={
-          <Button variant="primary" size="sm" onClick={() => setInvOpen(true)}>
-            + {t('billing.newInvoice')}
-          </Button>
+          can('BILLING.CREATE') ? (
+            <Button variant="primary" size="sm" onClick={() => setInvOpen(true)}>
+              + {t('billing.newInvoice')}
+            </Button>
+          ) : undefined
         }
         plain
       >
