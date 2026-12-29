@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, ChevronUp, Plus, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Plus, UserRound, X } from 'lucide-react';
 import { Button, Input, Switch, useToast } from '@sunghoon_lee/akron-ui';
 import { Select } from '../components/ui/Select';
 import {
@@ -25,6 +25,7 @@ import {
   SegmentedControl,
   TimePicker,
 } from '../components/ui';
+import { AddressField } from '../components/ui/AddressField';
 import { api, ApiError } from '../lib/api';
 import styles from './assignRules.module.css';
 
@@ -33,6 +34,8 @@ interface Loaded {
   counts: { hqPlanners: number; hqBranches: number; areaPlanners: number; areaBranches: number };
   updatedAt: string | null;
   updatedByName: string | null;
+  /** 자동 시간이 아닐 때 접수를 먼저 받아 직접 넘기는 사람(토스 권한) */
+  handlers: { name: string; position: string | null }[];
 }
 interface Candidate {
   source: AssignSource;
@@ -53,25 +56,6 @@ interface Plan {
 
 type TargetKey = 'capital' | 'local';
 const TARGETS: TargetKey[] = ['capital', 'local'];
-const SIDO = [
-  '서울',
-  '경기',
-  '인천',
-  '부산',
-  '대구',
-  '광주',
-  '대전',
-  '울산',
-  '세종',
-  '강원',
-  '충북',
-  '충남',
-  '전북',
-  '전남',
-  '경북',
-  '경남',
-  '제주',
-];
 const kstToday = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
 const kstNow = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(11, 16);
 
@@ -170,9 +154,8 @@ export default function AssignRules() {
   const [saving, setSaving] = useState(false);
   const [now, setNow] = useState(() => new Date());
   // 시험해 보기
-  const [tSido, setTSido] = useState('서울');
-  const [tGu, setTGu] = useState('');
-  const [tDong, setTDong] = useState('');
+  // 시험용 출발지 — 접수 화면과 같은 카카오 주소 검색(상세주소는 안 받는다)
+  const [tFrom, setTFrom] = useState<Record<string, string>>({});
   const [tMove, setTMove] = useState('');
   const [tDate, setTDate] = useState(kstToday);
   const [tTime, setTTime] = useState(kstNow);
@@ -236,9 +219,12 @@ export default function AssignRules() {
         await api<Plan>('/assign-rules/preview', {
           method: 'POST',
           body: JSON.stringify({
-            sido: tSido,
-            sigungu: tGu || undefined,
-            dong: tDong || undefined,
+            sido: tFrom.fromSido,
+            sigungu: tFrom.fromSigungu || undefined,
+            dong: tFrom.fromDong || undefined,
+            addr: tFrom.fromAddr || undefined,
+            lat: tFrom.fromLat ? Number(tFrom.fromLat) : undefined,
+            lng: tFrom.fromLng ? Number(tFrom.fromLng) : undefined,
             moveDate: tMove || undefined,
             at: `${tDate}T${tTime || '00:00'}:00+09:00`,
             rule,
@@ -252,6 +238,12 @@ export default function AssignRules() {
     }
   };
 
+  /** '김○○ 본부장, 박○○ 과장' — 사람이 넘기는 시간에 접수를 먼저 받는 분 */
+  const handlers = loaded.handlers
+    .map((h) => [h.name, h.position].filter(Boolean).join(' '))
+    .join(', ');
+  const handlerLine = handlers ? t('arule.handler', { v0: handlers }) : t('arule.handlerNone');
+
   const slotEditor = (k: TargetKey, d: AssignDayKey) => {
     const slots = rule[k].auto[d];
     const allDay = slots.length === 1 && slots[0].from === '00:00' && slots[0].to === '24:00';
@@ -259,7 +251,12 @@ export default function AssignRules() {
       <div key={d} className={styles.day}>
         <b className={styles.dayName}>{t(`arule.day.${d}`)}</b>
         <div className={styles.slots}>
-          {!slots.length && <span className={styles.muted}>{t('arule.manualAllDay')}</span>}
+          {!slots.length && (
+            <span className={styles.manual}>
+              {t('arule.manualAllDay')}
+              {handlers && <b>→ {handlers}</b>}
+            </span>
+          )}
           {allDay ? (
             <span className={styles.slot}>
               <span className={styles.allDay}>{t('arule.allDay')}</span>
@@ -365,6 +362,9 @@ export default function AssignRules() {
         <p className={styles.hint}>{t(`arule.targetHint.${k}`)}</p>
         <h4 className={styles.sub}>{t('arule.autoTitle')}</h4>
         <p className={styles.hint}>{t('arule.autoHint')}</p>
+        <p className={handlers ? styles.handler : styles.warn}>
+          <UserRound size={15} /> {handlerLine}
+        </p>
         <div className={styles.days}>{ASSIGN_DAYS.map((d) => slotEditor(k, d))}</div>
 
         <h4 className={styles.sub}>{t('arule.orderTitle')}</h4>
@@ -426,270 +426,294 @@ export default function AssignRules() {
         }
       />
 
-      <PageCard title={t('arule.periodTitle')}>
-        <div className={styles.stack}>
-          <p className={styles.hint}>{t('arule.periodHint')}</p>
-          {rule.periods.length === 0 && <p className={styles.hint}>{t('arule.periodEmpty')}</p>}
-          {rule.periods.map((p, i) => {
-            const set = (patch: Partial<AssignPeriod>) =>
-              setRule((r) => ({
-                ...r,
-                periods: r.periods.map((x, j) => (j === i ? { ...x, ...patch } : x)),
-              }));
-            const past = p.to <= new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 16);
-            return (
-              <div key={i} className={`${styles.periodRow} ${past ? styles.periodPast : ''}`}>
-                <DatePicker
-                  value={p.from.slice(0, 10)}
-                  onChange={(v) => v && set({ from: `${v}T${p.from.slice(11)}` })}
-                />
-                <TimePicker
-                  size="sm"
-                  value={p.from.slice(11)}
-                  onChange={(v) => v && set({ from: `${p.from.slice(0, 10)}T${v}` })}
-                />
-                <span>~</span>
-                <DatePicker
-                  value={p.to.slice(0, 10)}
-                  onChange={(v) => v && set({ to: `${v}T${p.to.slice(11)}` })}
-                />
-                <TimePicker
-                  size="sm"
-                  value={p.to.slice(11)}
-                  onChange={(v) => v && set({ to: `${p.to.slice(0, 10)}T${v}` })}
-                />
-                <Select
-                  value={p.target}
-                  onValueChange={(v) => set({ target: v as AssignPeriod['target'] })}
-                  options={(['all', 'capital', 'local'] as const).map((x) => ({
-                    value: x,
-                    label: t(`arule.periodTarget.${x}`),
-                  }))}
-                />
-                <SegmentedControl
-                  value={p.mode}
-                  onChange={(v) => set({ mode: v as AssignPeriod['mode'] })}
-                  options={[
-                    { value: 'AUTO', label: t('arule.periodAuto') },
-                    { value: 'MANUAL', label: t('arule.periodManual') },
-                  ]}
-                />
-                <Input
-                  value={p.memo ?? ''}
-                  placeholder={t('arule.periodMemo')}
-                  className={styles.periodMemo}
-                  onChange={(e) => set({ memo: e.target.value })}
-                />
-                {past && <span className={styles.hint}>{t('arule.periodEnded')}</span>}
-                <button
-                  type="button"
-                  className={styles.iconBtn}
-                  aria-label={t('arule.remove')}
-                  onClick={() =>
-                    setRule((r) => ({ ...r, periods: r.periods.filter((_, j) => j !== i) }))
-                  }
-                >
-                  <X size={14} />
-                </button>
-              </div>
-            );
-          })}
-          <span className={styles.inline}>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={rule.periods.length >= 100}
-              onClick={() =>
-                setRule((r) => ({
-                  ...r,
-                  periods: [
-                    ...r.periods,
-                    {
-                      from: `${kstDate()}T18:00`,
-                      to: `${kstDate(1)}T00:00`,
-                      mode: 'AUTO',
-                      target: 'all',
-                      memo: '',
-                    },
-                  ],
-                }))
-              }
-            >
-              <Plus size={14} /> {t('arule.periodAdd')}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={rule.periods.length >= 100}
-              onClick={() =>
-                setRule((r) => ({
-                  ...r,
-                  periods: [...r.periods, { ...weekendPeriod(), memo: t('arule.weekendMemo') }],
-                }))
-              }
-            >
-              <Plus size={14} /> {t('arule.periodWeekend')}
-            </Button>
-          </span>
-        </div>
-      </PageCard>
-
-      {TARGETS.map(targetCard)}
-
-      <PageCard title={t('arule.commonTitle')}>
-        <div className={styles.stack}>
-          <Switch
-            size="sm"
-            checked={rule.skipLeave}
-            onCheckedChange={(v: boolean) => setRule((r) => ({ ...r, skipLeave: v }))}
-            label={t('arule.skipLeave')}
-          />
-          <p className={styles.hint}>{t('arule.fixedRules')}</p>
-        </div>
-      </PageCard>
-
-      <PageCard title={t('arule.consultTitle')}>
-        <div className={styles.stack}>
-          <p className={styles.hint}>{t('arule.consultHint')}</p>
-          <OrderList<TossTab>
-            items={rule.consultTabs}
-            label={(k) => t(`arule.tab.${k}`)}
-            onChange={(consultTabs) => setRule((r) => ({ ...r, consultTabs }))}
-          />
-          <Switch
-            size="sm"
-            checked={rule.rejectHours != null}
-            onCheckedChange={(v: boolean) => setRule((r) => ({ ...r, rejectHours: v ? 24 : null }))}
-            label={t('arule.rejectLimit')}
-          />
-          {rule.rejectHours != null && (
-            <span className={styles.inline}>
-              {t('arule.rejectHours')}
-              <Input
-                type="number"
-                min={1}
-                max={720}
-                value={String(rule.rejectHours)}
-                className={styles.num}
-                onChange={(e) =>
+      <div className={styles.split}>
+        <div className={styles.main}>
+          <PageCard title={t('arule.periodTitle')}>
+            <div className={styles.stack}>
+              <p className={styles.hint}>{t('arule.periodHint')}</p>
+              {rule.periods.length === 0 && <p className={styles.hint}>{t('arule.periodEmpty')}</p>}
+              {rule.periods.map((p, i) => {
+                const set = (patch: Partial<AssignPeriod>) =>
                   setRule((r) => ({
                     ...r,
-                    rejectHours: Math.max(
-                      1,
-                      Math.min(720, Math.round(Number(e.target.value) || 1)),
-                    ),
-                  }))
-                }
-              />
-              {t('arule.rejectHoursUnit')}
-            </span>
-          )}
-        </div>
-      </PageCard>
-
-      <PageCard title={t('arule.estimateTitle')}>
-        <div className={styles.stack}>
-          <p className={styles.hint}>{t('arule.estimateHint')}</p>
-          <OrderList<Exclude<TossTab, 'planner'>>
-            items={rule.estimateTabs}
-            label={(k) => t(`arule.tab.${k}`)}
-            onChange={(estimateTabs) => setRule((r) => ({ ...r, estimateTabs }))}
-          />
-          <Switch
-            size="sm"
-            checked={rule.estimateNeedsDeposit}
-            onCheckedChange={(v: boolean) => setRule((r) => ({ ...r, estimateNeedsDeposit: v }))}
-            label={t('arule.needDeposit')}
-          />
-        </div>
-      </PageCard>
-
-      <PageCard title={t('arule.testTitle')}>
-        <p className={styles.hint}>{t('arule.testHint')}</p>
-        <div className={styles.testRow}>
-          <label className={styles.field}>
-            <span>{t('arule.sido')}</span>
-            <Select
-              size="sm"
-              value={tSido}
-              onValueChange={(v) => v && setTSido(v)}
-              options={SIDO.map((s) => ({ value: s, label: s }))}
-            />
-          </label>
-          <label className={styles.field}>
-            <span>{t('arule.sigungu')}</span>
-            <Input value={tGu} placeholder="강남구" onChange={(e) => setTGu(e.target.value)} />
-          </label>
-          <label className={styles.field}>
-            <span>{t('arule.dong')}</span>
-            <Input value={tDong} placeholder="역삼동" onChange={(e) => setTDong(e.target.value)} />
-          </label>
-          <label className={styles.field}>
-            <span>{t('arule.moveDate')}</span>
-            <DatePicker value={tMove} onChange={setTMove} />
-          </label>
-          <label className={styles.field}>
-            <span>{t('arule.at')}</span>
-            <span className={styles.inline}>
-              <DatePicker value={tDate} onChange={(v) => v && setTDate(v)} />
-              <span className={styles.time}>
-                <TimePicker size="sm" value={tTime} onChange={(v) => v && setTTime(v)} />
-              </span>
-            </span>
-          </label>
-          <Button size="sm" variant="primary" loading={testing} onClick={test}>
-            {t('arule.run')}
-          </Button>
-        </div>
-        {plan && (
-          <div className={styles.result}>
-            {!plan.target ? (
-              <p className={styles.warn}>{t('arule.noOrigin')}</p>
-            ) : (
-              <>
-                <p className={styles.resultHead}>
-                  <b>{t(`arule.target.${plan.target}`)}</b> · {t(`arule.day.${plan.day}`)}
-                  {' — '}
-                  {plan.chosen == null
-                    ? t('arule.resNone')
-                    : plan.auto
-                      ? t('arule.resChosen', { v0: plan.candidates[plan.chosen].name })
-                      : t('arule.resChosenManual', { v0: plan.candidates[plan.chosen].name })}
-                </p>
-                {!plan.auto && (
-                  <p className={styles.warn}>{t('arule.resManual', { v0: `${tDate} ${tTime}` })}</p>
-                )}
-                <ol className={styles.cands}>
-                  {plan.candidates.map((c, i) => (
-                    <li
-                      key={`${c.source}:${c.id}`}
-                      className={
-                        i === plan.chosen ? styles.candPicked : c.skip ? styles.candSkip : undefined
+                    periods: r.periods.map((x, j) => (j === i ? { ...x, ...patch } : x)),
+                  }));
+                const past = p.to <= new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 16);
+                return (
+                  <div key={i} className={`${styles.periodRow} ${past ? styles.periodPast : ''}`}>
+                    <DatePicker
+                      value={p.from.slice(0, 10)}
+                      onChange={(v) => v && set({ from: `${v}T${p.from.slice(11)}` })}
+                    />
+                    <TimePicker
+                      size="sm"
+                      value={p.from.slice(11)}
+                      onChange={(v) => v && set({ from: `${p.from.slice(0, 10)}T${v}` })}
+                    />
+                    <span>~</span>
+                    <DatePicker
+                      value={p.to.slice(0, 10)}
+                      onChange={(v) => v && set({ to: `${v}T${p.to.slice(11)}` })}
+                    />
+                    <TimePicker
+                      size="sm"
+                      value={p.to.slice(11)}
+                      onChange={(v) => v && set({ to: `${p.to.slice(0, 10)}T${v}` })}
+                    />
+                    <Select
+                      value={p.target}
+                      onValueChange={(v) => set({ target: v as AssignPeriod['target'] })}
+                      options={(['all', 'capital', 'local'] as const).map((x) => ({
+                        value: x,
+                        label: t(`arule.periodTarget.${x}`),
+                      }))}
+                    />
+                    <SegmentedControl
+                      value={p.mode}
+                      onChange={(v) => set({ mode: v as AssignPeriod['mode'] })}
+                      options={[
+                        { value: 'AUTO', label: t('arule.periodAuto') },
+                        { value: 'MANUAL', label: t('arule.periodManual') },
+                      ]}
+                    />
+                    <Input
+                      value={p.memo ?? ''}
+                      placeholder={t('arule.periodMemo')}
+                      className={styles.periodMemo}
+                      onChange={(e) => set({ memo: e.target.value })}
+                    />
+                    {past && <span className={styles.hint}>{t('arule.periodEnded')}</span>}
+                    <button
+                      type="button"
+                      className={styles.iconBtn}
+                      aria-label={t('arule.remove')}
+                      onClick={() =>
+                        setRule((r) => ({ ...r, periods: r.periods.filter((_, j) => j !== i) }))
                       }
                     >
-                      <span className={styles.candSrc}>{t(`arule.src.${c.source}`)}</span>
-                      <b>{c.name}</b>
-                      {c.rank != null && (
-                        <span className={styles.muted}>{t('arule.rank', { v0: c.rank })}</span>
-                      )}
-                      {c.distanceKm != null && (
-                        <span className={styles.muted}>{t('arule.km', { v0: c.distanceKm })}</span>
-                      )}
-                      {i === plan.chosen ? (
-                        <span className={styles.pickTag}>{t('arule.picked')}</span>
-                      ) : (
-                        c.skip && (
-                          <span className={styles.skipTag}>{t(`arule.skip.${c.skip}`)}</span>
-                        )
-                      )}
-                    </li>
-                  ))}
-                </ol>
-              </>
+                      <X size={14} />
+                    </button>
+                  </div>
+                );
+              })}
+              <span className={styles.inline}>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={rule.periods.length >= 100}
+                  onClick={() =>
+                    setRule((r) => ({
+                      ...r,
+                      periods: [
+                        ...r.periods,
+                        {
+                          from: `${kstDate()}T18:00`,
+                          to: `${kstDate(1)}T00:00`,
+                          mode: 'AUTO',
+                          target: 'all',
+                          memo: '',
+                        },
+                      ],
+                    }))
+                  }
+                >
+                  <Plus size={14} /> {t('arule.periodAdd')}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={rule.periods.length >= 100}
+                  onClick={() =>
+                    setRule((r) => ({
+                      ...r,
+                      periods: [...r.periods, { ...weekendPeriod(), memo: t('arule.weekendMemo') }],
+                    }))
+                  }
+                >
+                  <Plus size={14} /> {t('arule.periodWeekend')}
+                </Button>
+              </span>
+            </div>
+          </PageCard>
+
+          {TARGETS.map(targetCard)}
+
+          <PageCard title={t('arule.commonTitle')}>
+            <div className={styles.stack}>
+              <Switch
+                size="sm"
+                checked={rule.skipLeave}
+                onCheckedChange={(v: boolean) => setRule((r) => ({ ...r, skipLeave: v }))}
+                label={t('arule.skipLeave')}
+              />
+              <p className={styles.hint}>{t('arule.fixedRules')}</p>
+            </div>
+          </PageCard>
+
+          <PageCard title={t('arule.consultTitle')}>
+            <div className={styles.stack}>
+              <p className={styles.hint}>{t('arule.consultHint')}</p>
+              <OrderList<TossTab>
+                items={rule.consultTabs}
+                label={(k) => t(`arule.tab.${k}`)}
+                onChange={(consultTabs) => setRule((r) => ({ ...r, consultTabs }))}
+              />
+              <Switch
+                size="sm"
+                checked={rule.rejectHours != null}
+                onCheckedChange={(v: boolean) =>
+                  setRule((r) => ({ ...r, rejectHours: v ? 24 : null }))
+                }
+                label={t('arule.rejectLimit')}
+              />
+              {rule.rejectHours != null && (
+                <span className={styles.inline}>
+                  {t('arule.rejectHours')}
+                  <Input
+                    type="number"
+                    min={1}
+                    max={720}
+                    value={String(rule.rejectHours)}
+                    className={styles.num}
+                    onChange={(e) =>
+                      setRule((r) => ({
+                        ...r,
+                        rejectHours: Math.max(
+                          1,
+                          Math.min(720, Math.round(Number(e.target.value) || 1)),
+                        ),
+                      }))
+                    }
+                  />
+                  {t('arule.rejectHoursUnit')}
+                </span>
+              )}
+            </div>
+          </PageCard>
+
+          <PageCard title={t('arule.estimateTitle')}>
+            <div className={styles.stack}>
+              <p className={styles.hint}>{t('arule.estimateHint')}</p>
+              <OrderList<Exclude<TossTab, 'planner'>>
+                items={rule.estimateTabs}
+                label={(k) => t(`arule.tab.${k}`)}
+                onChange={(estimateTabs) => setRule((r) => ({ ...r, estimateTabs }))}
+              />
+              <Switch
+                size="sm"
+                checked={rule.estimateNeedsDeposit}
+                onCheckedChange={(v: boolean) =>
+                  setRule((r) => ({ ...r, estimateNeedsDeposit: v }))
+                }
+                label={t('arule.needDeposit')}
+              />
+            </div>
+          </PageCard>
+        </div>
+        <aside className={styles.side}>
+          <PageCard title={t('arule.testTitle')}>
+            <p className={styles.hint}>{t('arule.testHint')}</p>
+            <div className={styles.testRow}>
+              <AddressField
+                addrPrefix="from"
+                label={t('arule.from')}
+                values={tFrom}
+                setField={(name, value) => {
+                  setTFrom((f) => ({ ...f, [name]: value }));
+                  setPlan(null);
+                }}
+                noDetail
+              />
+              <label className={styles.field}>
+                <span>{t('arule.moveDate')}</span>
+                <DatePicker value={tMove} onChange={setTMove} />
+              </label>
+              <label className={styles.field}>
+                <span>{t('arule.at')}</span>
+                <span className={styles.atRow}>
+                  <DatePicker value={tDate} onChange={(v) => v && setTDate(v)} />
+                  <span className={styles.time}>
+                    <TimePicker size="sm" value={tTime} onChange={(v) => v && setTTime(v)} />
+                  </span>
+                </span>
+              </label>
+              <Button
+                size="sm"
+                variant="primary"
+                loading={testing}
+                disabled={!tFrom.fromSido}
+                onClick={test}
+              >
+                {t('arule.run')}
+              </Button>
+            </div>
+            {plan && (
+              <div className={styles.result}>
+                {!plan.target ? (
+                  <p className={styles.warn}>{t('arule.noOrigin')}</p>
+                ) : (
+                  <>
+                    <p className={styles.resultHead}>
+                      <b>{t(`arule.target.${plan.target}`)}</b> · {t(`arule.day.${plan.day}`)}
+                    </p>
+                    {plan.auto ? (
+                      <p className={styles.resultMain}>
+                        {plan.chosen == null
+                          ? t('arule.resNone')
+                          : t('arule.resChosen', { v0: plan.candidates[plan.chosen].name })}
+                      </p>
+                    ) : (
+                      <>
+                        <p className={styles.resultMain}>
+                          {handlers
+                            ? t('arule.resHandler', { v0: handlers })
+                            : t('arule.handlerNone')}
+                        </p>
+                        <p className={styles.hint}>{t('arule.resManual')}</p>
+                        {plan.candidates.length > 0 && (
+                          <p className={styles.candsTitle}>{t('arule.candsManual')}</p>
+                        )}
+                      </>
+                    )}
+                    <ol className={styles.cands}>
+                      {plan.candidates.map((c, i) => (
+                        <li
+                          key={`${c.source}:${c.id}`}
+                          className={
+                            plan.auto && i === plan.chosen
+                              ? styles.candPicked
+                              : c.skip
+                                ? styles.candSkip
+                                : undefined
+                          }
+                        >
+                          <span className={styles.candSrc}>{t(`arule.src.${c.source}`)}</span>
+                          <b>{c.name}</b>
+                          {c.rank != null && (
+                            <span className={styles.muted}>{t('arule.rank', { v0: c.rank })}</span>
+                          )}
+                          {c.distanceKm != null && (
+                            <span className={styles.muted}>
+                              {t('arule.km', { v0: c.distanceKm })}
+                            </span>
+                          )}
+                          {plan.auto && i === plan.chosen ? (
+                            <span className={styles.pickTag}>{t('arule.picked')}</span>
+                          ) : (
+                            c.skip && (
+                              <span className={styles.skipTag}>{t(`arule.skip.${c.skip}`)}</span>
+                            )
+                          )}
+                        </li>
+                      ))}
+                    </ol>
+                  </>
+                )}
+              </div>
             )}
-          </div>
-        )}
-      </PageCard>
+          </PageCard>
+        </aside>
+      </div>
     </div>
   );
 }

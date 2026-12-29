@@ -603,7 +603,7 @@ export class TossHolderService {
               select: {
                 id: true,
                 name: true,
-                position: { select: { name: true } },
+                position: { select: { name: true, sortOrder: true } },
                 orgUnit: { select: { name: true } },
               },
             },
@@ -617,6 +617,7 @@ export class TossHolderService {
         employeeId: r.user.employee?.id ?? null,
         name: r.user.employee?.name ?? r.user.loginId,
         position: r.user.employee?.position?.name ?? null,
+        positionOrder: r.user.employee?.position?.sortOrder ?? null,
         orgName: r.user.employee?.orgUnit?.name ?? null,
       }))
       .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
