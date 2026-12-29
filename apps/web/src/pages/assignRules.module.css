@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  max-width: 980px;
+  max-width: 1400px;
 }
 .stack {
   display: flex;
@@ -183,9 +183,8 @@
 }
 .testRow {
   display: flex;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: 10px;
+  flex-direction: column;
+  gap: 12px;
   margin-top: 12px;
 }
 .field {
@@ -294,4 +293,77 @@
 .iconBtn:hover {
   background: var(--ark-color-bg-subtle);
   color: var(--ark-color-text-primary);
+}
+
+/* 왼쪽 규칙 · 오른쪽 시험해 보기(스크롤해도 따라온다) */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  align-items: start;
+  gap: 16px;
+}
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.side {
+  position: sticky;
+  top: 16px;
+  min-width: 0;
+}
+@media (max-width: 1100px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .side {
+    position: static;
+  }
+}
+/* 사람이 넘기는 시간에 접수를 먼저 받는 분 */
+.handler {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--ark-color-bg-subtle, #f3f2ef);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.handler svg {
+  flex: none;
+}
+.manual {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  color: var(--ark-color-text-tertiary);
+  font-size: 13px;
+  line-height: 32px;
+}
+.manual b {
+  color: var(--ark-color-text-primary, #1f1f1f);
+}
+.resultMain {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.candsTitle {
+  margin: 12px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ark-color-text-secondary);
+}
+.atRow {
+  display: flex;
+  gap: 8px;
+}
+.atRow > :first-child {
+  flex: 1;
+  min-width: 0;
 }

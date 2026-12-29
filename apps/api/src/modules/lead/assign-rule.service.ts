@@ -13,6 +13,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { EventBusService } from '../../events/event-bus.service';
 import { assignRule, setAssignRule } from './assign-rule.state';
 import { AutoAssignService } from './auto-assign.service';
+import { TossHolderService } from './lead-toss.service';
 
 const ID = 'default';
 /** 기록(도메인 이벤트)용 고정 id — 설정은 한 줄뿐 */
@@ -106,6 +107,9 @@ export interface AssignPreviewInput {
   sido: string;
   sigungu?: string;
   dong?: string;
+  addr?: string;
+  lat?: number;
+  lng?: number;
   moveDate?: string;
   at?: string;
   rule?: unknown;
@@ -119,6 +123,7 @@ export class AssignRuleService implements OnModuleInit {
     private readonly prisma: PrismaService,
     private readonly eventBus: EventBusService,
     private readonly auto: AutoAssignService,
+    private readonly holders: TossHolderService,
   ) {}
 
   async onModuleInit() {
@@ -158,7 +163,19 @@ export class AssignRuleService implements OnModuleInit {
       counts: { hqPlanners, hqBranches, areaPlanners, areaBranches },
       updatedAt: row?.updatedAt ?? null,
       updatedByName: by?.name ?? null,
+      // 자동 시간이 아닐 때 접수를 먼저 받아 직접 넘기는 사람(토스 권한) — 직책 높은 순
+      handlers: await this.handlers(),
     };
+  }
+
+  private async handlers() {
+    const list = await this.holders.list().catch(() => []);
+    return list
+      .sort(
+        (a, b) =>
+          (a.positionOrder ?? 1e9) - (b.positionOrder ?? 1e9) || a.name.localeCompare(b.name, 'ko'),
+      )
+      .map((h) => ({ name: h.name, position: h.position }));
   }
 
   async save(input: unknown, p: AuthPrincipal) {
@@ -190,10 +207,10 @@ export class AssignRuleService implements OnModuleInit {
         fromSido: input.sido.trim(),
         fromSigungu: input.sigungu?.trim() || null,
         fromDong: input.dong?.trim() || null,
-        fromAddr: null,
+        fromAddr: input.addr?.trim() || null,
         fromAddrDetail: null,
-        fromLat: null,
-        fromLng: null,
+        fromLat: input.lat ?? null,
+        fromLng: input.lng ?? null,
         rejectedFromOrgId: null,
         plannerEmpId: null,
       },

@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Post, Put } from '@nestjs/common';
-import { IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { IsNumber, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 import type { AuthPrincipal } from '@tongin/shared';
 import { CurrentUser } from '../../auth/decorators/current-user.decorator';
 import { RequirePermissions } from '../../auth/decorators/require-permissions.decorator';
@@ -9,6 +9,9 @@ class PreviewDto {
   @IsString() @MaxLength(30) sido!: string;
   @IsOptional() @IsString() @MaxLength(30) sigungu?: string;
   @IsOptional() @IsString() @MaxLength(30) dong?: string;
+  @IsOptional() @IsString() @MaxLength(200) addr?: string;
+  @IsOptional() @IsNumber() lat?: number;
+  @IsOptional() @IsNumber() lng?: number;
   @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) moveDate?: string;
   @IsOptional() @IsString() @MaxLength(40) at?: string;
   /** 저장 안 한 규칙으로 시험할 때 */

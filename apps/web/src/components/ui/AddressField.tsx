@@ -14,6 +14,8 @@ interface Props {
   values: Record<string, string>;
   setField: (name: string, value: string) => void;
   required?: boolean;
+  /** 상세주소 칸을 두지 않는다(지역만 필요할 때) */
+  noDetail?: boolean;
 }
 
 interface GeocodeResult {
@@ -25,7 +27,7 @@ interface GeocodeResult {
 }
 
 /** 카카오/다음 우편번호 검색(서비스 내 모달로 임베드) + 상세주소 + (키 있으면) 좌표 자동 보강. */
-export function AddressField({ addrPrefix, label, values, setField, required }: Props) {
+export function AddressField({ addrPrefix, label, values, setField, required, noDetail }: Props) {
   const { t } = useTranslation();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -130,11 +132,13 @@ export function AddressField({ addrPrefix, label, values, setField, required }: 
       >
         {addrDisplay || t('address.search')}
       </div>
-      <Input
-        value={values[k('addrDetail')] ?? ''}
-        placeholder={t('address.detail')}
-        onChange={(e) => setField(k('addrDetail'), e.target.value)}
-      />
+      {!noDetail && (
+        <Input
+          value={values[k('addrDetail')] ?? ''}
+          placeholder={t('address.detail')}
+          onChange={(e) => setField(k('addrDetail'), e.target.value)}
+        />
+      )}
 
       {searchOpen &&
         createPortal(
