@@ -426,9 +426,17 @@ const TEAM_ROLES = [
     code: 'TEAM_MGMT',
     name: '경영관리팀 업무',
     description:
-      '인사(인사·평가·휴가·근태 정책, 결재 양식·결재선), 총무(계약·자산 관리·공간 예약), 전사 공지 작성',
+      '정산, 인사(인사·평가·휴가·근태 정책, 결재 양식·결재선), 총무(계약·자산 관리·공간 예약), 전사 공지 작성, 메뉴 구성',
     orgs: ['경영관리'],
     perms: [
+      'SETTLEMENT.READ',
+      'SETTLEMENT.CREATE',
+      'SETTLEMENT.UPDATE',
+      'SETTLEMENT.DELETE',
+      'MENU.READ',
+      'MENU.CREATE',
+      'MENU.UPDATE',
+      'MENU.DELETE',
       'HR.READ',
       'HR.CREATE',
       'HR.UPDATE',
@@ -459,9 +467,13 @@ const TEAM_ROLES = [
   {
     code: 'TEAM_FRANCHISE',
     name: '가맹팀 업무',
-    description: '지점 관리 기록(점검·불법영업·보험·소송·재계약)과 지점 공지',
+    description: '지점 관리 기록(점검·불법영업·보험·소송·재계약), 지점 정산, 지점 공지',
     orgs: ['가맹'],
     perms: [
+      'SETTLEMENT.READ',
+      'SETTLEMENT.CREATE',
+      'SETTLEMENT.UPDATE',
+      'SETTLEMENT.DELETE',
       'BRANCH_CASE.READ',
       'BRANCH_CASE.CREATE',
       'BRANCH_CASE.UPDATE',

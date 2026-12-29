@@ -121,6 +121,9 @@ const HQ_EXCLUDE = [
   /^(ASSET|BRANCH_CASE)\./,
   // 상담 콘솔 '전체 전화'는 상담 관리자 그룹에만(마이그레이션 20261123100000_cs_manager_role)
   /^CS_CALL\.ALL$/,
+  // 정산(경영관리·가맹팀)·남의 휴가·근태·메뉴 구성(경영관리팀)은 팀 권한 그룹에만
+  // (마이그레이션 20261229010000_hq_team_permissions)
+  /^(SETTLEMENT|LEAVE|ATTENDANCE|MENU)\./,
 ];
 
 /** 이름 칸에서 사람 이름만 — 사람 이름이 아니면(공용·시험 계정) null */
@@ -260,7 +263,8 @@ async function main() {
       data: {
         code: HQ_ROLE_CODE,
         name: '본사 직원',
-        description: '본사 업무 메뉴 전체(계정·권한·인사·조직 수정 제외), 전사 데이터',
+        description:
+          '본사 공통 업무(계정·권한·인사·조직 수정, 정산, 남의 휴가·근태, 메뉴 구성 제외), 전사 데이터',
         sortOrder: 5,
       },
     });
