@@ -124,6 +124,10 @@ const HQ_EXCLUDE = [
   // 정산(경영관리·가맹팀)·남의 휴가·근태·메뉴 구성(경영관리팀)은 팀 권한 그룹에만
   // (마이그레이션 20261229010000_hq_team_permissions)
   /^(SETTLEMENT|LEAVE|ATTENDANCE|MENU)\./,
+  // 청구 등록·수정·삭제(경영관리·가맹팀), 계약 삭제·결재 양식 관리(경영관리팀)도 팀 권한 그룹에만
+  // (마이그레이션 20261229020000_hq_billing_approval)
+  /^BILLING\.(CREATE|UPDATE|DELETE)$/,
+  /^(CONTRACT\.DELETE|APPROVAL\.MANAGE)$/,
 ];
 
 /** 이름 칸에서 사람 이름만 — 사람 이름이 아니면(공용·시험 계정) null */
