@@ -25,6 +25,7 @@ const TABLES = [
   'approval_attachment',
   'drive_content',
   'estimate_file',
+  'support_log_photo',
 ] as const;
 
 /**

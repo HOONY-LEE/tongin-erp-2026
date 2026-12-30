@@ -252,7 +252,7 @@
 .sidebarWrap [class*='_groupLabelBtn_'],
 .sidebarWrap [class*='_groupLabel_'] {
   font-size: calc(11px * var(--font-scale, 1));
-  font-weight: 600;
+  font-weight: 700;
   color: var(--ark-color-text-secondary);
   letter-spacing: 0.2px;
 }
@@ -267,10 +267,26 @@
   font-size: calc(13.5px * var(--font-scale, 1));
   letter-spacing: 0;
   cursor: pointer;
+  justify-content: flex-start;
+  gap: 8px;
+}
+/* 묶음 이름 앞 폴더 그림 — 펼치면 열린 폴더 */
+.sidebarWrap [class*='_groupLabelBtn_']::before {
+  content: '';
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: currentcolor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.sidebarWrap [class*='_groupLabelBtn_'][aria-expanded='true']::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2'/%3E%3C/svg%3E");
 }
 .sidebarWrap [class*='_groupLabelBtn_'] svg {
   width: 16px;
   height: 16px;
+  margin-left: auto;
 }
 /* 접힌 묶음 안에 확인할 건수가 있음 */
 .sidebarWrap .groupDot [class*='_groupLabelBtn_'] > span::after {
@@ -283,9 +299,13 @@
   background: var(--ark-color-primary-500);
   vertical-align: middle;
 }
-.sidebarWrap [class*='_groupLabelBtn_']:hover,
-.sidebarWrap .groupHere [class*='_groupLabelBtn_'] {
+.sidebarWrap [class*='_groupLabelBtn_']:hover {
   color: var(--ark-color-text-primary);
+}
+/* 지금 보는 화면이 든 묶음 */
+.sidebarWrap .groupHere [class*='_groupLabelBtn_'] {
+  background: var(--ark-color-primary-50);
+  color: var(--ark-color-primary-600);
 }
 /* 메뉴 한 줄 — 14px 회색, 지금 메뉴는 연한 회색 바탕·검정 글자, 둥글기 10px */
 .sidebarWrap [class*='_item_'] {
@@ -294,7 +314,7 @@
   border-radius: 10px !important;
   color: var(--ark-color-text-secondary);
   font-size: calc(13.5px * var(--font-scale, 1));
-  font-weight: 500;
+  font-weight: 600;
 }
 .sidebarWrap [class*='_item_']:hover {
   background: var(--ark-color-bg-muted) !important;

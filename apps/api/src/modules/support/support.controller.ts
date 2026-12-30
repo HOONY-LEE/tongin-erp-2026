@@ -8,7 +8,10 @@ import {
   Patch,
   Post,
   Query,
+  Res,
+  StreamableFile,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import {
   SUPPORT_TICKET_STATUS,
   type AuthPrincipal,
@@ -103,6 +106,24 @@ export class SupportController {
     return this.service.update(id, dto, user);
   }
 
+  /** 처리 기록 사진 — <img>는 로그인 정보를 못 보내므로 화면이 받아서 띄운다 */
+  @Get('photos/:photoId')
+  @RequirePermissions('SUPPORT.READ')
+  async photo(
+    @CurrentUser() user: AuthPrincipal,
+    @Param('photoId', ParseUUIDPipe) photoId: string,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const p = await this.service.logPhoto(photoId, user);
+    res.set({
+      'Content-Type': p.mediaType,
+      'Content-Length': String(p.bytes.length),
+      'Cache-Control': 'private, max-age=86400, immutable',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    return new StreamableFile(p.bytes);
+  }
+
   /** 처리 기록 — 접수·메모·상태·담당자 변경을 시간순으로 */
   @Get(':id/logs')
   @RequirePermissions('SUPPORT.READ')
@@ -117,7 +138,7 @@ export class SupportController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: AddTicketLogDto,
   ) {
-    return this.service.addLog(id, dto.body, user);
+    return this.service.addLog(id, dto, user);
   }
 
   /** 담당자로 고를 수 있는 직원 */

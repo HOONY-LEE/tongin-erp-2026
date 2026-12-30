@@ -449,9 +449,9 @@ export default function AppLayout() {
                 <SidebarGroup
                   // 펼침 기본값은 처음 그릴 때만 먹는다 — 메뉴 구성·계정이 바뀌면 다시 그린다
                   key={`${user?.userId ?? ''}|${gi}|${name}|${g.items.length}`}
-                  // 접힌 묶음 안에 지금 보는 화면이 있으면 이름을 진하게, 확인할 건수(결재 등)가 있으면 점
+                  // 지금 보는 화면이 든 묶음은 색으로 표시, 접힌 묶음 안에 확인할 건수(결재 등)가 있으면 점
                   className={[
-                    !open && g.items.some((it) => isActive(it.to)) ? styles.groupHere : '',
+                    g.items.some((it) => isActive(it.to)) ? styles.groupHere : '',
                     !open && g.items.some((it) => !!it.badge) ? styles.groupDot : '',
                   ].join(' ')}
                   onClick={(e) => {

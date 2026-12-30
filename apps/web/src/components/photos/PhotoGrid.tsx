@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useState } from 'react';
 import { fmtDateTime } from '../../lib/dateFormat';
 import { ChevronLeft, ChevronRight, ImageOff, Trash2, X } from 'lucide-react';
-import { type WorkPhotoMeta } from '@tongin/shared';
+import type { WorkPhotoKind } from '@tongin/shared';
 import { Spinner } from '../ui';
 import { usePhotoUrl } from './workPhotos';
 import styles from './photos.module.css';
@@ -15,18 +15,27 @@ export interface PendingPhoto {
   error?: string;
 }
 
+/** 격자에 그릴 사진 — 작업 사진 외에는 종류(kind)가 없다 */
+export interface GridPhoto {
+  id: string;
+  kind?: WorkPhotoKind;
+  caption?: string | null;
+  uploadedBy: string;
+  createdAt: string;
+}
+
 const when = (iso: string) => fmtDateTime(iso);
 
-function Thumb({ photo, onOpen }: { photo: WorkPhotoMeta; onOpen: () => void }) {
+function Thumb({ photo, base, onOpen }: { photo: GridPhoto; base?: string; onOpen: () => void }) {
   const { t } = useTranslation();
-  const { url, failed } = usePhotoUrl(photo.id);
+  const { url, failed } = usePhotoUrl(photo.id, base);
   return (
     <button
       type="button"
       className={styles.tile}
       onClick={onOpen}
       aria-label={t('misc2.viewLargeOf', {
-        v0: WORK_PHOTO_KIND_LABEL[photo.kind],
+        v0: photo.kind ? WORK_PHOTO_KIND_LABEL[photo.kind] : t('asx.photo'),
         v1: photo.caption ? ` — ${photo.caption}` : '',
       })}
     >
@@ -46,16 +55,19 @@ function Thumb({ photo, onOpen }: { photo: WorkPhotoMeta; onOpen: () => void }) 
  * 사진 격자 — 누르면 크게 보기(좌우 넘기기). onDelete가 있으면 크게 보기에서 지울 수 있다.
  * 현장·관리자 화면이 같이 쓴다.
  */
-export function PhotoGrid({
+export function PhotoGrid<T extends GridPhoto>({
   photos,
   pending = [],
   onDelete,
   emptyText,
+  base,
 }: {
-  photos: WorkPhotoMeta[];
+  photos: T[];
   pending?: PendingPhoto[];
-  onDelete?: (photo: WorkPhotoMeta) => Promise<boolean>;
+  onDelete?: (photo: T) => Promise<boolean>;
   emptyText?: string;
+  /** 사진 주소 앞부분 — 비우면 작업 사진 */
+  base?: string;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState<number | null>(null);
@@ -73,7 +85,7 @@ export function PhotoGrid({
     <>
       <div className={styles.grid}>
         {photos.map((p, i) => (
-          <Thumb key={p.id} photo={p} onOpen={() => setOpen(i)} />
+          <Thumb key={p.id} photo={p} base={base} onOpen={() => setOpen(i)} />
         ))}
         {pending.map((p) => (
           <div key={p.key} className={styles.tile} aria-busy={!p.error}>
@@ -95,28 +107,31 @@ export function PhotoGrid({
           onIndex={setOpen}
           onClose={() => setOpen(null)}
           onDelete={onDelete}
+          base={base}
         />
       )}
     </>
   );
 }
 
-function Lightbox({
+function Lightbox<T extends GridPhoto>({
   photos,
   index,
   onIndex,
   onClose,
   onDelete,
+  base,
 }: {
-  photos: WorkPhotoMeta[];
+  base?: string;
+  photos: T[];
   index: number;
   onIndex: (i: number) => void;
   onClose: () => void;
-  onDelete?: (photo: WorkPhotoMeta) => Promise<boolean>;
+  onDelete?: (photo: T) => Promise<boolean>;
 }) {
   const { t } = useTranslation();
   const photo = photos[index];
-  const { url, failed } = usePhotoUrl(photo.id);
+  const { url, failed } = usePhotoUrl(photo.id, base);
   const [busy, setBusy] = useState(false);
   const prev = useCallback(() => index > 0 && onIndex(index - 1), [index, onIndex]);
   const next = useCallback(
@@ -172,7 +187,8 @@ function Lightbox({
     >
       <div className={styles.lbTop} onClick={(e) => e.stopPropagation()}>
         <span>
-          {WORK_PHOTO_KIND_LABEL[photo.kind]} · {index + 1}/{photos.length}
+          {photo.kind ? WORK_PHOTO_KIND_LABEL[photo.kind] : t('asx.photo')} · {index + 1}/
+          {photos.length}
         </span>
         <span style={{ display: 'flex', gap: 4 }}>
           {onDelete && (
@@ -200,7 +216,7 @@ function Lightbox({
         {url ? (
           <img
             src={url}
-            alt={photo.caption ?? WORK_PHOTO_KIND_LABEL[photo.kind]}
+            alt={photo.caption ?? (photo.kind ? WORK_PHOTO_KIND_LABEL[photo.kind] : t('asx.photo'))}
             className={styles.lbImg}
             onClick={(e) => e.stopPropagation()}
           />

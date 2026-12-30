@@ -27,10 +27,10 @@ async function slot<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
-async function fetchPhoto(id: string): Promise<string> {
+async function fetchPhoto(id: string, base: string): Promise<string> {
   const token = getToken();
   const res = await slot(() =>
-    fetch(`/api/work-photos/${id}`, {
+    fetch(`/api${base}/${id}`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     }),
   );
@@ -39,15 +39,15 @@ async function fetchPhoto(id: string): Promise<string> {
     window.dispatchEvent(new Event('tongin:unauthorized'));
     throw new ApiError(401, i18n.t('misc2.sessionExpired'), 'UNAUTHORIZED');
   }
-  if (!res.ok) throw await toApiError(res, `/work-photos/${id}`);
+  if (!res.ok) throw await toApiError(res, `${base}/${id}`);
   return URL.createObjectURL(await res.blob());
 }
 
 /** 사진 blob URL — 실패하면 캐시에서 빼서 다음에 다시 시도한다 */
-export function photoUrl(id: string): Promise<string> {
+export function photoUrl(id: string, base = '/work-photos'): Promise<string> {
   let p = urlCache.get(id);
   if (!p) {
-    p = fetchPhoto(id);
+    p = fetchPhoto(id, base);
     p.catch(() => urlCache.delete(id));
     urlCache.set(id, p);
   }
@@ -66,7 +66,10 @@ export function forgetPhotoUrl(id: string) {
   void p?.then((u) => URL.revokeObjectURL(u)).catch(() => undefined);
 }
 
-export function usePhotoUrl(id: string | null): { url: string | null; failed: boolean } {
+export function usePhotoUrl(
+  id: string | null,
+  base?: string,
+): { url: string | null; failed: boolean } {
   const [state, setState] = useState<{ id: string | null; url: string | null; failed: boolean }>({
     id: null,
     url: null,
@@ -75,14 +78,14 @@ export function usePhotoUrl(id: string | null): { url: string | null; failed: bo
   useEffect(() => {
     if (!id) return;
     let alive = true;
-    photoUrl(id).then(
+    photoUrl(id, base).then(
       (url) => alive && setState({ id, url, failed: false }),
       () => alive && setState({ id, url: null, failed: true }),
     );
     return () => {
       alive = false;
     };
-  }, [id]);
+  }, [id, base]);
   return state.id === id ? { url: state.url, failed: state.failed } : { url: null, failed: false };
 }
 
