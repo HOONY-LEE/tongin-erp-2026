@@ -1,12 +1,13 @@
 /**
- * 가맹점 정산서 — 본사가 가맹점에 받을 돈(토스수수료·이사수수료)을 모아 정산서로 발행한다.
- * - 토스수수료: 본사가 상담 단계에서 가맹점에 넘긴(견적 토스) 접수마다 정액(출발지 수도권/지방).
- * - 이사수수료: 본사 플래너가 계약해 계약금을 본사가 받고 가맹점에 작업을 넘긴(작업 토스) 건 —
- *   이사비(옵션 뺀 작업비) × 비율 ÷ 1.1 − 본사가 먼저 받은 계약금. 음수면 본사가 가맹점에 줄 돈.
+ * 가맹점 정산서 — 지점마다 한 달에 한 장. 양식·계산은 옛 CS 정산서와 같다(코인잔액만 뺌).
+ * - 청구내역: 상호사용료(월 고정), 이사수수료, 토스수수료(견적 토스마다 정액), 가맹비·보증금·기타(직접 넣기)
+ * - 입금내역: 본사가 먼저 받은 계약금, 전속·B2B 작업비, 지점이 본사에 보낸 돈, 본사가 지점에 보낸 돈(음수)
+ * - 이사수수료(일반·제휴): 이사매출(옵션 뺀 작업비) × 비율 ÷ 1.1.
  *   비율은 CBM 단가(이사비 ÷ CBM) 구간표로 정한다 — 옛 CS 작업 정산(CalBlanceWork) 2023~2026년
  *   4,700여 건으로 확인: 3만 원 미만 10%, ~4만 15%, ~5만 18%, ~7만 20%, 그 위 25%(모두 ÷1.1),
  *   이사비 100만 원 미만은 이사비의 10%(÷1.1 없음). 옵션에는 수수료가 없다.
- * 정산은 매달이 아니다 — 본사가 원할 때 '이 날까지' 쌓인 것을 지점마다 한 장으로 만든다.
+ * - 작업비(전속·B2B): 매출(이사+옵션)에서 본사 몫 15%(100만 원 미만은 10%)를 뺀 금액 — 2025~2026년 1,300여 건으로 확인
+ * - 당월누적잔액 = 전월미수 + 청구 − 입금. 음수면 본사가 지점에 줄 돈
  */
 export interface SettlementSettingData {
   /** 견적 토스 1건당 토스수수료(원) — 출발지 수도권/지방 */
@@ -27,6 +28,11 @@ export interface SettlementSettingData {
   smallMoveRate: number;
   /** 이사수수료를 공급가(÷1.1)에 매기나 */
   moveVatExcluded: boolean;
+  /** 전속·B2B — 매출(이사+옵션)에서 본사 몫(0~1). 나머지가 지점 작업비 */
+  workShareRate: number;
+  /** 매출이 이 금액 미만이면 workShareSmallRate */
+  workShareSmallLimit: number;
+  workShareSmallRate: number;
 }
 export interface MoveTier {
   /** 이 단가(원/CBM)까지. null = 그 위 전부 */
@@ -96,42 +102,206 @@ export const SETTLEMENT_SETTING_DEFAULT: SettlementSettingData = {
   smallMoveLimit: 1_000_000,
   smallMoveRate: 0.1,
   moveVatExcluded: true,
+  workShareRate: 0.15,
+  workShareSmallLimit: 1_000_000,
+  workShareSmallRate: 0.1,
 };
 
-export type StatementLineKind = 'TOSS_FEE' | 'MOVE_FEE';
-export type StatementStatus = 'ISSUED' | 'PAID' | 'CANCELED';
+export type StatementLineKind = 'TOSS_FEE' | 'MOVE_FEE' | 'WORK_COST';
+export type StatementStatus = 'ISSUED' | 'CANCELED';
+/** 구분 — 전속·B2B는 본사가 고객사에서 돈을 받고 지점에 작업비를 준다 */
+export type StatementDiv = 'GENERAL' | 'EXCLUSIVE' | 'B2B';
 
 export interface StatementLine {
   kind: StatementLineKind;
-  leadId: string;
+  leadId: string | null;
   leadNo: string;
   contractId: string | null;
   customerName: string;
   /** 출발지(시·구) */
   region: string;
-  /** 토스한 날(토스수수료) 또는 이사일(이사수수료) */
+  /** 작업일(이사일) 또는 상담예정일(견적토스 — 없으면 토스한 날) */
   date: string | null;
-  /** 이사수수료: 이사비(옵션 뺀 작업비) */
+  div: StatementDiv | null;
+  /** 이사매출(옵션 뺀 작업비) */
   base: number | null;
-  /** 이사수수료: CBM 단가(원/CBM) — 구간표를 쓴 경우 */
-  unitPrice?: number | null;
-  /** 이사수수료 비율(0~1) */
+  /** 옵션매출 */
+  optionBase: number;
+  /** 이사수수료 비율 또는 본사 몫(전속·B2B)(0~1) */
   rate: number | null;
-  /** 수수료(토스수수료 정액 또는 이사비 × 비율) */
+  /** 이사수수료·토스수수료(부가세 전) */
   fee: number;
-  /** 이사수수료: 본사가 먼저 받은 계약금(빼는 돈) */
+  /** 본사가 먼저 받은 계약금 */
   deposit: number;
-  /** 청구액 = 수수료 − 계약금 */
+  /** 본사가 지점에 줄 작업비(부가세 전) */
+  workCost: number;
+  /** 이 줄의 정산액(부가세 포함) — 받을 돈 − 줄 돈 */
   amount: number;
+  /** 비고(전속 업체·상품) */
+  note: string | null;
+  /** 견적토스 주소 */
+  address: string | null;
 }
 
-export interface StatementSummary {
+/** 청구내역(본사가 받을 돈, 부가세 포함) */
+export const CHARGE_KEYS = [
+  'franchiseFee',
+  'royalty',
+  'moveFee',
+  'optionFee',
+  'tossFee',
+  'guarantee',
+  'etc',
+] as const;
+/** 입금내역(본사가 받은 돈·지점에 줄 돈) */
+export const DEPOSIT_KEYS = ['hqToBranch', 'branchToHq', 'contract', 'workCost'] as const;
+export type ChargeKey = (typeof CHARGE_KEYS)[number];
+export type DepositKey = (typeof DEPOSIT_KEYS)[number];
+export type LedgerCategory = ChargeKey | DepositKey;
+/** 사람이 넣을 수 있는 항목 — 자동으로 모이는 칸도 조정(±)할 수 있게 모두 */
+export const LEDGER_CATEGORIES: readonly LedgerCategory[] = [
+  'branchToHq',
+  'hqToBranch',
+  'franchiseFee',
+  'guarantee',
+  'etc',
+  'royalty',
+  'moveFee',
+  'optionFee',
+  'tossFee',
+  'contract',
+  'workCost',
+];
+
+export interface StatementForm {
+  charges: Record<ChargeKey, number>;
+  deposits: Record<DepositKey, number>;
+  chargeTotal: number;
+  depositTotal: number;
+  /** 전월미수 */
+  prevBalance: number;
+  /** 당월누적잔액 = 전월미수 + 청구 − 입금 */
+  closing: number;
+  /** 앞 다섯 달 누적잔액(오래된 달부터). 기록이 없으면 null */
+  history: { month: string; balance: number | null }[];
+}
+
+export interface LedgerEntryRow {
+  id: string;
+  date: string;
+  category: LedgerCategory;
+  amount: number;
+  memo: string | null;
+}
+
+/** 이 달부터 새 시스템에서 정산서를 만든다(그 전 달은 옛 CS에서 옮긴 정산) */
+export const STATEMENT_START_MONTH = '2027-01';
+
+/** 'YYYY-MM'을 n달 옮긴다 */
+export function addMonths(month: string, n: number): string {
+  const [y, m] = month.split('-').map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + n, 1));
+  return d.toISOString().slice(0, 7);
+}
+/** 그 달의 마지막 날 'YYYY-MM-DD' */
+export function monthEnd(month: string): string {
+  const [y, m] = month.split('-').map(Number);
+  return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+}
+
+/** 전속·B2B 작업비 — 매출(이사+옵션)에서 본사 몫을 뺀 금액(부가세 전) */
+export function workCostOf(
+  s: Pick<SettlementSettingData, 'workShareRate' | 'workShareSmallLimit' | 'workShareSmallRate'>,
+  sales: number,
+): { rate: number; cost: number } {
+  const rate = sales < s.workShareSmallLimit ? s.workShareSmallRate : s.workShareRate;
+  return { rate, cost: Math.round(sales * (1 - rate)) };
+}
+
+const withVat = (v: number) => Math.round((v * 11) / 10);
+
+/**
+ * 정산서 양식 값 — 옛 CS 정산서와 같은 계산: 줄 합계(부가세 전)에 10%를 더해 위 칸에 적는다.
+ * 본사→지점 지급액은 입금내역에서 빼므로(누적잔액이 늘어난다) 음수로 적는다.
+ */
+export function buildStatementForm(input: {
+  lines: StatementLine[];
+  entries: { category: LedgerCategory; amount: number }[];
+  /** 월 상호사용료(부가세 전) */
+  royalty: number;
+  prevBalance: number;
+  history: StatementForm['history'];
+}): StatementForm {
+  const sum = (f: (l: StatementLine) => number) => input.lines.reduce((s, l) => s + f(l), 0);
+  const hand = (c: LedgerCategory) =>
+    input.entries.filter((e) => e.category === c).reduce((s, e) => s + e.amount, 0);
+  const charges: StatementForm['charges'] = {
+    franchiseFee: hand('franchiseFee'),
+    royalty: withVat(input.royalty) + hand('royalty'),
+    moveFee: withVat(sum((l) => (l.kind === 'MOVE_FEE' ? l.fee : 0))) + hand('moveFee'),
+    optionFee: hand('optionFee'),
+    tossFee: withVat(sum((l) => (l.kind === 'TOSS_FEE' ? l.fee : 0))) + hand('tossFee'),
+    guarantee: hand('guarantee'),
+    etc: hand('etc'),
+  };
+  const deposits: StatementForm['deposits'] = {
+    hqToBranch: 0 - hand('hqToBranch') || 0,
+    branchToHq: hand('branchToHq'),
+    contract: sum((l) => l.deposit) + hand('contract'),
+    workCost: withVat(sum((l) => l.workCost)) + hand('workCost'),
+  };
+  const total = (o: Record<string, number>) => Object.values(o).reduce((s, v) => s + v, 0);
+  const chargeTotal = total(charges);
+  const depositTotal = total(deposits);
+  return {
+    charges,
+    deposits,
+    chargeTotal,
+    depositTotal,
+    prevBalance: input.prevBalance,
+    closing: input.prevBalance + chargeTotal - depositTotal,
+    history: input.history,
+  };
+}
+
+/** 한 달 화면의 지점 한 줄 */
+export interface StatementMonthRow {
   orgUnitId: string;
   orgUnitName: string;
+  /** 발행한 정산서(없으면 아직 계산만) */
+  statementId: string | null;
+  statementNo: string | null;
+  status: 'PENDING' | 'ISSUED' | 'LEGACY';
+  prevBalance: number;
+  chargeTotal: number;
+  depositTotal: number;
+  closing: number;
+  workCount: number;
   tossCount: number;
-  tossFee: number;
-  moveCount: number;
-  moveFee: number;
-  depositOffset: number;
-  total: number;
+  issuedAt: string | null;
+  /** 발행 전 — 앞달 상호사용료(부가세 포함). 이번 달과 같거나 모르면 null */
+  royaltyWas?: number | null;
+}
+
+/** 정산서 한 장(미리 보기·발행한 것 같이) */
+export interface StatementDoc {
+  id: string | null;
+  statementNo: string | null;
+  orgUnitId: string;
+  orgUnitName: string;
+  orgUnitCode: string | null;
+  ownerName: string | null;
+  month: string;
+  status: 'PENDING' | 'ISSUED' | 'CANCELED';
+  legacy: boolean;
+  memo: string | null;
+  issuedAt: string | null;
+  issuedByName: string | null;
+  form: StatementForm;
+  lines: StatementLine[];
+  entries: LedgerEntryRow[];
+  /** 앞달 정산서가 아직 없다(전월미수가 틀릴 수 있다) */
+  prevMissing: boolean;
+  /** 발행 전 — 앞달 상호사용료(부가세 포함). 이번 달과 같거나 모르면 null */
+  royaltyWas: number | null;
 }

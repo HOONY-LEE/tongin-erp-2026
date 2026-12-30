@@ -24,10 +24,13 @@ export interface TossLead {
   plannerEmpId: string | null;
   /** 제휴·전속 — 전속 견적은 본사에서만 한다 */
   partner?: { type: string } | null;
+  /** 접수경로 — 옛 접수는 업체 없이 경로만 '전속'인 것이 많다 */
+  source?: string | null;
 }
 
 /** 전속 접수인가 — 견적은 본사 플래너만(작업 토스는 지점으로 가능). 제휴는 견적·작업 모두 지점 가능 */
-export const hqEstimateOnly = (l: Pick<TossLead, 'partner'>) => l.partner?.type === 'EXCLUSIVE';
+export const hqEstimateOnly = (l: Pick<TossLead, 'partner' | 'source'>) =>
+  l.partner ? l.partner.type === 'EXCLUSIVE' : l.source === 'EXCLUSIVE';
 
 /** 두 점 사이 거리(km) — 지구를 공으로 보고 계산 */
 function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
@@ -122,6 +125,7 @@ export class LeadTossService {
         rejectedFromOrgId: true,
         ownerEmpId: true,
         plannerEmpId: true,
+        source: true,
         partner: { select: { type: true } },
       },
     });
