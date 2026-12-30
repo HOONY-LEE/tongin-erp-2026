@@ -81,6 +81,21 @@ export class UpdateTicketDto extends PartialType(CreateTicketDto) {
   resolution?: string;
 }
 
+/** 처리 메모 — 처리 기록에 한 줄씩 이어진다 */
+export class AddTicketLogDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(2000)
+  body!: string;
+}
+
+/** 담당자 바꾸기 — 비우면(null) 담당자 없음 */
+export class AssignTicketDto {
+  @IsOptional()
+  @IsUUID('loose')
+  assigneeEmpId?: string | null;
+}
+
 /** A/S 접수 유형 — 추가 */
 export class CreateAsCategoryDto {
   @IsString()

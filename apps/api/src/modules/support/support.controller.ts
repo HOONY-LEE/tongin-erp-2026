@@ -20,6 +20,8 @@ import {
   CreateTicketDto,
   UpdateAsCategoryDto,
   UpdateTicketDto,
+  AddTicketLogDto,
+  AssignTicketDto,
 } from './dto/support.dto';
 import { RequirePermissions } from '../../auth/decorators/require-permissions.decorator';
 import { CurrentUser } from '../../auth/decorators/current-user.decorator';
@@ -99,6 +101,40 @@ export class SupportController {
     @Body() dto: UpdateTicketDto,
   ) {
     return this.service.update(id, dto, user);
+  }
+
+  /** 처리 기록 — 접수·메모·상태·담당자 변경을 시간순으로 */
+  @Get(':id/logs')
+  @RequirePermissions('SUPPORT.READ')
+  logs(@CurrentUser() user: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.service.logs(id, user);
+  }
+
+  @Post(':id/logs')
+  @RequirePermissions('SUPPORT.UPDATE')
+  addLog(
+    @CurrentUser() user: AuthPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AddTicketLogDto,
+  ) {
+    return this.service.addLog(id, dto.body, user);
+  }
+
+  /** 담당자로 고를 수 있는 직원 */
+  @Get(':id/assignees')
+  @RequirePermissions('SUPPORT.UPDATE')
+  assignees(@CurrentUser() user: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.service.assignees(id, user);
+  }
+
+  @Post(':id/assignee')
+  @RequirePermissions('SUPPORT.UPDATE')
+  assign(
+    @CurrentUser() user: AuthPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AssignTicketDto,
+  ) {
+    return this.service.assign(id, dto.assigneeEmpId ?? null, user);
   }
 
   @Post(':id/transition')
