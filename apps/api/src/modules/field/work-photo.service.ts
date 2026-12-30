@@ -5,6 +5,7 @@ import {
   type WorkPhotoKind,
   type WorkPhotoMeta,
 } from '@tongin/shared';
+import { sniffImage } from '../../common/sniff-image';
 import { FileStoreService } from '../../prisma/file-store.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { WorkOrderService } from '../work-order/work-order.service';
@@ -15,25 +16,6 @@ const ACCEPTED = ['image/jpeg', 'image/png', 'image/webp'] as const;
 
 /** 사진을 올리거나 지울 수 있는 작업 상태 — 완료·취소 뒤에는 기록으로 남긴다 */
 const EDITABLE_STATUS = ['ASSIGNED', 'IN_PROGRESS'];
-
-/** 파일 앞부분(매직 바이트)으로 실제 형식을 판별한다 — 선언한 mediaType만 믿지 않는다 */
-function sniff(buf: Buffer): string | null {
-  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
-  if (buf.length >= 8 && buf.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])))
-    return 'image/png';
-  if (
-    buf.length >= 12 &&
-    buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
-    buf.subarray(8, 12).toString('ascii') === 'WEBP'
-  )
-    return 'image/webp';
-  // HEIC/HEIF(아이폰 원본) — ISO BMFF 'ftyp' 상자의 브랜드로 판별
-  if (buf.length >= 12 && buf.subarray(4, 8).toString('ascii') === 'ftyp') {
-    const brand = buf.subarray(8, 12).toString('ascii');
-    if (/^(heic|heix|hevc|hevx|heim|heis|mif1|msf1)$/.test(brand)) return 'image/heic';
-  }
-  return null;
-}
 
 /**
  * 현장 작업 사진 — 데모 규모라 내용은 DB(bytea)에 둔다(AI 파일과 같은 방식).
@@ -140,7 +122,7 @@ export class WorkPhotoService {
         `사진이 너무 큽니다(${(bytes.length / 1048576).toFixed(1)}MB, 최대 ${WORK_PHOTO_MAX_BYTES / 1048576}MB).`,
       );
     }
-    const actual = sniff(bytes);
+    const actual = sniffImage(bytes);
     if (actual === 'image/heic') {
       throw new BadRequestException(
         'HEIC 사진은 바로 올릴 수 없습니다. 카메라 설정에서 "높은 호환성"을 켜거나 앱의 "사진 찍기"로 다시 올려 주세요.',

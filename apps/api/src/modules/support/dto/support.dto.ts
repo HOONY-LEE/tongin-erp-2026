@@ -10,6 +10,8 @@ import {
   MaxLength,
   Min,
   MinLength,
+  IsArray,
+  ArrayMaxSize,
 } from 'class-validator';
 import { PhoneDigits } from '../../../common/phone';
 
@@ -83,10 +85,18 @@ export class UpdateTicketDto extends PartialType(CreateTicketDto) {
 
 /** 처리 메모 — 처리 기록에 한 줄씩 이어진다 */
 export class AddTicketLogDto {
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   @MaxLength(2000)
-  body!: string;
+  body?: string;
+
+  /** 사진 내용(base64) — 화면이 줄여서 올린다. 한 장 최대 8MB */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsString({ each: true })
+  @MaxLength(11_200_000, { each: true })
+  photos?: string[];
 }
 
 /** 담당자 바꾸기 — 비우면(null) 담당자 없음 */

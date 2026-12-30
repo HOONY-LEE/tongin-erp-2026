@@ -3,6 +3,10 @@ import { defineNs } from './define';
 
 export default defineNs({
   ko: {
+    photo: '사진',
+    photoAdd: '사진 첨부',
+    photoRemove: '사진 빼기',
+    photoMax: '사진은 한 번에 {{v0}}장까지 붙일 수 있습니다',
     assignee: '담당자',
     assigneeNone: '없음',
     assigneePh: '담당자 고르기',
@@ -48,6 +52,10 @@ export default defineNs({
     colAt: '접수일',
   },
   en: {
+    photo: 'Photo',
+    photoAdd: 'Attach photos',
+    photoRemove: 'Remove photo',
+    photoMax: 'You can attach up to {{v0}} photos at a time',
     assignee: 'Assignee',
     assigneeNone: 'Unassigned',
     assigneePh: 'Pick an assignee',
@@ -93,6 +101,10 @@ export default defineNs({
     colAt: 'Received',
   },
   zh: {
+    photo: '照片',
+    photoAdd: '添加照片',
+    photoRemove: '移除照片',
+    photoMax: '每次最多可添加{{v0}}张照片',
     assignee: '负责人',
     assigneeNone: '无',
     assigneePh: '选择负责人',

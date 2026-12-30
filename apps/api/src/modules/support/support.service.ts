@@ -5,14 +5,16 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import type { AuthPrincipal, SupportTicketStatus } from '@tongin/shared';
+import { WORK_PHOTO_MAX_BYTES, type AuthPrincipal, type SupportTicketStatus } from '@tongin/shared';
 import { DocNoService } from '../../prisma/doc-no.service';
 import { LIST_LIMIT, listWhere, searchWhere, type ListFilterRules } from '../../common/list-filter';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EventBusService } from '../../events/event-bus.service';
 import { ScopeService } from '../../scope/scope.service';
 import { DataAccessService } from '../data-access/data-access.service';
-import { CreateTicketDto, UpdateTicketDto } from './dto/support.dto';
+import { AddTicketLogDto, CreateTicketDto, UpdateTicketDto } from './dto/support.dto';
+import { sniffImage } from '../../common/sniff-image';
+import { FileStoreService } from '../../prisma/file-store.service';
 import { docName } from '../../common/lead-name';
 import { EMPLOYEE_BRIEF_SELECT } from '../../common/employee-brief';
 
@@ -57,6 +59,7 @@ type TicketRow = Prisma.SupportTicketGetPayload<{ include: typeof LIST_INCLUDE }
 @Injectable()
 export class SupportService {
   constructor(
+    private readonly store: FileStoreService,
     private readonly prisma: PrismaService,
     private readonly docNo: DocNoService,
     private readonly eventBus: EventBusService,
@@ -345,19 +348,60 @@ export class SupportService {
         toValue: true,
         createdAt: true,
         emp: { select: EMPLOYEE_BRIEF_SELECT },
+        photos: { orderBy: { sortOrder: 'asc' }, select: { id: true } },
       },
     });
   }
 
   /** 처리 메모 남기기 — 한 번 남긴 기록은 고치거나 지우지 않는다 */
-  async addLog(id: string, body: string, principal?: AuthPrincipal) {
+  async addLog(id: string, dto: AddTicketLogDto, principal?: AuthPrincipal) {
     await this.findOne(id, principal);
-    const text = body.trim();
-    if (!text) throw new BadRequestException('처리 내용을 입력해 주세요.');
+    const text = dto.body?.trim() || null;
+    const files = (dto.photos ?? []).map((data) => {
+      const bytes = Buffer.from(data, 'base64');
+      const mediaType = sniffImage(bytes);
+      if (!mediaType || mediaType === 'image/heic')
+        throw new BadRequestException('JPEG·PNG·WebP 사진만 올릴 수 있습니다.');
+      if (bytes.length > WORK_PHOTO_MAX_BYTES)
+        throw new BadRequestException('사진이 너무 큽니다. 한 장에 8MB까지 올릴 수 있습니다.');
+      return { bytes, mediaType };
+    });
+    if (!text && !files.length)
+      throw new BadRequestException('처리 내용을 적거나 사진을 붙여 주세요.');
+    const photos = await Promise.all(
+      files.map(async (f, i) => ({
+        sortOrder: i,
+        mediaType: f.mediaType,
+        size: f.bytes.length,
+        ...(await this.store.put(f.bytes, f.mediaType)),
+      })),
+    );
     await this.prisma.supportLog.create({
-      data: { ticketId: id, kind: 'NOTE', body: text, empId: principal?.employeeId },
+      data: {
+        ticketId: id,
+        kind: 'NOTE',
+        body: text,
+        empId: principal?.employeeId,
+        photos: { create: photos },
+      },
     });
     return this.logs(id, principal);
+  }
+
+  /** 처리 기록 사진 — 그 A/S를 볼 수 있는 사람만 */
+  async logPhoto(photoId: string, principal?: AuthPrincipal) {
+    const p = await this.prisma.supportLogPhoto.findUnique({
+      where: { id: photoId },
+      select: {
+        mediaType: true,
+        bytes: true,
+        storageKey: true,
+        log: { select: { ticketId: true } },
+      },
+    });
+    if (!p) throw new NotFoundException('사진을 찾을 수 없습니다.');
+    await this.findOne(p.log.ticketId, principal);
+    return { mediaType: p.mediaType, bytes: await this.store.read(p) };
   }
 
   /** 담당자로 고를 수 있는 직원 — 본사 직원과 이 A/S의 담당 지점 직원(지점 계정은 자기 지점만) */

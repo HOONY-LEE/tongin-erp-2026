@@ -1221,10 +1221,28 @@ model SupportLog {
   toValue   String?       @map("to_value")
   empId     String?       @map("emp_id") @db.Uuid
   emp       Employee?     @relation(fields: [empId], references: [id], onDelete: SetNull)
+  photos    SupportLogPhoto[]
   createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
 
   @@index([ticketId, createdAt])
   @@map("support_log")
+}
+
+/// A/S 처리 기록에 붙인 사진
+model SupportLogPhoto {
+  id         String     @id @default(uuid()) @db.Uuid
+  logId      String     @map("log_id") @db.Uuid
+  log        SupportLog @relation(fields: [logId], references: [id], onDelete: Cascade)
+  sortOrder  Int        @default(0) @map("sort_order")
+  mediaType  String     @map("media_type")
+  size       Int
+  // 파일 내용 — S3를 쓰면 비우고 storageKey(S3 키, 내용 해시)로 둔다
+  bytes      Bytes?
+  storageKey String?    @map("storage_key")
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([logId])
+  @@map("support_log_photo")
 }
 
 // ── MKT-01: 마케팅 캠페인 (문자/알림톡 대량발송 — 세그먼트 타겟) ──
