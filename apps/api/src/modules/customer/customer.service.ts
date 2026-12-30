@@ -54,6 +54,7 @@ export class CustomerService {
 
   async findAll(phone?: string, principal?: AuthPrincipal, f?: string, q?: string) {
     const scoped = await this.scopeWhere(principal);
+    const mine = await this.scope.customerView(principal);
     // 다른 이름으로 접수한 적이 있는 고객도 그 이름으로 찾는다
     const word = q?.trim();
     const aliased = word
@@ -74,6 +75,7 @@ export class CustomerService {
         // 1년 지난 데이터는 대표 승인 뒤에(전화번호·문서번호로 한 건 찾기는 그대로)
         ...(await this.dataAccess.where(principal, q)),
         AND: [
+          ...(mine ? [mine] : []),
           ...listWhere(LIST_RULES, f),
           ...(word
             ? [
@@ -145,6 +147,9 @@ export class CustomerService {
     const found = await this.prisma.customer.findUnique({ where: { id } });
     if (!found) throw new NotFoundException(`고객을 찾을 수 없습니다: ${id}`);
     await this.assertScope(found.ownerOrgId, principal);
+    const mine = await this.scope.customerView(principal);
+    if (mine && !(await this.prisma.customer.count({ where: { AND: [{ id }, mine] } })))
+      throw new ForbiddenException('내가 맡은 고객만 볼 수 있습니다.');
     return found;
   }
 
@@ -156,8 +161,9 @@ export class CustomerService {
   /** 고객의 계약서(취소 제외, 최근 순 20건) */
   async contracts(id: string, principal?: AuthPrincipal) {
     await this.findOne(id, principal);
+    const view = await this.scope.leadView(principal);
     const rows = await this.prisma.contract.findMany({
-      where: { customerId: id, status: { not: 'CANCELED' } },
+      where: { customerId: id, status: { not: 'CANCELED' }, ...(view && { lead: view }) },
       orderBy: { createdAt: 'desc' },
       take: 20,
       select: {

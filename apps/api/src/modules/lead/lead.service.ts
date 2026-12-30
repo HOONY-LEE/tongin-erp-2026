@@ -180,7 +180,7 @@ export class LeadService {
       and.push({ id: { in: same } });
     } else if (f.dup) and.push({ id: { in: [...dups.keys()] } });
     if (ids !== null) and.push({ orgUnitId: { in: ids } });
-    // 제휴·전속 쪽 팀은 제휴·전속·기업이전·무브제 접수만
+    // 팀마다 볼 수 있는 접수만(홈플래너는 자기 것만)
     const view = await this.scope.leadView(principal);
     if (view) and.push(view);
     const q = f.q?.trim();
@@ -500,9 +500,7 @@ export class LeadService {
     if (ids !== null && !ids.includes(lead.orgUnitId)) {
       throw new ForbiddenException('소속 조직의 리드만 조회할 수 있습니다.');
     }
-    const view = await this.scope.leadView(principal);
-    if (view && !(await this.prisma.lead.count({ where: { AND: [{ id }, view] } })))
-      throw new ForbiddenException('제휴·전속·기업이전·무브제 접수만 볼 수 있습니다.');
+    await this.scope.assertLeadView(id, principal);
     return lead;
   }
 

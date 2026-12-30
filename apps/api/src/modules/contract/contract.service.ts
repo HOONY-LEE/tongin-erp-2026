@@ -43,8 +43,10 @@ export class ContractService {
 
   async findAll(principal?: AuthPrincipal, f?: string, q?: string) {
     const ids = await this.scope.orgScopeIds(principal);
+    const view = await this.scope.leadView(principal);
     return this.prisma.contract.findMany({
       where: {
+        ...(view && { lead: view }),
         ...(ids === null ? {} : { orgUnitId: { in: ids } }),
         // 1년 지난 데이터는 대표 승인 뒤에(전화번호·문서번호로 한 건 찾기는 그대로)
         ...(await this.dataAccess.where(principal, q)),
@@ -70,6 +72,7 @@ export class ContractService {
     if (ids !== null && contract.orgUnitId && !ids.includes(contract.orgUnitId)) {
       throw new ForbiddenException('소속 조직의 계약만 조회할 수 있습니다.');
     }
+    await this.scope.assertLeadView(contract.leadId, principal);
     return contract;
   }
 
@@ -80,6 +83,7 @@ export class ContractService {
     if (ids !== null && !ids.includes(estimate.orgUnitId)) {
       throw new ForbiddenException('소속 조직의 견적만 계약할 수 있습니다.');
     }
+    await this.scope.assertLeadView(estimate.leadId, principal);
     if (estimate.status !== 'QUOTED')
       throw new BadRequestException('확정(QUOTED)된 견적만 계약할 수 있습니다.');
     const existing = await this.prisma.contract.findUnique({
@@ -289,13 +293,14 @@ export class ContractService {
     if (principal) {
       const target = await this.prisma.payment.findUnique({
         where: { id: paymentId },
-        select: { contract: { select: { orgUnitId: true } } },
+        select: { contract: { select: { orgUnitId: true, leadId: true } } },
       });
       if (!target) throw new NotFoundException(`결제를 찾을 수 없습니다: ${paymentId}`);
       const ids = await this.scope.orgScopeIds(principal);
       if (ids !== null && !ids.includes(target.contract.orgUnitId)) {
         throw new ForbiddenException('소속 조직 계약의 결제만 입금 확인할 수 있습니다.');
       }
+      await this.scope.assertLeadView(target.contract.leadId, principal);
     }
     const payment = await this.confirmPayment(paymentId);
     if (payment.kind === 'DEPOSIT') {

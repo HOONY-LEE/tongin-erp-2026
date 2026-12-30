@@ -41,11 +41,15 @@ export class EstimateB2bService {
   ) {}
 
   /** 소속 조직의 견적인지 검증(견적 본체와 동일 규칙). */
-  private async assertScope(orgUnitId: string, principal?: AuthPrincipal) {
+  private async assertScope(
+    { orgUnitId, leadId }: { orgUnitId: string; leadId: string },
+    principal?: AuthPrincipal,
+  ) {
     const ids = await this.scope.orgScopeIds(principal);
     if (ids !== null && !ids.includes(orgUnitId)) {
       throw new ForbiddenException('소속 조직의 견적만 조회할 수 있습니다.');
     }
+    await this.scope.assertLeadView(leadId, principal);
   }
 
   async upsertBuildup(
@@ -55,7 +59,7 @@ export class EstimateB2bService {
   ): Promise<B2bCostBreakdown> {
     const estimate = await this.prisma.estimate.findUnique({ where: { id: estimateId } });
     if (!estimate) throw new NotFoundException(`견적을 찾을 수 없습니다: ${estimateId}`);
-    await this.assertScope(estimate.orgUnitId, principal);
+    await this.assertScope(estimate, principal);
     // 고객이 서명한 계약의 견적은 잠근다(견적 본체 assertNotSigned와 같은 규칙) — 산출내역서가 서명 뒤 바뀌지 않게
     const signed = await this.prisma.contract.count({ where: { estimateId, status: 'SIGNED' } });
     if (signed) {
@@ -85,7 +89,7 @@ export class EstimateB2bService {
       include: { costLines: true, costBuildup: true },
     });
     if (!estimate) throw new NotFoundException(`견적을 찾을 수 없습니다: ${estimateId}`);
-    await this.assertScope(estimate.orgUnitId, principal);
+    await this.assertScope(estimate, principal);
 
     const materialCost = estimate.costLines.reduce((s, l) => s + num(l.totalPrice), 0);
     const b = estimate.costBuildup;
@@ -139,7 +143,7 @@ export class EstimateB2bService {
       },
     });
     if (!e) throw new NotFoundException(`견적을 찾을 수 없습니다: ${estimateId}`);
-    await this.assertScope(e.orgUnitId, principal);
+    await this.assertScope(e, principal);
     const breakdown = await this.getBreakdown(estimateId, principal);
 
     const title = kind === 'quote' ? '견 적 서' : kind === 'items' ? '물품내역서' : '산출내역서';

@@ -36,7 +36,7 @@ model OrgUnit {
   isActive        Boolean           @default(true) @map("is_active")
   // 업무 분장 — 이 조직이 맡는 역할(한두 문장)
   mission         String?
-  /// 이 조직 직원이 볼 수 있는 접수 — null 제한 없음 | PARTNER 제휴·전속·기업이전·무브제 접수와 자기 팀이 맡은 접수만
+  /// 이 조직 직원이 볼 수 있는 접수 — null 제한 없음 | B2B 기업이전 | MOVEJE 무브제 | PARTNER 제휴·전속(+자기 팀이 맡은 접수) | PLANNER 자기한테 배정된 접수만
   leadView        String?           @map("lead_view")
   createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
   employees       Employee[]
