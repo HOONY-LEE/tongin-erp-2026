@@ -66,7 +66,7 @@ export default defineNs({
     deleteFailed: '지우지 못했습니다',
     extTitle: '내선 관리',
     extSub:
-      "내선이 있는 직원을 등록합니다. 이름·직책·부서는 직원 정보를 따르고, 상담 콘솔 '내선' 목록에서 한 번에 돌려줄 수 있습니다.",
+      "내선이 있는 직원을 등록합니다. 이름·직책·부서는 직원 정보를 따르고, 콜센터 접수 '내선' 목록에서 한 번에 돌려줄 수 있습니다.",
     extCreate: '내선 등록',
     extExport: '내선목록',
     extEdit: '내선 수정',
@@ -81,7 +81,7 @@ export default defineNs({
     extMemoPh: '예: 오전만 근무',
     extDeleteQ: "'{{v0}}' 내선을 지울까요?",
     delete: '지우기',
-    extDeleteNote: '상담 콘솔 내선 목록과 돌려주기에서 빠집니다.',
+    extDeleteNote: '콜센터 접수 내선 목록과 돌려주기에서 빠집니다.',
     unit: {
       EA: '개당',
       FLAT: '정액',
@@ -207,7 +207,7 @@ export default defineNs({
     deleteFailed: 'Could not delete',
     extTitle: 'Extensions',
     extSub:
-      "Register employees who have an extension. Name, position and department follow the employee record; transfer in one click from the call console 'Extensions' list.",
+      "Register employees who have an extension. Name, position and department follow the employee record; transfer in one click from the Call Center Intake 'Extensions' list.",
     extCreate: 'Add extension',
     extExport: 'Extensions',
     extEdit: 'Edit extension',
@@ -222,7 +222,7 @@ export default defineNs({
     extMemoPh: 'e.g. mornings only',
     extDeleteQ: "Delete the extension '{{v0}}'?",
     delete: 'Delete',
-    extDeleteNote: 'It will be removed from the call console extension list and transfers.',
+    extDeleteNote: 'It will be removed from the Call Center Intake extension list and transfers.',
     unit: {
       EA: 'Per item',
       FLAT: 'Flat',
@@ -345,7 +345,7 @@ export default defineNs({
     extDeleted: '已删除分机',
     deleteFailed: '删除失败',
     extTitle: '分机管理',
-    extSub: '登记拥有分机的员工。姓名·职务·部门跟随员工信息，可在咨询控制台“分机”列表中一键转接。',
+    extSub: '登记拥有分机的员工。姓名·职务·部门跟随员工信息，可在呼叫中心受理“分机”列表中一键转接。',
     extCreate: '登记分机',
     extExport: '分机列表',
     extEdit: '修改分机',
@@ -360,7 +360,7 @@ export default defineNs({
     extMemoPh: '例：仅上午上班',
     extDeleteQ: '要删除分机“{{v0}}”吗？',
     delete: '删除',
-    extDeleteNote: '将从咨询控制台分机列表和转接中移除。',
+    extDeleteNote: '将从呼叫中心受理分机列表和转接中移除。',
     unit: {
       EA: '按个',
       FLAT: '定额',

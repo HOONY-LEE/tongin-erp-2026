@@ -720,7 +720,7 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
   },
   {
     key: 'CS_CALL',
-    label: '상담 콘솔',
+    label: '콜센터 접수',
     group: '운영',
     actions: [],
     specials: [

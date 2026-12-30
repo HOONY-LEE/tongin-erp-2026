@@ -163,7 +163,7 @@ export const KPI_CATALOG: KpiCatalogItem[] = [
     label: '상담 콜 처리',
     short: '콜',
     unit: '건',
-    source: '상담 콘솔에서 끝낸 콜 — 상담원 기준',
+    source: '콜센터 접수에서 끝낸 콜 — 상담원 기준',
     defaultTarget: 600,
   },
   {

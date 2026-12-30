@@ -76,7 +76,7 @@ const DOMAIN: Record<string, string> = {
   'move-closures': '이사 마감 — 지점별 날짜 마감(꽉 찬 날)',
   'cs-followups': '상담 후속 — 콜백·확인콜·해피콜 할 일',
   'cs-memo-presets': '상담 메모 문구 — 상담 메모 자주 쓰는 문구',
-  'cs-sms': '상담 문자 — 상담 콘솔 문자 발송 이력',
+  'cs-sms': '상담 문자 — 콜센터 접수 문자 발송 이력',
   'me/notifications': '내 알림 — 나에게 온 알림',
   menus: '메뉴 — 사이드바 메뉴 구성',
   positions: '직책 — 직책·직급 목록',
