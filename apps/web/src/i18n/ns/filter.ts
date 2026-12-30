@@ -27,6 +27,7 @@ export default defineNs({
     thisMonth: '이번 달',
     lastMonth: '지난달',
     result: '{{v0}}건',
+    run: '조회',
     limited: '최근 1,000건까지 보입니다 — 조건을 더 좁혀 주세요',
   },
   en: {
@@ -54,6 +55,7 @@ export default defineNs({
     thisMonth: 'This month',
     lastMonth: 'Last month',
     result: '{{v0}} results',
+    run: 'Search',
     limited: 'Showing the latest 1,000 — narrow the filters',
   },
   zh: {
@@ -81,6 +83,7 @@ export default defineNs({
     thisMonth: '本月',
     lastMonth: '上月',
     result: '{{v0}}条',
+    run: '查询',
     limited: '仅显示最近1,000条 — 请缩小条件',
   },
 });

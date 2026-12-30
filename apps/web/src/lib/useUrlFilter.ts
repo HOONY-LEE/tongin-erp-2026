@@ -12,7 +12,7 @@ export function filterHref(path: string, f: FilterValues): string {
     : path;
 }
 
-const parse = (raw: string | null): FilterValues => {
+export const parseUrlFilter = (raw: string | null): FilterValues => {
   if (!raw) return {};
   try {
     const v = JSON.parse(raw) as unknown;
@@ -42,7 +42,7 @@ const parse = (raw: string | null): FilterValues => {
  */
 export function useUrlFilter() {
   const [params, setParams] = useSearchParams();
-  const [flt, setFlt] = useState<FilterValues>(() => parse(params.get('f')));
+  const [flt, setFlt] = useState<FilterValues>(() => parseUrlFilter(params.get('f')));
   useEffect(() => {
     if (!params.has('f')) return;
     const next = new URLSearchParams(params);
