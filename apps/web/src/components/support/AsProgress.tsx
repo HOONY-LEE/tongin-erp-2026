@@ -1,13 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Combobox, Textarea } from '@sunghoon_lee/akron-ui';
-import { ImagePlus, X } from 'lucide-react';
 import { PhotoGrid } from '../photos/PhotoGrid';
-import { blobToBase64, preparePhoto } from '../photos/workPhotos';
 import { api, ApiError } from '../../lib/api';
 import { fmtDateTime } from '../../lib/dateFormat';
 import { Button, useToast } from '../ui';
 import { EmployeeChip, type EmployeeBrief } from '../ui/EmployeeChip';
+import { PhotoButton, PickedPhotos, usePhotoPicker } from './AsPhotos';
 import styles from './AsProgress.module.css';
 
 interface Log {
@@ -20,13 +19,6 @@ interface Log {
   emp?: EmployeeBrief | null;
   photos?: { id: string }[];
 }
-
-/** 붙이기로 고른 사진 — 줄인 뒤 화면에 먼저 보여 준다 */
-interface Picked {
-  url: string;
-  blob: Blob;
-}
-const MAX_PHOTOS = 10;
 
 /** 처리 기록 — 접수·처리 메모·상태·담당자 변경이 시간순으로 이어진다. 맨 아래에서 계속 적는다 */
 export function AsProgress({
@@ -46,39 +38,8 @@ export function AsProgress({
   const [logs, setLogs] = useState<Log[] | null>(null);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
-  const [picked, setPicked] = useState<Picked[]>([]);
-  const [preparing, setPreparing] = useState(false);
-  const file = useRef<HTMLInputElement>(null);
-
-  // 화면을 떠날 때 미리 보기 주소를 정리한다
-  const pickedRef = useRef(picked);
-  pickedRef.current = picked;
-  useEffect(() => () => pickedRef.current.forEach((p) => URL.revokeObjectURL(p.url)), []);
-
-  const pick = async (files: File[]) => {
-    const room = MAX_PHOTOS - picked.length;
-    if (files.length > room)
-      toast({ type: 'warning', title: t('asx.photoMax', { v0: MAX_PHOTOS }) });
-    setPreparing(true);
-    try {
-      // 큰 사진이 한꺼번에 메모리에 오르지 않게 한 장씩 줄인다
-      for (const f of files.slice(0, room)) {
-        try {
-          const { blob } = await preparePhoto(f);
-          setPicked((cur) => [...cur, { url: URL.createObjectURL(blob), blob }]);
-        } catch (e) {
-          toast({ type: 'error', title: e instanceof Error ? e.message : t('asx.saveFailed') });
-        }
-      }
-    } finally {
-      setPreparing(false);
-    }
-  };
-
-  const unpick = (p: Picked) => {
-    URL.revokeObjectURL(p.url);
-    setPicked((cur) => cur.filter((x) => x !== p));
-  };
+  const photos = usePhotoPicker();
+  const { picked, preparing } = photos;
 
   useEffect(() => {
     let alive = true;
@@ -103,13 +64,12 @@ export function AsProgress({
           method: 'POST',
           body: JSON.stringify({
             body: text.trim() || undefined,
-            photos: await Promise.all(picked.map((p) => blobToBase64(p.blob))),
+            photos: await photos.toBase64(),
           }),
         }),
       );
       setText('');
-      picked.forEach((p) => URL.revokeObjectURL(p.url));
-      setPicked([]);
+      photos.clear();
     } catch (e) {
       toast({ type: 'error', title: e instanceof ApiError ? e.message : t('asx.saveFailed') });
     } finally {
@@ -166,45 +126,9 @@ export function AsProgress({
             aria-label={t('asx.log')}
             onChange={(e) => setText(e.target.value)}
           />
-          {!!picked.length && (
-            <div className={styles.picked}>
-              {picked.map((p) => (
-                <span key={p.url} className={styles.pick}>
-                  <img src={p.url} alt={t('asx.photo')} />
-                  <button
-                    type="button"
-                    aria-label={t('asx.photoRemove')}
-                    disabled={busy}
-                    onClick={() => unpick(p)}
-                  >
-                    <X size={14} />
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
-          <input
-            ref={file}
-            type="file"
-            accept="image/*"
-            multiple
-            hidden
-            onChange={(e) => {
-              const files = [...(e.target.files ?? [])];
-              e.target.value = '';
-              if (files.length) void pick(files);
-            }}
-          />
+          <PickedPhotos picker={photos} disabled={busy} />
           <div className={styles.actions}>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={busy || preparing || picked.length >= MAX_PHOTOS}
-              onClick={() => file.current?.click()}
-            >
-              <ImagePlus size={16} />
-              {t('asx.photoAdd')}
-            </Button>
+            <PhotoButton picker={photos} disabled={busy} />
             <Button
               variant="primary"
               size="sm"

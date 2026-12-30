@@ -83,6 +83,25 @@ const INBOX_TYPE: Record<string, NotificationBellItem['type']> = {
   DATA_ACCESS_RESULT: 'success',
 };
 
+/** 묶음 아래 메뉴 앞에 붙는 'ㄴ' 모양 표시 */
+function SubItemMark() {
+  return (
+    <svg
+      width={16}
+      height={16}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M7 4v9a3 3 0 0 0 3 3h9" />
+    </svg>
+  );
+}
+
 export default function AppLayout() {
   const { t } = useTranslation();
   const { pathname, search } = useLocation();
@@ -449,9 +468,8 @@ export default function AppLayout() {
                 <SidebarGroup
                   // 펼침 기본값은 처음 그릴 때만 먹는다 — 메뉴 구성·계정이 바뀌면 다시 그린다
                   key={`${user?.userId ?? ''}|${gi}|${name}|${g.items.length}`}
-                  // 지금 보는 화면이 든 묶음은 색으로 표시, 접힌 묶음 안에 확인할 건수(결재 등)가 있으면 점
+                  // 펼친 묶음은 고른 메뉴처럼 회색 바탕, 접힌 묶음 안에 확인할 건수(결재 등)가 있으면 점
                   className={[
-                    g.items.some((it) => isActive(it.to)) ? styles.groupHere : '',
                     !open && g.items.some((it) => !!it.badge) ? styles.groupDot : '',
                   ].join(' ')}
                   onClick={(e) => {
@@ -466,8 +484,12 @@ export default function AppLayout() {
                   {g.items.map((it) => (
                     <SidebarItem
                       key={it.to}
+                      // 메뉴마다 다르던 아이콘은 잠시 숨기고 'ㄴ' 모양 하나로 통일한다. 이름이 안 보이는
+                      // 좁은 사이드바는 구분할 수 있게 원래 아이콘 그대로 — 되살리려면 !collapsed 갈래를 뺀다
                       icon={
-                        it.to === '/ai' && aiBusy ? (
+                        !collapsed ? (
+                          <SubItemMark />
+                        ) : it.to === '/ai' && aiBusy ? (
                           <span className={styles.aiIcon}>
                             <it.icon size={16} />
                             <span className={styles.aiPulse} />

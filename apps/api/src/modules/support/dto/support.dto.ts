@@ -74,6 +74,14 @@ export class CreateTicketDto {
   @IsOptional()
   @IsUUID('loose')
   assigneeEmpId?: string;
+
+  /** 사진 내용(base64) — 화면이 줄여서 올린다. 한 장 최대 8MB */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsString({ each: true })
+  @MaxLength(11_200_000, { each: true })
+  photos?: string[];
 }
 
 export class UpdateTicketDto extends PartialType(CreateTicketDto) {

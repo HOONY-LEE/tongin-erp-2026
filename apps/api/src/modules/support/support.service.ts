@@ -251,6 +251,27 @@ export class SupportService {
     return created.id;
   }
 
+  /** 붙인 사진을 확인해 저장하고, 처리 기록에 이을 값을 돌려준다 */
+  private async storePhotos(list?: string[]) {
+    const files = (list ?? []).map((data) => {
+      const bytes = Buffer.from(data, 'base64');
+      const mediaType = sniffImage(bytes);
+      if (!mediaType || mediaType === 'image/heic')
+        throw new BadRequestException('JPEG·PNG·WebP 사진만 올릴 수 있습니다.');
+      if (bytes.length > WORK_PHOTO_MAX_BYTES)
+        throw new BadRequestException('사진이 너무 큽니다. 한 장에 8MB까지 올릴 수 있습니다.');
+      return { bytes, mediaType };
+    });
+    return Promise.all(
+      files.map(async (f, i) => ({
+        sortOrder: i,
+        mediaType: f.mediaType,
+        size: f.bytes.length,
+        ...(await this.store.put(f.bytes, f.mediaType)),
+      })),
+    );
+  }
+
   async create(dto: CreateTicketDto, principal?: AuthPrincipal) {
     const category = await this.prisma.commonCode.findFirst({
       where: { codeGroup: AS_CATEGORY, code: dto.category, isActive: true },
@@ -268,6 +289,7 @@ export class SupportService {
     }
     await this.scope.assertContract(dto.contractId, principal);
     const kind = dto.kind ?? 'AS';
+    const photos = await this.storePhotos(dto.photos);
     const created = await this.prisma.supportTicket.create({
       data: {
         ticketNo: await this.docNo.next(kind),
@@ -281,7 +303,9 @@ export class SupportService {
         channel: dto.channel,
         priority: dto.priority ?? 'NORMAL',
         assigneeEmpId: dto.assigneeEmpId,
-        logs: { create: { kind: 'CREATED', empId: principal?.employeeId } },
+        logs: {
+          create: { kind: 'CREATED', empId: principal?.employeeId, photos: { create: photos } },
+        },
       },
     });
     await this.eventBus.record({
@@ -307,6 +331,8 @@ export class SupportService {
     delete data.customerPhone;
     // 담당자는 처리 기록이 남는 길(assign)로만 바꾼다
     delete data.assigneeEmpId;
+    // 사진은 접수할 때와 처리 기록으로만 붙인다
+    delete data.photos;
     return this.prisma.supportTicket.update({ where: { id }, data });
   }
 
@@ -357,25 +383,9 @@ export class SupportService {
   async addLog(id: string, dto: AddTicketLogDto, principal?: AuthPrincipal) {
     await this.findOne(id, principal);
     const text = dto.body?.trim() || null;
-    const files = (dto.photos ?? []).map((data) => {
-      const bytes = Buffer.from(data, 'base64');
-      const mediaType = sniffImage(bytes);
-      if (!mediaType || mediaType === 'image/heic')
-        throw new BadRequestException('JPEG·PNG·WebP 사진만 올릴 수 있습니다.');
-      if (bytes.length > WORK_PHOTO_MAX_BYTES)
-        throw new BadRequestException('사진이 너무 큽니다. 한 장에 8MB까지 올릴 수 있습니다.');
-      return { bytes, mediaType };
-    });
-    if (!text && !files.length)
+    if (!text && !dto.photos?.length)
       throw new BadRequestException('처리 내용을 적거나 사진을 붙여 주세요.');
-    const photos = await Promise.all(
-      files.map(async (f, i) => ({
-        sortOrder: i,
-        mediaType: f.mediaType,
-        size: f.bytes.length,
-        ...(await this.store.put(f.bytes, f.mediaType)),
-      })),
-    );
+    const photos = await this.storePhotos(dto.photos);
     await this.prisma.supportLog.create({
       data: {
         ticketId: id,
