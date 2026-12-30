@@ -207,7 +207,7 @@ export default defineNs({
       },
       vipToss: {
         t: '가맹점에 작업 토스',
-        d: '[견적·작업 토스]의 작업 토스로 넘겨요. 직영팀이 맨 위에 나오고, 그다음 가맹점 순위예요. 그 이사 날짜가 마감된 지점은 고를 수 없어요.',
+        d: '[견적·작업 토스]의 작업 토스로 넘겨요. 직영팀이 맨 위에 나오고, 그다음 가맹점이 이름순으로 나와요. 그 이사 날짜가 마감된 지점은 고를 수 없어요.',
       },
       vipFinish: {
         t: '가맹점이 이사 마무리',
@@ -246,7 +246,7 @@ export default defineNs({
       },
       locRe: {
         t: '본사가 가까운 다른 지점에 다시 넘김',
-        d: '반려 건은 본사에 돌아와요. [견적 토스하기]로 다시 넘겨요(본사 플래너 → 가맹점 순위 → 가까운 순).',
+        d: '반려 건은 본사에 돌아와요. [견적 토스하기]로 다시 넘겨요(본사 플래너 → 가맹점 → 거리순).',
       },
       locVisit: {
         t: '가맹점 방문상담·계약',
@@ -560,7 +560,7 @@ export default defineNs({
       },
       vipToss: {
         t: 'Work hand-off to a franchise',
-        d: "Use the work hand-off in [Estimate · work hand-off]. The direct team is listed first, then franchises by rank. Branches closed on that date can't be picked.",
+        d: "Use the work hand-off in [Estimate · work hand-off]. The direct team is listed first, then franchises by name. Branches closed on that date can't be picked.",
       },
       vipFinish: {
         t: 'Franchise finishes the move',
@@ -883,7 +883,7 @@ export default defineNs({
       },
       vipToss: {
         t: '作业转交给加盟店',
-        d: '用[报价·作业转交]的作业转交。直营队排在最前，其后按加盟店排名。该日已截止的门店不可选。',
+        d: '用[报价·作业转交]的作业转交。直营队排在最前，其后为按名称排序的加盟店。该日已截止的门店不可选。',
       },
       vipFinish: {
         t: '加盟店完成搬家',
