@@ -12,6 +12,7 @@ import {
   formatPhone,
   LEAD_STATUS,
   LEAD_STATUS_LABEL,
+  PERM_LEAD_CANCEL,
   type AuthPrincipal,
   type LeadStatus,
 } from '@tongin/shared';
@@ -449,6 +450,15 @@ export class LeadService {
 
   async create(dto: CreateLeadDto, principal?: AuthPrincipal) {
     // 중복 접수를 대체하면 먼저 건을 볼 수 있고 취소할 수 있는지 먼저 확인한다(새 접수만 남는 일이 없게)
+    if (
+      dto.replaceLeadId &&
+      principal &&
+      !principal.permissions.includes('*') &&
+      !principal.permissions.includes(PERM_LEAD_CANCEL)
+    )
+      throw new ForbiddenException(
+        '먼저 접수된 건을 취소하고 새로 접수하는 것은 고객관리부만 할 수 있습니다.',
+      );
     const replaced = dto.replaceLeadId ? await this.findOne(dto.replaceLeadId, principal) : null;
     if (replaced && !canTransition(replaced.status as LeadStatus, 'CANCELED'))
       throw new BadRequestException('먼저 접수된 건은 이미 끝나 대체할 수 없습니다.');

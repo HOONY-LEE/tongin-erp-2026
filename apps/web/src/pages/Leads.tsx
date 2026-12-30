@@ -124,10 +124,9 @@ export default function Leads() {
   /** 한 고객의 중복 접수만 보는 중 — 다른 필터·검색은 잠시 접어 두고 그 건들만 */
   const [dupOf, setDupOf] = useState<{ id: string; name: string } | null>(null);
   const query = dupOf ? `dupOf=${dupOf.id}` : searchParams(flt, q);
-  /** 접수 취소 창·취소 기록 창 — 목록에서는 본사 직원만(지점은 상세에서 반려·취소) */
-  const { user, can } = useAuth();
-  const canCancel =
-    can('LEAD.UPDATE') && (can('*') || !!user?.scopes.some((s) => s.dataScope === 'ALL'));
+  /** 접수 취소 — 고객관리부만 */
+  const { can } = useAuth();
+  const canCancel = can('LEAD.CANCEL');
   const [cancel, setCancel] = useState<CancelTarget | null>(null);
   const [logOpen, setLogOpen] = useState(false);
   /** 계약서 보기 창 */
