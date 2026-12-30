@@ -69,7 +69,11 @@ export interface FormField {
   /** 다른 칸 값이 이 중 하나일 때만 보인다(안 보이면 필수 확인·저장에서 빠진다) */
   showWhen?: { field: string; in: string[] };
   /** 다른 칸 값에 따라 선택지를 바꾼다(예: 일반/제휴/전속 → 상품 목록) */
-  optionsBy?: { field: string; map: Record<string, { value: string; label: string }[]> };
+  optionsBy?: {
+    field: string;
+    /** isNew — 새로 등록된 것에 '새 상품' 태그(searchable일 때) */
+    map: Record<string, { value: string; label: string; isNew?: boolean }[]>;
+  };
   /** 화면에서만 쓰는 칸 — 저장할 때 보내지 않는다(예: 상품 종류 탭) */
   virtual?: boolean;
   /** 이 칸을 바꾸면 비울 다른 칸들 */
