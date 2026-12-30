@@ -1,24 +1,23 @@
-// 견적·작업 토스 — 본사 접수·반려 건을 본사 플래너나 가맹점으로
+// 견적 토스·작업 토스 — 본사 접수·반려 건을 본사 플래너나 가맹점으로
 import { defineNs } from './define';
 
 export default defineNs({
   ko: {
     areaRankN: '{{v0}}순위',
-    pageDesc: '본사에 있는 접수를 가맹점이나 본사 플래너에 넘겨요.',
-    segConsult: '견적 토스',
-    segEstimate: '작업 토스',
     segRank: '배분 순위',
+    rankDesc: '견적·작업을 넘길 때 쓰는 가맹점·본사 플래너 순서',
+    do: '토스하기',
     estimateTitle: '작업 토스하기',
     queueConsultHint:
       '자동 배분되지 않고 본사에 있는 상담 전 접수예요. 본사 플래너에게 배정한 건은 빠져요.',
     queueEstimateHint:
       '본사에서 상담해 계약금까지 들어온 건이에요. 가맹점에 넘기면 그 가맹점이 작업을 잡아요.',
     col: {
-      leadNo: '접수ID',
+      moveDate: '이사날짜',
       customer: '고객명',
       from: '출발지 주소',
-      type: '이사타입',
-      createdAt: '접수날짜',
+      fromDetail: '출발지 상세 주소',
+      to: '도착지 주소',
     },
     doConsult: '견적 토스하기',
     doEstimate: '작업 토스하기',
@@ -81,21 +80,20 @@ export default defineNs({
   },
   en: {
     areaRankN: 'Rank {{v0}}',
-    pageDesc: 'Hand off HQ leads to branches or HQ planners.',
-    segConsult: 'Consultation',
-    segEstimate: 'Estimate',
     segRank: 'Ranking',
+    rankDesc: 'Order of franchises and HQ planners for hand-offs',
+    do: 'Hand off',
     estimateTitle: 'Work hand-off',
     queueConsultHint:
       'Leads still at HQ (not auto-assigned) before consultation. Leads assigned to an HQ planner are excluded.',
     queueEstimateHint:
       'Leads HQ consulted where the deposit is paid. The branch you pick books the job.',
     col: {
-      leadNo: 'Lead ID',
+      moveDate: 'Move date',
       customer: 'Customer',
       from: 'Origin address',
-      type: 'Move type',
-      createdAt: 'Received',
+      fromDetail: 'Origin detail',
+      to: 'Destination',
     },
     doConsult: 'Hand off',
     doEstimate: 'Hand off estimate',
@@ -158,19 +156,18 @@ export default defineNs({
   },
   zh: {
     areaRankN: '第{{v0}}顺位',
-    pageDesc: '把总部的受理转给加盟店或总部规划师。',
-    segConsult: '报价转交',
-    segEstimate: '作业转交',
     segRank: '分配排名',
+    rankDesc: '转交时加盟店与总部规划师的顺序',
+    do: '转交',
     estimateTitle: '作业转交',
     queueConsultHint: '未自动分配、仍在总部的咨询前受理。已分配给总部规划师的不显示。',
     queueEstimateHint: '总部已咨询且已付定金的受理。转给加盟店后由该店安排作业。',
     col: {
-      leadNo: '受理ID',
+      moveDate: '搬家日期',
       customer: '客户名',
       from: '出发地地址',
-      type: '搬家类型',
-      createdAt: '受理日期',
+      fromDetail: '出发地详细地址',
+      to: '目的地地址',
     },
     doConsult: '报价转交',
     doEstimate: '作业转交',

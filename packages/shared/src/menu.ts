@@ -105,12 +105,22 @@ export const MENU_CATALOG: readonly MenuDef[] = [
   {
     key: 'toss',
     path: '/toss',
-    label: '견적·작업 토스',
+    label: '견적 토스',
     i18n: 'toss',
     icon: 'Route',
     perm: 'LEAD.TOSS',
     category: '운영',
-    desc: '본사 접수를 가맹점·본사 플래너에 넘기기 · 배분 순위',
+    desc: '본사에 있는 상담 전 접수를 본사 플래너·가맹점에 넘기기',
+  },
+  {
+    key: 'work-toss',
+    path: '/work-toss',
+    label: '작업 토스',
+    i18n: 'workToss',
+    icon: 'Truck',
+    perm: 'LEAD.TOSS',
+    category: '운영',
+    desc: '본사가 상담해 계약금까지 들어온 건을 가맹점에 넘기기',
   },
   {
     key: 'assign-rules',
@@ -328,6 +338,16 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     desc: '가맹점(지점) 목록·계약·가맹비·관리 기록·발주·가맹 상담',
   },
   {
+    key: 'branch-settlement',
+    path: '/branch-settlement',
+    label: '가맹점 정산',
+    i18n: 'branchSettlement',
+    icon: 'ReceiptText',
+    perm: 'SETTLEMENT.READ',
+    category: '지점·가맹',
+    desc: '가맹점과 주고받은 돈 넣기 · 정산서 발행·보내기',
+  },
+  {
     key: 'materials',
     path: '/materials',
     label: '자재/재고',
@@ -538,6 +558,7 @@ export const DEFAULT_MENU_LAYOUT: MenuLayout = {
         'extensions',
         'leads',
         'toss',
+        'work-toss',
         'assign-rules',
         'closures',
         'territory',
@@ -583,7 +604,7 @@ export const DEFAULT_MENU_LAYOUT: MenuLayout = {
     },
     {
       label: '가맹',
-      items: ['branches', 'materials'],
+      items: ['branches', 'branch-settlement', 'materials'],
     },
     {
       label: '정산',

@@ -68,6 +68,7 @@ const CeoApprovals = lazy(() => import('./pages/CeoApprovals'));
 const Performance = lazy(() => import('./pages/Performance'));
 const PublicStatement = lazy(() => import('./pages/PublicStatement'));
 const FranchiseMgmt = lazy(() => import('./pages/FranchiseMgmt'));
+const BranchSettlement = lazy(() => import('./pages/BranchSettlement'));
 const Approvals = lazy(() => import('./pages/Approvals'));
 const Leave = lazy(() => import('./pages/Leave'));
 const Attendance = lazy(() => import('./pages/Attendance'));
@@ -219,7 +220,9 @@ function Shell() {
         <Route path="/payments-confirm" element={page(<PaymentConfirm />)} />
         <Route path="/branches" element={page(<FranchiseMgmt />)} />
         <Route path="/branch-territory" element={page(<BranchTerritory />)} />
-        <Route path="/toss" element={page(<TossCenter />)} />
+        <Route path="/toss" element={page(<TossCenter key="CONSULT" kind="CONSULT" />)} />
+        <Route path="/work-toss" element={page(<TossCenter key="ESTIMATE" kind="ESTIMATE" />)} />
+        <Route path="/branch-settlement" element={page(<BranchSettlement />)} />
         <Route path="/approvals" element={page(<Approvals />)} />
         <Route path="/leave" element={page(<Leave />)} />
         <Route path="/attendance" element={page(<Attendance />)} />

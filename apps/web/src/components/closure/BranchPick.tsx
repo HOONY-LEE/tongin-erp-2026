@@ -13,18 +13,21 @@ export function BranchPick({
   branches,
   ownOrgId,
   size = 'sm',
+  placeholder,
 }: {
   value: string | null;
   onChange: (id: string) => void;
   branches: { id: string; name: string }[];
   ownOrgId?: string;
   size?: 'sm' | 'lg';
+  /** 아직 안 골랐을 때 글자(기본: 다른 지점 달력 보기) */
+  placeholder?: string;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const ref = useRef<HTMLDivElement>(null);
-  const name = branches.find((b) => b.id === value)?.name ?? t('cc.pickBranch');
+  const name = branches.find((b) => b.id === value)?.name ?? placeholder ?? t('cc.pickBranch');
 
   // 바깥을 누르거나 Esc면 닫는다
   useEffect(() => {
@@ -47,7 +50,7 @@ export function BranchPick({
       <button
         type="button"
         className={styles.chip}
-        title={t('cc.pickBranch')}
+        title={placeholder ?? t('cc.pickBranch')}
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}

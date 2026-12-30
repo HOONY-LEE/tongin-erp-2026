@@ -34,7 +34,7 @@ export default defineNs({
     },
     autoTitle: '자동 배정 시간',
     autoHint:
-      '이 시간에 들어온 접수는 아래 순서대로 바로 넘어가요. 시간 밖에는 [견적·작업 토스]에서 사람이 넘겨요.',
+      '이 시간에 들어온 접수는 아래 순서대로 바로 넘어가요. 시간 밖에는 [견적 토스]에서 사람이 넘겨요.',
     day: { weekday: '평일(월~금)', saturday: '토요일', sunday: '일요일·공휴일' },
     manualAllDay: '하루 종일 사람이',
     allDay: '하루 종일',
@@ -55,7 +55,7 @@ export default defineNs({
     },
     srcHint: {
       AREA_PLANNER: '출발지 구·동 순위표의 플래너 1순위부터 → 플래너에게 상담 배정',
-      HQ_PLANNER: '[견적·작업 토스]의 본사 플래너 순위 1순위부터 → 플래너에게 상담 배정',
+      HQ_PLANNER: '[설정 > 배분 순위]의 본사 플래너 1순위부터 → 플래너에게 상담 배정',
       AREA_BRANCH: '출발지 구·동 순위표의 가맹점 1순위부터 → 가맹점에 견적 토스',
       TERRITORY_BRANCH: '담당 영역 지도에서 그 시·군·구를 맡은 지점 → 견적 토스',
       NEAREST_BRANCH: '출발지에서 가까운 순 → 견적 토스',
@@ -80,7 +80,7 @@ export default defineNs({
     moveDate: '이사 날짜',
     at: '접수 시각',
     run: '시험',
-    resManual: '지금은 자동 배정 시간이 아니라서, 접수를 보고 [견적·작업 토스]에서 사람이 넘겨요.',
+    resManual: '지금은 자동 배정 시간이 아니라서, 접수를 보고 [견적 토스]에서 사람이 넘겨요.',
     resHandler: '{{v0}}님이 먼저 받아 직접 넘겨요',
     handler: '자동 시간이 아닐 때 들어온 접수는 {{v0}}님이 먼저 보고 직접 넘겨요.',
     handlerNone:
@@ -127,7 +127,7 @@ export default defineNs({
     },
     autoTitle: 'Auto-assign hours',
     autoHint:
-      'Leads arriving in these hours are handed off right away in the order below. Outside them, staff hand off from Hand-offs.',
+      'Leads arriving in these hours are handed off right away in the order below. Outside them, staff hand off from Estimate hand-off.',
     day: { weekday: 'Weekdays (Mon–Fri)', saturday: 'Saturday', sunday: 'Sunday & holidays' },
     manualAllDay: 'Manual all day',
     allDay: 'All day',
@@ -148,7 +148,7 @@ export default defineNs({
     },
     srcHint: {
       AREA_PLANNER: 'Planners ranked for the origin district → assign to planner',
-      HQ_PLANNER: 'HQ planner ranking in Hand-offs → assign to planner',
+      HQ_PLANNER: 'HQ planner ranking in Settings → assign to planner',
       AREA_BRANCH: 'Branches ranked for the origin district → hand off to branch',
       TERRITORY_BRANCH: 'Branch owning the district on the territory map → hand off',
       NEAREST_BRANCH: 'Closest to the origin → hand off',
@@ -173,7 +173,7 @@ export default defineNs({
     moveDate: 'Move date',
     at: 'Received at',
     run: 'Try',
-    resManual: 'This is outside auto-assign hours, so staff hand it off from Hand-offs.',
+    resManual: 'This is outside auto-assign hours, so staff hand it off from Estimate hand-off.',
     resHandler: '{{v0}} gets it first and hands it off',
     handler: 'Outside auto-assign hours, {{v0}} sees new leads first and hands them off.',
     handlerNone:
@@ -218,7 +218,7 @@ export default defineNs({
       local: '出发地在首都圈以外的新受理。',
     },
     autoTitle: '自动分配时间',
-    autoHint: '此时间内的受理按下方顺序立即转交。其他时间由人工在[报价·作业转交]中转交。',
+    autoHint: '此时间内的受理按下方顺序立即转交。其他时间由人工在[报价转交]中转交。',
     day: { weekday: '工作日(周一至周五)', saturday: '周六', sunday: '周日·公休日' },
     manualAllDay: '全天人工',
     allDay: '全天',
@@ -239,7 +239,7 @@ export default defineNs({
     },
     srcHint: {
       AREA_PLANNER: '出发地区·洞排名的规划师 → 分配给规划师',
-      HQ_PLANNER: '[报价·作业转交]中的总部规划师排名 → 分配给规划师',
+      HQ_PLANNER: '[设置 > 分配排名]中的总部规划师排名 → 分配给规划师',
       AREA_BRANCH: '出发地区·洞排名的加盟店 → 报价转交',
       TERRITORY_BRANCH: '负责区域地图中该市郡区的门店 → 报价转交',
       NEAREST_BRANCH: '离出发地最近 → 报价转交',
@@ -263,7 +263,7 @@ export default defineNs({
     moveDate: '搬家日期',
     at: '受理时间',
     run: '试算',
-    resManual: '现在不是自动分配时间，由人工在[报价·作业转交]中转交。',
+    resManual: '现在不是自动分配时间，由人工在[报价转交]中转交。',
     resHandler: '先由 {{v0}} 接收并直接转交',
     handler: '非自动时间的受理先由 {{v0}} 查看并直接转交。',
     handlerNone: '非自动时间没有可转交受理的人。请在[代表审批]的转交权限中设定。',

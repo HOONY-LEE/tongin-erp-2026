@@ -8,7 +8,7 @@ export default defineNs({
     none: '맞는 설정이 없습니다.',
     close: '닫기',
     open: '열기',
-    group: { personal: '개인', hr: '인사·결재', admin: '관리 화면' },
+    group: { personal: '개인', work: '업무', hr: '인사·결재', admin: '관리 화면' },
     s: {
       general: '일반',
       generalDesc: '언어·테마·글자 크기 — 이 브라우저에 저장됩니다.',
@@ -54,7 +54,7 @@ export default defineNs({
     none: 'No matching settings.',
     close: 'Close',
     open: 'Open',
-    group: { personal: 'Personal', hr: 'HR · Approval', admin: 'Admin screens' },
+    group: { personal: 'Personal', work: 'Work', hr: 'HR · Approval', admin: 'Admin screens' },
     s: {
       general: 'General',
       generalDesc: 'Language, theme, and text size — saved in this browser.',
@@ -100,7 +100,7 @@ export default defineNs({
     none: '没有匹配的设置。',
     close: '关闭',
     open: '打开',
-    group: { personal: '个人', hr: '人事·审批', admin: '管理页面' },
+    group: { personal: '个人', work: '业务', hr: '人事·审批', admin: '管理页面' },
     s: {
       general: '通用',
       generalDesc: '语言、主题、字号 — 保存在此浏览器中。',

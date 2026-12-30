@@ -5,7 +5,6 @@ import 'leaflet/dist/leaflet.css';
 import { api, ApiError } from '../../lib/api';
 import { Button, Modal, SearchInput, SegmentedControl, Spinner, useToast } from '../ui';
 import { EmployeeChip, type EmployeeBrief } from '../ui/EmployeeChip';
-import { TossRankEditor, type RankKind } from './TossRankEditor';
 import styles from './BranchTossModal.module.css';
 
 interface Suggestion {
@@ -86,7 +85,6 @@ export function BranchTossModal({
   const [picked, setPicked] = useState<string | null>(null);
   const [planner, setPlanner] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [editKind, setEditKind] = useState<RankKind | null>(null);
 
   const load = useCallback(() => {
     setData(null);
@@ -207,11 +205,6 @@ export function BranchTossModal({
               })),
             ]}
           />
-          {isPlanner && (
-            <Button variant="outline" size="sm" onClick={() => setEditKind('PLANNER')}>
-              {t('toss.editRank')}
-            </Button>
-          )}
         </div>
         <p className={styles.hint}>
           {hint}
@@ -345,9 +338,6 @@ export function BranchTossModal({
           </Button>
         </div>
       </div>
-      {editKind && (
-        <TossRankEditor kind={editKind} open onClose={() => setEditKind(null)} onSaved={load} />
-      )}
     </Modal>
   );
 }

@@ -192,6 +192,24 @@ export interface LedgerEntryRow {
   category: LedgerCategory;
   amount: number;
   memo: string | null;
+  /** 결제정보 — 본사 화면에서만 */
+  paymentInfo?: string | null;
+  /** 들어간 정산서(발행 뒤에는 고칠 수 없다) */
+  statementId?: string | null;
+  statementNo?: string | null;
+  createdByName?: string | null;
+}
+/** 가맹점 정산 — 왼쪽 지점 목록 한 줄 */
+export interface LedgerBranch {
+  orgUnitId: string;
+  name: string;
+  isActive: boolean;
+  /** 마지막 정산서의 끝 날과 누적잔액 */
+  lastUntil: string | null;
+  closing: number | null;
+  /** 그 뒤에 넣은 돈(아직 정산서에 안 들어감) */
+  branchToHq: number;
+  hqToBranch: number;
 }
 
 /** 이 달부터 새 시스템에서 정산서를 만든다(그 전 달은 옛 CS에서 옮긴 정산) */
@@ -229,6 +247,8 @@ export function buildStatementForm(input: {
   entries: { category: LedgerCategory; amount: number }[];
   /** 월 상호사용료(부가세 전) */
   royalty: number;
+  /** 상호사용료를 몇 달 치 넣나(기본 1) */
+  royaltyMonths?: number;
   prevBalance: number;
   history: StatementForm['history'];
 }): StatementForm {
@@ -238,7 +258,9 @@ export function buildStatementForm(input: {
   const charges: StatementForm['charges'] = {
     franchiseFee: hand('franchiseFee'),
     // 상호사용료 부가세는 옛 CS처럼 원 아래를 버린다(272,728 → 300,000)
-    royalty: input.royalty + Math.floor(input.royalty / 10) + hand('royalty'),
+    royalty:
+      (input.royalty + Math.floor(input.royalty / 10)) * (input.royaltyMonths ?? 1) +
+      hand('royalty'),
     moveFee: withVat(sum((l) => (l.kind === 'MOVE_FEE' ? l.fee : 0))) + hand('moveFee'),
     optionFee: hand('optionFee'),
     tossFee: withVat(sum((l) => (l.kind === 'TOSS_FEE' ? l.fee : 0))) + hand('tossFee'),
@@ -269,6 +291,9 @@ export function buildStatementForm(input: {
 export interface StatementMonthRow {
   orgUnitId: string;
   orgUnitName: string;
+  /** 정산 기간 */
+  from: string;
+  until: string;
   /** 발행한 정산서(없으면 아직 계산만) */
   statementId: string | null;
   statementNo: string | null;
@@ -308,8 +333,12 @@ export interface StatementDoc {
   form: StatementForm;
   lines: StatementLine[];
   entries: LedgerEntryRow[];
-  /** 앞달 정산서가 아직 없다(전월미수가 틀릴 수 있다) */
+  /** 앞 정산서가 하나도 없다(전월미수가 틀릴 수 있다) */
   prevMissing: boolean;
+  /** 발행 전 — 앞 정산서와 이 정산서 사이에 비는 기간의 첫날 */
+  gapFrom?: string | null;
+  /** 발행 전 — 기간보다 앞서 생겼는데 아직 정산서에 안 들어간 건수 */
+  earlier?: number;
   /** 발행 전 — 앞달 상호사용료(부가세 포함). 이번 달과 같거나 모르면 null */
   royaltyWas: number | null;
 }

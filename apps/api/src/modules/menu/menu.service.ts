@@ -41,7 +41,8 @@ const FULL_LAYOUT: MenuLayout = mergeLayouts([
  */
 const PERM_MENUS: [string, string][] = [
   ['toss', 'leads'],
-  ['assign-rules', 'toss'],
+  ['work-toss', 'toss'],
+  ['assign-rules', 'work-toss'],
   ['ceo-approvals', 'access-logs'],
   // 업무 흐름 — 대표님 지시로 모든 직원이 보고 답을 함께 적는다(직원 연결 계정이면 누구나)
   ['business-flow', 'knowledge'],

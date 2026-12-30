@@ -46,6 +46,8 @@ import {
   Workflow,
   SlidersHorizontal,
   Route,
+  Truck,
+  ReceiptText,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -103,6 +105,8 @@ const ICONS: Record<string, LucideIcon> = {
   Workflow,
   SlidersHorizontal,
   Route,
+  Truck,
+  ReceiptText,
   MapPinned,
 };
 export const menuIcon = (m?: MenuDef): LucideIcon => (m && ICONS[m.icon]) || LayoutDashboard;

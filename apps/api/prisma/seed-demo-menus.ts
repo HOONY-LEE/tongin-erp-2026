@@ -48,7 +48,7 @@ const SPECS: Spec[] = [
         },
         {
           label: '이사 운영',
-          items: ['leads', 'toss', 'assign-rules', 'closures', 'territory', 'support'],
+          items: ['leads', 'toss', 'work-toss', 'assign-rules', 'closures', 'territory', 'support'],
         },
         { label: '입금·정산', items: ['payments-confirm', 'settlements', 'billing'] },
         {
@@ -78,7 +78,15 @@ const SPECS: Spec[] = [
         },
         {
           label: '이사 운영',
-          items: ['leads', 'toss', 'assign-rules', 'closures', 'territory', 'branches'],
+          items: [
+            'leads',
+            'toss',
+            'work-toss',
+            'assign-rules',
+            'closures',
+            'territory',
+            'branches',
+          ],
           collapsed: true,
         },
         {
@@ -115,7 +123,7 @@ const SPECS: Spec[] = [
         },
         {
           label: '배정·일정',
-          items: ['toss', 'assign-rules', 'closures', 'territory', 'calendar'],
+          items: ['toss', 'work-toss', 'assign-rules', 'closures', 'territory', 'calendar'],
         },
         { label: '입금·안내', items: ['payments-confirm', 'alliances', 'campaigns'] },
         {
@@ -154,7 +162,7 @@ const SPECS: Spec[] = [
         },
         {
           label: '배정·제휴',
-          items: ['toss', 'assign-rules', 'closures', 'alliances', 'branches'],
+          items: ['toss', 'work-toss', 'assign-rules', 'closures', 'alliances', 'branches'],
         },
         {
           label: '내 업무',
