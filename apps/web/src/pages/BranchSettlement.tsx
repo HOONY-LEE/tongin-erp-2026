@@ -11,6 +11,7 @@ import { PageHubContext } from '../lib/pageHub';
 
 const BranchLedger = lazy(() => import('./BranchLedger'));
 const BranchStatements = lazy(() => import('./BranchStatements'));
+const BranchCommission = lazy(() => import('./BranchCommission'));
 
 /**
  * 가맹점 정산 — 정산 내역(왼쪽 가맹점, 오른쪽 주고받은 돈)과 월별 정산서.
@@ -22,7 +23,12 @@ export default function BranchSettlement() {
   const menuLabel = useMenuLabel();
   const canIssue = can('SETTLEMENT.CREATE');
   const [params, setParams] = useSearchParams();
-  const tab = !canIssue || params.get('tab') === 'statements' ? 'statements' : 'ledger';
+  const asked = params.get('tab');
+  const tab = !canIssue
+    ? 'statements'
+    : asked === 'statements' || asked === 'commission'
+      ? asked
+      : 'ledger';
   const branch = params.get('branch');
   const [asking, setAsking] = useState(false);
   const [target, setTarget] = useState<StatementTarget | null>(null);
@@ -39,6 +45,7 @@ export default function BranchSettlement() {
             setParams(
               (p) => {
                 p.set('tab', v);
+                p.delete('detail');
                 return p;
               },
               { replace: true },
@@ -47,6 +54,7 @@ export default function BranchSettlement() {
           options={[
             { value: 'ledger', label: t('stmt.tabLedger') },
             { value: 'statements', label: t('stmt.tabStatements') },
+            { value: 'commission', label: t('stmt.tabCommission') },
           ]}
         />
       ) : null,
@@ -78,6 +86,8 @@ export default function BranchSettlement() {
             }
             onStatement={(id, orgUnitId) => setTarget({ id, orgUnitId, month: '', until: '' })}
           />
+        ) : tab === 'commission' ? (
+          <BranchCommission />
         ) : (
           <BranchStatements key={seq} />
         )}

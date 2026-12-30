@@ -102,10 +102,6 @@
 }
 .item > svg,
 .groupLabel > svg,
-.clockRow > svg {
-  color: var(--ark-color-text-secondary);
-  flex-shrink: 0;
-}
 .sep {
   height: 1px;
   margin: 4px 0;
@@ -155,37 +151,6 @@
 }
 
 /* 출퇴근 */
-.clockRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 40px;
-  padding: 0 8px;
-  font-size: calc(13px * var(--font-scale, 1));
-  color: var(--ark-color-text);
-}
-.clockText {
-  flex: 1;
-  min-width: 0;
-}
-.clockBtn {
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--ark-color-border);
-  border-radius: 6px;
-  background: var(--ark-color-bg);
-  color: var(--ark-color-text);
-  font: inherit;
-  font-size: calc(12px * var(--font-scale, 1));
-  font-weight: 600;
-  cursor: pointer;
-}
-.clockIn {
-  border-color: var(--ark-color-primary-500);
-  background: var(--ark-color-primary-500);
-  color: #fff;
-}
-
 /* 내 계정 */
 .info {
   display: grid;

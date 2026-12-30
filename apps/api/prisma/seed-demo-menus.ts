@@ -52,7 +52,7 @@ const SPECS: Spec[] = [
         },
         {
           label: '입금·정산',
-          items: ['payments-confirm', 'settlements', 'branch-settlement', 'billing'],
+          items: ['customer-settlement', 'branch-settlement', 'billing'],
         },
         {
           label: '조직·관리',
@@ -76,7 +76,7 @@ const SPECS: Spec[] = [
         { label: '홈', items: ['dashboard', 'notices', 'tasks', 'ai'] },
         {
           label: '정산·회계',
-          items: ['settlements', 'branch-settlement', 'payments-confirm', 'billing', 'materials'],
+          items: ['customer-settlement', 'branch-settlement', 'billing', 'materials'],
         },
         {
           label: '인사·총무',
@@ -131,7 +131,7 @@ const SPECS: Spec[] = [
           label: '배정·일정',
           items: ['toss', 'work-toss', 'assign-rules', 'closures', 'territory', 'calendar'],
         },
-        { label: '입금·안내', items: ['payments-confirm', 'alliances', 'campaigns'] },
+        { label: '입금·안내', items: ['customer-settlement', 'alliances', 'campaigns'] },
         {
           label: '기준정보',
           items: ['branches', 'extensions', 'product-mgmt', 'partner-mgmt'],
@@ -155,7 +155,7 @@ const SPECS: Spec[] = [
         { label: '홈', items: ['dashboard', 'notices', 'tasks', 'ai'] },
         {
           label: '상담·견적',
-          items: ['leads', 'calendar', 'customers', 'payments-confirm', 'support'],
+          items: ['leads', 'calendar', 'customers', 'customer-settlement', 'support'],
         },
         {
           label: '배정·제휴',
@@ -180,7 +180,14 @@ const SPECS: Spec[] = [
         { label: '홈', items: ['dashboard', 'notices', 'tasks', 'ai'] },
         {
           label: '기업 영업',
-          items: ['partner-mgmt', 'leads', 'calendar', 'customers', 'payments-confirm', 'support'],
+          items: [
+            'partner-mgmt',
+            'leads',
+            'calendar',
+            'customers',
+            'customer-settlement',
+            'support',
+          ],
         },
         {
           label: '참고',
@@ -211,7 +218,7 @@ const SPECS: Spec[] = [
             'leads',
             'calendar',
             'customers',
-            'payments-confirm',
+            'customer-settlement',
             'support',
           ],
         },
@@ -239,7 +246,7 @@ const SPECS: Spec[] = [
             'territory',
             'closures',
             'materials',
-            'settlements',
+            'customer-settlement',
             'branch-settlement',
             'billing',
           ],
@@ -317,13 +324,7 @@ const SPECS: Spec[] = [
         { label: '홈', items: ['dashboard', 'notices', 'tasks', 'ai'] },
         {
           label: '정산·회계',
-          items: [
-            'payments-confirm',
-            'settlements',
-            'branch-settlement',
-            'billing',
-            'partner-mgmt',
-          ],
+          items: ['customer-settlement', 'branch-settlement', 'billing', 'partner-mgmt'],
         },
         {
           label: '내 업무',
@@ -342,7 +343,7 @@ const SPECS: Spec[] = [
       groups: [
         {
           label: '운영',
-          items: ['dashboard', 'leads', 'calendar', 'closures', 'payments-confirm', 'support'],
+          items: ['dashboard', 'leads', 'calendar', 'closures', 'customer-settlement', 'support'],
         },
         { label: '자재', items: ['branches', 'materials'] },
         { label: '본사 소통', items: ['notices', 'tasks', 'ai'] },

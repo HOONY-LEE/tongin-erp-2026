@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { ToastProvider } from '@sunghoon_lee/akron-ui';
 import { PageLoader, PageSkeleton } from './components/ui';
 import { ToHubTab } from './pages/ToHubTab';
-import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { ThemeProvider } from './theme/ThemeProvider';
 import { AuthProvider, isFieldUser, useAuth } from './auth/AuthContext';
 import AppLayout from './layout/AppLayout';
@@ -47,7 +47,7 @@ const CbmItems = lazy(() => import('./pages/CbmItems'));
 const Campaigns = lazy(() => import('./pages/Campaigns'));
 const HrPolicies = lazy(() => import('./pages/HrPolicies'));
 const Materials = lazy(() => import('./pages/Materials'));
-const Settlement = lazy(() => import('./pages/Settlement'));
+const CustomerSettlement = lazy(() => import('./pages/CustomerSettlement'));
 const Billing = lazy(() => import('./pages/Billing'));
 const Support = lazy(() => import('./pages/Support'));
 const AiAssistant = lazy(() => import('./pages/AiAssistant'));
@@ -59,7 +59,6 @@ const OrgUnits = lazy(() => import('./pages/OrgUnits'));
 const ProductMgmt = lazy(() => import('./pages/ProductMgmt'));
 const OrgMgmt = lazy(() => import('./pages/OrgMgmt'));
 const Profile = lazy(() => import('./pages/Profile'));
-const PaymentConfirm = lazy(() => import('./pages/PaymentConfirm'));
 const Duties = lazy(() => import('./pages/Duties'));
 const Crm = lazy(() => import('./pages/Crm'));
 const Knowledge = lazy(() => import('./pages/Knowledge'));
@@ -91,6 +90,12 @@ const FieldWorkOrderDetail = lazy(() => import('./field/FieldWorkOrderDetail'));
 
 /** 화면 코드를 받는 동안 뼈대를 보여 준다. 화면(탭)마다 따로 감싸서, 탭 하나를 받는 동안 다른 탭은 그대로 둔다. */
 const page = (el: ReactNode) => <Suspense fallback={<PageSkeleton />}>{el}</Suspense>;
+
+/** 예전 입금확인 주소 — 상세(?detail=)까지 고객 정산으로 넘긴다 */
+function OldPaymentsConfirm() {
+  const { search } = useLocation();
+  return <Navigate to={`/customer-settlement${search}`} replace />;
+}
 
 function Shell() {
   const { user, loading } = useAuth();
@@ -172,7 +177,12 @@ function Shell() {
         <Route path="/products/:id" element={page(<ProductDetail />)} />
         <Route path="/cbm-items" element={page(<CbmItems />)} />
         <Route path="/materials" element={page(<Materials />)} />
-        <Route path="/settlements" element={page(<Settlement />)} />
+        <Route path="/customer-settlement" element={page(<CustomerSettlement />)} />
+        {/* 예전 정산·미수금 주소 */}
+        <Route
+          path="/settlements"
+          element={<Navigate to="/customer-settlement?section=receivables" replace />}
+        />
         <Route path="/billing" element={page(<Billing />)} />
         <Route
           path="/material-orders"
@@ -217,7 +227,7 @@ function Shell() {
         {/* 프로필 — 내 프로필(/profile)과 다른 직원(/profile/:id), 로그인한 직원이면 누구나 */}
         <Route path="/profile" element={page(<Profile />)} />
         <Route path="/profile/:id" element={page(<Profile />)} />
-        <Route path="/payments-confirm" element={page(<PaymentConfirm />)} />
+        <Route path="/payments-confirm" element={<OldPaymentsConfirm />} />
         <Route path="/branches" element={page(<FranchiseMgmt />)} />
         <Route path="/branch-territory" element={page(<BranchTerritory />)} />
         <Route path="/toss" element={page(<TossCenter key="CONSULT" kind="CONSULT" />)} />

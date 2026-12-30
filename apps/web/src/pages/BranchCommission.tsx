@@ -1,13 +1,10 @@
 import i18n from '../i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
-import { FileSignature } from 'lucide-react';
-import { formatPhone } from '../lib/phone';
-import { EmployeeChip } from '../components/ui/EmployeeChip';
 import { api, ApiError } from '../lib/api';
 import { useOptions } from '../lib/useOptions';
 import { useDetailParam } from '../lib/useDetailParam';
+import { usePageHub } from '../lib/pageHub';
 import { useUpdatedAt } from '../lib/useUpdatedAt';
 import {
   Badge,
@@ -20,7 +17,6 @@ import {
   PageCard,
   PageHeader,
   RecordDetail,
-  SegmentedControl,
   Select,
   StatusBadge,
   useToast,
@@ -41,23 +37,6 @@ const CALC: StatusMap = {
   FIXED: { label: i18n.t('misc.rule.FIXED'), color: 'primary' },
 };
 
-interface Receivable extends Row {
-  customerId: string;
-  customerNo: string | null;
-  customerName: string;
-  phone: string | null;
-  contracts: { id: string; contractNo: string }[];
-  owner: { id: string; name: string } | null;
-  contractCount: number;
-  billed: number;
-  paid: number;
-  outstanding: number;
-}
-interface Monthly extends Row {
-  month: string;
-  count: number;
-  total: number;
-}
 interface Rule extends Row {
   id: string;
   name: string;
@@ -86,15 +65,13 @@ interface BranchResult {
   lines: BranchLine[];
 }
 
-export default function Settlement() {
+/** 가맹점 정산 > 수수료 — 지점 수수료 규칙과 달별 지점 수수료 계산 */
+export default function BranchCommission() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const hub = usePageHub();
   const toast = useToast();
   const orgs = useOptions('/org-units', 'name');
 
-  const [recv, setRecv] = useState<Receivable[]>([]);
-  const [onlyOut, setOnlyOut] = useState(true);
-  const [monthly, setMonthly] = useState<Monthly[]>([]);
   const [rules, setRules] = useState<Rule[]>([]);
   const [ruleOpen, setRuleOpen] = useState(false);
   // 규칙 목록을 처음 받기 전에는 상세가 '찾을 수 없음'으로 보이지 않게
@@ -117,14 +94,6 @@ export default function Settlement() {
     [toast, t],
   );
 
-  const loadRecv = useCallback(async () => {
-    try {
-      setRecv(await api<Receivable[]>(`/settlements/receivables?onlyOutstanding=${onlyOut}`));
-    } catch (e) {
-      fail(e);
-    }
-  }, [onlyOut, fail]);
-
   const loadRules = useCallback(async () => {
     try {
       setRules(await api<Rule[]>('/settlements/commission-rules'));
@@ -137,14 +106,12 @@ export default function Settlement() {
 
   const loadAll = useCallback(async () => {
     try {
-      await loadRecv();
-      setMonthly(await api<Monthly[]>('/settlements/monthly'));
       await loadRules();
       touch();
     } catch (e) {
       fail(e);
     }
-  }, [loadRecv, loadRules, fail]);
+  }, [loadRules, fail]);
 
   useEffect(() => {
     void loadAll();
@@ -189,93 +156,6 @@ export default function Settlement() {
     }
   };
 
-  // 표가 왼쪽에 몰리지 않게 칸마다 너비를 주고, 고객 ID·전화·계약서·담당자를 함께 보인다
-  const recvCols: Column[] = [
-    {
-      title: t('settlement.customerNo'),
-      dataIndex: 'customerNo',
-      width: 130,
-      render: (r) => <span className="id-mono">{r.customerNo ? String(r.customerNo) : '-'}</span>,
-    },
-    { title: t('settlement.customer'), dataIndex: 'customerName', width: 120 },
-    {
-      title: t('settlement.phone'),
-      dataIndex: 'phone',
-      width: 140,
-      render: (r) => (r.phone ? formatPhone(String(r.phone)) : '-'),
-    },
-    {
-      title: t('settlement.contractDocs'),
-      minWidth: 200,
-      flex: 1,
-      exportValue: (r) => (r as Receivable).contracts.map((c) => c.contractNo).join(', ') || null,
-      // 최근 계약서 바로 가기 — 여러 건이면 '외 n건'
-      render: (r) => {
-        const list = (r as Receivable).contracts;
-        if (!list.length) return '-';
-        const [first, ...rest] = list;
-        return (
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-            <button
-              type="button"
-              title={t('pay.openContract')}
-              onClick={() => navigate(`/contracts/${first.id}`)}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 4,
-                padding: 0,
-                border: 0,
-                background: 'none',
-                color: 'var(--ark-color-info-600, #2563eb)',
-                cursor: 'pointer',
-                font: 'inherit',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              <FileSignature size={14} aria-hidden />
-              <span style={{ textDecoration: 'underline', textUnderlineOffset: 2 }}>
-                {first.contractNo}
-              </span>
-            </button>
-            {rest.length > 0 && (
-              <span style={{ color: 'var(--ark-color-text-secondary)', whiteSpace: 'nowrap' }}>
-                {t('settlement.moreN', { v0: rest.length })}
-              </span>
-            )}
-          </span>
-        );
-      },
-    },
-    {
-      title: t('settlement.owner'),
-      width: 120,
-      exportValue: (r) => (r as Receivable).owner?.name ?? null,
-      render: (r) => {
-        const o = (r as Receivable).owner;
-        return o ? <EmployeeChip emp={o} /> : '-';
-      },
-    },
-    {
-      title: t('settlement.contracts'),
-      numeric: true,
-      width: 80,
-      render: (r) => String(r.contractCount),
-    },
-    { title: t('settlement.billed'), numeric: true, width: 130, render: (r) => won(r.billed) },
-    { title: t('settlement.paid'), numeric: true, width: 130, render: (r) => won(r.paid) },
-    {
-      title: t('settlement.outstanding'),
-      numeric: true,
-      width: 130,
-      render: (r) => <b style={{ color: 'var(--ark-color-text-danger)' }}>{won(r.outstanding)}</b>,
-    },
-  ];
-  const monthlyCols: Column[] = [
-    { title: t('settlement.month'), dataIndex: 'month' },
-    { title: t('settlement.count'), numeric: true, render: (r) => String(r.count) },
-    { title: t('settlement.inflow'), numeric: true, render: (r) => won(r.total) },
-  ];
   const ruleCols: Column[] = [
     { title: t('settlement.ruleName'), dataIndex: 'name' },
     {
@@ -423,28 +303,13 @@ export default function Settlement() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <PageHeader title={t('nav.settlement')} onRefresh={loadAll} updatedAt={updatedAt} />
-      {/* 고객별 미수금 — 페이지 첫 표라 따로 제목 없이, 검색 줄 오른쪽에서 미수금만/전체를 고른다 */}
-      <DataTable
-        columns={recvCols}
-        rows={recv}
-        rowKey="customerId"
-        viewSwitch={
-          <SegmentedControl
-            value={onlyOut ? 'out' : 'all'}
-            onChange={(v) => setOnlyOut(v === 'out')}
-            options={[
-              { value: 'out', label: t('settlement.onlyOutstanding') },
-              { value: 'all', label: t('settlement.showAll').replace(t('misc.viewSuffix'), '') },
-            ]}
-          />
-        }
+      <PageHeader
+        title={hub?.title ?? t('stmt.tabCommission')}
+        footer={hub?.tabs}
+        actions={hub?.actions}
+        onRefresh={loadAll}
+        updatedAt={updatedAt}
       />
-
-      <PageCard title={t('settlement.monthlyInflow')} count={monthly.length} plain>
-        <DataTable columns={monthlyCols} rows={monthly} rowKey="month" />
-      </PageCard>
-
       <PageCard
         title={t('settlement.commissionRules')}
         count={shownRules.length}

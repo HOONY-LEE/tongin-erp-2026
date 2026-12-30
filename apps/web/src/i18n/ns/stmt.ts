@@ -5,6 +5,7 @@ export default defineNs({
   ko: {
     tabLedger: '정산 내역',
     tabStatements: '월별 정산서',
+    tabCommission: '수수료',
     issueOne: '정산서 발행하기',
     issueDesc:
       '어느 지점에 언제부터 언제까지로 발행할지 골라 주세요. 다음 화면에서 정산서를 보고 발행해요.',
@@ -167,6 +168,7 @@ export default defineNs({
   en: {
     tabLedger: 'Settlement entries',
     tabStatements: 'Monthly statements',
+    tabCommission: 'Commission',
     issueOne: 'Issue statement',
     issueDesc: 'Choose the branch and period. You can review the statement before issuing.',
     issueNext: 'Review statement',
@@ -328,6 +330,7 @@ export default defineNs({
   zh: {
     tabLedger: '结算明细',
     tabStatements: '每月结算单',
+    tabCommission: '佣金',
     issueOne: '开具结算单',
     issueDesc: '请选择门店和期间。下一步可先查看结算单再开具。',
     issueNext: '查看结算单',

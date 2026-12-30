@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../lib/api';
 import { filterQuery, LIST_LIMIT } from '../lib/serverFilter';
+import { usePageHub } from '../lib/pageHub';
 import { useUpdatedAt } from '../lib/useUpdatedAt';
 import { useDetailParam } from '../lib/useDetailParam';
 import { useDemoLogin } from '../lib/demoAccounts';
@@ -97,6 +98,7 @@ function DocLink({
 
 export default function PaymentConfirm() {
   const { t } = useTranslation();
+  const hub = usePageHub();
   const toast = useToast();
   /** 입금 시뮬레이션은 시연 서버에서만 보인다(실운영 서버는 받지도 않는다) */
   const demo = useDemoLogin();
@@ -339,7 +341,7 @@ export default function PaymentConfirm() {
       <RecordDetail
         loading={!d && loading}
         title={d ? `${d.customerName} · ${d.estimateNo}` : t('pay.notFound')}
-        backLabel={t('nav.paymentsConfirm')}
+        backLabel={t('csettle.deposits')}
         onBack={closeDetail}
         actions={
           d ? (
@@ -433,7 +435,9 @@ export default function PaymentConfirm() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <PageHeader
-        title={t('nav.paymentsConfirm')}
+        title={hub?.title ?? t('csettle.deposits')}
+        footer={hub?.tabs}
+        actions={hub?.actions}
         subtitle={t('pay.subtitle')}
         onRefresh={load}
         updatedAt={updatedAt}

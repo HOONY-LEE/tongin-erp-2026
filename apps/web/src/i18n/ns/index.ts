@@ -23,6 +23,7 @@ import royalty from './royalty';
 import csset from './csset';
 import arule from './arule';
 import fmgmt from './fmgmt';
+import csettle from './csettle';
 import stmt from './stmt';
 import pmgmt from './pmgmt';
 import dacc from './dacc';
@@ -81,6 +82,7 @@ export const NAMESPACES = {
   csset,
   arule,
   fmgmt,
+  csettle,
   stmt,
   pmgmt,
   dacc,
