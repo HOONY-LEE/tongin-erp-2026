@@ -66,6 +66,7 @@ const Knowledge = lazy(() => import('./pages/Knowledge'));
 const BusinessFlow = lazy(() => import('./pages/BusinessFlow'));
 const CeoApprovals = lazy(() => import('./pages/CeoApprovals'));
 const Performance = lazy(() => import('./pages/Performance'));
+const PublicStatement = lazy(() => import('./pages/PublicStatement'));
 const FranchiseMgmt = lazy(() => import('./pages/FranchiseMgmt'));
 const Approvals = lazy(() => import('./pages/Approvals'));
 const Leave = lazy(() => import('./pages/Leave'));
@@ -252,6 +253,11 @@ export default function App() {
             <Route
               path="/s/:token"
               element={<ErrorBoundary fullPage>{page(<PublicSign />)}</ErrorBoundary>}
+            />
+            {/* 가맹점이 문자로 받은 정산서 링크 */}
+            <Route
+              path="/st/:token"
+              element={<ErrorBoundary fullPage>{page(<PublicStatement />)}</ErrorBoundary>}
             />
             {/* 이사화물 표준약관 — 고객 문자에 넣는 링크 */}
             <Route

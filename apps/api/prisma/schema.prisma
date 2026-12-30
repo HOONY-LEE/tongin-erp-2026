@@ -2533,8 +2533,15 @@ model BranchStatement {
   orgUnit       OrgUnit               @relation(fields: [orgUnitId], references: [id])
   /// 정산 달 'YYYY-MM'
   month         String                @db.VarChar(7)
-  /// 그 달의 마지막 날
+  /// 정산 기간의 끝(보통 그 달의 마지막 날)
   cutoff        DateTime              @db.Date
+  /// 정산 기간의 시작 — 앞 정산서가 끝난 다음 날
+  periodFrom    DateTime?             @map("period_from") @db.Date
+  /// 지점에 문자로 보낸 링크(/st/:token)
+  shareToken    String?               @unique @map("share_token")
+  shareExpires  DateTime?             @map("share_expires") @db.Timestamptz(6)
+  sentAt        DateTime?             @map("sent_at") @db.Timestamptz(6)
+  sentTo        String?               @map("sent_to")
   status        String                @default("ISSUED") // ISSUED 발행 | PAID 입금 완료 | CANCELED 취소
   tossCount     Int                   @map("toss_count")
   tossFee       Decimal               @map("toss_fee") @db.Decimal(14, 0)

@@ -14,7 +14,8 @@ const CSS = `
 *{box-sizing:border-box}
 html{background:#fff}
 body{margin:0;padding:28px 26px;color:#111;background:#fff;font:12px/1.45 'Malgun Gothic','Apple SD Gothic Neo',Pretendard,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-h1{margin:0 0 26px;text-align:center;font-size:21px;font-weight:700;letter-spacing:.02em}
+h1{margin:0 0 4px;text-align:center;font-size:21px;font-weight:700;letter-spacing:.02em}
+.period{margin:0 0 22px;text-align:center;color:#444}
 .boxes{display:grid;grid-template-columns:1fr 1fr;gap:60px;padding:0 60px}
 .boxes h2{margin:0 0 2px;font-size:12.5px;font-weight:700}
 .box{width:100%;border-collapse:collapse}
@@ -175,6 +176,7 @@ export function statementHtml(d: StatementDoc, t: TFunction): string {
     statementTitle(d, t),
   )}</title><style>${CSS}</style></head><body>
 <h1>${esc(statementTitle(d, t))}</h1>
+<p class="period">${esc(t('stmt.period', { v0: day(d.from), v1: day(d.until) }))}</p>
 <div class="boxes">
 <section><h2>${esc(t('stmt.charges'))}</h2><table class="box">${rows(CHARGE_KEYS, f.charges, 0)}${totalRow(
     f.chargeTotal,

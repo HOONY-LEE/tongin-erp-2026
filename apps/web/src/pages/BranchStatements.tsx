@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus, Printer, Settings2, Trash2, X } from 'lucide-react';
+import { Plus, Printer, Send, Settings2, Trash2, X } from 'lucide-react';
 import { Button, Input, Modal, Switch, useToast } from '@sunghoon_lee/akron-ui';
 import { Select } from '../components/ui/Select';
 import {
@@ -33,6 +33,12 @@ import styles from './branchStatements.module.css';
 const won = (v: number) => v.toLocaleString();
 const today = () => new Date().toLocaleDateString('sv-SE');
 
+interface SendPreview {
+  to: string | null;
+  message: string;
+  problems: string[];
+}
+
 /** 직접 넣기 — 입금·지급·가맹비·보증금·기타·조정 */
 function EntryForm({
   doc,
@@ -45,7 +51,7 @@ function EntryForm({
 }) {
   const { t } = useTranslation();
   const toast = useToast();
-  const end = monthEnd(doc.month);
+  const end = doc.until;
   const [category, setCategory] = useState<LedgerCategory>('branchToHq');
   const [date, setDate] = useState(() =>
     today().slice(0, 7) === doc.month ? today() : `${doc.month}-01`,
@@ -474,6 +480,14 @@ export default function BranchStatements() {
   const canSetting = can('SETTLEMENT.SETTING');
   const thisMonth = today().slice(0, 7);
   const [month, setMonth] = useState(thisMonth);
+  /** 정산 기간의 끝 — 보통 그 달 말일, 달 중간까지만 정산할 수도 있다 */
+  const [until, setUntil] = useState(() => monthEnd(thisMonth));
+  const pickMonth = (m: string) => {
+    setMonth(m);
+    setUntil(monthEnd(m));
+  };
+  const [sendMsg, setSendMsg] = useState<SendPreview | null>(null);
+  const [askSendAll, setAskSendAll] = useState(false);
   const [rows, setRows] = useState<StatementMonthRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
@@ -486,8 +500,10 @@ export default function BranchStatements() {
   const frame = useRef<HTMLIFrameElement>(null);
 
   const fail = useCallback(
-    (e: unknown, key: 'stmt.loadFailed' | 'stmt.issueFailed' | 'stmt.changeFailed') =>
-      toast({ type: 'error', title: e instanceof ApiError ? e.message : t(key) }),
+    (
+      e: unknown,
+      key: 'stmt.loadFailed' | 'stmt.issueFailed' | 'stmt.changeFailed' | 'stmt.sendFailed',
+    ) => toast({ type: 'error', title: e instanceof ApiError ? e.message : t(key) }),
     [t, toast],
   );
   const load = useCallback(async () => {
@@ -495,7 +511,9 @@ export default function BranchStatements() {
     try {
       setRows(
         await api<StatementMonthRow[]>(
-          canIssue ? `/settlements/statement-month?month=${month}` : '/settlements/statements',
+          canIssue
+            ? `/settlements/statement-month?month=${month}&until=${until}`
+            : '/settlements/statements',
         ),
       );
       setUpdatedAt(new Date());
@@ -504,7 +522,7 @@ export default function BranchStatements() {
     } finally {
       setLoading(false);
     }
-  }, [canIssue, month, fail]);
+  }, [canIssue, month, until, fail]);
   useEffect(() => {
     void load();
   }, [load]);
@@ -516,7 +534,7 @@ export default function BranchStatements() {
         await api<StatementDoc>(
           id
             ? `/settlements/statements/${id}`
-            : `/settlements/statement-month/${orgUnitId}?month=${month}`,
+            : `/settlements/statement-month/${orgUnitId}?month=${month}&until=${until}`,
         ),
       );
     } catch (e) {
@@ -528,7 +546,7 @@ export default function BranchStatements() {
     try {
       const r = await api<{ issued: { id: string }[] }>('/settlements/statements', {
         method: 'POST',
-        body: JSON.stringify({ month, orgUnitIds, memo: orgUnitIds ? memo : undefined }),
+        body: JSON.stringify({ month, until, orgUnitIds, memo: orgUnitIds ? memo : undefined }),
       });
       toast({ type: 'success', title: t('stmt.issuedN', { v0: r.issued.length }) });
       setAskAll(false);
@@ -554,6 +572,63 @@ export default function BranchStatements() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const openSend = async () => {
+    if (!doc?.id) return;
+    try {
+      setSendMsg(await api<SendPreview>(`/settlements/statements/${doc.id}/send`));
+    } catch (e) {
+      fail(e, 'stmt.loadFailed');
+    }
+  };
+  const sendOne = async () => {
+    if (!doc?.id) return;
+    setBusy(true);
+    try {
+      const r = await api<{ ok: boolean; reason: string | null }>(
+        `/settlements/statements/${doc.id}/send`,
+        { method: 'POST' },
+      );
+      if (!r.ok) throw new Error(r.reason ?? '');
+      setSendMsg(null);
+      toast({ type: 'success', title: t('stmt.sentN', { v0: 1 }) });
+      await open(doc.orgUnitId, doc.id);
+      await load();
+    } catch (e) {
+      fail(e, 'stmt.sendFailed');
+    } finally {
+      setBusy(false);
+    }
+  };
+  /** 발행했지만 아직 안 보낸 지점 모두에 — 한 곳씩 차례로 */
+  const sendAll = async () => {
+    setBusy(true);
+    let ok = 0;
+    const failed: string[] = [];
+    for (const r of unsent) {
+      try {
+        const x = await api<{ ok: boolean }>(`/settlements/statements/${r.statementId}/send`, {
+          method: 'POST',
+        });
+        if (x.ok) ok += 1;
+        else failed.push(r.orgUnitName);
+      } catch {
+        failed.push(r.orgUnitName);
+      }
+    }
+    setBusy(false);
+    setAskSendAll(false);
+    if (ok) toast({ type: 'success', title: t('stmt.sentN', { v0: ok }) });
+    if (failed.length)
+      toast({
+        type: 'error',
+        title: t('stmt.sendFailedN', {
+          v0: failed.length,
+          v1: failed.slice(0, 5).join(', '),
+        }),
+      });
+    await load();
   };
 
   const html = useMemo(
@@ -611,7 +686,18 @@ export default function BranchStatements() {
       width: 150,
       render: (r) => (r.issuedAt ? fmtDateTime(r.issuedAt as string) : '-'),
     },
+    ...(canIssue
+      ? [
+          {
+            title: t('stmt.sentAt'),
+            dataIndex: 'sentAt',
+            width: 150,
+            render: (r) => (r.sentAt ? fmtDateTime(r.sentAt as string) : '-'),
+          } as Column,
+        ]
+      : []),
   ];
+  const unsent = rows.filter((r) => r.status === 'ISSUED' && !r.sentAt);
   const pending = rows.filter(
     (r) => r.status === 'PENDING' && (r.closing || r.chargeTotal || r.depositTotal),
   );
@@ -636,7 +722,18 @@ export default function BranchStatements() {
           canIssue ? (
             <span className={styles.cutoff}>
               <span>{t('stmt.month')}</span>
-              <DatePicker mode="month" value={month} onChange={(v) => v && setMonth(v)} />
+              <DatePicker mode="month" value={month} onChange={(v) => v && pickMonth(v)} />
+              {month >= STATEMENT_START_MONTH && (
+                <>
+                  <span title={t('stmt.untilTip')}>{t('stmt.until')}</span>
+                  <DatePicker
+                    value={until}
+                    min={`${month}-01`}
+                    max={monthEnd(month)}
+                    onChange={(v) => v && setUntil(v)}
+                  />
+                </>
+              )}
             </span>
           ) : undefined
         }
@@ -651,6 +748,12 @@ export default function BranchStatements() {
                 <Settings2 size={14} />
                 {t('stmt.settings')}
               </Button>
+              {unsent.length > 0 && (
+                <Button variant="secondary" size="sm" onClick={() => setAskSendAll(true)}>
+                  <Send size={14} />
+                  {t('stmt.sendAll', { v0: unsent.length })}
+                </Button>
+              )}
               {started && pending.length > 0 && (
                 <Button variant="primary" size="sm" onClick={() => setAskAll(true)}>
                   <Plus size={14} />
@@ -699,6 +802,12 @@ export default function BranchStatements() {
                 <Printer size={14} />
                 {t('stmt.print')}
               </Button>
+              {doc.id && canIssue && doc.status === 'ISSUED' && !doc.legacy && (
+                <Button variant="primary" onClick={() => void openSend()}>
+                  <Send size={14} />
+                  {t(doc.sentAt ? 'stmt.resend' : 'stmt.send')}
+                </Button>
+              )}
               {!doc.id && canIssue && (
                 <Button
                   variant="primary"
@@ -736,7 +845,7 @@ export default function BranchStatements() {
                   onChanged={async () => {
                     setDoc(
                       await api<StatementDoc>(
-                        `/settlements/statement-month/${doc.orgUnitId}?month=${month}`,
+                        `/settlements/statement-month/${doc.orgUnitId}?month=${month}&until=${until}`,
                       ),
                     );
                     void load();
@@ -778,6 +887,46 @@ export default function BranchStatements() {
         busy={busy}
         onConfirm={() => void issue()}
         onClose={() => setAskAll(false)}
+      />
+      {sendMsg && (
+        <Modal
+          open
+          size="sm"
+          onOpenChange={(o) => !o && setSendMsg(null)}
+          title={t('stmt.send')}
+          description={sendMsg.to ? t('stmt.sendTo', { v0: sendMsg.to }) : undefined}
+          footer={
+            <>
+              <Button variant="ghost" onClick={() => setSendMsg(null)}>
+                {t('stmt.close')}
+              </Button>
+              <Button
+                variant="primary"
+                loading={busy}
+                disabled={sendMsg.problems.length > 0}
+                onClick={() => void sendOne()}
+              >
+                {t('stmt.sendNow')}
+              </Button>
+            </>
+          }
+        >
+          {sendMsg.problems.map((x) => (
+            <p key={x} className={styles.warn}>
+              {x}
+            </p>
+          ))}
+          <pre className={styles.sms}>{sendMsg.message}</pre>
+        </Modal>
+      )}
+      <ConfirmModal
+        open={askSendAll}
+        title={t('stmt.sendAll', { v0: unsent.length })}
+        message={t('stmt.sendAllQ', { v0: unsent.length })}
+        confirmLabel={t('stmt.sendNow')}
+        busy={busy}
+        onConfirm={() => void sendAll()}
+        onClose={() => setAskSendAll(false)}
       />
       <ConfirmModal
         open={askCancel}

@@ -1,9 +1,11 @@
 import {
   BadRequestException,
   ForbiddenException,
+  GoneException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { randomBytes } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import {
   SETTLEMENT_SETTING_DEFAULT,
@@ -28,10 +30,15 @@ import {
 } from '@tongin/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ScopeService } from '../../scope/scope.service';
+import { StubNotificationProvider } from '../../notifications/notification.provider';
 import { leadName } from '../../common/lead-name';
 import { hqEstimateOnly } from '../lead/lead-toss.service';
 
 const SETTING_ID = 'default';
+const WEB_APP_URL = (process.env.WEB_APP_URL ?? 'http://localhost:3002').replace(/\/$/, '');
+/** 정산서 링크 유효 기간 */
+const LINK_DAYS = 60;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH_RE = /^20\d{2}-(0[1-9]|1[0-2])$/;
 /** 기업이전 상품 — 고객사 돈을 본사가 받고 지점에 작업비를 준다 */
 const B2B_PRODUCTS = ['P-B2B', 'P-OFFICE'];
@@ -105,6 +112,8 @@ interface MonthParts {
   entries: LedgerEntryRow[];
   royalty: number;
   balances: Map<string, number>;
+  /** 이 정산서 기간의 시작 — 마지막 정산서가 끝난 다음 날(없으면 그 달 1일) */
+  from: string;
   /** 앞달 정산서의 상호사용료(부가세 포함) */
   lastRoyalty: number | null;
 }
@@ -118,6 +127,7 @@ export class StatementService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly scope: ScopeService,
+    private readonly sms: StubNotificationProvider,
   ) {}
 
   /** 미정산·설정·발행은 본사(지점 제한이 없는 사람)만 */
@@ -164,11 +174,19 @@ export class StatementService {
     return this.getSetting(p);
   }
 
-  /** 그 달 말일까지 쌓였고 아직 정산서에 안 들어간 건(지점별 줄) — orgUnitId를 주면 그 지점만 */
-  private async pendingLines(month: string, orgUnitId?: string) {
-    const until = endOfKstDay(monthEnd(month));
+  /** 정산 기간의 끝 — 안 주면 그 달 말일. 그 달 안의 날이어야 한다 */
+  private untilOf(month: string, until?: string) {
+    if (!until) return monthEnd(month);
+    if (!DATE_RE.test(until) || until.slice(0, 7) !== month || until > monthEnd(month))
+      throw new BadRequestException('정산 기간의 끝은 그 달 안에서 골라 주세요.');
+    return until;
+  }
+
+  /** 그 날(until)까지 쌓였고 아직 정산서에 안 들어간 건(지점별 줄) — orgUnitId를 주면 그 지점만 */
+  private async pendingLines(day: string, orgUnitId?: string) {
+    const until = endOfKstDay(day);
     const start = new Date(`${STATEMENT_START_MONTH}-01T00:00:00Z`);
-    const lastDay = new Date(`${monthEnd(month)}T00:00:00Z`);
+    const lastDay = new Date(`${day}T00:00:00Z`);
     const set = await this.setting();
     const leads = await this.prisma.lead.findMany({
       where: {
@@ -370,15 +388,19 @@ export class StatementService {
   }
 
   /** 아직 발행 안 한 지점들의 한 달 재료 */
-  private async parts(month: string, orgUnitIds: string[]): Promise<Map<string, MonthParts>> {
+  private async parts(
+    month: string,
+    day: string,
+    orgUnitIds: string[],
+  ): Promise<Map<string, MonthParts>> {
     const one = orgUnitIds.length === 1 ? orgUnitIds[0] : undefined;
     const [lines, entries, infos, prev, last] = await Promise.all([
-      this.pendingLines(month, one),
+      this.pendingLines(day, one),
       this.prisma.branchLedgerEntry.findMany({
         where: {
           orgUnitId: { in: orgUnitIds },
           statementId: null,
-          date: { lte: new Date(`${monthEnd(month)}T00:00:00Z`) },
+          date: { lte: new Date(`${day}T00:00:00Z`) },
         },
         orderBy: { date: 'asc' },
       }),
@@ -398,7 +420,7 @@ export class StatementService {
           status: { not: 'CANCELED' },
           month: { lt: month },
         },
-        select: { orgUnitId: true, month: true, closing: true },
+        select: { orgUnitId: true, month: true, closing: true, cutoff: true },
       }),
       this.prisma.branchStatement.findMany({
         where: {
@@ -416,6 +438,7 @@ export class StatementService {
         entries: [],
         royalty: 0,
         balances: new Map(),
+        from: `${month}-01`,
         lastRoyalty: null,
       });
     for (const e of entries) map.get(e.orgUnitId)!.entries.push(entryRow(e));
@@ -424,7 +447,11 @@ export class StatementService {
       if (f.contractStart && f.contractStart.toISOString().slice(0, 7) > month) continue;
       map.get(f.orgUnitId)!.royalty = num(f.royaltyPlan?.amount ?? f.royalty);
     }
-    for (const b of prev) map.get(b.orgUnitId)!.balances.set(b.month, num(b.closing));
+    for (const b of prev.sort((x, y) => x.month.localeCompare(y.month))) {
+      const m = map.get(b.orgUnitId)!;
+      m.balances.set(b.month, num(b.closing));
+      m.from = new Date(b.cutoff.getTime() + 86_400_000).toISOString().slice(0, 10);
+    }
     for (const b of last)
       map.get(b.orgUnitId)!.lastRoyalty =
         (b.form as unknown as StatementForm | null)?.charges.royalty ?? null;
@@ -457,9 +484,10 @@ export class StatementService {
   }
 
   /** 한 달의 지점별 정산 — 발행한 것은 그 값, 아직이면 지금까지 계산 */
-  async monthly(month: string, p: AuthPrincipal): Promise<StatementMonthRow[]> {
+  async monthly(month: string, p: AuthPrincipal, until?: string): Promise<StatementMonthRow[]> {
     await this.assertHq(p);
     this.checkMonth(month);
+    const day = this.untilOf(month, until);
     const [branches, issued] = await Promise.all([
       this.prisma.orgUnit.findMany({
         where: { type: 'BRANCH' },
@@ -479,6 +507,7 @@ export class StatementService {
           moveCount: true,
           tossCount: true,
           issuedAt: true,
+          sentAt: true,
         },
       }),
     ]);
@@ -496,12 +525,14 @@ export class StatementService {
       workCount: r.moveCount,
       tossCount: r.tossCount,
       issuedAt: r.legacy ? null : r.issuedAt.toISOString(),
+      sentAt: r.sentAt?.toISOString() ?? null,
     }));
     if (month >= STATEMENT_START_MONTH) {
       const has = new Set(issued.map((r) => r.orgUnitId));
       const rest = branches.filter((b) => !has.has(b.id));
       const parts = await this.parts(
         month,
+        day,
         rest.map((b) => b.id),
       );
       for (const b of rest) {
@@ -545,13 +576,19 @@ export class StatementService {
   }
 
   /** 아직 발행 안 한 정산서 미리 보기 */
-  async preview(orgUnitId: string, month: string, p: AuthPrincipal): Promise<StatementDoc> {
+  async preview(
+    orgUnitId: string,
+    month: string,
+    p: AuthPrincipal,
+    until?: string,
+  ): Promise<StatementDoc> {
     await this.assertHq(p);
     this.checkMonth(month);
     if (month < STATEMENT_START_MONTH)
       throw new BadRequestException('이 달의 정산은 옛 CS에서 했습니다.');
+    const day = this.untilOf(month, until);
     const o = await this.org(orgUnitId);
-    const part = (await this.parts(month, [orgUnitId])).get(orgUnitId)!;
+    const part = (await this.parts(month, day, [orgUnitId])).get(orgUnitId)!;
     return {
       id: null,
       statementNo: null,
@@ -560,6 +597,9 @@ export class StatementService {
       orgUnitCode: o.code,
       ownerName: o.franchiseInfo?.ownerName ?? null,
       month,
+      from: part.from,
+      until: day,
+      sentAt: null,
       status: 'PENDING',
       legacy: false,
       memo: null,
@@ -572,7 +612,10 @@ export class StatementService {
   }
 
   /** 정산서 발행 — orgUnitIds가 비면 아직 발행 안 한 모든 지점 */
-  async issue(input: { month: string; orgUnitIds?: string[]; memo?: string }, p: AuthPrincipal) {
+  async issue(
+    input: { month: string; until?: string; orgUnitIds?: string[]; memo?: string },
+    p: AuthPrincipal,
+  ) {
     await this.assertHq(p);
     const { month } = input;
     this.checkMonth(month);
@@ -580,8 +623,9 @@ export class StatementService {
       throw new BadRequestException('이 달의 정산은 옛 CS에서 했습니다.');
     if (month > todayKst().slice(0, 7))
       throw new BadRequestException('아직 시작하지 않은 달은 발행할 수 없습니다.');
+    const day = this.untilOf(month, input.until);
     const memo = input.memo?.trim().slice(0, 500) || null;
-    const rows = (await this.monthly(month, p)).filter((r) => r.status === 'PENDING');
+    const rows = (await this.monthly(month, p, day)).filter((r) => r.status === 'PENDING');
     const targets = input.orgUnitIds?.length
       ? rows.filter((r) => input.orgUnitIds!.includes(r.orgUnitId))
       : // 한꺼번에 발행할 때 움직임도 잔액도 없는 지점은 만들지 않는다
@@ -603,7 +647,7 @@ export class StatementService {
               throw new BadRequestException(
                 `${t.orgUnitName}: ${later.month} 정산서가 이미 있습니다. 새로 고쳐 주세요.`,
               );
-            const part = (await this.parts(month, [org])).get(org)!;
+            const part = (await this.parts(month, day, [org])).get(org)!;
             const { form } = this.formOf(month, part);
             const toss = part.lines.filter((l) => l.kind === 'TOSS_FEE');
             const work = part.lines.filter((l) => l.kind !== 'TOSS_FEE');
@@ -613,7 +657,8 @@ export class StatementService {
                 statementNo: no,
                 orgUnitId: org,
                 month,
-                cutoff: new Date(`${monthEnd(month)}T00:00:00Z`),
+                cutoff: new Date(`${day}T00:00:00Z`),
+                periodFrom: new Date(`${part.from}T00:00:00Z`),
                 tossCount: toss.length,
                 tossFee: form.charges.tossFee,
                 moveCount: work.length,
@@ -681,6 +726,14 @@ export class StatementService {
   }
 
   async get(id: string, p: AuthPrincipal): Promise<StatementDoc> {
+    const doc = await this.load(id);
+    const ids = await this.scope.orgScopeIds(p);
+    if (ids !== null && (!ids.includes(doc.orgUnitId) || doc.status === 'CANCELED'))
+      throw new ForbiddenException('소속 지점의 정산서만 볼 수 있습니다.');
+    return doc;
+  }
+
+  private async load(id: string): Promise<StatementDoc> {
     const r = await this.prisma.branchStatement.findUnique({
       where: { id },
       include: {
@@ -689,9 +742,6 @@ export class StatementService {
       },
     });
     if (!r) throw new NotFoundException('정산서를 찾을 수 없습니다.');
-    const ids = await this.scope.orgScopeIds(p);
-    if (ids !== null && (!ids.includes(r.orgUnitId) || r.status === 'CANCELED'))
-      throw new ForbiddenException('소속 지점의 정산서만 볼 수 있습니다.');
     const [o, issuer] = await Promise.all([
       this.org(r.orgUnitId),
       r.issuedBy
@@ -709,6 +759,9 @@ export class StatementService {
       orgUnitCode: o.code,
       ownerName: o.franchiseInfo?.ownerName ?? null,
       month: r.month,
+      from: (r.periodFrom?.toISOString() ?? `${r.month}-01`).slice(0, 10),
+      until: r.cutoff.toISOString().slice(0, 10),
+      sentAt: r.sentAt?.toISOString() ?? null,
       status: r.status as StatementDoc['status'],
       legacy: r.legacy,
       memo: r.memo,
@@ -739,6 +792,116 @@ export class StatementService {
           address: l.address,
         }),
       ),
+    };
+  }
+
+  // ── 지점에 문자로 보내기 ──
+
+  private async sendTarget(id: string) {
+    const r = await this.prisma.branchStatement.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        statementNo: true,
+        month: true,
+        status: true,
+        legacy: true,
+        chargeTotal: true,
+        depositTotal: true,
+        closing: true,
+        shareToken: true,
+        shareExpires: true,
+        sentAt: true,
+        orgUnit: { select: { name: true, franchiseInfo: { select: { ownerPhone: true } } } },
+      },
+    });
+    if (!r) throw new NotFoundException('정산서를 찾을 수 없습니다.');
+    const phone = (r.orgUnit.franchiseInfo?.ownerPhone ?? '').replace(/\D/g, '');
+    const problems: string[] = [];
+    if (r.status !== 'ISSUED' || r.legacy) problems.push('발행한 정산서만 보낼 수 있습니다.');
+    if (!/^01\d{8,9}$/.test(phone))
+      problems.push('가맹점 정보에 대표 휴대폰 번호가 없습니다. 가맹점 관리에서 넣어 주세요.');
+    return { r, phone, problems };
+  }
+
+  private sendMessage(r: Awaited<ReturnType<StatementService['sendTarget']>>['r'], link: string) {
+    const won = (v: Prisma.Decimal) => `${num(v).toLocaleString('ko-KR')}원`;
+    return [
+      `[통인] ${r.orgUnit.name} ${Number(r.month.slice(0, 4))}년 ${Number(r.month.slice(5))}월 정산서`,
+      '',
+      `청구내역 ${won(r.chargeTotal)}`,
+      `입금내역 ${won(r.depositTotal)}`,
+      `당월누적잔액 ${won(r.closing)}`,
+      '',
+      '▶ 정산서 보기',
+      link,
+    ].join('\n');
+  }
+
+  async sendPreview(id: string, p: AuthPrincipal) {
+    await this.assertHq(p);
+    const { r, phone, problems } = await this.sendTarget(id);
+    return {
+      to: phone || null,
+      message: this.sendMessage(r, `${WEB_APP_URL}/st/${r.shareToken ?? '…'}`),
+      problems,
+      smsVendor: this.sms.smsVendor,
+      sentAt: r.sentAt,
+    };
+  }
+
+  async send(id: string, p: AuthPrincipal) {
+    await this.assertHq(p);
+    const { r, phone, problems } = await this.sendTarget(id);
+    if (problems.length) throw new BadRequestException(problems.join(' / '));
+    // 링크는 다시 보내도 같은 것(만료됐으면 새로)
+    const valid = r.shareToken && r.shareExpires && r.shareExpires > new Date();
+    const token = valid ? r.shareToken! : randomBytes(24).toString('base64url');
+    await this.prisma.branchStatement.update({
+      where: { id },
+      data: {
+        shareToken: token,
+        shareExpires: new Date(Date.now() + LINK_DAYS * 86_400_000),
+      },
+    });
+    const message = this.sendMessage(r, `${WEB_APP_URL}/st/${token}`);
+    const result = await this.sms.send('SMS', phone, message, {
+      title: '가맹점 정산서',
+      transactional: true,
+    });
+    await this.prisma.notification.create({
+      data: {
+        channel: 'SMS',
+        eventType: 'statement.sent',
+        recipient: phone,
+        message,
+        status: result.ok ? 'SENT' : 'FAILED',
+        payload: { statementId: id, by: p.employeeId ?? null, reason: result.reason ?? null },
+      },
+    });
+    if (result.ok)
+      await this.prisma.branchStatement.update({
+        where: { id },
+        data: { sentAt: new Date(), sentTo: phone },
+      });
+    return { ok: result.ok, reason: result.reason ?? null, to: phone };
+  }
+
+  /** 지점이 문자 링크로 여는 정산서 — 로그인 없이, 안쪽 번호는 뺀다 */
+  async publicView(token: string): Promise<StatementDoc> {
+    const r = await this.prisma.branchStatement.findUnique({
+      where: { shareToken: token },
+      select: { id: true, status: true, shareExpires: true },
+    });
+    if (!r) throw new NotFoundException('정산서를 찾을 수 없습니다.');
+    if (r.status === 'CANCELED') throw new GoneException('취소된 정산서입니다.');
+    if (!r.shareExpires || r.shareExpires < new Date())
+      throw new GoneException('링크 유효기간이 지났습니다. 본사에 다시 요청해 주세요.');
+    const doc = await this.load(r.id);
+    return {
+      ...doc,
+      issuedByName: null,
+      lines: doc.lines.map((l) => ({ ...l, leadId: null, contractId: null })),
     };
   }
 
@@ -792,13 +955,13 @@ export class StatementService {
       where: {
         orgUnitId: input.orgUnitId,
         status: { not: 'CANCELED' },
-        month: { gte: input.date.slice(0, 7) },
+        cutoff: { gte: date },
       },
       select: { month: true },
     });
     if (closed)
       throw new BadRequestException(
-        `${closed.month} 정산서를 이미 발행했습니다. 다음 달 날짜로 넣거나 정산서를 취소한 뒤 넣어 주세요.`,
+        `${closed.month} 정산서를 이미 발행한 기간입니다. 그 뒤 날짜로 넣거나 정산서를 취소한 뒤 넣어 주세요.`,
       );
     const row = await this.prisma.branchLedgerEntry.create({
       data: {

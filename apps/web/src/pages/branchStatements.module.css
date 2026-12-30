@@ -10,11 +10,12 @@
   font-size: calc(13px * var(--font-scale, 1));
   color: var(--ark-color-text-secondary);
 }
-.cutoff > span:first-child {
+.cutoff > span {
   white-space: nowrap;
 }
-.cutoff > :last-child {
-  width: 140px;
+.cutoff > :not(span) {
+  width: 160px;
+  min-width: 160px;
   flex: none;
 }
 .neg {
@@ -166,4 +167,13 @@
   .entryNew {
     grid-template-columns: 1fr 1fr;
   }
+}
+.sms {
+  margin: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--ark-color-bg-muted);
+  font: inherit;
+  white-space: pre-wrap;
+  word-break: break-all;
 }
