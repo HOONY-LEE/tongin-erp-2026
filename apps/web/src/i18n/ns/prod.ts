@@ -345,7 +345,8 @@ export default defineNs({
     extDeleted: '已删除分机',
     deleteFailed: '删除失败',
     extTitle: '分机管理',
-    extSub: '登记拥有分机的员工。姓名·职务·部门跟随员工信息，可在呼叫中心受理“分机”列表中一键转接。',
+    extSub:
+      '登记拥有分机的员工。姓名·职务·部门跟随员工信息，可在呼叫中心受理“分机”列表中一键转接。',
     extCreate: '登记分机',
     extExport: '分机列表',
     extEdit: '修改分机',
