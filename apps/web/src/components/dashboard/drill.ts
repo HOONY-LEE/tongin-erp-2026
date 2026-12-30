@@ -65,8 +65,8 @@ const WIDGET: Record<string, (c: Ctx) => string> = {
   'revenue.byRegion': contracts,
   'revenue.byServiceLine': contracts,
 
-  'kpi.collected': () => '/payments-confirm',
-  'collected.trend': () => '/payments-confirm',
+  'kpi.collected': () => '/customer-settlement',
+  'collected.trend': () => '/customer-settlement',
   'kpi.outstanding': () => filterHref('/contracts', { status: ['SIGNED'] }),
   'kpi.collectionRate': () => filterHref('/contracts', { status: ['SIGNED'] }),
   'payment.topOutstanding': () => filterHref('/contracts', { status: ['SIGNED'] }),

@@ -160,7 +160,7 @@ export function WidgetFrame({
 const DATASET_LIST: Record<string, string> = {
   lead: '/leads',
   contract: '/contracts',
-  payment: '/payments-confirm',
+  payment: '/customer-settlement',
   work: '/work-orders',
   support: '/support',
   customer: '/customers',

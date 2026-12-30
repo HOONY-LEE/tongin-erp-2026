@@ -276,13 +276,17 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     desc: '이사·작업 일정',
   },
   {
-    key: 'payments-confirm',
-    path: '/payments-confirm',
-    label: '입금확인',
-    i18n: 'paymentsConfirm',
+    key: 'customer-settlement',
+    path: '/customer-settlement',
+    label: '고객 정산',
+    i18n: 'customerSettlement',
     icon: 'Banknote',
     perm: 'PAYMENT.READ',
+    // 입금확인은 입금 권한, 미수금·월별 입금은 정산 권한 — 하나만 있어도 메뉴가 보인다
+    anyPerm: ['PAYMENT.READ', 'SETTLEMENT.READ'],
+    owns: ['/payments-confirm', '/settlements'],
     category: '운영',
+    desc: '고객 계약금·잔금 입금확인, 미수금, 월별 입금',
   },
   {
     key: 'support',
@@ -357,15 +361,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     category: '지점·가맹',
   },
   // 정산·경영
-  {
-    key: 'settlements',
-    path: '/settlements',
-    label: '정산·미수금',
-    i18n: 'settlement',
-    icon: 'Calculator',
-    perm: 'SETTLEMENT.READ',
-    category: '정산·경영',
-  },
   {
     key: 'billing',
     path: '/billing',
@@ -563,7 +558,7 @@ export const DEFAULT_MENU_LAYOUT: MenuLayout = {
         'closures',
         'territory',
         'calendar',
-        'payments-confirm',
+        'customer-settlement',
         'support',
         'campaigns',
       ],
@@ -608,7 +603,7 @@ export const DEFAULT_MENU_LAYOUT: MenuLayout = {
     },
     {
       label: '정산',
-      items: ['settlements', 'billing', 'hr', 'performance', 'assets'],
+      items: ['billing', 'hr', 'performance', 'assets'],
     },
   ],
 };
@@ -620,6 +615,8 @@ const MENU_ALIAS: Record<string, string> = {
   'branch-cases': 'branches',
   'material-orders': 'branches',
   'b2b-crm': 'partner-mgmt',
+  'payments-confirm': 'customer-settlement',
+  settlements: 'customer-settlement',
 };
 
 /** 모르는 key·중복·빈 묶음 정리 */

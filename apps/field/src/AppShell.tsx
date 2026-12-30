@@ -83,7 +83,7 @@ export function AppShell({
   back?: string;
   /** 폰 아래 메뉴바를 숨긴다(상세·접수처럼 적는 화면) — 나갈 때는 위쪽 뒤로 */
   hideTabbar?: boolean;
-  /** 머리줄 오른쪽, 내 이름 앞(출퇴근 단추 등) */
+  /** 머리줄 오른쪽, 내 이름 앞 */
   headerExtra?: ReactNode;
 }) {
   const { t } = useTranslation();

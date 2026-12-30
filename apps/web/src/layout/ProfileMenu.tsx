@@ -5,7 +5,6 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import {
   ChevronDown,
-  Clock,
   Globe,
   LogOut,
   Monitor,
@@ -19,7 +18,6 @@ import {
 import { useAuth } from '../auth/AuthContext';
 import { FONT_SIZES, useTheme, type ThemeMode } from '../theme/ThemeProvider';
 import { SUPPORTED_LANGS, setLang } from '../i18n';
-import { useClock } from '../components/attendance/ClockButton';
 import styles from './profileMenu.module.css';
 
 const THEMES: { value: ThemeMode; icon: LucideIcon }[] = [
@@ -28,37 +26,8 @@ const THEMES: { value: ThemeMode; icon: LucideIcon }[] = [
   { value: 'dark', icon: Moon },
 ];
 
-/** 출퇴근 줄 — 직원 계정에만(오늘 기록·버튼) */
-function ClockRow() {
-  const { t } = useTranslation();
-  const { today, busy, clock } = useClock();
-  if (!today) return null;
-  const status = today.leave
-    ? t('shell.todayLeave', { v: today.leave })
-    : today.clockIn
-      ? `${t('shell.clockedIn', { t: today.clockIn })}${today.clockOut ? ` · ${t('shell.clockedOut', { t: today.clockOut })}` : ''}`
-      : t('shell.notClockedIn');
-  const action = today.clockOut ? null : today.clockIn ? 'OUT' : today.leave ? null : 'IN';
-  return (
-    <div className={styles.clockRow}>
-      <Clock size={15} aria-hidden />
-      <span className={styles.clockText}>{status}</span>
-      {action && (
-        <button
-          type="button"
-          className={`${styles.clockBtn} ${action === 'IN' ? styles.clockIn : ''}`}
-          disabled={busy}
-          onClick={() => void clock(action)}
-        >
-          {action === 'IN' ? t('shell.clockIn') : t('shell.clockOut')}
-        </button>
-      )}
-    </div>
-  );
-}
-
 /**
- * 머리글 오른쪽 끝 프로필 — 누르면 내 계정·언어·테마·내 메뉴 편집·출퇴근·로그아웃.
+ * 머리글 오른쪽 끝 프로필 — 누르면 내 계정·언어·테마·내 메뉴 편집·로그아웃.
  * 사이드바에는 메뉴만 남긴다.
  */
 export function ProfileMenu({ onEditMenu }: { onEditMenu: () => void }) {
@@ -132,8 +101,6 @@ export function ProfileMenu({ onEditMenu }: { onEditMenu: () => void }) {
                 <span>{[user?.positionName, user?.loginId].filter(Boolean).join(' · ')}</span>
               </div>
             </div>
-
-            {user?.employeeId && <ClockRow />}
 
             <button
               type="button"
