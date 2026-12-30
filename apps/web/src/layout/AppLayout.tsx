@@ -53,13 +53,12 @@ type NavItem = {
   /** 메뉴 이름 옆 숫자 배지(0이면 안 보임) */
   badge?: number;
 };
-/** defaultOpen=false면 처음엔 접어 둔다(그 그룹 화면에 있으면 펼친다) */
-type NavGroup = { label?: string; items: NavItem[]; defaultOpen?: boolean };
+type NavGroup = { label?: string; items: NavItem[] };
 
 const COLLAPSE_KEY = 'tongin_sidebar_collapsed';
 
 /** 메뉴 묶음을 접고 편 상태(묶음 이름 → 펼침) — 계정마다 이 기기에 기억 */
-const foldKey = (userId?: string) => `tongin_menu_fold:${userId ?? ''}`;
+const foldKey = (userId?: string) => `tongin_menu_open:${userId ?? ''}`;
 const loadFold = (userId?: string): Record<string, boolean> => {
   try {
     return (JSON.parse(localStorage.getItem(foldKey(userId)) ?? '{}') ?? {}) as Record<
@@ -135,7 +134,6 @@ export default function AppLayout() {
     (g) => ({
       // 기본·시드 묶음 이름은 번역, 직접 만든 이름은 그대로
       label: t(`menuGroup.${g.label}`, { defaultValue: g.label }),
-      defaultOpen: !g.collapsed,
       items: g.items.map((key) => {
         const m = menuDef(key)!;
         return {
@@ -444,14 +442,17 @@ export default function AppLayout() {
           >
             {visibleGroups.map((g, gi) => {
               const name = g.label ?? '';
-              // 사용자가 접고 편 대로, 없으면 메뉴 구성의 '처음엔 접어 두기'를 따른다
-              const open = fold[name] ?? g.defaultOpen ?? true;
+              // 처음엔 모두 접혀 있고, 사용자가 편 묶음은 기억한다(이름 없는 묶음은 접을 수 없으니 편다)
+              const open = !name || (fold[name] ?? false);
               return (
                 <SidebarGroup
                   // 펼침 기본값은 처음 그릴 때만 먹는다 — 메뉴 구성·계정이 바뀌면 다시 그린다
-                  key={`${user?.userId ?? ''}|${gi}|${name}|${g.items.length}|${g.defaultOpen}`}
-                  // 접힌 묶음 안에 지금 보는 화면이 있으면 묶음 이름을 진하게
-                  className={!open && g.items.some((it) => isActive(it.to)) ? styles.groupHere : ''}
+                  key={`${user?.userId ?? ''}|${gi}|${name}|${g.items.length}`}
+                  // 접힌 묶음 안에 지금 보는 화면이 있으면 이름을 진하게, 확인할 건수(결재 등)가 있으면 점
+                  className={[
+                    !open && g.items.some((it) => isActive(it.to)) ? styles.groupHere : '',
+                    !open && g.items.some((it) => !!it.badge) ? styles.groupDot : '',
+                  ].join(' ')}
                   onClick={(e) => {
                     if ((e.target as HTMLElement).closest('button[aria-expanded]'))
                       setGroupOpen(name, !open);

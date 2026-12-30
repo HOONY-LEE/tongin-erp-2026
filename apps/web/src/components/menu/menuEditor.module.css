@@ -98,9 +98,6 @@
   opacity: 0.3;
   cursor: default;
 }
-.iconOn {
-  color: var(--ark-color-primary-500);
-}
 
 .items {
   display: flex;

@@ -5,7 +5,6 @@ import {
   ArrowUp,
   ChevronDown,
   ChevronRight,
-  ChevronsDownUp,
   Eye,
   EyeOff,
   GripVertical,
@@ -180,15 +179,6 @@ export function MenuLayoutEditor({
               </label>
               <button
                 type="button"
-                className={`${styles.iconBtn} ${g.collapsed ? styles.iconOn : ''}`}
-                title={g.collapsed ? t('menu.collapsedOn') : t('menu.collapsedOff')}
-                aria-pressed={!!g.collapsed}
-                onClick={() => set((gs) => ((gs[gi].collapsed = !gs[gi].collapsed), gs))}
-              >
-                <ChevronsDownUp size={14} />
-              </button>
-              <button
-                type="button"
                 className={styles.iconBtn}
                 title={t('menu.groupUp')}
                 disabled={gi === 0}
@@ -349,7 +339,7 @@ function SidebarPreview({ groups, hidden }: { groups: MenuGroup[]; hidden: strin
       </div>
       {shown.length ? (
         shown.map((g) => {
-          const isOpen = open[g.gi] ?? !g.collapsed;
+          const isOpen = open[g.gi] ?? true;
           const Chevron = isOpen ? ChevronDown : ChevronRight;
           return (
             <div key={g.gi} className={styles.pvGroup}>
