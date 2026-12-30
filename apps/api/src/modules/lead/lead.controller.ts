@@ -11,7 +11,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { IsUUID } from 'class-validator';
+import { IsString, IsUUID, MaxLength } from 'class-validator';
 import { LeadService, type LeadSearch } from './lead.service';
 import { LeadTossService } from './lead-toss.service';
 import { CancelLeadDto, RejectLeadDto } from './dto/reject-lead.dto';
@@ -25,6 +25,10 @@ import { AccessLog } from '../../audit/access-log';
 
 class TossLeadDto {
   @IsUUID('loose') orgUnitId!: string;
+}
+
+class ChangeSourceDto {
+  @IsString() @MaxLength(30) source!: string;
 }
 
 class AssignPlannerDto {
@@ -76,6 +80,7 @@ export class LeadController {
         owner: yn(q.owner),
         contract: yn(q.contract),
         dup: q.dup === 'yes',
+        missing: q.missing === 'yes',
         dupOf: /^[0-9a-f-]{36}$/i.test(q.dupOf ?? '') ? q.dupOf : undefined,
       },
       user,
@@ -104,7 +109,15 @@ export class LeadController {
   @Get('cancel-log')
   @RequirePermissions('LEAD.READ')
   cancelLog(@CurrentUser() user: AuthPrincipal, @Query('q') q = '') {
-    return this.leadService.cancelLog(user, q.slice(0, 50));
+    return this.leadService.changeLog('cancel', user, q.slice(0, 50));
+  }
+
+  /** 접수경로 변경 기록 — 누가·언제·어떤 고객의 접수경로를 무엇에서 무엇으로 */
+  @AccessLog('lead', 'LIST')
+  @Get('source-log')
+  @RequirePermissions('LEAD.READ')
+  sourceLog(@CurrentUser() user: AuthPrincipal, @Query('q') q = '') {
+    return this.leadService.changeLog('source', user, q.slice(0, 50));
   }
 
   @AccessLog('lead', 'VIEW')
@@ -207,6 +220,24 @@ export class LeadController {
     @Body() dto: AssignPlannerDto,
   ) {
     return this.toss.assignPlanner(id, dto.employeeId, user);
+  }
+
+  /** 지금 접수경로와 고친 기록 */
+  @Get(':id/source')
+  @RequirePermissions('LEAD.READ')
+  sourceInfo(@CurrentUser() user: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.leadService.sourceInfo(id, user);
+  }
+
+  /** 접수경로 고치기 — 고객관리부만(기록이 남는다) */
+  @Post(':id/source')
+  @RequirePermissions('LEAD.SOURCE')
+  changeSource(
+    @CurrentUser() user: AuthPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ChangeSourceDto,
+  ) {
+    return this.leadService.changeSource(id, dto.source, user);
   }
 
   /** 접수 취소 — 형태·사유. 고객관리부만 */

@@ -12,7 +12,9 @@ import {
   formatPhone,
   LEAD_STATUS,
   LEAD_STATUS_LABEL,
+  LEAD_SOURCE_LABEL,
   PERM_LEAD_CANCEL,
+  PERM_LEAD_SOURCE,
   type AuthPrincipal,
   type LeadStatus,
 } from '@tongin/shared';
@@ -26,6 +28,7 @@ import { CreateLeadDto } from './dto/create-lead.dto';
 import { UpdateLeadDto } from './dto/update-lead.dto';
 import { assignRule } from './assign-rule.state';
 import { leadName, withLeadName } from '../../common/lead-name';
+import { missingLeads } from './lead-missing';
 
 interface LeadFilter {
   status?: string;
@@ -51,6 +54,8 @@ export interface LeadSearch {
   contract?: 'yes' | 'no';
   /** 중복 접수만 */
   dup?: boolean;
+  /** 주소·이사일을 다시 확인해야 하는 접수만 */
+  missing?: boolean;
   /** 이 접수와 중복된 건들만(접수 id) — 전화번호를 주소줄에 싣지 않으려고 id로 */
   dupOf?: string;
 }
@@ -144,7 +149,11 @@ export class LeadService {
   async search(f: LeadSearch, principal?: AuthPrincipal) {
     const ids = await this.scope.orgScopeIds(principal);
     const and: Prisma.LeadWhereInput[] = [];
-    const dups = await this.dupGroups(ids);
+    const [dups, missing] = await Promise.all([
+      this.dupGroups(ids),
+      missingLeads(this.prisma, ids),
+    ]);
+    if (f.missing) and.push({ id: { in: [...missing.keys()] } });
     if (f.dupOf) {
       const k = dups.get(f.dupOf)?.k;
       const same = k ? [...dups.values()].filter((d) => d.k === k).map((d) => d.id) : [f.dupOf];
@@ -267,14 +276,98 @@ export class LeadService {
       counts[k] = (counts[k] ?? 0) + g._count._all;
     }
     counts.RECEIVED = (counts.RECEIVED ?? 0) - rejected;
+    const shown = rows.slice(0, SEARCH_LIMIT);
+    const paths = await this.legacyPaths(shown.filter((r) => !r.source).map((r) => r.id));
     return {
-      rows: rows
-        .slice(0, SEARCH_LIMIT)
-        .map((r) => ({ ...withLeadName(r), dupCount: dups.get(r.id)?.n ?? 0 })),
+      rows: shown.map((r) => ({
+        ...withLeadName(r),
+        dupCount: dups.get(r.id)?.n ?? 0,
+        missing: missing.get(r.id) ?? [],
+        legacyPath: paths.get(r.id) ?? null,
+      })),
       limited: rows.length > SEARCH_LIMIT,
       counts,
       regions,
     };
+  }
+
+  /** 옛 CS에서 온 접수의 접수경로 이름(홈플래너·블로그 …) — 우리 경로 칸은 비어 있다 */
+  private async legacyPaths(ids: string[]) {
+    if (!ids.length) return new Map<string, string>();
+    const rows = await this.prisma.$queryRaw<{ id: string; p: string }[]>`
+      SELECT id, trim(attributes #>> '{legacy,pathName}') p FROM lead
+      WHERE id = ANY(${ids}::uuid[]) AND trim(attributes #>> '{legacy,pathName}') <> ''`;
+    return new Map(rows.map((r) => [r.id, r.p]));
+  }
+
+  /** 지금 접수경로와 고친 기록 — 접수 상세·경로 수정 창 */
+  async sourceInfo(id: string, principal?: AuthPrincipal) {
+    const lead = await this.findOne(id, principal);
+    const events = await this.prisma.domainEvent.findMany({
+      where: { aggregateType: 'lead', aggregateId: id, eventType: 'lead.source_changed' },
+      orderBy: { occurredAt: 'desc' },
+      take: 50,
+      select: { id: true, occurredAt: true, payload: true },
+    });
+    return {
+      source: lead.source,
+      legacyPath: (await this.legacyPaths([id])).get(id) ?? null,
+      log: events.map((e) => {
+        const p = e.payload as Record<string, string | null>;
+        return {
+          id: e.id,
+          at: e.occurredAt,
+          from: p.from,
+          fromLegacy: p.fromLegacy,
+          to: p.to,
+          byName: p.byName,
+        };
+      }),
+    };
+  }
+
+  /** 접수경로 고치기 — 고객관리부만. 누가 무엇을 무엇으로 바꿨는지 남긴다 */
+  async changeSource(id: string, source: string, principal?: AuthPrincipal) {
+    if (
+      principal &&
+      !principal.permissions.includes('*') &&
+      !principal.permissions.includes(PERM_LEAD_SOURCE)
+    )
+      throw new ForbiddenException('접수경로는 고객관리부만 고칠 수 있습니다.');
+    if (!Object.hasOwn(LEAD_SOURCE_LABEL, source))
+      throw new BadRequestException('접수경로를 목록에서 골라 주세요.');
+    const before = await this.findOne(id, principal);
+    if (before.source === source) return { source };
+    const legacyPath = before.source ? null : ((await this.legacyPaths([id])).get(id) ?? null);
+    const customer = before.customerId
+      ? await this.prisma.customer.findUnique({
+          where: { id: before.customerId },
+          select: { name: true },
+        })
+      : null;
+    // 그사이 다른 사람이 고쳤으면 기록이 어긋나지 않게 다시 보게 한다
+    const r = await this.prisma.lead.updateMany({
+      where: { id, source: before.source },
+      data: { source },
+    });
+    if (!r.count)
+      throw new ConflictException('다른 직원이 먼저 접수경로를 고쳤습니다. 다시 확인해 주세요.');
+    await this.eventBus.record({
+      aggregateType: 'lead',
+      aggregateId: id,
+      eventType: 'lead.source_changed',
+      payload: {
+        leadNo: before.leadNo,
+        customerId: before.customerId,
+        customerName: before.customerName ?? customer?.name ?? null,
+        from: before.source,
+        fromLegacy: legacyPath,
+        to: source,
+        by: principal?.employeeId ?? null,
+        byName: principal?.employeeName ?? principal?.loginId ?? null,
+      },
+    });
+    return { source };
   }
 
   private regions(ids: string[] | null) {
@@ -637,6 +730,9 @@ export class LeadService {
     const before = await this.findOne(id, principal);
     if (dto.partnerId) await this.assertPartnerAssignable(dto.partnerId, before.orgUnitId);
     await this.scope.assertCustomer(dto.customerId, principal);
+    // 접수경로는 권한을 확인하고 기록을 남기는 길로만 바꾼다
+    if (dto.source !== undefined && dto.source !== before.source)
+      await this.changeSource(id, dto.source, principal);
     let updated;
     try {
       updated = await this.prisma.lead.update({
@@ -647,7 +743,6 @@ export class LeadService {
           customerName: dto.customerId && dto.customerId !== before.customerId ? null : undefined,
           ownerEmpId: dto.ownerEmpId,
           partnerId: dto.partnerId,
-          source: dto.source,
           serviceLine: dto.serviceLine,
           // 주소는 생성 때와 동일하게 구조적 필드(상세·시도/시군구·좌표)까지 함께 갱신
           fromZipcode: dto.fromZipcode,
@@ -939,11 +1034,14 @@ export class LeadService {
     return { ...updated, refundDue };
   }
 
-  /** 취소 기록 — 누가·언제·어떤 고객의 접수를 취소했는지(최근 것부터). 볼 수 있는 조직의 접수만 */
-  async cancelLog(principal?: AuthPrincipal, q = '') {
+  /** 취소·접수경로 변경 기록 — 누가·언제·어떤 고객의 접수를(최근 것부터). 볼 수 있는 조직의 접수만 */
+  async changeLog(kind: 'cancel' | 'source', principal?: AuthPrincipal, q = '') {
     const ids = await this.scope.orgScopeIds(principal);
     const events = await this.prisma.domainEvent.findMany({
-      where: { aggregateType: 'lead', eventType: 'lead.canceled' },
+      where: {
+        aggregateType: 'lead',
+        eventType: kind === 'cancel' ? 'lead.canceled' : 'lead.source_changed',
+      },
       orderBy: { occurredAt: 'desc' },
       take: 2000,
       select: { id: true, aggregateId: true, occurredAt: true, payload: true },
@@ -982,6 +1080,10 @@ export class LeadService {
           customerName: str(p.customerName) ?? (l ? leadName(l) : null),
           kind: str(p.kind),
           reason: str(p.reason),
+          // 접수경로 변경 — 고치기 전(옛 CS 접수면 그때 경로 이름)과 뒤
+          from: str(p.from),
+          fromLegacy: str(p.fromLegacy),
+          to: str(p.to),
           byName: by?.name ?? str(p.byName),
           byOrg: by?.orgUnit?.name ?? null,
         };

@@ -21,6 +21,7 @@ import { EstimateFiles } from '../components/estimate/EstimateFiles';
 import { SendEstimateModal } from '../components/estimate/SendEstimate';
 import { BranchTossModal } from '../components/estimate/BranchTossModal';
 import { LeadCancelModal } from '../components/lead/LeadCancelModal';
+import { LeadSourceTag } from '../components/lead/LeadSource';
 import { LegacyRecord } from '../components/lead/LegacyRecord';
 import { ResultLinkModal } from '../components/estimate/ResultLinkModal';
 import { LEAD_STATUS } from '../lib/leadCodes';
@@ -411,6 +412,12 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
             <Badge variant="outline" color="neutral">
               {t('est.estimate')} {data.estimateNo}
             </Badge>
+            {data.lead && (
+              <LeadSourceTag
+                leadId={data.lead.id}
+                customerName={data.meta.customerName ?? undefined}
+              />
+            )}
           </>
         }
         actions={<div style={{ display: 'flex', gap: 8 }}>{flowActions}</div>}

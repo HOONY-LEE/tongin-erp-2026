@@ -39,6 +39,7 @@ const SOURCE: Record<string, string> = {
   SYSTEM: '시스템',
   HOMEPAGE: '홈페이지',
   AIBOT: 'AI상담봇',
+  CHATBOT: '홈페이지 챗봇',
   PHONE: '전화상담',
   NAVER: '네이버',
   INSTAGRAM: '인스타그램',
@@ -297,6 +298,15 @@ export class CustomerHistoryService {
             kind: 'owner',
             title: `지점 반려 ${org(p.fromOrgUnitId) ?? '-'} → 본사`,
             detail: [leadNo.get(e.aggregateId), p.kind, p.reason].filter(Boolean).join(' · '),
+            ...by,
+            link: `/leads/${e.aggregateId}`,
+          });
+          break;
+        case 'lead.source_changed':
+          push(at, {
+            kind: 'lead',
+            title: `접수경로 변경 ${sourceName(p.from as string | null) ?? (p.fromLegacy as string | null) ?? '-'} → ${sourceName(p.to as string | null) ?? '-'}`,
+            detail: leadNo.get(e.aggregateId),
             ...by,
             link: `/leads/${e.aggregateId}`,
           });
