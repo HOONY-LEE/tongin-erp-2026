@@ -400,7 +400,7 @@ export const STUDIO_DATASETS: StudioDataset[] = [
   {
     key: 'cs_sms',
     label: '상담 문자',
-    description: '상담 콘솔에서 고객에게 보낸 문자',
+    description: '콜센터 접수에서 고객에게 보낸 문자',
     group: 'customer',
     perm: 'CS_CALL.ALL',
     defaultTime: 'at',

@@ -206,7 +206,7 @@ export const MENU_CATALOG: readonly MenuDef[] = [
   {
     key: 'callcenter',
     path: '/callcenter',
-    label: '상담 콘솔',
+    label: '콜센터 접수',
     i18n: 'callcenter',
     icon: 'Headphones',
     perm: 'LEAD.CREATE',
@@ -222,7 +222,7 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     icon: 'MessageSquareText',
     perm: 'LEAD.CREATE',
     category: '운영',
-    desc: '상담 콘솔에서 내가 보낸 문자(권한이 있으면 모든 상담원)',
+    desc: '콜센터 접수에서 내가 보낸 문자(권한이 있으면 모든 상담원)',
   },
   {
     key: 'extensions',
@@ -237,7 +237,7 @@ export const MENU_CATALOG: readonly MenuDef[] = [
   {
     key: 'leads',
     path: '/leads',
-    label: '접수',
+    label: '접수등록(통합)',
     i18n: 'leads',
     icon: 'Inbox',
     perm: 'LEAD.READ',

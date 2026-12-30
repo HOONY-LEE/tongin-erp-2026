@@ -59,7 +59,7 @@ export default defineNs({
       SITE: '현장접수',
       ETC: '기타',
     },
-    callNotClosed: '접수는 등록했지만 콜을 끝내지 못했습니다 — 상담 콘솔에서 끝내 주세요',
+    callNotClosed: '접수는 등록했지만 콜을 끝내지 못했습니다 — 콜센터 접수에서 끝내 주세요',
     col: {
       dup: '중복',
       missing: '확인 필요',
@@ -184,7 +184,7 @@ export default defineNs({
       ETC: 'Other',
     },
     callNotClosed:
-      'The lead was registered but the call was not closed — please close it in the call console',
+      'The lead was registered but the call was not closed — please close it in the Call Center Intake',
     col: {
       dup: 'Duplicate',
       missing: 'To confirm',
@@ -309,7 +309,7 @@ export default defineNs({
       SITE: '现场受理',
       ETC: '其他',
     },
-    callNotClosed: '已登记受理，但通话未结束 — 请在咨询控制台结束',
+    callNotClosed: '已登记受理，但通话未结束 — 请在呼叫中心受理结束',
     col: {
       dup: '重复',
       missing: '待确认',
