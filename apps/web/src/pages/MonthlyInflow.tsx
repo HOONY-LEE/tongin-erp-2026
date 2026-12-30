@@ -25,7 +25,8 @@ export default function MonthlyInflow() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      setMonthly(await api<Monthly[]>('/settlements/monthly'));
+      // 최근 달이 위로
+      setMonthly((await api<Monthly[]>('/settlements/monthly')).reverse());
       touch();
     } catch (e) {
       toast({ type: 'error', title: e instanceof ApiError ? e.message : t('common.loadFailed') });

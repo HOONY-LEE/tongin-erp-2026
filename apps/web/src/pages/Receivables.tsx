@@ -80,7 +80,7 @@ export default function Receivables() {
     },
     {
       title: t('settlement.contractDocs'),
-      minWidth: 200,
+      minWidth: 225,
       flex: 1,
       exportValue: (r) => (r as Receivable).contracts.map((c) => c.contractNo).join(', ') || null,
       // 최근 계약서 바로 가기 — 여러 건이면 '외 n건'
@@ -133,7 +133,7 @@ export default function Receivables() {
     {
       title: t('settlement.contracts'),
       numeric: true,
-      width: 80,
+      width: 75,
       render: (r) => String(r.contractCount),
     },
     { title: t('settlement.billed'), numeric: true, width: 130, render: (r) => won(r.billed) },
