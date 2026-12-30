@@ -12,6 +12,12 @@ import {
 } from '@tongin/shared';
 import { RoyaltyPlansModal } from '../components/franchise/RoyaltyPlansModal';
 import { RoyaltyAssignModal } from '../components/franchise/RoyaltyAssignModal';
+import {
+  ContractModal,
+  DaysLeft,
+  useContractColumns,
+  type ContractPart,
+} from '../components/franchise/ContractInfo';
 import { api, ApiError } from '../lib/api';
 import { useAuth } from '../auth/AuthContext';
 import { useDetailParam, useTabParam } from '../lib/useDetailParam';
@@ -53,19 +59,6 @@ const STATUS_COLOR: Record<FranchiseStatus, 'success' | 'info' | 'warning' | 'ne
   TERMINATED: 'neutral',
 };
 
-function Dday({ r }: { r: FranchiseBranchRow }) {
-  const { t } = useTranslation();
-  if (!r.contractEnd) return <span className={styles.muted}>—</span>;
-  const d = r.daysLeft ?? 0;
-  return (
-    <span className={d < 0 ? styles.over : r.renewalDue ? styles.soon : ''}>
-      {r.contractEnd}
-      {r.status !== 'TERMINATED' &&
-        (d < 0 ? t('fran.expiredDays', { v0: -d }) : r.renewalDue ? ` (D-${d})` : '')}
-    </span>
-  );
-}
-
 function Paid({ amount, at }: { amount: number | null; at: string | null }) {
   const { t } = useTranslation();
   if (!amount) return <span className={styles.muted}>—</span>;
@@ -95,6 +88,9 @@ export default function Franchise() {
   const [flt, setFlt] = useState<FilterValues>({});
   const { tab, setTab } = useTabParam<Tab>('all');
   const detail = useDetailParam();
+  /** 표에서 연필을 누른 가맹점 — 계약 기간·상호이용료만 고친다 */
+  const [quick, setQuick] = useState<ContractPart | null>(null);
+  const contractColumns = useContractColumns(can('FRANCHISE.UPDATE') ? setQuick : undefined);
   const { updatedAt, touch } = useUpdatedAt();
 
   const load = useCallback(async () => {
@@ -353,7 +349,8 @@ export default function Franchise() {
                     title: t('fran.contractPay'),
                     items: [
                       { label: t('fran.contractStart'), value: r.contractStart },
-                      { label: t('fran.contractEnd'), value: <Dday r={r} /> },
+                      { label: t('fran.contractEnd'), value: r.contractEnd },
+                      { label: t('fran.daysLeft'), value: <DaysLeft r={r} /> },
                       {
                         label: t('fran.fee'),
                         value: <Paid amount={r.franchiseFee} at={r.feePaidAt} />,
@@ -429,12 +426,7 @@ export default function Franchise() {
       width: 110,
       render: (r) => (r.contractStart as string) ?? '—',
     },
-    {
-      title: t('fran.contractEnd'),
-      width: 160,
-      render: (r) => <Dday r={r as unknown as FranchiseBranchRow} />,
-      exportValue: (r) => (r.contractEnd as string) ?? '',
-    },
+    ...contractColumns,
     {
       title: t('fran.fee'),
       width: 160,
@@ -452,19 +444,6 @@ export default function Franchise() {
         return <Paid amount={x.deposit} at={x.depositPaidAt} />;
       },
       exportValue: (r) => (r.deposit as number) ?? '',
-    },
-    {
-      title: t('fran.royaltyShort'),
-      width: 110,
-      numeric: true,
-      render: (r) =>
-        r.royalty ? (
-          <span title={(r.royaltyPlanName as string | null) ?? t('royalty.custom')}>
-            {won(r.royalty as number)}
-          </span>
-        ) : (
-          '—'
-        ),
     },
   ];
 
@@ -556,6 +535,7 @@ export default function Franchise() {
         }
         onRowClick={(r) => detail.open(String(r.orgUnitId))}
       />
+      {quick && <ContractModal row={quick} onClose={() => setQuick(null)} onSaved={load} />}
       {modal}
     </div>
   );
