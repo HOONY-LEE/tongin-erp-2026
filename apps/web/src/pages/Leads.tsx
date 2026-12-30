@@ -246,15 +246,8 @@ export default function Leads({ b2b = false }: { b2b?: boolean }) {
   const missingText = (r: Row) =>
     ((r.missing as MissingKey[] | undefined) ?? []).map((k) => t(`leads.miss.${k}`));
 
+  // 앞쪽(접수일시~계약서)은 본사가 정한 순서, 뒤는 확인용 칸
   const columns: Column[] = [
-    {
-      title: t('leads.col.no'),
-      dataIndex: 'leadNoSearch',
-      // 칸 폭 고정 — 탭(상태)마다 데이터가 달라도 표 모양이 그대로(접수번호 12자 + 복사 아이콘)
-      width: 172,
-      render: (r) => <CopyText value={String(r.leadNo)} />,
-      exportValue: (r) => String(r.leadNo),
-    },
     {
       title: t('leads.col.at'),
       dataIndex: 'createdAt',
@@ -266,7 +259,7 @@ export default function Leads({ b2b = false }: { b2b?: boolean }) {
       title: t('leads.col.customer'),
       // 이름이 긴 고객(법인명 등)이 많다
       width: 150,
-      render: (r) => <b>{(r.customer as { name?: string } | null)?.name ?? '-'}</b>,
+      render: (r) => (r.customer as { name?: string } | null)?.name ?? '-',
       exportValue: (r) => (r.customer as { name?: string } | null)?.name ?? '',
     },
     {
@@ -276,6 +269,152 @@ export default function Leads({ b2b = false }: { b2b?: boolean }) {
         const phone = (r.customer as { phonePrimary?: string } | null)?.phonePrimary;
         return phone ? <Phone value={phone} link={false} /> : '-';
       },
+    },
+    {
+      title: t('leads.col.status'),
+      dataIndex: 'status',
+      width: 112,
+      render: (r) => {
+        const key = statusKey(r);
+        return (
+          <StatusChip
+            color={LEAD_STATUS_COLOR[key] ?? LEAD_STATUS_COLOR.CANCELED}
+            solid={LEAD_STATUS_SOLID.has(key)}
+            mono
+          >
+            {key === 'REJECTED' ? t('leads.st.REJECTED') : (STATUS[key]?.label ?? key)}
+          </StatusChip>
+        );
+      },
+      exportValue: (r) => {
+        const key = statusKey(r);
+        return key === 'REJECTED' ? t('leads.st.REJECTED') : (STATUS[key]?.label ?? key);
+      },
+    },
+    {
+      title: t('leads.col.product'),
+      // 상품 이름이 긴 경우가 많다
+      width: 170,
+      render: (r) => codeLabel(SERVICE_LINES, r.serviceLine as string),
+    },
+    {
+      title: t('leads.col.source'),
+      width: 136,
+      mask: false,
+      render: (r) => {
+        const label = sourceText(r.source as string | null, r.legacyPath as string | null);
+        if (!canSource) return <span title={label}>{label}</span>;
+        return (
+          <button
+            type="button"
+            className={cancelStyles.srcBtn}
+            title={`${label} — ${t('leads.srcEdit.edit')}`}
+            onClick={(e) => {
+              e.stopPropagation(); // 행 클릭(접수 상세)과 겹치지 않게
+              setSrcEdit({
+                id: r.id as string,
+                customerName: (r.customer as { name?: string } | null)?.name,
+              });
+            }}
+          >
+            <span>{label}</span>
+            <Pencil size={12} aria-hidden />
+          </button>
+        );
+      },
+      exportValue: (r) => sourceText(r.source as string | null, r.legacyPath as string | null),
+    },
+    {
+      title: t('leads.col.owner'),
+      dataIndex: 'ownerName',
+      width: 128,
+      mask: false,
+      render: (r) => {
+        const emp = r.ownerEmp as EmployeeBrief | null;
+        return emp ? (
+          <EmployeeChip emp={emp} />
+        ) : (
+          <span style={{ color: 'var(--ark-color-text-tertiary)' }}>-</span>
+        );
+      },
+      exportValue: (r) => (r.ownerEmp as EmployeeBrief | null)?.name ?? '',
+    },
+    {
+      // 견적 담당(본사 플래너) — 상담 담당자와 따로
+      title: t('toss.colPlanner'),
+      dataIndex: 'plannerName',
+      width: 120,
+      mask: false,
+      render: (r) => {
+        const emp = r.plannerEmp as EmployeeBrief | null;
+        return emp ? (
+          <EmployeeChip emp={emp} />
+        ) : (
+          <span style={{ color: 'var(--ark-color-text-tertiary)' }}>-</span>
+        );
+      },
+      exportValue: (r) => (r.plannerEmp as EmployeeBrief | null)?.name ?? '',
+    },
+    {
+      title: t('leads.col.from'),
+      flex: 1,
+      minWidth: 220,
+      render: (r) => (
+        <AddressView
+          zipcode={r.fromZipcode as string}
+          addr={r.fromAddr as string}
+          map={false}
+          nowrap
+        />
+      ),
+    },
+    {
+      title: t('leads.col.contract'),
+      width: 172,
+      mask: false,
+      render: (r) => {
+        const c = (r.contracts as LeadContract[] | undefined)?.[0];
+        return c ? (
+          <button
+            type="button"
+            className="dt-doc-btn"
+            title={t('leads.viewContract')}
+            onClick={(e) => {
+              e.stopPropagation(); // 행 클릭(접수 상세)과 겹치지 않게
+              setDoc({ ...c, customerName: (r.customer as { name?: string } | null)?.name });
+            }}
+          >
+            <FileText size={14} aria-hidden />
+            <span className="id-mono">{c.contractNo}</span>
+          </button>
+        ) : (
+          <span style={{ color: 'var(--ark-color-text-tertiary)' }}>-</span>
+        );
+      },
+      exportValue: (r) => (r.contracts as LeadContract[] | undefined)?.[0]?.contractNo ?? '',
+    },
+    {
+      // 누가 지점에 넘겼는지(토스) — 넘긴 일시는 칩 아래 작게
+      title: t('toss.colBy'),
+      dataIndex: 'tossedByName',
+      width: 140,
+      mask: false,
+      render: (r) => {
+        const emp = r.tossedByEmp as EmployeeBrief | null;
+        if (!r.tossedAt) return <span style={{ color: 'var(--ark-color-text-tertiary)' }}>-</span>;
+        return (
+          <span style={{ display: 'inline-flex', flexDirection: 'column', gap: 2 }}>
+            {emp ? <EmployeeChip emp={emp} /> : t('toss.unknownWho')}
+            <small style={{ color: 'var(--ark-color-text-tertiary)' }}>
+              {fmtDateTime(r.tossedAt as string)}
+            </small>
+          </span>
+        );
+      },
+      exportValue: (r) =>
+        r.tossedAt
+          ? `${(r.tossedByEmp as EmployeeBrief | null)?.name ?? ''} ${fmtDateTime(r.tossedAt as string)}`.trim()
+          : '',
     },
     {
       // 같은 전화번호로 30일 안에 이어 들어온 접수 — 누르면 그 고객의 중복 건만
@@ -325,58 +464,12 @@ export default function Leads({ b2b = false }: { b2b?: boolean }) {
       exportValue: (r) => missingText(r).join(', '),
     },
     {
-      title: t('leads.col.product'),
-      // 상품 이름이 긴 경우가 많다
-      width: 170,
-      render: (r) => codeLabel(SERVICE_LINES, r.serviceLine as string),
-    },
-    {
-      title: t('leads.col.source'),
-      width: 136,
-      mask: false,
-      render: (r) => {
-        const label = sourceText(r.source as string | null, r.legacyPath as string | null);
-        if (!canSource) return <span title={label}>{label}</span>;
-        return (
-          <button
-            type="button"
-            className={cancelStyles.srcBtn}
-            title={`${label} — ${t('leads.srcEdit.edit')}`}
-            onClick={(e) => {
-              e.stopPropagation(); // 행 클릭(접수 상세)과 겹치지 않게
-              setSrcEdit({
-                id: r.id as string,
-                customerName: (r.customer as { name?: string } | null)?.name,
-              });
-            }}
-          >
-            <span>{label}</span>
-            <Pencil size={12} aria-hidden />
-          </button>
-        );
-      },
-      exportValue: (r) => sourceText(r.source as string | null, r.legacyPath as string | null),
-    },
-    {
-      title: t('leads.col.status'),
-      dataIndex: 'status',
-      width: 112,
-      render: (r) => {
-        const key = statusKey(r);
-        return (
-          <StatusChip
-            color={LEAD_STATUS_COLOR[key] ?? LEAD_STATUS_COLOR.CANCELED}
-            solid={LEAD_STATUS_SOLID.has(key)}
-            mono
-          >
-            {key === 'REJECTED' ? t('leads.st.REJECTED') : (STATUS[key]?.label ?? key)}
-          </StatusChip>
-        );
-      },
-      exportValue: (r) => {
-        const key = statusKey(r);
-        return key === 'REJECTED' ? t('leads.st.REJECTED') : (STATUS[key]?.label ?? key);
-      },
+      title: t('leads.col.no'),
+      dataIndex: 'leadNoSearch',
+      // 칸 폭 고정 — 탭(상태)마다 데이터가 달라도 표 모양이 그대로(접수번호 12자 + 복사 아이콘)
+      width: 172,
+      render: (r) => <CopyText value={String(r.leadNo)} />,
+      exportValue: (r) => String(r.leadNo),
     },
     ...(canCancel
       ? [
@@ -415,98 +508,6 @@ export default function Leads({ b2b = false }: { b2b?: boolean }) {
           } as Column,
         ]
       : []),
-    {
-      title: t('leads.col.owner'),
-      dataIndex: 'ownerName',
-      width: 128,
-      mask: false,
-      render: (r) => {
-        const emp = r.ownerEmp as EmployeeBrief | null;
-        return emp ? (
-          <EmployeeChip emp={emp} />
-        ) : (
-          <span style={{ color: 'var(--ark-color-text-tertiary)' }}>-</span>
-        );
-      },
-      exportValue: (r) => (r.ownerEmp as EmployeeBrief | null)?.name ?? '',
-    },
-    {
-      // 견적 담당(본사 플래너) — 상담 담당자와 따로
-      title: t('toss.colPlanner'),
-      dataIndex: 'plannerName',
-      width: 120,
-      mask: false,
-      render: (r) => {
-        const emp = r.plannerEmp as EmployeeBrief | null;
-        return emp ? (
-          <EmployeeChip emp={emp} />
-        ) : (
-          <span style={{ color: 'var(--ark-color-text-tertiary)' }}>-</span>
-        );
-      },
-      exportValue: (r) => (r.plannerEmp as EmployeeBrief | null)?.name ?? '',
-    },
-    {
-      // 누가 지점에 넘겼는지(토스) — 넘긴 일시는 칩 아래 작게
-      title: t('toss.colBy'),
-      dataIndex: 'tossedByName',
-      width: 140,
-      mask: false,
-      render: (r) => {
-        const emp = r.tossedByEmp as EmployeeBrief | null;
-        if (!r.tossedAt) return <span style={{ color: 'var(--ark-color-text-tertiary)' }}>-</span>;
-        return (
-          <span style={{ display: 'inline-flex', flexDirection: 'column', gap: 2 }}>
-            {emp ? <EmployeeChip emp={emp} /> : t('toss.unknownWho')}
-            <small style={{ color: 'var(--ark-color-text-tertiary)' }}>
-              {fmtDateTime(r.tossedAt as string)}
-            </small>
-          </span>
-        );
-      },
-      exportValue: (r) =>
-        r.tossedAt
-          ? `${(r.tossedByEmp as EmployeeBrief | null)?.name ?? ''} ${fmtDateTime(r.tossedAt as string)}`.trim()
-          : '',
-    },
-    {
-      title: t('leads.col.contract'),
-      width: 172,
-      mask: false,
-      render: (r) => {
-        const c = (r.contracts as LeadContract[] | undefined)?.[0];
-        return c ? (
-          <button
-            type="button"
-            className="dt-doc-btn"
-            title={t('leads.viewContract')}
-            onClick={(e) => {
-              e.stopPropagation(); // 행 클릭(접수 상세)과 겹치지 않게
-              setDoc({ ...c, customerName: (r.customer as { name?: string } | null)?.name });
-            }}
-          >
-            <FileText size={14} aria-hidden />
-            <span className="id-mono">{c.contractNo}</span>
-          </button>
-        ) : (
-          <span style={{ color: 'var(--ark-color-text-tertiary)' }}>-</span>
-        );
-      },
-      exportValue: (r) => (r.contracts as LeadContract[] | undefined)?.[0]?.contractNo ?? '',
-    },
-    {
-      title: t('leads.col.from'),
-      flex: 1,
-      minWidth: 220,
-      render: (r) => (
-        <AddressView
-          zipcode={r.fromZipcode as string}
-          addr={r.fromAddr as string}
-          map={false}
-          nowrap
-        />
-      ),
-    },
   ];
 
   /** 직원 고르기 — 맨 위에 '없음'(아직 안 정해진 접수) */

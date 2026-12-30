@@ -73,7 +73,7 @@ export default defineNs({
       product: '상품',
       owner: '담당자',
       contract: '계약서',
-      from: '출발',
+      from: '출발지 주소',
     },
     dupN: '중복 {{n}}건',
     dupHint: '누르면 이 고객의 중복 접수만 봅니다',
