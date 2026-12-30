@@ -23,11 +23,17 @@ import {
 import type { AuthPrincipal } from '@tongin/shared';
 import { RequirePermissions } from '../../auth/decorators/require-permissions.decorator';
 import { CurrentUser } from '../../auth/decorators/current-user.decorator';
+import { Public } from '../../auth/decorators/public.decorator';
 import { StatementService } from './statement.service';
 
 class IssueStatementDto {
   @Matches(/^\d{4}-\d{2}$/)
   month!: string;
+
+  /** 정산 기간의 끝 — 비우면 그 달 말일 */
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  until?: string;
 
   @IsOptional()
   @IsArray()
@@ -84,8 +90,12 @@ export class StatementController {
   /** 한 달의 지점별 정산(발행한 것 + 아직 계산만) */
   @Get('statement-month')
   @RequirePermissions('SETTLEMENT.READ')
-  monthly(@CurrentUser() user: AuthPrincipal, @Query('month') month: string) {
-    return this.service.monthly(month ?? '', user);
+  monthly(
+    @CurrentUser() user: AuthPrincipal,
+    @Query('month') month: string,
+    @Query('until') until?: string,
+  ) {
+    return this.service.monthly(month ?? '', user, until);
   }
 
   /** 발행 전 미리 보기 */
@@ -95,8 +105,9 @@ export class StatementController {
     @CurrentUser() user: AuthPrincipal,
     @Param('orgUnitId', ParseUUIDPipe) orgUnitId: string,
     @Query('month') month: string,
+    @Query('until') until?: string,
   ) {
-    return this.service.preview(orgUnitId, month ?? '', user);
+    return this.service.preview(orgUnitId, month ?? '', user, until);
   }
 
   /** 입금·지급·가맹비·보증금·기타·조정 넣기 */
@@ -130,9 +141,34 @@ export class StatementController {
     return this.service.get(id, user);
   }
 
+  /** 지점에 보낼 문자 미리 보기 */
+  @Get('statements/:id/send')
+  @RequirePermissions('SETTLEMENT.CREATE')
+  sendPreview(@CurrentUser() user: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.service.sendPreview(id, user);
+  }
+
+  @Post('statements/:id/send')
+  @RequirePermissions('SETTLEMENT.CREATE')
+  send(@CurrentUser() user: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.service.send(id, user);
+  }
+
   @Post('statements/:id/cancel')
   @RequirePermissions('SETTLEMENT.UPDATE')
   cancel(@CurrentUser() user: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
     return this.service.cancel(id, user);
+  }
+}
+
+/** 지점이 문자 링크로 여는 정산서 — 로그인 없이 */
+@Controller('public')
+export class PublicStatementController {
+  constructor(private readonly service: StatementService) {}
+
+  @Public()
+  @Get('statement/:token')
+  view(@Param('token') token: string) {
+    return this.service.publicView(token);
   }
 }

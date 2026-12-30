@@ -5,8 +5,8 @@
  * - 이사수수료(일반·제휴): 이사매출(옵션 뺀 작업비) × 비율 ÷ 1.1.
  *   비율은 CBM 단가(이사비 ÷ CBM) 구간표로 정한다 — 옛 CS 작업 정산(CalBlanceWork) 2023~2026년
  *   4,700여 건으로 확인: 3만 원 미만 10%, ~4만 15%, ~5만 18%, ~7만 20%, 그 위 25%(모두 ÷1.1),
- *   이사비 100만 원 미만은 이사비의 10%(÷1.1 없음). 옵션에는 수수료가 없다.
- * - 작업비(전속·B2B): 매출(이사+옵션)에서 본사 몫 15%(100만 원 미만은 10%)를 뺀 금액 — 2025~2026년 1,300여 건으로 확인
+ *   이사비 100만 원 이하는 이사비의 10%(÷1.1 없음). 옵션에는 수수료가 없다.
+ * - 작업비(전속·B2B): 매출(이사+옵션)에서 본사 몫 15%(100만 원 이하는 10%)를 뺀 금액 — 2025~2026년 1,300여 건으로 확인
  * - 당월누적잔액 = 전월미수 + 청구 − 입금. 음수면 본사가 지점에 줄 돈
  */
 export interface SettlementSettingData {
@@ -22,7 +22,7 @@ export interface SettlementSettingData {
   productMoveRates: Record<string, number>;
   /** CBM 단가 구간표 — 단가(원/CBM)가 upTo 이하이면 그 비율. 마지막 줄은 upTo null(그 위 전부) */
   moveTiers: MoveTier[];
-  /** 이사비가 이 금액 미만이면 구간표 대신 smallMoveRate */
+  /** 이사비가 이 금액 이하면 구간표 대신 smallMoveRate */
   smallMoveLimit: number;
   /** 작은 이사 비율(0~1) — ÷1.1 없이 이사비에 바로 곱한다 */
   smallMoveRate: number;
@@ -30,7 +30,7 @@ export interface SettlementSettingData {
   moveVatExcluded: boolean;
   /** 전속·B2B — 매출(이사+옵션)에서 본사 몫(0~1). 나머지가 지점 작업비 */
   workShareRate: number;
-  /** 매출이 이 금액 미만이면 workShareSmallRate */
+  /** 매출이 이 금액 이하면 workShareSmallRate */
   workShareSmallLimit: number;
   workShareSmallRate: number;
 }
@@ -66,7 +66,7 @@ export function moveFeeOf(
       basis: 'FIXED',
     };
   const unitPrice = cbm > 0 ? Math.round(moveAmount / cbm) : null;
-  if (moveAmount < s.smallMoveLimit)
+  if (moveAmount <= s.smallMoveLimit)
     return {
       rate: s.smallMoveRate,
       fee: Math.round(moveAmount * s.smallMoveRate),
@@ -214,7 +214,7 @@ export function workCostOf(
   s: Pick<SettlementSettingData, 'workShareRate' | 'workShareSmallLimit' | 'workShareSmallRate'>,
   sales: number,
 ): { rate: number; cost: number } {
-  const rate = sales < s.workShareSmallLimit ? s.workShareSmallRate : s.workShareRate;
+  const rate = sales <= s.workShareSmallLimit ? s.workShareSmallRate : s.workShareRate;
   return { rate, cost: Math.round(sales * (1 - rate)) };
 }
 
@@ -237,7 +237,8 @@ export function buildStatementForm(input: {
     input.entries.filter((e) => e.category === c).reduce((s, e) => s + e.amount, 0);
   const charges: StatementForm['charges'] = {
     franchiseFee: hand('franchiseFee'),
-    royalty: withVat(input.royalty) + hand('royalty'),
+    // 상호사용료 부가세는 옛 CS처럼 원 아래를 버린다(272,728 → 300,000)
+    royalty: input.royalty + Math.floor(input.royalty / 10) + hand('royalty'),
     moveFee: withVat(sum((l) => (l.kind === 'MOVE_FEE' ? l.fee : 0))) + hand('moveFee'),
     optionFee: hand('optionFee'),
     tossFee: withVat(sum((l) => (l.kind === 'TOSS_FEE' ? l.fee : 0))) + hand('tossFee'),
@@ -281,6 +282,8 @@ export interface StatementMonthRow {
   issuedAt: string | null;
   /** 발행 전 — 앞달 상호사용료(부가세 포함). 이번 달과 같거나 모르면 null */
   royaltyWas?: number | null;
+  /** 지점에 문자로 보낸 때 */
+  sentAt?: string | null;
 }
 
 /** 정산서 한 장(미리 보기·발행한 것 같이) */
@@ -292,6 +295,11 @@ export interface StatementDoc {
   orgUnitCode: string | null;
   ownerName: string | null;
   month: string;
+  /** 정산 기간 */
+  from: string;
+  until: string;
+  /** 지점에 문자로 보낸 때 */
+  sentAt: string | null;
   status: 'PENDING' | 'ISSUED' | 'CANCELED';
   legacy: boolean;
   memo: string | null;
