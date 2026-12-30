@@ -74,6 +74,15 @@ export class SupportService {
     };
   }
 
+  /** 홈플래너는 자기 고객의 A/S와 자기가 처리 담당인 A/S만 */
+  private async planOnly(principal?: AuthPrincipal): Promise<Prisma.SupportTicketWhereInput> {
+    const customer = await this.scope.customerView(principal);
+    if (!customer) return {};
+    const lead = (await this.scope.leadView(principal))!;
+    const me = principal?.employeeId;
+    return { OR: [{ customer }, { lead }, ...(me ? [{ assigneeEmpId: me }] : [])] };
+  }
+
   /** 화면에 보낼 모양 — 고객 이름·전화, 관련 접수 번호, 담당 지점(접수 → 고객 → 옛 지점) */
   private view(t: TicketRow) {
     const { customer, lead, ...rest } = t;
@@ -143,9 +152,11 @@ export class SupportService {
   async customerLeads(customerId: string, principal?: AuthPrincipal) {
     await this.scope.assertCustomer(customerId, principal);
     const ids = await this.scope.orgScopeIds(principal);
+    const view = await this.scope.leadView(principal);
     const rows = await this.prisma.lead.findMany({
       where: {
         customerId,
+        ...(view && { AND: [view] }),
         status: { not: 'CANCELED' },
         ...(ids !== null && { orgUnitId: { in: ids } }),
       },
@@ -180,6 +191,7 @@ export class SupportService {
         ...(await this.dataAccess.where(principal, q)),
         AND: [
           this.scopeWhere(ids),
+          await this.planOnly(principal),
           ...listWhere(LIST_RULES, f),
           ...(text ? [{ OR: [...text.OR, ...(cust ? [{ customer: cust }] : [])] }] : []),
         ],
@@ -204,6 +216,9 @@ export class SupportService {
     ) {
       throw new ForbiddenException('소속 조직의 접수건만 조회할 수 있습니다.');
     }
+    const mine = await this.planOnly(principal);
+    if (mine.OR && !(await this.prisma.supportTicket.count({ where: { AND: [{ id }, mine] } })))
+      throw new ForbiddenException('내가 맡은 고객의 A/S만 볼 수 있습니다.');
     return this.view(ticket);
   }
 

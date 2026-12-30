@@ -249,6 +249,15 @@
   color: var(--ark-color-text-secondary);
   letter-spacing: 0.2px;
 }
+/* 접고 펴는 묶음 이름 — 줄 전체를 누를 수 있게 */
+.sidebarWrap [class*='_groupLabelBtn_'] {
+  width: 100%;
+  cursor: pointer;
+}
+.sidebarWrap [class*='_groupLabelBtn_']:hover,
+.sidebarWrap .groupHere [class*='_groupLabelBtn_'] {
+  color: var(--ark-color-text-primary);
+}
 /* 메뉴 한 줄 — 14px 회색, 지금 메뉴는 연한 회색 바탕·검정 글자, 둥글기 10px */
 .sidebarWrap [class*='_item_'] {
   min-height: 36px;
