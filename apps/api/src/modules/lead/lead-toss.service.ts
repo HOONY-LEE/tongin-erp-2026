@@ -22,7 +22,12 @@ export interface TossLead {
   fromLng: number | null;
   rejectedFromOrgId: string | null;
   plannerEmpId: string | null;
+  /** 제휴·전속 — 전속 견적은 본사에서만 한다 */
+  partner?: { type: string } | null;
 }
+
+/** 전속 접수인가 — 견적은 본사 플래너만(작업 토스는 지점으로 가능). 제휴는 견적·작업 모두 지점 가능 */
+export const hqEstimateOnly = (l: Pick<TossLead, 'partner'>) => l.partner?.type === 'EXCLUSIVE';
 
 /** 두 점 사이 거리(km) — 지구를 공으로 보고 계산 */
 function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
@@ -117,6 +122,7 @@ export class LeadTossService {
         rejectedFromOrgId: true,
         ownerEmpId: true,
         plannerEmpId: true,
+        partner: { select: { type: true } },
       },
     });
     if (!lead) throw new BadRequestException('접수를 찾을 수 없습니다.');
@@ -282,7 +288,12 @@ export class LeadTossService {
     const rule = assignRule();
     return {
       /** 토스 창 탭 순서(배정 관리에서 정함) */
-      tabs: { consult: rule.consultTabs, estimate: rule.estimateTabs },
+      tabs: {
+        consult: hqEstimateOnly(lead) ? (['planner'] as const) : rule.consultTabs,
+        estimate: rule.estimateTabs,
+      },
+      /** 전속 — 견적은 본사 플래너에게만 */
+      hqEstimateOnly: hqEstimateOnly(lead),
       moveDate: lead.moveDate ? lead.moveDate.toISOString().slice(0, 10) : null,
       hasOrigin: !!from,
       from,
@@ -330,6 +341,10 @@ export class LeadTossService {
     if (!['RECEIVED', 'CONSULT_TOSS'].includes(lead.status))
       throw new BadRequestException(
         '상담 전(접수·견적토스) 단계의 접수만 지점에 넘길 수 있습니다.',
+      );
+    if (hqEstimateOnly(lead))
+      throw new BadRequestException(
+        '전속 견적은 본사에서 합니다. 본사 플래너에게 배정해 주세요(작업 토스는 지점으로 할 수 있습니다).',
       );
     if (lead.orgUnitId === orgUnitId)
       throw new BadRequestException('이미 그 지점에 있는 접수입니다.');

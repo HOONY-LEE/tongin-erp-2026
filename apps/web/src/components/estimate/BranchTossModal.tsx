@@ -38,6 +38,8 @@ interface Planner {
 interface Suggestions {
   /** 탭 순서(배정 관리) */
   tabs?: { consult: Tab[]; estimate: Tab[] };
+  /** 전속 — 견적은 본사 플래너에게만 */
+  hqEstimateOnly?: boolean;
   moveDate: string | null;
   hasOrigin: boolean;
   from: { lat: number; lng: number } | null;
@@ -154,9 +156,12 @@ export function BranchTossModal({
     return [...direct, ...ranked.filter((b) => !isDirect(b))];
   }, [data, tab, mode]);
   const term = q.trim();
-  const shown = ordered.filter(
-    (b) => !term || b.name.includes(term) || (b.addr ?? '').includes(term),
-  );
+  // 지점은 이름으로만 찾는다(띄어쓰기·대소문자 무시). 순위 탭에서도 순위표에 없는 지점까지 뒤에 이어 찾는다
+  const plain = (v: string) => v.replace(/\s/g, '').toLowerCase();
+  const nameHit = (b: Suggestion) => plain(b.name).includes(plain(term));
+  const shown = term
+    ? [...ordered, ...(data?.branches ?? []).filter((b) => !ordered.includes(b))].filter(nameHit)
+    : ordered;
   const plannersShown = (data?.planners ?? []).filter(
     (p) => !term || p.name.includes(term) || p.areas.some((a) => a.includes(term)),
   );
@@ -243,6 +248,9 @@ export function BranchTossModal({
           {hint}
           {!isPlanner && data && !data.hasOrigin && ` ${t('toss.noOrigin')}`}
         </p>
+        {mode === 'consult' && data?.hqEstimateOnly && (
+          <p className={styles.warn}>{t('toss.exclusiveHq')}</p>
+        )}
         {!isPlanner && data?.allClosed && <p className={styles.warn}>{t('toss.allClosed')}</p>}
         <div className={isPlanner ? styles.single : styles.split}>
           <div className={styles.left}>

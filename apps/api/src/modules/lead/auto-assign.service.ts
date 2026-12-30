@@ -4,13 +4,14 @@ import {
   assignDayKey,
   assignAutoNow,
   isCapitalSido,
+  isPlannerSource,
   type AssignDayKey,
   type AssignRuleData,
   type AssignSource,
 } from '@tongin/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EventBusService, type DomainEventBundle } from '../../events/event-bus.service';
-import { LeadTossService, type TossLead } from './lead-toss.service';
+import { hqEstimateOnly, LeadTossService, type TossLead } from './lead-toss.service';
 import { assignRule } from './assign-rule.state';
 
 /** 한국 날짜(YYYY-MM-DD) */
@@ -89,7 +90,9 @@ export class AutoAssignService {
     };
     const branchSkip = (b: (typeof sug.branches)[number]): SkipReason | null =>
       b.closed ? 'CLOSED' : b.rejected ? 'REJECTED' : null;
-    for (const source of r.order) {
+    // 전속 견적은 본사에서만 — 가맹점 후보는 보지 않는다(플래너 후보가 없으면 본사에 남는다)
+    const order = hqEstimateOnly(lead) ? r.order.filter(isPlannerSource) : r.order;
+    for (const source of order) {
       if (source === 'AREA_PLANNER' || source === 'HQ_PLANNER') {
         const key = source === 'AREA_PLANNER' ? 'areaRank' : 'rank';
         for (const p of sug.planners
