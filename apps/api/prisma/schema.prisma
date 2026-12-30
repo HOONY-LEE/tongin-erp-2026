@@ -120,6 +120,8 @@ model Employee {
   tossRanks          TossRank[]
 
   estimatorEstimates Estimate[]
+  assignedTickets    SupportTicket[]
+  supportLogs        SupportLog[]
   assignments        WorkAssignment[]
   dutiesOwned        Duty[]                  @relation("DutyOwner")
   crmLeads           CrmLead[]               @relation("CrmLeadOwner")
@@ -1195,6 +1197,8 @@ model SupportTicket {
   priority      String    @default("NORMAL") // LOW | NORMAL | HIGH
   status        String    @default("RECEIVED") // RECEIVED→IN_PROGRESS→RESOLVED→CLOSED / CANCELED
   assigneeEmpId String?   @map("assignee_emp_id") @db.Uuid
+  assignee      Employee? @relation(fields: [assigneeEmpId], references: [id], onDelete: SetNull)
+  logs          SupportLog[]
   resolution    String?
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
@@ -1202,6 +1206,25 @@ model SupportTicket {
   @@index([customerId])
   @@index([leadId])
   @@map("support_ticket")
+}
+
+/// A/S 처리 기록 — 접수·처리 메모·상태 변경·담당자 변경이 시간순으로 쌓인다(고치거나 지우지 않는다)
+model SupportLog {
+  id        String        @id @default(uuid()) @db.Uuid
+  ticketId  String        @map("ticket_id") @db.Uuid
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  /// NOTE 처리 메모 | CREATED 접수 | STATUS 상태 변경 | ASSIGNEE 담당자 변경
+  kind      String
+  body      String?
+  /// STATUS는 상태 코드, ASSIGNEE는 그때의 직원 이름
+  fromValue String?       @map("from_value")
+  toValue   String?       @map("to_value")
+  empId     String?       @map("emp_id") @db.Uuid
+  emp       Employee?     @relation(fields: [empId], references: [id], onDelete: SetNull)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([ticketId, createdAt])
+  @@map("support_log")
 }
 
 // ── MKT-01: 마케팅 캠페인 (문자/알림톡 대량발송 — 세그먼트 타겟) ──

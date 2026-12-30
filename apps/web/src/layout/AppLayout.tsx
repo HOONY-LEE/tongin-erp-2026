@@ -77,6 +77,7 @@ const INBOX_TYPE: Record<string, NotificationBellItem['type']> = {
   MENTION: 'info',
   TASK_ASSIGNED: 'warning',
   LEAD_ASSIGNED: 'warning',
+  SUPPORT_ASSIGNED: 'warning',
   WORK_ASSIGNED: 'warning',
   DATA_ACCESS_REQUEST: 'warning',
   DATA_ACCESS_RESULT: 'success',

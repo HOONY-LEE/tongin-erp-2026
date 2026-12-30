@@ -10,6 +10,7 @@ export type InboxKind =
   | 'TASK_COMMENT'
   | 'MENTION'
   | 'LEAD_ASSIGNED'
+  | 'SUPPORT_ASSIGNED'
   | 'WORK_ASSIGNED'
   | 'NOTICE'
   | 'LEAVE_SUBSTITUTE'

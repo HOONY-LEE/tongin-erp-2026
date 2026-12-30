@@ -188,6 +188,27 @@ export class InboxListener {
     });
   }
 
+  /** A/S 담당자 지정 — 맡게 된 직원에게 */
+  @OnEvent('support.assigned')
+  async onSupportAssigned(e: DomainEventBundle) {
+    const emp = typeof e.payload.assigneeEmpId === 'string' ? e.payload.assigneeEmpId : null;
+    if (!emp) return;
+    const ticket = await this.prisma.supportTicket.findUnique({
+      where: { id: e.aggregateId },
+      select: { ticketNo: true, subject: true },
+    });
+    if (!ticket) return;
+    await this.inbox.toEmployees([emp], {
+      kind: 'SUPPORT_ASSIGNED',
+      title: `A/S 담당 지정 · ${ticket.ticketNo}`,
+      body: `'${ticket.subject}' A/S의 담당자로 지정되었습니다.`,
+      link: `/support?detail=${e.aggregateId}`,
+      entityType: 'support_ticket',
+      entityId: e.aggregateId,
+      actorUserId: typeof e.payload.actorUserId === 'string' ? e.payload.actorUserId : null,
+    });
+  }
+
   @OnEvent('work_order.assigned')
   async onWorkAssigned(e: DomainEventBundle) {
     const emp = typeof e.payload.employeeId === 'string' ? e.payload.employeeId : null;

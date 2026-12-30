@@ -16,6 +16,8 @@ import { useAuth } from '../auth/AuthContext';
 import { fmtDateTime } from '../lib/dateFormat';
 import { AsIntakeModal } from '../components/support/AsIntakeModal';
 import { AsCategoryManager } from '../components/support/AsCategoryManager';
+import { AsAssignee, AsProgress } from '../components/support/AsProgress';
+import { EmployeeChip, type EmployeeBrief } from '../components/ui/EmployeeChip';
 import { PriorityLabel } from '../components/support/PriorityLabel';
 import {
   Badge,
@@ -65,6 +67,7 @@ interface Ticket extends Row {
   channel?: string | null;
   content?: string | null;
   resolution?: string | null;
+  assignee?: EmployeeBrief | null;
   createdAt?: string | null;
 }
 
@@ -72,7 +75,10 @@ interface Ticket extends Row {
 const NEXT: Record<string, { to: string; labelKey: string }[]> = {
   RECEIVED: [{ to: 'IN_PROGRESS', labelKey: 'support.start' }],
   IN_PROGRESS: [{ to: 'RESOLVED', labelKey: 'support.resolve' }],
-  RESOLVED: [{ to: 'CLOSED', labelKey: 'support.close' }],
+  RESOLVED: [
+    { to: 'IN_PROGRESS', labelKey: 'asx.reopen' },
+    { to: 'CLOSED', labelKey: 'support.close' },
+  ],
 };
 
 /** 목록 제목 최대 글자 수 */
@@ -141,6 +147,9 @@ export default function Support() {
     return () => window.clearTimeout(id);
   }, [load]);
 
+  /** 상태·담당자를 바꾸면 처리 기록을 다시 읽는다 */
+  const [logVersion, setLogVersion] = useState(0);
+  const canEdit = can('SUPPORT.UPDATE');
   const transition = async (id: string, to: string) => {
     try {
       await api(`/support-tickets/${id}/transition`, {
@@ -148,6 +157,7 @@ export default function Support() {
         body: JSON.stringify({ to }),
       });
       toast({ type: 'success', title: t('common.created') });
+      setLogVersion((v) => v + 1);
       await load();
     } catch (e) {
       fail(e);
@@ -233,6 +243,13 @@ export default function Support() {
       title: t('asx.colOrg'),
       width: 120,
       render: (r) => orgOf(r as Ticket),
+    },
+    {
+      title: t('asx.assignee'),
+      width: 128,
+      mask: false,
+      render: (r) => (r.assignee ? <EmployeeChip emp={r.assignee as EmployeeBrief} /> : '-'),
+      exportValue: (r) => (r.assignee as EmployeeBrief | null)?.name ?? '',
     },
     {
       title: t('support.priority'),
@@ -322,7 +339,7 @@ export default function Support() {
           d ? (
             // 행 끝에 두던 처리 단계 버튼 — 상세 머리글로 옮겼다
             <>
-              {d.status !== 'CLOSED' && d.status !== 'CANCELED' && (
+              {(d.status === 'RECEIVED' || d.status === 'IN_PROGRESS') && (
                 <Button variant="ghost" size="sm" onClick={() => transition(d.id, 'CANCELED')}>
                   {t('support.cancel')}
                 </Button>
@@ -330,7 +347,9 @@ export default function Support() {
               {(NEXT[d.status] ?? []).map((n) => (
                 <Button
                   key={n.to}
-                  variant="primary"
+                  variant={
+                    n.to === 'IN_PROGRESS' && d.status === 'RESOLVED' ? 'outline' : 'primary'
+                  }
                   size="sm"
                   onClick={() => transition(d.id, n.to)}
                 >
@@ -374,6 +393,21 @@ export default function Support() {
                         '-'
                       ),
                     },
+                    {
+                      label: t('asx.assignee'),
+                      value: canEdit ? (
+                        <AsAssignee
+                          ticketId={d.id}
+                          assignee={d.assignee}
+                          onChanged={() => {
+                            setLogVersion((v) => v + 1);
+                            void load();
+                          }}
+                        />
+                      ) : d.assignee ? (
+                        <EmployeeChip emp={d.assignee} />
+                      ) : null,
+                    },
                     { label: t('asx.colOrg'), value: orgOf(d) },
                     {
                       label: t('support.channel'),
@@ -387,13 +421,24 @@ export default function Support() {
                   items: [
                     { label: t('support.subject'), value: d.subject, wide: true },
                     { label: t('support.content'), value: d.content, wide: true },
-                    { label: t('misc.resolution'), value: d.resolution, wide: true },
+                    ...(d.resolution
+                      ? [{ label: t('misc.resolution'), value: d.resolution, wide: true }]
+                      : []),
                   ],
                 },
               ]
             : []
         }
-      />
+      >
+        {d && (
+          <AsProgress
+            ticketId={d.id}
+            version={logVersion}
+            canWrite={canEdit}
+            statusLabel={(c) => (c && STATUS[c]?.label) || c || '-'}
+          />
+        )}
+      </RecordDetail>
     );
   }
 

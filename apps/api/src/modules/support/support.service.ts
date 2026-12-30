@@ -14,6 +14,7 @@ import { ScopeService } from '../../scope/scope.service';
 import { DataAccessService } from '../data-access/data-access.service';
 import { CreateTicketDto, UpdateTicketDto } from './dto/support.dto';
 import { docName } from '../../common/lead-name';
+import { EMPLOYEE_BRIEF_SELECT } from '../../common/employee-brief';
 
 // 접수→처리중→해결→종료, 종료 전 어디서든 취소.
 const TRANSITIONS: Record<SupportTicketStatus, SupportTicketStatus[]> = {
@@ -37,6 +38,7 @@ const LIST_RULES: ListFilterRules = {
 export const AS_CATEGORY = 'AS_CATEGORY';
 
 const LIST_INCLUDE = {
+  assignee: { select: EMPLOYEE_BRIEF_SELECT },
   customer: {
     select: { id: true, name: true, phonePrimary: true, ownerOrg: { select: { name: true } } },
   },
@@ -276,6 +278,7 @@ export class SupportService {
         channel: dto.channel,
         priority: dto.priority ?? 'NORMAL',
         assigneeEmpId: dto.assigneeEmpId,
+        logs: { create: { kind: 'CREATED', empId: principal?.employeeId } },
       },
     });
     await this.eventBus.record({
@@ -299,6 +302,8 @@ export class SupportService {
     const data = { ...dto };
     delete data.customerName;
     delete data.customerPhone;
+    // 담당자는 처리 기록이 남는 길(assign)로만 바꾼다
+    delete data.assigneeEmpId;
     return this.prisma.supportTicket.update({ where: { id }, data });
   }
 
@@ -308,7 +313,15 @@ export class SupportService {
     if (!TRANSITIONS[from]?.includes(to)) {
       throw new BadRequestException(`전이 불가: ${from} → ${to}`);
     }
-    const updated = await this.prisma.supportTicket.update({ where: { id }, data: { status: to } });
+    const updated = await this.prisma.supportTicket.update({
+      where: { id },
+      data: {
+        status: to,
+        logs: {
+          create: { kind: 'STATUS', fromValue: from, toValue: to, empId: principal?.employeeId },
+        },
+      },
+    });
     await this.eventBus.record({
       aggregateType: 'support_ticket',
       aggregateId: id,
@@ -316,5 +329,100 @@ export class SupportService {
       payload: { from, to },
     });
     return updated;
+  }
+
+  /** 처리 기록 — 오래된 것부터 */
+  async logs(id: string, principal?: AuthPrincipal) {
+    await this.findOne(id, principal);
+    return this.prisma.supportLog.findMany({
+      where: { ticketId: id },
+      orderBy: { createdAt: 'asc' },
+      select: {
+        id: true,
+        kind: true,
+        body: true,
+        fromValue: true,
+        toValue: true,
+        createdAt: true,
+        emp: { select: EMPLOYEE_BRIEF_SELECT },
+      },
+    });
+  }
+
+  /** 처리 메모 남기기 — 한 번 남긴 기록은 고치거나 지우지 않는다 */
+  async addLog(id: string, body: string, principal?: AuthPrincipal) {
+    await this.findOne(id, principal);
+    const text = body.trim();
+    if (!text) throw new BadRequestException('처리 내용을 입력해 주세요.');
+    await this.prisma.supportLog.create({
+      data: { ticketId: id, kind: 'NOTE', body: text, empId: principal?.employeeId },
+    });
+    return this.logs(id, principal);
+  }
+
+  /** 담당자로 고를 수 있는 직원 — 본사 직원과 이 A/S의 담당 지점 직원(지점 계정은 자기 지점만) */
+  async assignees(id: string, principal?: AuthPrincipal) {
+    await this.findOne(id, principal);
+    const ticket = await this.prisma.supportTicket.findUniqueOrThrow({
+      where: { id },
+      select: {
+        orgUnitId: true,
+        lead: { select: { orgUnitId: true } },
+        customer: { select: { ownerOrgId: true } },
+      },
+    });
+    const org = ticket.lead?.orgUnitId ?? ticket.orgUnitId ?? ticket.customer?.ownerOrgId;
+    const ids = await this.scope.orgScopeIds(principal);
+    return this.prisma.employee.findMany({
+      where: {
+        isActive: true,
+        resignDate: null,
+        appUsers: { some: { isActive: true } },
+        ...(ids !== null
+          ? { orgUnitId: { in: ids } }
+          : {
+              OR: [{ orgUnit: { type: { not: 'BRANCH' } } }, ...(org ? [{ orgUnitId: org }] : [])],
+            }),
+      },
+      orderBy: { name: 'asc' },
+      select: {
+        id: true,
+        name: true,
+        orgUnit: { select: { name: true } },
+        position: { select: { name: true } },
+      },
+    });
+  }
+
+  /** 담당자 바꾸기 — 처리 기록에 남기고 새 담당자에게 알린다 */
+  async assign(id: string, empId: string | null, principal?: AuthPrincipal) {
+    const ticket = await this.findOne(id, principal);
+    if ((ticket.assigneeEmpId ?? null) === empId) return ticket;
+    const next = empId
+      ? (await this.assignees(id, principal)).find((e) => e.id === empId)
+      : undefined;
+    if (empId && !next) throw new BadRequestException('담당자를 목록에서 다시 골라 주세요.');
+    const updated = await this.prisma.supportTicket.update({
+      where: { id },
+      data: {
+        assigneeEmpId: empId,
+        logs: {
+          create: {
+            kind: 'ASSIGNEE',
+            fromValue: ticket.assignee?.name ?? null,
+            toValue: next?.name ?? null,
+            empId: principal?.employeeId,
+          },
+        },
+      },
+      include: LIST_INCLUDE,
+    });
+    await this.eventBus.record({
+      aggregateType: 'support_ticket',
+      aggregateId: id,
+      eventType: 'support.assigned',
+      payload: { assigneeEmpId: empId, fromAssigneeEmpId: ticket.assigneeEmpId },
+    });
+    return this.view(updated);
   }
 }
