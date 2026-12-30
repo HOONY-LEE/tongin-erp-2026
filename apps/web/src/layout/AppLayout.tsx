@@ -58,6 +58,19 @@ type NavGroup = { label?: string; items: NavItem[]; defaultOpen?: boolean };
 
 const COLLAPSE_KEY = 'tongin_sidebar_collapsed';
 
+/** 메뉴 묶음을 접고 편 상태(묶음 이름 → 펼침) — 계정마다 이 기기에 기억 */
+const foldKey = (userId?: string) => `tongin_menu_fold:${userId ?? ''}`;
+const loadFold = (userId?: string): Record<string, boolean> => {
+  try {
+    return (JSON.parse(localStorage.getItem(foldKey(userId)) ?? '{}') ?? {}) as Record<
+      string,
+      boolean
+    >;
+  } catch {
+    return {};
+  }
+};
+
 /** 알림 종류별 색 — 결재 요청은 눈에 띄게, 반려 결과도 경고색 */
 const INBOX_TYPE: Record<string, NotificationBellItem['type']> = {
   APPROVAL_REQUEST: 'warning',
@@ -77,6 +90,15 @@ export default function AppLayout() {
   const navigate = useNavigate();
   const { user, can } = useAuth();
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSE_KEY) === '1');
+
+  const [fold, setFold] = useState(() => loadFold(user?.userId));
+  useEffect(() => setFold(loadFold(user?.userId)), [user?.userId]);
+  const setGroupOpen = (name: string, open: boolean) =>
+    setFold((cur) => {
+      const next = { ...cur, [name]: open };
+      localStorage.setItem(foldKey(user?.userId), JSON.stringify(next));
+      return next;
+    });
 
   const setCol = (v: boolean) => {
     setCollapsed(v);
@@ -420,47 +442,58 @@ export default function AppLayout() {
               </div>
             }
           >
-            {visibleGroups.map((g, gi) => (
-              <SidebarGroup
-                // 펼침 기본값은 처음 그릴 때만 먹는다 — 메뉴 구성이 바뀌면(계정 전환·편집) 다시 그린다
-                key={`${gi}|${g.label ?? ''}|${g.items.length}`}
-                label={collapsed ? undefined : g.label}
-                // 한국AI통신 콘솔처럼 묶음은 접지 않고 늘 펼친다(묶음 이름은 작은 회색 글자만)
-                collapsible={false}
-                defaultOpen
-              >
-                {g.items.map((it) => (
-                  <SidebarItem
-                    key={it.to}
-                    icon={
-                      it.to === '/ai' && aiBusy ? (
-                        <span className={styles.aiIcon}>
+            {visibleGroups.map((g, gi) => {
+              const name = g.label ?? '';
+              // 사용자가 접고 편 대로, 없으면 메뉴 구성의 '처음엔 접어 두기'를 따른다
+              const open = fold[name] ?? g.defaultOpen ?? true;
+              return (
+                <SidebarGroup
+                  // 펼침 기본값은 처음 그릴 때만 먹는다 — 메뉴 구성·계정이 바뀌면 다시 그린다
+                  key={`${user?.userId ?? ''}|${gi}|${name}|${g.items.length}|${g.defaultOpen}`}
+                  // 접힌 묶음 안에 지금 보는 화면이 있으면 묶음 이름을 진하게
+                  className={!open && g.items.some((it) => isActive(it.to)) ? styles.groupHere : ''}
+                  onClick={(e) => {
+                    if ((e.target as HTMLElement).closest('button[aria-expanded]'))
+                      setGroupOpen(name, !open);
+                  }}
+                  label={collapsed ? undefined : g.label}
+                  // 아이콘만 보이는 좁은 사이드바에서는 묶음 이름이 없으니 늘 펼친다
+                  collapsible={!collapsed && !!name}
+                  defaultOpen={open}
+                >
+                  {g.items.map((it) => (
+                    <SidebarItem
+                      key={it.to}
+                      icon={
+                        it.to === '/ai' && aiBusy ? (
+                          <span className={styles.aiIcon}>
+                            <it.icon size={16} />
+                            <span className={styles.aiPulse} />
+                          </span>
+                        ) : (
                           <it.icon size={16} />
-                          <span className={styles.aiPulse} />
-                        </span>
-                      ) : (
-                        <it.icon size={16} />
-                      )
-                    }
-                    active={isActive(it.to)}
-                    tooltip={
-                      collapsed
-                        ? it.to === '/ai' && aiBusy
-                          ? `${it.label} · ${t('shell.inProgress')}`
-                          : it.label
-                        : undefined
-                    }
-                    onClick={() => navigate(it.to)}
-                  >
-                    {it.label}
-                    {it.to === '/ai' && aiBusy && (
-                      <span className={styles.aiBadge}>{t('shell.inProgress')}</span>
-                    )}
-                    {!!it.badge && <span className={styles.countBadge}>{it.badge}</span>}
-                  </SidebarItem>
-                ))}
-              </SidebarGroup>
-            ))}
+                        )
+                      }
+                      active={isActive(it.to)}
+                      tooltip={
+                        collapsed
+                          ? it.to === '/ai' && aiBusy
+                            ? `${it.label} · ${t('shell.inProgress')}`
+                            : it.label
+                          : undefined
+                      }
+                      onClick={() => navigate(it.to)}
+                    >
+                      {it.label}
+                      {it.to === '/ai' && aiBusy && (
+                        <span className={styles.aiBadge}>{t('shell.inProgress')}</span>
+                      )}
+                      {!!it.badge && <span className={styles.countBadge}>{it.badge}</span>}
+                    </SidebarItem>
+                  ))}
+                </SidebarGroup>
+              );
+            })}
           </LayoutSidebar>
           {downloadOpen && (
             <Suspense fallback={null}>
