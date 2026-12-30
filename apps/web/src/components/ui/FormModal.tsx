@@ -12,6 +12,7 @@ import { ChoiceChips } from './ChoiceChips';
 import { ADDRESS_PARTS, addrKey } from './address';
 import { fs } from '../../lib/fontScale';
 import { SegmentedControl } from './SegmentedControl';
+import { renderNewOption } from './newOption';
 
 /** akron Input/Select 기본 라벨 스타일과 맞춘 커스텀 라벨(필수 표시는 테마색 *). */
 function FieldLabel({ label, required }: { label: string; required?: boolean }) {
@@ -286,6 +287,7 @@ function renderControl(
           placeholder={f.placeholder ?? i18n.t('ui.findByName')}
           searchPlaceholder={i18n.t('ui.find')}
           emptyMessage={i18n.t('ui.noMatch')}
+          renderOption={renderNewOption}
           clearable
           disabled={f.disabled}
         />

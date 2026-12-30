@@ -22,6 +22,7 @@ import {
   useToast,
 } from '../../components/ui';
 import { AddressField } from '../../components/ui/AddressField';
+import { renderNewOption } from '../../components/ui/newOption';
 import { useLeadCreateForm } from '../../components/lead/useLeadCreateForm';
 import { useLeadDuplicateGate } from '../../components/lead/LeadDuplicateGate';
 import { AsIntakeModal } from '../../components/support/AsIntakeModal';
@@ -101,6 +102,8 @@ interface PartnerOption {
   name: string;
   type: string;
   benefit: string | null;
+  /** 등록한 지 한 달이 안 됨 — '새 상품' 태그 */
+  isNew?: boolean;
 }
 
 /** 본사(통인익스프레스) 조직 코드 — 상담 콘솔 접수의 기본 담당 */
@@ -724,7 +727,8 @@ export function IntakePanel({
                   onChange={(x) => setField('partnerId', x ?? '')}
                   options={partners
                     .filter((p) => p.type === v.moveKind)
-                    .map((p) => ({ value: p.id, label: p.name }))}
+                    .map((p) => ({ value: p.id, label: p.name, isNew: p.isNew }))}
+                  renderOption={renderNewOption}
                   placeholder={t('cc.pickProductOf', {
                     v0:
                       v.moveKind === 'AFFILIATE' ? t('cc.kind.AFFILIATE') : t('cc.kind.EXCLUSIVE'),

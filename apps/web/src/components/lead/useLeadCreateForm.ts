@@ -18,10 +18,10 @@ export function useLeadCreateForm({ withCallFields = false }: { withCallFields?:
   const { user } = useAuth();
   // 제휴·전속 업체 — 지점 직원도 고를 수 있게 접수 권한으로 받는 목록
   const [partners, setPartners] = useState<
-    { value: string; label: string; name: string; type: string }[]
+    { value: string; label: string; name: string; type: string; isNew?: boolean }[]
   >([]);
   useEffect(() => {
-    void api<{ id: string; name: string; type: string }[]>('/partners/options')
+    void api<{ id: string; name: string; type: string; isNew?: boolean }[]>('/partners/options')
       .then((r) =>
         setPartners(
           r.map((p) => ({
@@ -29,6 +29,7 @@ export function useLeadCreateForm({ withCallFields = false }: { withCallFields?:
             label: `[${PARTNER_TYPE_LABEL[p.type as PartnerType] ?? p.type}] ${p.name}`,
             name: p.name,
             type: p.type,
+            isNew: p.isNew,
           })),
         ),
       )
@@ -133,10 +134,10 @@ export function useLeadCreateForm({ withCallFields = false }: { withCallFields?:
         map: {
           AFFILIATE: partners
             .filter((p) => p.type === 'AFFILIATE')
-            .map(({ value, name }) => ({ value, label: name })),
+            .map(({ value, name, isNew }) => ({ value, label: name, isNew })),
           EXCLUSIVE: partners
             .filter((p) => p.type === 'EXCLUSIVE')
-            .map(({ value, name }) => ({ value, label: name })),
+            .map(({ value, name, isNew }) => ({ value, label: name, isNew })),
         },
       },
       showWhen: { field: 'moveKind', in: ['AFFILIATE', 'EXCLUSIVE'] },

@@ -7,6 +7,9 @@ import type { PartnerContractStatus } from '@tongin/shared';
 import { UpdatePartnerDto } from './dto/update-partner.dto';
 import { withLeadName } from '../../common/lead-name';
 
+/** 이때(12/24)까지 등록된 업체는 예전 목록을 한꺼번에 옮긴 것이라 '새 상품'으로 보지 않는다 */
+const PARTNER_IMPORTED_UNTIL = new Date('2026-12-25T00:00:00+09:00');
+
 @Injectable()
 export class PartnerService {
   constructor(private readonly prisma: PrismaService) {}
@@ -34,13 +37,21 @@ export class PartnerService {
     }));
   }
 
-  options() {
-    return this.prisma.partner.findMany({
+  /** 접수에서 고를 업체 — 등록한 지 한 달이 안 된 제휴·전속은 isNew('새 상품' 태그) */
+  async options() {
+    const since = new Date();
+    since.setMonth(since.getMonth() - 1);
+    const newFrom = since > PARTNER_IMPORTED_UNTIL ? since : PARTNER_IMPORTED_UNTIL;
+    const rows = await this.prisma.partner.findMany({
       where: { isActive: true, type: { in: ['AFFILIATE', 'EXCLUSIVE', 'B2B_CLIENT'] } },
       // 혜택(benefit) — 상담 중 접수할 때 고른 업체의 할인·사은품을 바로 보여 준다
-      select: { id: true, name: true, type: true, benefit: true },
+      select: { id: true, name: true, type: true, benefit: true, createdAt: true },
       orderBy: [{ type: 'asc' }, { name: 'asc' }],
     });
+    return rows.map(({ createdAt, ...r }) => ({
+      ...r,
+      isNew: r.type !== 'B2B_CLIENT' && createdAt >= newFrom,
+    }));
   }
 
   /** 제휴·전속 업체 한 곳 + 최근 접수 */
