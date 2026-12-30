@@ -3,6 +3,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Map as MapIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { FRANCHISE_RENEWAL_DAYS, type FranchiseBranchRow } from '@tongin/shared';
+import { useAuth } from '../auth/AuthContext';
+import {
+  ContractModal,
+  DaysLeft,
+  useContractColumns,
+  type ContractPart,
+} from '../components/franchise/ContractInfo';
 import { api, ApiError } from '../lib/api';
 import { useUpdatedAt } from '../lib/useUpdatedAt';
 import { useDetailParam } from '../lib/useDetailParam';
@@ -54,6 +62,11 @@ export default function Branches() {
   const [params] = useSearchParams();
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(false);
+  // 계약 종료일·잔여일·상호이용료 — 가맹 계약을 볼 수 있는 사람만
+  const { can } = useAuth();
+  const canContract = can('FRANCHISE.READ');
+  const [contract, setContract] = useState<ContractPart | null>(null);
+  const contractColumns = useContractColumns(can('FRANCHISE.UPDATE') ? setContract : undefined);
   // null=닫힘, 'new'=등록, 행=수정할 지점 id
   const [editing, setEditing] = useState<string | 'new' | null>(null);
   /** 검색 옆 필터 — 지역·상태·진행 중 작업 */
@@ -65,14 +78,36 @@ export default function Branches() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      setRows(await api<Row[]>('/branches/overview'));
+      const [list, fran] = await Promise.all([
+        api<Row[]>('/branches/overview'),
+        canContract ? api<{ rows: FranchiseBranchRow[] }>('/franchise/branches') : null,
+      ]);
+      const of = new Map(fran?.rows.map((x) => [x.orgUnitId, x]));
+      setRows(
+        list.map((r) => {
+          const f = of.get(String(r.orgUnitId));
+          return f
+            ? {
+                ...r,
+                status: f.status,
+                contractStart: f.contractStart,
+                contractEnd: f.contractEnd,
+                daysLeft: f.daysLeft,
+                renewalDue: f.renewalDue,
+                royalty: f.royalty,
+                royaltyPlanId: f.royaltyPlanId,
+                royaltyPlanName: f.royaltyPlanName,
+              }
+            : r;
+        }),
+      );
       touch();
     } catch (e) {
       toast({ type: 'error', title: e instanceof ApiError ? e.message : t('common.loadFailed') });
     } finally {
       setLoading(false);
     }
-  }, [toast, t]);
+  }, [toast, t, canContract]);
 
   useEffect(() => {
     void load();
@@ -161,6 +196,7 @@ export default function Branches() {
   const columns: Column[] = [
     { title: t('biz.branchId'), dataIndex: 'code' },
     { title: t('biz.branch'), dataIndex: 'name' },
+    ...(canContract ? contractColumns : []),
     {
       title: t('biz.region'),
       render: (r) => [r.sido, r.sigungu].filter(Boolean).join(' ') || '-',
@@ -235,23 +271,28 @@ export default function Branches() {
   ];
 
   const modal = (
-    <FormModal
-      open={editing !== null}
-      onOpenChange={(o) => !o && setEditing(null)}
-      title={editing === 'new' ? t('biz.branchCreate') : t('biz.branchEdit')}
-      size="md"
-      fields={editing === 'new' ? fields : [...fields, ACTIVE_FIELD]}
-      initialValues={
-        editing === 'new'
-          ? defaultParentId
-            ? { parentId: defaultParentId }
-            : undefined
-          : editing
-            ? editInitial(editing)
-            : undefined
-      }
-      onSubmit={onSubmit}
-    />
+    <>
+      <FormModal
+        open={editing !== null}
+        onOpenChange={(o) => !o && setEditing(null)}
+        title={editing === 'new' ? t('biz.branchCreate') : t('biz.branchEdit')}
+        size="md"
+        fields={editing === 'new' ? fields : [...fields, ACTIVE_FIELD]}
+        initialValues={
+          editing === 'new'
+            ? defaultParentId
+              ? { parentId: defaultParentId }
+              : undefined
+            : editing
+              ? editInitial(editing)
+              : undefined
+        }
+        onSubmit={onSubmit}
+      />
+      {contract && (
+        <ContractModal row={contract} onClose={() => setContract(null)} onSaved={load} />
+      )}
+    </>
   );
 
   if (detail.id) {
@@ -277,6 +318,15 @@ export default function Branches() {
                 <Button variant="outline" size="sm" onClick={() => void onDelete(branch.id, name)}>
                   {t('biz.delete')}
                 </Button>
+                {can('FRANCHISE.UPDATE') && perf && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setContract(perf as unknown as ContractPart)}
+                  >
+                    {t('fran.editContract')}
+                  </Button>
+                )}
                 <Button variant="primary" size="sm" onClick={() => setEditing(branch.id)}>
                   {t('biz.edit')}
                 </Button>
@@ -319,6 +369,38 @@ export default function Branches() {
                       },
                     ],
                   },
+                  ...(canContract && perf
+                    ? [
+                        {
+                          title: t('fran.contractPay'),
+                          items: [
+                            {
+                              label: t('fran.contractStart'),
+                              value: perf.contractStart as string | null,
+                            },
+                            {
+                              label: t('fran.contractEnd'),
+                              value: perf.contractEnd as string | null,
+                            },
+                            {
+                              label: t('fran.daysLeft'),
+                              value: <DaysLeft r={perf as unknown as ContractPart} />,
+                            },
+                            {
+                              label: t('fran.royalty'),
+                              value:
+                                perf.royalty == null
+                                  ? null
+                                  : `${t('fran.won', { v0: won(perf.royalty) })}${
+                                      perf.royaltyPlanName
+                                        ? ` · ${perf.royaltyPlanName as string}`
+                                        : ''
+                                    }`,
+                            },
+                          ],
+                        },
+                      ]
+                    : []),
                   {
                     title: t('biz.perf'),
                     items: [
@@ -366,6 +448,20 @@ export default function Branches() {
         { value: 'off', label: t('biz.flt.off') },
       ],
     },
+    ...(canContract
+      ? [
+          {
+            key: 'due',
+            label: t('fran.due.label'),
+            type: 'multi',
+            options: [
+              { value: 'soon', label: t('fran.due.soon', { v0: FRANCHISE_RENEWAL_DAYS }) },
+              { value: 'over', label: t('fran.due.over') },
+              { value: 'none', label: t('fran.due.none') },
+            ],
+          } as FilterField,
+        ]
+      : []),
     {
       key: 'work',
       label: t('biz.flt.work'),
@@ -381,11 +477,19 @@ export default function Branches() {
       ? r.isActive
         ? 'on'
         : 'off'
-      : key === 'work'
-        ? Number(r.workActive) > 0
-          ? 'yes'
-          : 'no'
-        : r[key],
+      : key === 'due'
+        ? r.daysLeft == null
+          ? 'none'
+          : Number(r.daysLeft) < 0
+            ? 'over'
+            : r.renewalDue
+              ? 'soon'
+              : ''
+        : key === 'work'
+          ? Number(r.workActive) > 0
+            ? 'yes'
+            : 'no'
+          : r[key],
   );
 
   return (
