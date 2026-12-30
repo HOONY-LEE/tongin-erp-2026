@@ -36,14 +36,17 @@ import { EmployeeChip, type EmployeeBrief } from '../components/ui/EmployeeChip'
 import { Phone } from 'softium-ui/table';
 import { StatusChip } from '../components/ui/StatusChip';
 import { DocumentViewer } from '../components/ui/DocumentViewer';
-import { FileText, X } from 'lucide-react';
+import { FileText, Pencil, X } from 'lucide-react';
 import { APPLE } from '../lib/palette';
 import { useAuth } from '../auth/AuthContext';
 import { LeadCancelModal, type CancelTarget } from '../components/lead/LeadCancelModal';
 import { LeadCancelLog } from '../components/lead/LeadCancelLog';
+import { LeadSourceModal, sourceText, type SourceTarget } from '../components/lead/LeadSource';
 import cancelStyles from '../components/lead/LeadCancel.module.css';
 
 const STATUS = LEAD_STATUS;
+/** 고객에게 다시 확인할 것(서버 lead-missing.ts) */
+type MissingKey = 'from' | 'fromPart' | 'to' | 'toPart' | 'date';
 
 /** 지점에서 반려돼 본사로 돌아온 접수 — 다시 배정할 때까지 상태는 '반려' */
 type LeadContract = {
@@ -84,7 +87,7 @@ const searchParams = (flt: FilterValues, q: string) => {
   if (period?.on) p.set('period', period.on);
   for (const k of ['source', 'serviceLine', 'fromSido', 'org'])
     if ((flt[k] as string[] | undefined)?.length) p.set(k, (flt[k] as string[]).join(','));
-  for (const k of ['owner', 'contract', 'dup']) if (flt[k]) p.set(k, flt[k] as string);
+  for (const k of ['owner', 'contract', 'dup', 'missing']) if (flt[k]) p.set(k, flt[k] as string);
   return p.toString();
 };
 type LeadSearchResult = {
@@ -128,6 +131,9 @@ export default function Leads() {
   const { can } = useAuth();
   const canCancel = can('LEAD.CANCEL');
   const [cancel, setCancel] = useState<CancelTarget | null>(null);
+  /** 접수경로 수정 — 고객관리부만 */
+  const canSource = can('LEAD.SOURCE');
+  const [srcEdit, setSrcEdit] = useState<SourceTarget | null>(null);
   const [logOpen, setLogOpen] = useState(false);
   /** 계약서 보기 창 */
   const [doc, setDoc] = useState<LeadContract | null>(null);
@@ -224,6 +230,9 @@ export default function Leads() {
     }
   };
 
+  const missingText = (r: Row) =>
+    ((r.missing as MissingKey[] | undefined) ?? []).map((k) => t(`leads.miss.${k}`));
+
   const columns: Column[] = [
     {
       title: t('leads.col.no'),
@@ -284,6 +293,25 @@ export default function Leads() {
         Number(r.dupCount) > 1 ? t('leads.dupN', { n: Number(r.dupCount) }) : '',
     },
     {
+      // 주소가 비었거나 덜 적힌 접수(홈페이지·AI 상담 등) — 고객에게 전화해 확인할 것
+      title: t('leads.col.missing'),
+      width: 158,
+      mask: false,
+      render: (r) => {
+        const m = missingText(r);
+        return m.length ? (
+          <span title={t('leads.missHint', { v0: m.join(', ') })}>
+            <StatusChip color={APPLE.orange}>
+              {m.length > 1 ? `${m[0]} +${m.length - 1}` : m[0]}
+            </StatusChip>
+          </span>
+        ) : (
+          <span style={{ color: 'var(--ark-color-text-tertiary)' }}>-</span>
+        );
+      },
+      exportValue: (r) => missingText(r).join(', '),
+    },
+    {
       title: t('leads.col.product'),
       // 상품 이름이 긴 경우가 많다
       width: 170,
@@ -291,8 +319,30 @@ export default function Leads() {
     },
     {
       title: t('leads.col.source'),
-      width: 112,
-      render: (r) => codeLabel(RECEIPT_SOURCES, r.source as string),
+      width: 136,
+      mask: false,
+      render: (r) => {
+        const label = sourceText(r.source as string | null, r.legacyPath as string | null);
+        if (!canSource) return <span title={label}>{label}</span>;
+        return (
+          <button
+            type="button"
+            className={cancelStyles.srcBtn}
+            title={`${label} — ${t('leads.srcEdit.edit')}`}
+            onClick={(e) => {
+              e.stopPropagation(); // 행 클릭(접수 상세)과 겹치지 않게
+              setSrcEdit({
+                id: r.id as string,
+                customerName: (r.customer as { name?: string } | null)?.name,
+              });
+            }}
+          >
+            <span>{label}</span>
+            <Pencil size={12} aria-hidden />
+          </button>
+        );
+      },
+      exportValue: (r) => sourceText(r.source as string | null, r.legacyPath as string | null),
     },
     {
       title: t('leads.col.status'),
@@ -505,6 +555,12 @@ export default function Leads() {
       options: [{ value: 'yes', label: t('leads.flt.dupOnly') }],
     },
     {
+      key: 'missing',
+      label: t('leads.col.missing'),
+      type: 'single',
+      options: [{ value: 'yes', label: t('leads.flt.missingOnly') }],
+    },
+    {
       key: 'contract',
       label: t('leads.flt.contract'),
       type: 'single',
@@ -588,6 +644,7 @@ export default function Leads() {
       />
       {dup.modal}
       <LeadCancelModal target={cancel} onClose={() => setCancel(null)} onDone={load} />
+      <LeadSourceModal target={srcEdit} onClose={() => setSrcEdit(null)} onDone={load} />
       <LeadCancelLog open={logOpen} onClose={() => setLogOpen(false)} />
       {doc && (
         <DocumentViewer

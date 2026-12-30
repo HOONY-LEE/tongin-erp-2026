@@ -257,6 +257,7 @@ export const LEAD_SOURCE_LABEL: Record<string, string> = {
   SYSTEM: '시스템',
   HOMEPAGE: '홈페이지',
   AIBOT: 'AI상담봇',
+  CHATBOT: '홈페이지 챗봇',
   PHONE: '전화상담',
   NAVER: '네이버',
   INSTAGRAM: '인스타그램',

@@ -91,3 +91,46 @@
   width: min(1000px, calc(100vw - 32px));
   max-width: none;
 }
+/* 접수 목록 — 접수경로(고객관리부는 눌러서 수정) */
+.srcBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.srcBtn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.srcBtn svg {
+  flex: none;
+  color: var(--ark-color-text-tertiary);
+}
+.srcLog {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ark-color-border);
+  font-size: 13px;
+}
+.srcLog div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.srcLog small {
+  flex: none;
+  color: var(--ark-color-text-secondary);
+}
+.logTabs {
+  margin-bottom: 12px;
+}
