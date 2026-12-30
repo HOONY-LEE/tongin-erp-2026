@@ -5,6 +5,7 @@ import { Select } from '../ui/Select';
 import { formatPhone } from '@tongin/shared';
 import { api, ApiError, cachedApi } from '../../lib/api';
 import { Button, SegmentedControl, useToast } from '../ui';
+import { PhotoButton, PickedPhotos, usePhotoPicker } from './AsPhotos';
 import styles from './AsIntakeModal.module.css';
 
 export interface AsCustomer {
@@ -98,6 +99,8 @@ export function AsIntakeModal({
   const [leads, setLeads] = useState<CustomerLead[]>([]);
   const [leadId, setLeadId] = useState('');
   const [busy, setBusy] = useState(false);
+  const photos = usePhotoPicker();
+  const clearPhotos = photos.clear;
 
   // 열 때마다 비운다
   useEffect(() => {
@@ -108,6 +111,7 @@ export function AsIntakeModal({
     setContent('');
     setPriority('NORMAL');
     setLeadId('');
+    clearPhotos();
     api<Category[]>('/support-tickets/categories')
       .then((all) => {
         const c = all.filter((x) => x.isActive !== false);
@@ -115,7 +119,7 @@ export function AsIntakeModal({
         setCategory(c[0]?.code ?? '');
       })
       .catch(() => toast({ type: 'error', title: t('asx.loadFailed') }));
-  }, [open, customer?.id, customer?.name, toast, t]);
+  }, [open, customer?.id, customer?.name, clearPhotos, toast, t]);
 
   // 고객의 접수(견적건) — 관련 접수로 고른다
   useEffect(() => {
@@ -158,6 +162,7 @@ export function AsIntakeModal({
             : { customerName: name.trim(), customerPhone: customer?.phone ?? '' }),
           ...(leadId && { leadId }),
           ...(channel && { channel }),
+          ...(photos.picked.length && { photos: await photos.toBase64() }),
         }),
       });
       toast({ type: 'success', title: t('asx.created', { v0: ` (${created.ticketNo})` }) });
@@ -181,7 +186,11 @@ export function AsIntakeModal({
           <Button variant="ghost" onClick={onClose} disabled={busy}>
             {t('common.cancel')}
           </Button>
-          <Button variant="primary" onClick={() => void save()} disabled={busy || !ready}>
+          <Button
+            variant="primary"
+            onClick={() => void save()}
+            disabled={busy || photos.preparing || !ready}
+          >
             {t('asx.save')}
           </Button>
         </>
@@ -267,6 +276,13 @@ export function AsIntakeModal({
             onChange={(e) => setContent(e.target.value)}
           />
         </label>
+        <div className={styles.field}>
+          <span className={styles.label}>{t('asx.photo')}</span>
+          <PickedPhotos picker={photos} disabled={busy} />
+          <div>
+            <PhotoButton picker={photos} disabled={busy} />
+          </div>
+        </div>
         <div className={styles.field}>
           <span className={styles.label}>{t('asx.priority')}</span>
           <SegmentedControl
