@@ -7,6 +7,8 @@ import { createContext, useContext, type ReactNode } from 'react';
 export interface PageHub {
   title: string;
   tabs: ReactNode;
+  /** 머리글 오른쪽 버튼 */
+  actions?: ReactNode;
 }
 
 export const PageHubContext = createContext<PageHub | null>(null);

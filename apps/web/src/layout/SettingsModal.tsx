@@ -11,6 +11,7 @@ import {
   FileText,
   GitBranch,
   ListChecks,
+  ListOrdered,
   Palette,
   SlidersHorizontal,
   UserRound,
@@ -27,6 +28,7 @@ import { FormsAdmin } from '../components/approval/FormsAdmin';
 import { LineTemplates } from '../components/approval/LineTemplates';
 import { LeaveFormSettings, LeaveGrant, LeaveTypes } from '../pages/Leave';
 import { SettingsTab as WorkHourSettings } from '../pages/Attendance';
+import { TossRanks } from '../components/estimate/TossRanks';
 import { AccountSettings } from './MyAccountModal';
 import styles from './settings.module.css';
 
@@ -34,7 +36,7 @@ interface Section {
   id: string;
   label: string;
   icon: LucideIcon;
-  group: 'personal' | 'hr' | 'admin';
+  group: 'personal' | 'work' | 'hr' | 'admin';
   /** 설명(오른쪽 위) */
   desc?: string;
   render: () => ReactNode;
@@ -56,7 +58,7 @@ const SHORTCUT_KEYS = [
 
 /**
  * 설정 — 옵시디언 설정 창처럼 왼쪽 목록 + 오른쪽 내용.
- * 개인 설정(언어·테마·글자 크기·내 계정·내 메뉴)과, 권한이 있으면 인사·결재 설정을 창 안에서 바로 고친다.
+ * 개인 설정(언어·테마·글자 크기·내 계정·내 메뉴)과, 권한이 있으면 배분 순위·인사·결재 설정을 창 안에서 바로 고친다.
  * 큰 관리 화면(계정·권한, 메뉴 관리 …)은 '관리 화면'에서 열기 버튼으로 그 화면에 간다.
  */
 export default function SettingsModal({
@@ -114,6 +116,18 @@ export default function SettingsModal({
         </Row>
       ),
     },
+    ...(can('LEAD.TOSS')
+      ? ([
+          {
+            id: 'toss-rank',
+            label: t('toss.segRank'),
+            icon: ListOrdered,
+            group: 'work',
+            desc: t('toss.rankDesc'),
+            render: () => <TossRanks onLeave={onClose} />,
+          },
+        ] satisfies Section[])
+      : []),
     ...(can('APPROVAL.MANAGE')
       ? ([
           {
@@ -214,7 +228,7 @@ export default function SettingsModal({
     return () => window.removeEventListener('keydown', key);
   }, [onClose]);
 
-  const groups = (['personal', 'hr', 'admin'] as const)
+  const groups = (['personal', 'work', 'hr', 'admin'] as const)
     .map((g) => ({ g, items: shown.filter((s) => s.group === g) }))
     .filter((x) => x.items.length > 0);
 

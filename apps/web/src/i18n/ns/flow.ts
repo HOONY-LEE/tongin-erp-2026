@@ -190,7 +190,7 @@ export default defineNs({
       },
       vipPlanner: {
         t: '본사 플래너에게 배정',
-        d: '본부장이 [견적·작업 토스] 메뉴에서 본사 플래너에게 상담을 배정해요.',
+        d: '본부장이 [견적 토스] 메뉴에서 본사 플래너에게 상담을 배정해요.',
       },
       vipVisit: {
         t: '방문 견적·계약',
@@ -207,7 +207,7 @@ export default defineNs({
       },
       vipToss: {
         t: '가맹점에 작업 토스',
-        d: '[견적·작업 토스]의 작업 토스로 넘겨요. 직영팀이 맨 위에 나오고, 그다음 가맹점이 이름순으로 나와요. 그 이사 날짜가 마감된 지점은 고를 수 없어요.',
+        d: '[작업 토스] 메뉴에서 넘겨요. 직영팀이 맨 위에 나오고, 그다음 가맹점이 이름순으로 나와요. 그 이사 날짜가 마감된 지점은 고를 수 없어요.',
       },
       vipFinish: {
         t: '가맹점이 이사 마무리',
@@ -224,7 +224,7 @@ export default defineNs({
       },
       genAssign: {
         t: '가맹점에 견적 토스',
-        d: '본부장이 [견적·작업 토스]의 견적 토스로 가맹점 순위대로 넘겨요. 순위는 서울·분당은 동 단위, 그 밖은 시군구 단위로 정해요. 순위표는 가맹팀이 만들고 대표님께 보고한 뒤 써요. 마감된 지점은 고를 수 없어요.',
+        d: '본부장이 [견적 토스] 메뉴에서 가맹점 순위대로 넘겨요. 순위는 서울·분당은 동 단위, 그 밖은 시군구 단위로 정해요. 순위표는 가맹팀이 만들고 대표님께 보고한 뒤 써요. 마감된 지점은 고를 수 없어요.',
       },
       genBranch: {
         t: '가맹점이 상담·견적·계약·이사',
@@ -547,7 +547,7 @@ export default defineNs({
         t: 'Expensive home (VIP)?',
         d: 'No fixed rule — the division head judges from the origin address.',
       },
-      vipPlanner: { t: 'Assign to an HQ planner', d: 'Done in the Hand-offs menu.' },
+      vipPlanner: { t: 'Assign to an HQ planner', d: 'Done in the Estimate hand-off menu.' },
       vipVisit: { t: 'Visit, estimate, contract', d: 'The HQ planner visits, quotes and signs.' },
       vipDeposit: {
         t: 'Deposit paid',
@@ -560,7 +560,7 @@ export default defineNs({
       },
       vipToss: {
         t: 'Work hand-off to a franchise',
-        d: "Use the work hand-off in [Estimate · work hand-off]. The direct team is listed first, then franchises by name. Branches closed on that date can't be picked.",
+        d: "Done in the Work hand-off menu. The direct team is listed first, then franchises by name. Branches closed on that date can't be picked.",
       },
       vipFinish: {
         t: 'Franchise finishes the move',
@@ -874,7 +874,7 @@ export default defineNs({
         d: '周末按总部规划师排名自动分配咨询。第1名不行就转给第2名。',
       },
       dVip: { t: '是高价住宅(VIP)吗？', d: '无固定标准，本部长凭出发地经验判断。' },
-      vipPlanner: { t: '分配给总部规划师', d: '在“报价·作业转交”菜单中分配。' },
+      vipPlanner: { t: '分配给总部规划师', d: '在“报价转交”菜单中分配。' },
       vipVisit: { t: '上门报价·签约', d: '总部规划师上门报价并签约。' },
       vipDeposit: { t: '支付定金', d: '客户把定金付到总部账户。', m: '定金 → 总部' },
       dWho: {
@@ -883,7 +883,7 @@ export default defineNs({
       },
       vipToss: {
         t: '作业转交给加盟店',
-        d: '用[报价·作业转交]的作业转交。直营队排在最前，其后为按名称排序的加盟店。该日已截止的门店不可选。',
+        d: '在[作业转交]菜单中转交。直营队排在最前，其后为按名称排序的加盟店。该日已截止的门店不可选。',
       },
       vipFinish: {
         t: '加盟店完成搬家',

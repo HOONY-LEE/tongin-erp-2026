@@ -419,7 +419,7 @@ export class LeadTossService {
   }
 
   /**
-   * 토스할 접수 목록 — 견적·작업 토스 메뉴.
+   * 토스할 접수 목록 — 견적 토스·작업 토스 메뉴.
    * CONSULT: 본사에 있는 상담 전 접수(새 접수·반려되어 돌아온 건). 본사 플래너가 맡은 건은 뺀다.
    * ESTIMATE: 본사(플래너)가 상담해 계약금까지 들어왔고, 아직 작업이 안 잡힌 건 — 가맹점에 넘길 차례.
    */
@@ -452,30 +452,26 @@ export class LeadTossService {
         id: true,
         leadNo: true,
         status: true,
-        serviceLine: true,
         fromAddr: true,
         fromAddrDetail: true,
-        fromSido: true,
+        toAddr: true,
+        toAddrDetail: true,
         moveDate: true,
-        createdAt: true,
         rejectedAt: true,
         customerName: true,
         customer: { select: { name: true } },
-        plannerEmp: { select: { id: true, name: true } },
       },
     });
     return rows.map((r) => ({
       id: r.id,
       leadNo: r.leadNo,
       status: r.status,
-      serviceLine: r.serviceLine,
       customerName: leadName(r) ?? '',
-      fromAddr: [r.fromAddr, r.fromAddrDetail].filter(Boolean).join(' '),
-      fromSido: r.fromSido,
+      fromAddr: r.fromAddr,
+      fromAddrDetail: r.fromAddrDetail,
+      toAddr: [r.toAddr, r.toAddrDetail].filter(Boolean).join(' ') || null,
       moveDate: r.moveDate ? r.moveDate.toISOString().slice(0, 10) : null,
-      createdAt: r.createdAt,
       rejected: !!r.rejectedAt,
-      plannerName: r.plannerEmp?.name ?? null,
     }));
   }
 

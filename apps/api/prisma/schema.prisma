@@ -2616,6 +2616,8 @@ model BranchLedgerEntry {
   category    String // packages/shared branch-statement.ts LEDGER_CATEGORIES
   amount      Decimal          @db.Decimal(14, 0)
   memo        String?
+  /// 결제정보(프리텍스트) — 본사만 본다
+  paymentInfo String?          @map("payment_info")
   statementId String?          @map("statement_id") @db.Uuid
   statement   BranchStatement? @relation(fields: [statementId], references: [id])
   createdBy   String?          @map("created_by") @db.Uuid

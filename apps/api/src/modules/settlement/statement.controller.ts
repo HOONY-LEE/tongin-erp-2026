@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Param,
+  Patch,
   ParseUUIDPipe,
   Post,
   Put,
@@ -11,6 +12,7 @@ import {
 } from '@nestjs/common';
 import {
   IsArray,
+  IsBoolean,
   IsInt,
   IsOptional,
   IsString,
@@ -30,6 +32,16 @@ class IssueStatementDto {
   @Matches(/^\d{4}-\d{2}$/)
   month!: string;
 
+  /** 정산 기간의 시작 — 비우면 앞 정산서가 끝난 다음 날 */
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  from?: string;
+
+  /** 시작보다 앞서 생긴 건은 넣지 않기 */
+  @IsOptional()
+  @IsBoolean()
+  skipEarlier?: boolean;
+
   /** 정산 기간의 끝 — 비우면 그 달 말일 */
   @IsOptional()
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
@@ -46,10 +58,7 @@ class IssueStatementDto {
   memo?: string;
 }
 
-class LedgerEntryDto {
-  @IsUUID('loose')
-  orgUnitId!: string;
-
+class LedgerEntryEditDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   date!: string;
 
@@ -67,9 +76,20 @@ class LedgerEntryDto {
   @IsString()
   @MaxLength(200)
   memo?: string;
+
+  /** 결제정보 */
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  paymentInfo?: string;
 }
 
-/** 가맹점 정산서(토스수수료·이사수수료) — 가맹점 관리 > 정산 */
+class LedgerEntryDto extends LedgerEntryEditDto {
+  @IsUUID('loose')
+  orgUnitId!: string;
+}
+
+/** 가맹점 정산서(토스수수료·이사수수료) — 가맹점 정산 메뉴 */
 @Controller('settlements')
 export class StatementController {
   constructor(private readonly service: StatementService) {}
@@ -106,8 +126,27 @@ export class StatementController {
     @Param('orgUnitId', ParseUUIDPipe) orgUnitId: string,
     @Query('month') month: string,
     @Query('until') until?: string,
+    @Query('from') from?: string,
+    @Query('skipEarlier') skipEarlier?: string,
   ) {
-    return this.service.preview(orgUnitId, month ?? '', user, until);
+    return this.service.preview(orgUnitId, month ?? '', user, until, {
+      from: from || undefined,
+      skipEarlier: skipEarlier === '1',
+    });
+  }
+
+  /** 가맹점 정산 — 지점 목록(마지막 잔액) */
+  @Get('ledger-branches')
+  @RequirePermissions('SETTLEMENT.READ')
+  ledgerBranches(@CurrentUser() user: AuthPrincipal) {
+    return this.service.ledgerBranches(user);
+  }
+
+  /** 한 지점의 정산 내역 */
+  @Get('ledger/:orgUnitId')
+  @RequirePermissions('SETTLEMENT.READ')
+  ledger(@CurrentUser() user: AuthPrincipal, @Param('orgUnitId', ParseUUIDPipe) orgUnitId: string) {
+    return this.service.ledger(orgUnitId, user);
   }
 
   /** 입금·지급·가맹비·보증금·기타·조정 넣기 */
@@ -115,6 +154,16 @@ export class StatementController {
   @RequirePermissions('SETTLEMENT.CREATE')
   addEntry(@CurrentUser() user: AuthPrincipal, @Body() dto: LedgerEntryDto) {
     return this.service.addEntry(dto, user);
+  }
+
+  @Patch('ledger/:id')
+  @RequirePermissions('SETTLEMENT.CREATE')
+  updateEntry(
+    @CurrentUser() user: AuthPrincipal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: LedgerEntryEditDto,
+  ) {
+    return this.service.updateEntry(id, dto, user);
   }
 
   @Delete('ledger/:id')
