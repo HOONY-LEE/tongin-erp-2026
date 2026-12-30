@@ -36,6 +36,8 @@ model OrgUnit {
   isActive        Boolean           @default(true) @map("is_active")
   // 업무 분장 — 이 조직이 맡는 역할(한두 문장)
   mission         String?
+  /// 이 조직 직원이 볼 수 있는 접수 — null 제한 없음 | PARTNER 제휴·전속·기업이전·무브제 접수와 자기 팀이 맡은 접수만
+  leadView        String?           @map("lead_view")
   createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
   employees       Employee[]
   duties          Duty[]
@@ -672,6 +674,8 @@ model Lead {
   dupOf             Lead?             @relation("LeadDup", fields: [dupOfLeadId], references: [id], onDelete: SetNull)
   dupLeads          Lead[]            @relation("LeadDup")
   attributes        Json?
+  /// 옛 CS 담당 이름으로 가른 갈래 — MOVEJE 무브제 | B2B 기업이전 | ALLY 제휴·전속. DB 트리거가 채운다(앱에서 쓰지 않는다)
+  deskKind          String?           @map("desk_kind")
   // 접수결과 링크(고객이 이사일·주소를 직접 고침) — 토큰·만료·고객이 마지막으로 고친 때
   editToken         String?           @unique @map("edit_token")
   editTokenExpires  DateTime?         @map("edit_token_expires_at") @db.Timestamptz(6)
@@ -698,6 +702,7 @@ model Lead {
   @@index([legacyNo(ops: raw("gin_trgm_ops"))], type: Gin, map: "lead_legacy_no_trgm_idx")
   @@index([fromSido])
   @@index([ownerEmpId, status])
+  @@index([deskKind])
   @@index([createdAt, orgUnitId, status, id])
   @@index([id, status])
   @@map("lead")

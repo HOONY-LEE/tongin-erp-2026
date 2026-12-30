@@ -424,6 +424,8 @@ export class DomainTools {
     const ids = await this.scope.orgScopeIds(principal);
     const and: Prisma.LeadWhereInput[] = [];
     if (ids !== null) and.push({ orgUnitId: { in: ids } });
+    const view = await this.scope.leadView(principal);
+    if (view) and.push(view);
     if (typeof input.orgUnitId === 'string') and.push({ orgUnitId: input.orgUnitId });
     if (typeof input.ownerEmpId === 'string') and.push({ ownerEmpId: input.ownerEmpId });
     if (Array.isArray(input.statuses) && input.statuses.length) {

@@ -187,6 +187,9 @@ export class CalendarEventService {
       refId: null,
     }));
 
+    // 제휴·전속 쪽 팀은 볼 수 있는 접수의 일정만
+    const view = await this.scope.leadView(principal);
+
     // ── 작업오더(이사 일정) — 조직 뷰에서만, 읽기전용 ──
     if (scopeKind === 'ORG' && query.includeWorkOrders !== false) {
       const where: Prisma.WorkOrderWhereInput = {
@@ -194,6 +197,7 @@ export class CalendarEventService {
         status: { not: 'CANCELED' },
       };
       if (orgFilter) where.orgUnitId = orgFilter;
+      if (view) where.lead = view;
 
       const orders = await this.prisma.workOrder.findMany({
         where,
@@ -251,6 +255,7 @@ export class CalendarEventService {
         status: { not: 'CANCELED' },
       };
       if (orgFilter) where.orgUnitId = orgFilter;
+      if (view) where.AND = [view];
       const leads = await this.prisma.lead.findMany({
         where,
         select: {
