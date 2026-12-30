@@ -48,10 +48,16 @@ export interface LeadSearch {
   orgUnitId?: string[];
   owner?: 'yes' | 'no';
   contract?: 'yes' | 'no';
+  /** 중복 접수만 */
+  dup?: boolean;
+  /** 이 접수와 중복된 건들만(접수 id) — 전화번호를 주소줄에 싣지 않으려고 id로 */
+  dupOf?: string;
 }
 
 /** 한 번에 보내는 최대 행 수 — 넘으면 limited로 알린다(필터·검색으로 좁히게) */
 const SEARCH_LIMIT = 1000;
+/** 같은 전화번호로 이 날수 안에 이어 들어온 접수를 중복으로 본다(접수 전 확인 창과 같은 기준) */
+const DUP_DAYS = 30;
 const REGION_CACHE_MS = 10 * 60_000;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -114,9 +120,35 @@ export class LeadService {
     return { status: stage };
   }
 
+  /**
+   * 중복 접수 묶음 — 같은 전화번호로 30일 안에 이어 들어온, 아직 안 끝난(취소·작업완료·옛 미종결 아닌) 접수.
+   * 1년·6개월 뒤 다시 이사하는 손님은 묶이지 않는다. 볼 수 있는 조직의 접수끼리만 센다.
+   */
+  private async dupGroups(ids: string[] | null) {
+    const scope = ids === null ? Prisma.empty : Prisma.sql`AND l.org_unit_id = ANY(${ids}::uuid[])`;
+    const rows = await this.prisma.$queryRaw<{ id: string; k: string; n: number }[]>`
+      WITH a AS (
+        SELECT l.id, regexp_replace(c.phone_primary, '[^0-9]', '', 'g') p, l.created_at t
+        FROM lead l JOIN customer c ON c.id = l.customer_id
+        WHERE l.status NOT IN ('CANCELED', 'DONE', 'UNCLOSED') AND length(c.phone_primary) >= 9 ${scope}
+      ), b AS (
+        SELECT *, CASE WHEN t - lag(t) OVER w <= make_interval(days => ${DUP_DAYS}::int) THEN 0 ELSE 1 END s
+        FROM a WHERE length(p) >= 9 WINDOW w AS (PARTITION BY p ORDER BY t, id)
+      ), g AS (SELECT id, p, sum(s) OVER (PARTITION BY p ORDER BY t, id) g FROM b),
+      n AS (SELECT id, p || ':' || g k, (count(*) OVER (PARTITION BY p, g))::int n FROM g)
+      SELECT id, k, n FROM n WHERE n > 1`;
+    return new Map(rows.map((r) => [r.id, r]));
+  }
+
   async search(f: LeadSearch, principal?: AuthPrincipal) {
     const ids = await this.scope.orgScopeIds(principal);
     const and: Prisma.LeadWhereInput[] = [];
+    const dups = await this.dupGroups(ids);
+    if (f.dupOf) {
+      const k = dups.get(f.dupOf)?.k;
+      const same = k ? [...dups.values()].filter((d) => d.k === k).map((d) => d.id) : [f.dupOf];
+      and.push({ id: { in: same } });
+    } else if (f.dup) and.push({ id: { in: [...dups.keys()] } });
     if (ids !== null) and.push({ orgUnitId: { in: ids } });
     const q = f.q?.trim();
     // 1년 지난 접수는 대표 승인 뒤에(전화번호·접수번호로 한 건 찾기는 그대로)
@@ -235,7 +267,9 @@ export class LeadService {
     }
     counts.RECEIVED = (counts.RECEIVED ?? 0) - rejected;
     return {
-      rows: rows.slice(0, SEARCH_LIMIT).map(withLeadName),
+      rows: rows
+        .slice(0, SEARCH_LIMIT)
+        .map((r) => ({ ...withLeadName(r), dupCount: dups.get(r.id)?.n ?? 0 })),
       limited: rows.length > SEARCH_LIMIT,
       counts,
       regions,
@@ -366,7 +400,7 @@ export class LeadService {
     if (digits.length >= 9) {
       or.push({
         customer: { phonePrimary: { in: [...new Set([digits, formatPhone(digits)])] } },
-        createdAt: { gte: new Date(Date.now() - 30 * 86_400_000) },
+        createdAt: { gte: new Date(Date.now() - DUP_DAYS * 86_400_000) },
         status: { not: 'DONE' },
       });
     }
@@ -825,9 +859,11 @@ export class LeadService {
   }
 
   /** 접수 취소 — 형태·사유를 남긴다 */
-  async cancel(id: string, input: { kind: string; reason: string }, principal?: AuthPrincipal) {
+  async cancel(id: string, input: { kind: string; reason?: string }, principal?: AuthPrincipal) {
     await this.findOne(id, principal);
-    const reason = input.reason.trim();
+    const reason = input.reason?.trim() || null;
+    if (input.kind === '기타' && !reason)
+      throw new BadRequestException('기타로 취소할 때는 사유를 적어 주세요.');
     // 접수만 취소되고 계약·입금 대기·작업이 살아 있으면 미수금·매출·작업팀 화면에 계속 남는다 — 한 번에 같이 닫는다
     const { result, updated, refundDue } = await this.prisma.$transaction(async (tx) => {
       const working = await tx.workOrder.count({ where: { leadId: id, status: 'IN_PROGRESS' } });
@@ -842,6 +878,7 @@ export class LeadService {
       const updated = await tx.lead.update({
         where: { id },
         data: { cancelKind: input.kind, cancelReason: reason },
+        include: { customer: { select: { name: true } } },
       });
       const contracts = await tx.contract.findMany({
         where: { leadId: id, status: { in: ['DRAFT', 'SIGNED'] } },
@@ -878,13 +915,75 @@ export class LeadService {
       eventType: 'lead.canceled',
       payload: {
         leadNo: updated.leadNo,
+        // 나중에 이름이 바뀌거나 접수가 지워져도 누구를 취소했는지 남게 그때 이름을 적는다
+        customerId: updated.customerId,
+        customerName: leadName(updated),
+        fromStatus: result.from,
         kind: input.kind,
         reason,
         refundDue,
         by: principal?.employeeId ?? null,
+        byName: principal?.employeeName ?? principal?.loginId ?? null,
       },
     });
     return { ...updated, refundDue };
+  }
+
+  /** 취소 기록 — 누가·언제·어떤 고객의 접수를 취소했는지(최근 것부터). 볼 수 있는 조직의 접수만 */
+  async cancelLog(principal?: AuthPrincipal, q = '') {
+    const ids = await this.scope.orgScopeIds(principal);
+    const events = await this.prisma.domainEvent.findMany({
+      where: { aggregateType: 'lead', eventType: 'lead.canceled' },
+      orderBy: { occurredAt: 'desc' },
+      take: 2000,
+      select: { id: true, aggregateId: true, occurredAt: true, payload: true },
+    });
+    const leads = await this.prisma.lead.findMany({
+      where: { id: { in: [...new Set(events.map((e) => e.aggregateId))] } },
+      select: {
+        id: true,
+        leadNo: true,
+        orgUnitId: true,
+        customerName: true,
+        customer: { select: { name: true } },
+      },
+    });
+    const leadOf = new Map(leads.map((l) => [l.id, l]));
+    const str = (v: unknown) => (typeof v === 'string' && v ? v : null);
+    const payloads = events.map((e) => e.payload as Record<string, unknown>);
+    const byIds = [...new Set(payloads.map((p) => str(p.by)).filter((v): v is string => !!v))];
+    const emps = await this.prisma.employee.findMany({
+      where: { id: { in: byIds } },
+      select: { id: true, name: true, orgUnit: { select: { name: true } } },
+    });
+    const empOf = new Map(emps.map((e) => [e.id, e]));
+    const needle = q.trim().toLowerCase();
+    return events
+      .map((e, i) => {
+        const p = payloads[i];
+        const l = leadOf.get(e.aggregateId);
+        const by = empOf.get(str(p.by) ?? '');
+        return {
+          id: e.id,
+          leadId: l?.id ?? null,
+          orgUnitId: l?.orgUnitId ?? null,
+          at: e.occurredAt,
+          leadNo: l?.leadNo ?? str(p.leadNo),
+          customerName: str(p.customerName) ?? (l ? leadName(l) : null),
+          kind: str(p.kind),
+          reason: str(p.reason),
+          byName: by?.name ?? str(p.byName),
+          byOrg: by?.orgUnit?.name ?? null,
+        };
+      })
+      .filter((r) => ids === null || (!!r.orgUnitId && ids.includes(r.orgUnitId)))
+      .filter(
+        (r) =>
+          !needle ||
+          [r.leadNo, r.customerName, r.byName].some((v) => v?.toLowerCase().includes(needle)),
+      )
+      .slice(0, 300)
+      .map(({ orgUnitId: _orgUnitId, ...r }) => r);
   }
 
   async remove(id: string, principal?: AuthPrincipal) {

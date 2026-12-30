@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -74,6 +75,8 @@ export class LeadController {
           .slice(0, 50),
         owner: yn(q.owner),
         contract: yn(q.contract),
+        dup: q.dup === 'yes',
+        dupOf: /^[0-9a-f-]{36}$/i.test(q.dupOf ?? '') ? q.dupOf : undefined,
       },
       user,
     );
@@ -94,6 +97,14 @@ export class LeadController {
       phone.slice(0, 30),
       user,
     );
+  }
+
+  /** 취소 기록 — 누가·언제·어떤 고객의 접수를 취소했는지 */
+  @AccessLog('lead', 'LIST')
+  @Get('cancel-log')
+  @RequirePermissions('LEAD.READ')
+  cancelLog(@CurrentUser() user: AuthPrincipal, @Query('q') q = '') {
+    return this.leadService.cancelLog(user, q.slice(0, 50));
   }
 
   @AccessLog('lead', 'VIEW')
@@ -141,6 +152,9 @@ export class LeadController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: TransitionLeadDto,
   ) {
+    // 취소는 누가·왜를 남겨야 하므로 [접수 취소]로만
+    if (dto.to === 'CANCELED')
+      throw new BadRequestException('접수 취소는 [접수 취소] 단추로 해 주세요.');
     return this.leadService.transitionTo(id, dto.to, user);
   }
 

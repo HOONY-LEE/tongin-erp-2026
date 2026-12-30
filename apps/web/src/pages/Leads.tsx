@@ -36,7 +36,12 @@ import { EmployeeChip, type EmployeeBrief } from '../components/ui/EmployeeChip'
 import { Phone } from 'softium-ui/table';
 import { StatusChip } from '../components/ui/StatusChip';
 import { DocumentViewer } from '../components/ui/DocumentViewer';
-import { FileText } from 'lucide-react';
+import { FileText, X } from 'lucide-react';
+import { APPLE } from '../lib/palette';
+import { useAuth } from '../auth/AuthContext';
+import { LeadCancelModal, type CancelTarget } from '../components/lead/LeadCancelModal';
+import { LeadCancelLog } from '../components/lead/LeadCancelLog';
+import cancelStyles from '../components/lead/LeadCancel.module.css';
 
 const STATUS = LEAD_STATUS;
 
@@ -79,7 +84,7 @@ const searchParams = (flt: FilterValues, q: string) => {
   if (period?.on) p.set('period', period.on);
   for (const k of ['source', 'serviceLine', 'fromSido', 'org'])
     if ((flt[k] as string[] | undefined)?.length) p.set(k, (flt[k] as string[]).join(','));
-  for (const k of ['owner', 'contract']) if (flt[k]) p.set(k, flt[k] as string);
+  for (const k of ['owner', 'contract', 'dup']) if (flt[k]) p.set(k, flt[k] as string);
   return p.toString();
 };
 type LeadSearchResult = {
@@ -116,7 +121,15 @@ export default function Leads() {
   const [regions, setRegions] = useState<string[]>([]);
   /** 조건에 맞는 접수가 한 번에 보낼 수(1,000건)보다 많다 */
   const [limited, setLimited] = useState(false);
-  const query = searchParams(flt, q);
+  /** 한 고객의 중복 접수만 보는 중 — 다른 필터·검색은 잠시 접어 두고 그 건들만 */
+  const [dupOf, setDupOf] = useState<{ id: string; name: string } | null>(null);
+  const query = dupOf ? `dupOf=${dupOf.id}` : searchParams(flt, q);
+  /** 접수 취소 창·취소 기록 창 — 목록에서는 본사 직원만(지점은 상세에서 반려·취소) */
+  const { user, can } = useAuth();
+  const canCancel =
+    can('LEAD.UPDATE') && (can('*') || !!user?.scopes.some((s) => s.dataScope === 'ALL'));
+  const [cancel, setCancel] = useState<CancelTarget | null>(null);
+  const [logOpen, setLogOpen] = useState(false);
   /** 계약서 보기 창 */
   const [doc, setDoc] = useState<LeadContract | null>(null);
   const { updatedAt, touch } = useUpdatedAt();
@@ -222,6 +235,13 @@ export default function Leads() {
       exportValue: (r) => String(r.leadNo),
     },
     {
+      title: t('leads.col.at'),
+      dataIndex: 'createdAt',
+      width: 168,
+      render: (r) => fmtDateTime(r.createdAt),
+      exportValue: (r) => fmtDateTime(r.createdAt),
+    },
+    {
       title: t('leads.col.customer'),
       // 이름이 긴 고객(법인명 등)이 많다
       width: 150,
@@ -235,6 +255,34 @@ export default function Leads() {
         const phone = (r.customer as { phonePrimary?: string } | null)?.phonePrimary;
         return phone ? <Phone value={phone} link={false} /> : '-';
       },
+    },
+    {
+      // 같은 전화번호로 30일 안에 이어 들어온 접수 — 누르면 그 고객의 중복 건만
+      title: t('leads.col.dup'),
+      dataIndex: 'dupCount',
+      width: 104,
+      mask: false,
+      render: (r) =>
+        Number(r.dupCount) > 1 ? (
+          <button
+            type="button"
+            className={cancelStyles.dupBtn}
+            title={t('leads.dupHint')}
+            onClick={(e) => {
+              e.stopPropagation(); // 행 클릭(접수 상세)과 겹치지 않게
+              setDupOf({
+                id: r.id as string,
+                name: (r.customer as { name?: string } | null)?.name ?? t('leads.customerFallback'),
+              });
+            }}
+          >
+            <StatusChip color={APPLE.red}>{t('leads.dupN', { n: Number(r.dupCount) })}</StatusChip>
+          </button>
+        ) : (
+          <span style={{ color: 'var(--ark-color-text-tertiary)' }}>-</span>
+        ),
+      exportValue: (r) =>
+        Number(r.dupCount) > 1 ? t('leads.dupN', { n: Number(r.dupCount) }) : '',
     },
     {
       title: t('leads.col.product'),
@@ -268,6 +316,43 @@ export default function Leads() {
         return key === 'REJECTED' ? t('leads.st.REJECTED') : (STATUS[key]?.label ?? key);
       },
     },
+    ...(canCancel
+      ? [
+          {
+            title: t('leads.col.cancel'),
+            width: 96,
+            mask: false,
+            render: (r) =>
+              ['CANCELED', 'DONE'].includes(String(r.status)) ? (
+                <span style={{ color: 'var(--ark-color-text-tertiary)' }}>-</span>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    const c = r.customer as { name?: string; phonePrimary?: string } | null;
+                    setCancel({
+                      id: r.id as string,
+                      leadNo: r.leadNo as string,
+                      customerName: c?.name,
+                      phone: c?.phonePrimary,
+                      createdAt: r.createdAt as string,
+                      fromAddr: r.fromAddr as string | null,
+                      duplicate: Number(r.dupCount) > 1,
+                      contracted: !!(r.contracts as LeadContract[] | undefined)?.some(
+                        (x) => x.status !== 'CANCELED',
+                      ),
+                    });
+                  }}
+                >
+                  {t('leads.cancel.short')}
+                </Button>
+              ),
+            exportValue: () => '',
+          } as Column,
+        ]
+      : []),
     {
       title: t('leads.col.owner'),
       dataIndex: 'ownerName',
@@ -348,13 +433,6 @@ export default function Leads() {
       exportValue: (r) => (r.contracts as LeadContract[] | undefined)?.[0]?.contractNo ?? '',
     },
     {
-      title: t('leads.col.at'),
-      dataIndex: 'createdAt',
-      width: 168,
-      render: (r) => fmtDateTime(r.createdAt),
-      exportValue: (r) => fmtDateTime(r.createdAt),
-    },
-    {
       title: t('leads.col.from'),
       flex: 1,
       minWidth: 220,
@@ -422,6 +500,12 @@ export default function Leads() {
       ],
     },
     {
+      key: 'dup',
+      label: t('leads.col.dup'),
+      type: 'single',
+      options: [{ value: 'yes', label: t('leads.flt.dupOnly') }],
+    },
+    {
       key: 'contract',
       label: t('leads.flt.contract'),
       type: 'single',
@@ -439,9 +523,35 @@ export default function Leads() {
     <ListPage fit title={t('nav.leads')} onRefresh={load} updatedAt={updatedAt}>
       <DataTable
         filters={
-          <FilterButton fields={filterFields} value={flt} onChange={setFlt} limited={limited} />
+          <>
+            <FilterButton
+              fields={filterFields}
+              value={flt}
+              onChange={(v) => {
+                setDupOf(null);
+                setFlt(v);
+              }}
+              limited={limited}
+            />
+            {dupOf && (
+              <span className={cancelStyles.dupBar}>
+                {t('leads.dupOf', { v0: dupOf.name })}
+                <button
+                  type="button"
+                  aria-label={t('leads.dupClear')}
+                  title={t('leads.dupClear')}
+                  onClick={() => setDupOf(null)}
+                >
+                  <X size={14} />
+                </button>
+              </span>
+            )}
+          </>
         }
-        onSearch={setQ}
+        onSearch={(v) => {
+          if (v !== q) setDupOf(null);
+          setQ(v);
+        }}
         fit
         pageSize={20}
         columns={columns}
@@ -449,9 +559,14 @@ export default function Leads() {
         loading={loading}
         onRowClick={(r) => navigate(`/leads/${r.id as string}`)}
         toolbarActions={
-          <Button variant="primary" size="sm" onClick={() => setCreateOpen(true)}>
-            + {t('lead.register')}
-          </Button>
+          <>
+            <Button variant="outline" size="sm" onClick={() => setLogOpen(true)}>
+              {t('leads.log.title')}
+            </Button>
+            <Button variant="primary" size="sm" onClick={() => setCreateOpen(true)}>
+              + {t('lead.register')}
+            </Button>
+          </>
         }
         exportable
         exportCompact
@@ -473,6 +588,8 @@ export default function Leads() {
         onSubmit={onCreate}
       />
       {dup.modal}
+      <LeadCancelModal target={cancel} onClose={() => setCancel(null)} onDone={load} />
+      <LeadCancelLog open={logOpen} onClose={() => setLogOpen(false)} />
       {doc && (
         <DocumentViewer
           path={`/estimates/${doc.estimateId}/document`}
