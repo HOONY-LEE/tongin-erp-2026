@@ -261,11 +261,64 @@ export const LEAD_SOURCE_LABEL: Record<string, string> = {
   PHONE: '전화상담',
   NAVER: '네이버',
   INSTAGRAM: '인스타그램',
+  BLOG: '블로그',
   PARTNER: '제휴사',
+  EXCLUSIVE: '전속',
+  PLANNER: '홈플래너',
+  REFERRAL: '소개',
+  REUSE: '재이용 고객',
+  EVENT: '이벤트',
   WALK_IN: '방문접수',
   SITE: '현장접수',
   ETC: '기타',
 };
+
+/** 옛 CS 접수경로 코드 → 우리 접수경로. 여기 없는 코드는 이름으로 가린다(회사·단체 이름이면 제휴사) */
+const LEGACY_LEAD_SOURCE: Record<string, string[]> = {
+  // 인터넷·모바일·앱·홈페이지·랜딩
+  HOMEPAGE: ['02', '09', '13', '25', '27', '28', '32', '38', '39'],
+  BLOG: ['01', '10', '26', 'J9', 'K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8'],
+  AIBOT: ['Z1', 'Z3', 'F4'],
+  EXCLUSIVE: ['03', '전'],
+  PARTNER: ['04', '제'],
+  PLANNER: ['63'],
+  REFERRAL: ['06'],
+  REUSE: ['11'],
+  EVENT: ['05', '12', '16', '40', '59', '65', '90', '91', '92', '93', 'C2', 'H4', 'R1'],
+  // 경로미확인·지점자체건·클레임·미접수·임원접수·부동산·동네·미정·시험용 …
+  ETC: [
+    '07',
+    '08',
+    '14',
+    '19',
+    '29',
+    '33',
+    '54',
+    '64',
+    '69',
+    '70',
+    '78',
+    'A8',
+    'Z2',
+    'Z4',
+    'ZZ',
+    '브',
+  ],
+};
+const LEGACY_SOURCE_BY_CODE = new Map(
+  Object.entries(LEGACY_LEAD_SOURCE).flatMap(([s, codes]) => codes.map((c) => [c, s] as const)),
+);
+
+/** 옛 CS 접수경로를 우리 접수경로로. 옛 CS는 코드의 대소문자를 가리지 않는다(a6 = A6) */
+export function legacyLeadSource(code?: string | null, name?: string | null): string | null {
+  const c = (code ?? '').trim().toUpperCase();
+  if (!c) return null;
+  const hit = LEGACY_SOURCE_BY_CODE.get(c);
+  if (hit) return hit;
+  const n = (name ?? '').trim();
+  if (!n) return 'ETC';
+  return /^[[(]?전속/.test(n) ? 'EXCLUSIVE' : 'PARTNER';
+}
 
 export const SALES_GROUP_BY = [
   'day',

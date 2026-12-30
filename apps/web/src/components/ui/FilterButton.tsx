@@ -3,7 +3,9 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { ChoiceChips, CheckChips, type ChoiceOption } from './ChoiceChips';
+import { CheckDropdown } from './CheckDropdown';
 import { DatePicker } from './DatePicker';
+import { SavedFilters } from './SavedFilters';
 import styles from './FilterButton.module.css';
 
 /**
@@ -16,9 +18,11 @@ import styles from './FilterButton.module.css';
  */
 /** on = 어느 날짜 칸으로 거를지(date 필드에 options가 있을 때, 비우면 첫 번째) */
 export type DateRange = { from?: string; to?: string; on?: string };
+/** hint = 이름 옆에 작게(직원의 소속 등) */
+export type FilterOption = ChoiceOption & { hint?: string };
 export type FilterField =
   | { key: string; label: string; type: 'date'; options?: ChoiceOption[] }
-  | { key: string; label: string; type: 'multi'; options: ChoiceOption[] }
+  | { key: string; label: string; type: 'multi'; options: FilterOption[]; dropdown?: boolean }
   | { key: string; label: string; type: 'single'; options: ChoiceOption[] };
 export type FilterValues = Record<string, DateRange | string[] | string | undefined>;
 
@@ -70,7 +74,7 @@ export function filterRows<R>(
 }
 
 type PresetKey = 'today' | 'last7' | 'last30' | 'thisMonth' | 'lastMonth';
-function datePresets(): { key: PresetKey; range: DateRange }[] {
+export function datePresets(): { key: PresetKey; range: DateRange }[] {
   const now = new Date();
   const today = ymd(now);
   const back = (n: number) => ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - n));
@@ -142,50 +146,25 @@ function DateField({
   );
 }
 
-/** 선택지가 많으면(지점·거래처 수백 곳) 찾기 칸으로 좁히고, 고른 것은 늘 보이게 */
+/** 선택지가 많으면(지점·거래처·직원) 검색되는 체크박스 드롭다운으로 */
 const MANY = 16;
 function MultiField({
   label,
   options,
   value,
   onChange,
+  dropdown,
 }: {
   label: string;
-  options: ChoiceOption[];
+  options: FilterOption[];
   value: string[];
   onChange: (v: string[]) => void;
+  dropdown?: boolean;
 }) {
-  const { t } = useTranslation();
-  const [find, setFind] = useState('');
-  const many = options.length > MANY;
-  const k = find.trim().toLowerCase();
-  const shown = !many
-    ? options
-    : options.filter(
-        (o) => value.includes(o.value) || (k && String(o.label).toLowerCase().includes(k)),
-      );
+  if (dropdown || options.length > MANY)
+    return <CheckDropdown label={label} options={options} value={value} onChange={onChange} />;
   return (
-    <>
-      {many && (
-        <input
-          className={styles.find}
-          type="search"
-          value={find}
-          placeholder={t('filter.find', { v0: options.length })}
-          aria-label={label}
-          onChange={(e) => setFind(e.target.value)}
-        />
-      )}
-      {shown.length > 0 && (
-        <CheckChips
-          size="sm"
-          aria-label={label}
-          value={value}
-          onChange={onChange}
-          options={shown.slice(0, 60)}
-        />
-      )}
-    </>
+    <CheckChips size="sm" aria-label={label} value={value} onChange={onChange} options={options} />
   );
 }
 
@@ -195,6 +174,7 @@ export function FilterButton({
   onChange,
   limited,
   variant = 'compact',
+  saveAs,
 }: {
   fields: FilterField[];
   value: FilterValues;
@@ -203,6 +183,8 @@ export function FilterButton({
   limited?: boolean;
   /** 축약형(기본) = 아이콘만(고른 조건 수는 모서리 배지) · 풀형 = 아이콘 + '필터' */
   variant?: 'compact' | 'full';
+  /** 화면 이름 — 주면 고른 조건을 '내 필터'로 저장해 다시 쓸 수 있다(사용자마다 따로) */
+  saveAs?: string;
 }) {
   const { t } = useTranslation();
   const btn = useRef<HTMLButtonElement>(null);
@@ -298,6 +280,7 @@ export function FilterButton({
               </button>
             </div>
             <div className={styles.body}>
+              {saveAs && <SavedFilters screen={saveAs} value={value} onChange={onChange} />}
               {fields.map((f) => (
                 <div key={f.key} className={styles.field}>
                   <span className={styles.label}>{f.label}</span>
@@ -313,6 +296,7 @@ export function FilterButton({
                       value={(value[f.key] as string[] | undefined) ?? []}
                       onChange={(v) => set(f.key, v.length ? v : undefined)}
                       options={f.options}
+                      dropdown={f.dropdown}
                     />
                   ) : (
                     <ChoiceChips

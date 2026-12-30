@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { CellCopyMenu, type CellCopyTarget } from './CellCopyMenu';
 import { Skeleton } from './Skeleton';
 import { Select } from './Select';
 import type { MouseEvent, ReactNode } from 'react';
@@ -460,6 +461,34 @@ export function DataTable({
       }
     : undefined;
 
+  // 칸을 오른쪽 버튼으로 누르면 그 칸 내용 복사(입력칸·링크 위에서는 브라우저 메뉴 그대로)
+  const [copying, setCopying] = useState<CellCopyTarget | null>(null);
+  const closeCopy = useCallback(() => setCopying(null), []);
+  const handleContext = (e: MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement;
+    // 표 안에서 띄운 창(포털)의 우클릭도 여기로 올라온다 — 이 표의 칸만
+    if (!containerRef.current?.contains(target)) return;
+    if (target.closest('input, select, textarea, [contenteditable="true"]')) return;
+    const cell = target.closest<HTMLElement>('.sft-tbody > [role="row"] > [role="cell"]');
+    const rowEl = cell?.parentElement;
+    if (!cell || !rowEl?.parentElement) return;
+    const row = table.getRows()[Array.prototype.indexOf.call(rowEl.parentElement.children, rowEl)];
+    const i = columns.findIndex((c, n) => colKey(c, n) === cell.dataset.colKey);
+    if (!row || row.data.__sk || i < 0) return;
+    const c = columns[i];
+    const kind = maskKindOf(c);
+    const out = c.exportValue?.(row.data);
+    // 화면에서 가린 칸은 가린 글자 그대로. 글자로 정해 둔 내보내기 값이 있으면 그것(직원 동그라미 글자·아이콘 빼고)
+    const text = (
+      !(kind && mask.has(colKey(c, i))) && typeof out === 'string' && out
+        ? cellValue(out)
+        : cell.innerText
+    ).trim();
+    if (EMPTY_MARK.test(text)) return;
+    e.preventDefault();
+    setCopying({ x: e.clientX, y: e.clientY, label: titleOf(c), text });
+  };
+
   // 고객 정보 표 — 가림·승인을 묻는 창
   const [exporting, setExporting] = useState(false);
   const showExport = useCallback(() => setExporting(true), []);
@@ -512,6 +541,7 @@ export function DataTable({
     <div
       ref={containerRef}
       onClick={handleClick}
+      onContextMenu={handleContext}
       className={[
         'dt-wrap',
         onRowClick && !showSkeleton ? 'dt-row-clickable' : '',
@@ -557,6 +587,7 @@ export function DataTable({
         }
         disableVirtualization={multiline}
       />
+      {copying && <CellCopyMenu at={copying} onClose={closeCopy} />}
       {customerExport && (
         <TableExport
           open={exporting}

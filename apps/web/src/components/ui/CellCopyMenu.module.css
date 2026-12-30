@@ -1,0 +1,46 @@
+.menu {
+  position: fixed;
+  z-index: 9500;
+  pointer-events: auto;
+  min-width: 160px;
+  max-width: 300px;
+  padding: 5px;
+  border: 1px solid var(--ark-color-border);
+  border-radius: 10px;
+  background: var(--ark-color-bg);
+  color: var(--ark-color-text);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.14),
+    0 2px 6px rgba(0, 0, 0, 0.06);
+}
+.menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: calc(13px * var(--font-scale, 1));
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+}
+.menu button:hover,
+.menu button:focus-visible {
+  background: var(--ark-color-bg-muted, #f2f2f7);
+}
+/* 무엇이 복사되는지 미리 보기 */
+.menu p {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 2px 10px 6px;
+  color: var(--ark-color-text-tertiary);
+  font-size: calc(12px * var(--font-scale, 1));
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}

@@ -52,8 +52,8 @@ const WIDGET: Record<string, (c: Ctx) => string> = {
   'lead.weekHour': leads,
   'lead.branchMonth': leads,
   'lead.recent': leads,
-  'kpi.unassigned': () => filterHref('/leads', { owner: 'no' }),
-  'lead.unassignedList': () => filterHref('/leads', { owner: 'no' }),
+  'kpi.unassigned': () => filterHref('/leads', { ownerIds: ['none'] }),
+  'lead.unassignedList': () => filterHref('/leads', { ownerIds: ['none'] }),
   'service.byStatus': (c) => leads(c, { serviceLine: LIVING_CARE }),
 
   'kpi.contracts': contracts,
