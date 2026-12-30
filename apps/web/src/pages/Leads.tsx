@@ -85,9 +85,9 @@ const searchParams = (flt: FilterValues, q: string) => {
   if (period?.from) p.set('from', period.from);
   if (period?.to) p.set('to', period.to);
   if (period?.on) p.set('period', period.on);
-  for (const k of ['source', 'serviceLine', 'fromSido', 'org'])
+  for (const k of ['source', 'serviceLine', 'fromSido', 'org', 'ownerIds', 'plannerIds'])
     if ((flt[k] as string[] | undefined)?.length) p.set(k, (flt[k] as string[]).join(','));
-  for (const k of ['owner', 'contract', 'dup', 'missing']) if (flt[k]) p.set(k, flt[k] as string);
+  for (const k of ['contract', 'dup', 'missing']) if (flt[k]) p.set(k, flt[k] as string);
   return p.toString();
 };
 type LeadSearchResult = {
@@ -95,7 +95,10 @@ type LeadSearchResult = {
   limited: boolean;
   counts: Record<string, number>;
   regions: string[];
+  staff: { owners: Staff[]; planners: Staff[] };
 };
+/** 담당자·플래너 필터에서 고를 직원 */
+type Staff = { id: string; name: string; team: string | null; resigned: boolean };
 
 export default function Leads() {
   const { t } = useTranslation();
@@ -122,6 +125,7 @@ export default function Leads() {
   const [q, setQ] = useState('');
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [regions, setRegions] = useState<string[]>([]);
+  const [staff, setStaff] = useState<LeadSearchResult['staff']>({ owners: [], planners: [] });
   /** 조건에 맞는 접수가 한 번에 보낼 수(1,000건)보다 많다 */
   const [limited, setLimited] = useState(false);
   /** 한 고객의 중복 접수만 보는 중 — 다른 필터·검색은 잠시 접어 두고 그 건들만 */
@@ -153,6 +157,7 @@ export default function Leads() {
       if (my !== seq.current) return;
       setCounts(res.counts);
       setRegions(res.regions);
+      setStaff(res.staff);
       setLimited(res.limited);
       // 접수번호 칸 검색값에 옛 번호(이전 전산·시연 번호)도
       setRows(
@@ -496,6 +501,15 @@ export default function Leads() {
     },
   ];
 
+  /** 직원 고르기 — 맨 위에 '없음'(아직 안 정해진 접수) */
+  const staffOptions = (rows: Staff[]) => [
+    { value: 'none', label: t('leads.flt.nobody') },
+    ...rows.map((e) => ({
+      value: e.id,
+      label: e.name,
+      hint: [e.team, e.resigned && t('leads.flt.resigned')].filter(Boolean).join(' · '),
+    })),
+  ];
   const filterFields: FilterField[] = [
     {
       key: 'period',
@@ -525,6 +539,7 @@ export default function Leads() {
             key: 'fromSido',
             label: t('leads.flt.region'),
             type: 'multi',
+            dropdown: true,
             options: regions.map((x) => ({ value: x, label: x })),
           } as FilterField,
         ]
@@ -535,18 +550,24 @@ export default function Leads() {
             key: 'org',
             label: t('leads.flt.branch'),
             type: 'multi',
+            dropdown: true,
             options: branches.map((u) => ({ value: u.id, label: u.name })),
           } as FilterField,
         ]
       : []),
     {
-      key: 'owner',
+      key: 'ownerIds',
       label: t('leads.flt.owner'),
-      type: 'single',
-      options: [
-        { value: 'yes', label: t('leads.flt.assigned') },
-        { value: 'no', label: t('leads.flt.unassigned') },
-      ],
+      type: 'multi',
+      dropdown: true,
+      options: staffOptions(staff.owners),
+    },
+    {
+      key: 'plannerIds',
+      label: t('toss.colPlanner'),
+      type: 'multi',
+      dropdown: true,
+      options: staffOptions(staff.planners),
     },
     {
       key: 'dup',
@@ -587,6 +608,7 @@ export default function Leads() {
                 setFlt(v);
               }}
               limited={limited}
+              saveAs="leads"
             />
             {dupOf && (
               <span className={cancelStyles.dupBar}>

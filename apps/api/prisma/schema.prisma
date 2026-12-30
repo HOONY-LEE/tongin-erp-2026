@@ -229,6 +229,7 @@ model AppUser {
   estimateFiles      EstimateFile[]
   dataAccessRequests DataAccessRequest[] @relation("DataAccessRequester")
   dataAccessDecided  DataAccessRequest[] @relation("DataAccessDecider")
+  savedFilters       UserSavedFilter[]
 
   @@map("app_user")
 }
@@ -1791,6 +1792,21 @@ model UserMenuPref {
 }
 
 // ── 공통 업무: 공지사항 · 팀 업무 · 계약·자산 · 지점 관리 기록 ──
+
+/// 사용자가 저장한 목록 필터(내 필터) — screen은 화면 이름('leads'), values는 화면 필터 값 그대로
+model UserSavedFilter {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  user      AppUser  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  screen    String
+  name      String
+  values    Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([userId, screen, name])
+  @@map("user_saved_filter")
+}
 
 /// 공지사항 — 전사(ALL) 또는 고른 조직(ORG, notice_org_unit). 조직 공지는 그 조직과 하위 조직 사람이 본다
 model Notice {

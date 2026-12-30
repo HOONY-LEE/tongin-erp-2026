@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
+import { copyText } from '../../lib/copyText';
 import styles from './CopyText.module.css';
 
 interface Props {
@@ -22,34 +23,12 @@ export function CopyText({ value, children }: Props) {
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  /** 클립보드 권한이 없는 환경(비 HTTPS 등) 폴백. 성공 여부를 그대로 돌려준다. */
-  const copyFallback = (text: string): boolean => {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    try {
-      // execCommand는 실패해도 예외 대신 false를 돌려준다 — 반환값을 반드시 봐야 한다.
-      return document.execCommand('copy');
-    } catch {
-      return false;
-    } finally {
-      document.body.removeChild(ta);
-    }
-  };
-
   const { t } = useTranslation();
   const copy = async (e: React.MouseEvent) => {
     // 표의 행 클릭(상세 열기)이 같이 발동하지 않도록.
     e.stopPropagation();
-    try {
-      await navigator.clipboard.writeText(value);
-    } catch {
-      // 복사에 실패했으면 성공 표시(체크)를 내지 않는다.
-      if (!copyFallback(value)) return;
-    }
+    // 복사에 실패했으면 성공 표시(체크)를 내지 않는다.
+    if (!(await copyText(value))) return;
     setCopied(true);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setCopied(false), 1200);

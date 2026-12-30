@@ -13,6 +13,7 @@ import {
   LEAD_STATUS,
   LEAD_STATUS_LABEL,
   LEAD_SOURCE_LABEL,
+  legacyLeadSource,
   PERM_LEAD_CANCEL,
   PERM_LEAD_SOURCE,
   type AuthPrincipal,
@@ -51,6 +52,9 @@ export interface LeadSearch {
   /** 담당 지점(조직 id) — 대시보드에서 지점을 눌러 들어올 때 */
   orgUnitId?: string[];
   owner?: 'yes' | 'no';
+  /** 담당자·플래너(직원 id 여러 명) — 'none'은 아직 없는 접수 */
+  ownerIds?: string[];
+  plannerIds?: string[];
   contract?: 'yes' | 'no';
   /** 중복 접수만 */
   dup?: boolean;
@@ -58,6 +62,17 @@ export interface LeadSearch {
   missing?: boolean;
   /** 이 접수와 중복된 건들만(접수 id) — 전화번호를 주소줄에 싣지 않으려고 id로 */
   dupOf?: string;
+}
+
+interface StaffRow {
+  id: string;
+  name: string;
+  team: string | null;
+  resigned: boolean;
+}
+interface LeadStaff {
+  owners: StaffRow[];
+  planners: StaffRow[];
 }
 
 /** 한 번에 보내는 최대 행 수 — 넘으면 limited로 알린다(필터·검색으로 좁히게) */
@@ -74,6 +89,7 @@ const CUSTOMER_HIT_LIMIT = 2000;
 export class LeadService {
   /** 출발지 지역 고르기 목록 — 거의 안 바뀌는데 접수 전체를 훑으므로 잠깐 기억한다(볼 수 있는 조직마다) */
   private readonly regionCache = new Map<string, { at: number; value: Promise<string[]> }>();
+  private readonly staffCache = new Map<string, { at: number; value: Promise<LeadStaff> }>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -162,7 +178,8 @@ export class LeadService {
     if (ids !== null) and.push({ orgUnitId: { in: ids } });
     const q = f.q?.trim();
     // 1년 지난 접수는 대표 승인 뒤에(전화번호·접수번호로 한 건 찾기는 그대로)
-    and.push(await this.dataAccess.where(principal, q));
+    const access = await this.dataAccess.where(principal, q);
+    and.push(access);
     if (q) {
       const digits = q.replace(/\D/g, '');
       const has = (v: string) => ({ contains: v, mode: 'insensitive' as const });
@@ -231,6 +248,14 @@ export class LeadService {
     if (f.orgUnitId?.length) and.push({ orgUnitId: { in: f.orgUnitId } });
     if (f.owner === 'yes') and.push({ ownerEmpId: { not: null } });
     if (f.owner === 'no') and.push({ ownerEmpId: null });
+    const people = (key: 'ownerEmpId' | 'plannerEmpId', picked?: string[]) => {
+      if (!picked?.length) return;
+      const or: Prisma.LeadWhereInput[] = [{ [key]: { in: picked.filter((x) => x !== 'none') } }];
+      if (picked.includes('none')) or.push({ [key]: null });
+      and.push({ OR: or });
+    };
+    people('ownerEmpId', f.ownerIds);
+    people('plannerEmpId', f.plannerIds);
     if (f.contract === 'yes') and.push({ contracts: { some: {} } });
     if (f.contract === 'no') and.push({ contracts: { none: {} } });
 
@@ -244,7 +269,7 @@ export class LeadService {
         ...(hideOld ? [{ status: { not: 'UNCLOSED' } }] : []),
       ],
     };
-    const [rows, byStatus, rejected, regions] = await Promise.all([
+    const [rows, byStatus, rejected, regions, staff] = await Promise.all([
       this.prisma.lead.findMany({
         where,
         omit: { attributes: true },
@@ -268,6 +293,7 @@ export class LeadService {
       this.prisma.lead.count({ where: { AND: [...and, this.stageWhere('REJECTED')] } }),
       // 출발지 지역 고르기 목록 — 볼 수 있는 접수 전체 기준
       this.regions(ids),
+      this.staff(ids, access),
     ]);
     const counts: Record<string, number> = { ALL: 0, REJECTED: rejected };
     for (const g of byStatus) {
@@ -277,7 +303,7 @@ export class LeadService {
     }
     counts.RECEIVED = (counts.RECEIVED ?? 0) - rejected;
     const shown = rows.slice(0, SEARCH_LIMIT);
-    const paths = await this.legacyPaths(shown.filter((r) => !r.source).map((r) => r.id));
+    const paths = await this.legacyPaths(shown.map((r) => r.id));
     return {
       rows: shown.map((r) => ({
         ...withLeadName(r),
@@ -288,16 +314,27 @@ export class LeadService {
       limited: rows.length > SEARCH_LIMIT,
       counts,
       regions,
+      staff,
     };
   }
 
-  /** 옛 CS에서 온 접수의 접수경로 이름(홈플래너·블로그 …) — 우리 경로 칸은 비어 있다 */
+  /**
+   * 옛 CS에서 온 접수의 원래 경로 이름(신한카드·인터넷 …) — 우리 접수경로 옆에 같이 보여 준다.
+   * 직원이 접수경로를 다른 것으로 고쳤으면 원래 이름은 맞지 않으니 뺀다.
+   */
   private async legacyPaths(ids: string[]) {
     if (!ids.length) return new Map<string, string>();
-    const rows = await this.prisma.$queryRaw<{ id: string; p: string }[]>`
-      SELECT id, trim(attributes #>> '{legacy,pathName}') p FROM lead
+    const rows = await this.prisma.$queryRaw<
+      { id: string; source: string | null; code: string | null; p: string }[]
+    >`
+      SELECT id, source, attributes #>> '{legacy,path}' code,
+             trim(attributes #>> '{legacy,pathName}') p FROM lead
       WHERE id = ANY(${ids}::uuid[]) AND trim(attributes #>> '{legacy,pathName}') <> ''`;
-    return new Map(rows.map((r) => [r.id, r.p]));
+    return new Map(
+      rows
+        .filter((r) => !r.source || r.source === legacyLeadSource(r.code, r.p))
+        .map((r) => [r.id, r.p]),
+    );
   }
 
   /** 지금 접수경로와 고친 기록 — 접수 상세·경로 수정 창 */
@@ -338,7 +375,7 @@ export class LeadService {
       throw new BadRequestException('접수경로를 목록에서 골라 주세요.');
     const before = await this.findOne(id, principal);
     if (before.source === source) return { source };
-    const legacyPath = before.source ? null : ((await this.legacyPaths([id])).get(id) ?? null);
+    const legacyPath = (await this.legacyPaths([id])).get(id) ?? null;
     const customer = before.customerId
       ? await this.prisma.customer.findUnique({
           where: { id: before.customerId },
@@ -368,6 +405,54 @@ export class LeadService {
       },
     });
     return { source };
+  }
+
+  /** 담당자·플래너 고르기 목록 — 볼 수 있는 접수를 맡은 적 있는 직원(재직 먼저, 소속·이름 순) */
+  private staff(ids: string[] | null, access: Prisma.LeadWhereInput) {
+    // 볼 수 없는 옛 접수(1년 지남)만 맡았던 직원은 골라도 0건이라 뺀다
+    const key = `${'createdAt' in access ? 'recent' : 'all'}:${ids === null ? '*' : [...ids].sort().join()}`;
+    const hit = this.staffCache.get(key);
+    if (hit && Date.now() - hit.at < REGION_CACHE_MS) return hit.value;
+    const where = { ...access, ...(ids !== null && { orgUnitId: { in: ids } }) };
+    const value = (async () => {
+      const [owners, planners] = await Promise.all([
+        this.prisma.lead.groupBy({
+          by: ['ownerEmpId'],
+          where: { ...where, ownerEmpId: { not: null } },
+        }),
+        this.prisma.lead.groupBy({
+          by: ['plannerEmpId'],
+          where: { ...where, plannerEmpId: { not: null } },
+        }),
+      ]);
+      const ownerIds = new Set(owners.map((x) => x.ownerEmpId));
+      const plannerIds = new Set(planners.map((x) => x.plannerEmpId));
+      const emps = await this.prisma.employee.findMany({
+        where: { id: { in: [...ownerIds, ...plannerIds].filter((x): x is string => !!x) } },
+        select: { id: true, name: true, resignDate: true, orgUnit: { select: { name: true } } },
+      });
+      const rows = emps
+        .map((e) => ({
+          id: e.id,
+          name: e.name,
+          team: e.orgUnit?.name ?? null,
+          resigned: !!e.resignDate,
+        }))
+        .sort(
+          (a, b) =>
+            Number(a.resigned) - Number(b.resigned) ||
+            (a.team ?? '').localeCompare(b.team ?? '', 'ko') ||
+            a.name.localeCompare(b.name, 'ko'),
+        );
+      return {
+        owners: rows.filter((r) => ownerIds.has(r.id)),
+        planners: rows.filter((r) => plannerIds.has(r.id)),
+      };
+    })();
+    value.catch(() => this.staffCache.delete(key));
+    if (this.staffCache.size > 500) this.staffCache.clear();
+    this.staffCache.set(key, { at: Date.now(), value });
+    return value;
   }
 
   private regions(ids: string[] | null) {

@@ -60,6 +60,10 @@ export class LeadController {
   @RequirePermissions('LEAD.READ')
   search(@CurrentUser() user: AuthPrincipal, @Query() q: Record<string, string>) {
     const list = (v?: string) => (v ? v.split(',').filter(Boolean) : undefined);
+    const people = (v?: string) =>
+      list(v)
+        ?.filter((x) => x === 'none' || /^[0-9a-f-]{36}$/i.test(x))
+        .slice(0, 200);
     const yn = (v?: string) => (v === 'yes' || v === 'no' ? v : undefined);
     const period = ['createdAt', 'moveDate', 'visitDate'].includes(q.period)
       ? (q.period as LeadSearch['period'])
@@ -78,6 +82,8 @@ export class LeadController {
           ?.filter((x) => /^[0-9a-f-]{36}$/i.test(x))
           .slice(0, 50),
         owner: yn(q.owner),
+        ownerIds: people(q.ownerIds),
+        plannerIds: people(q.plannerIds),
         contract: yn(q.contract),
         dup: q.dup === 'yes',
         missing: q.missing === 'yes',

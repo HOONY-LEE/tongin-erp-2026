@@ -151,3 +151,212 @@
   border-color: var(--focus-ring, #111827);
   box-shadow: 0 0 0 1px var(--focus-ring, #111827);
 }
+
+/* 여러 개 고르기 드롭다운 — 누르면 제자리에서 펼쳐진다 */
+.drop {
+  border: 1px solid var(--ark-input-border-color, var(--ark-color-border));
+  border-radius: 8px;
+  background: var(--ark-input-bg, var(--ark-color-bg));
+  overflow: hidden;
+}
+.dropOpen {
+  border-color: var(--focus-ring, #111827);
+}
+.dropBtn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--ark-color-text);
+  font: inherit;
+  font-size: calc(13px * var(--font-scale, 1));
+  text-align: left;
+  cursor: pointer;
+}
+.dropBtn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dropBtn svg {
+  flex: none;
+  color: var(--ark-color-text-tertiary);
+  transition: transform 0.12s;
+}
+.dropOpen .dropBtn svg {
+  transform: rotate(180deg);
+}
+.dropAll {
+  color: var(--ark-color-text-secondary);
+}
+.dropBody {
+  border-top: 1px solid var(--ark-color-border);
+}
+.dropFind {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--ark-color-border);
+  color: var(--ark-color-text-tertiary);
+}
+.dropFind input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0;
+  border: 0 !important;
+  background: none;
+  box-shadow: none !important;
+  color: var(--ark-color-text);
+  font: inherit;
+  font-size: calc(13px * var(--font-scale, 1));
+  outline: none;
+}
+.dropFind button {
+  flex: none;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--ark-color-text-secondary);
+  font: inherit;
+  font-size: calc(12px * var(--font-scale, 1));
+  cursor: pointer;
+}
+.dropList {
+  max-height: 220px;
+  padding: 4px 0;
+  overflow-y: auto;
+}
+.dropRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 10px;
+}
+.dropRow:hover {
+  background: var(--ark-color-bg-muted, #f2f2f7);
+}
+.dropRow > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.dropRow small,
+.dropList p {
+  color: var(--ark-color-text-tertiary);
+  font-size: calc(12px * var(--font-scale, 1));
+}
+.dropRow small {
+  flex: none;
+}
+.dropList p {
+  margin: 0;
+  padding: 8px 10px;
+}
+/* 내 필터 */
+.savedRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.savedChip,
+.savedAsk {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 28px;
+  border: 1px solid var(--ark-color-border);
+  border-radius: 999px;
+  font-size: calc(12px * var(--font-scale, 1));
+}
+.savedChip button {
+  overflow: hidden;
+  min-height: 0;
+  padding: 4px 4px 4px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.savedChip button:last-child {
+  display: inline-flex;
+  flex: none;
+  padding: 4px 10px 4px 4px;
+  opacity: 0.6;
+}
+.savedOn {
+  border-color: var(--chip-on-bg, #111827);
+  background: var(--chip-on-bg, #111827);
+  color: var(--chip-on-fg, #fff);
+}
+.savedAsk {
+  gap: 8px;
+  padding: 0 12px;
+}
+.savedAsk button,
+.saveForm button {
+  flex: none;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--ark-color-text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+.savedAsk button:first-of-type {
+  color: var(--ark-color-danger, #d70015);
+  font-weight: 600;
+}
+.saveOpen {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 4px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--ark-color-text);
+  font: inherit;
+  font-size: calc(13px * var(--font-scale, 1));
+  cursor: pointer;
+}
+.saveOpen:disabled {
+  color: var(--ark-color-text-tertiary);
+  cursor: default;
+}
+.saveForm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: calc(13px * var(--font-scale, 1));
+}
+.saveForm input {
+  flex: 1;
+  min-width: 0;
+}
+.saveForm button:first-of-type {
+  color: var(--ark-color-text);
+  font-weight: 600;
+}
+.saveForm button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+/* 펼치자마자 커서가 들어가므로, 공통 규칙(누르면 돋보기·안내 글 숨김)과 달리 계속 보여 준다 */
+.dropFind > svg {
+  display: block !important;
+  flex: none;
+}
+.dropFind input::placeholder,
+.dropFind input:focus::placeholder {
+  color: var(--ark-color-text-tertiary) !important;
+}

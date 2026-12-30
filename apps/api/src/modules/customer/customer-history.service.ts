@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { LEAD_STATUS_LABEL, formatPhone, type LeadStatus } from '@tongin/shared';
+import { LEAD_SOURCE_LABEL, LEAD_STATUS_LABEL, formatPhone, type LeadStatus } from '@tongin/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 
 /** 이력 한 줄 — 화면은 kind로 아이콘·색을, link로 이동할 화면을 정한다 */
@@ -34,20 +34,6 @@ const won = (n: unknown) => (n == null ? null : `${Number(n).toLocaleString('ko-
 const dur = (s: number | null) =>
   s == null ? null : s < 60 ? `${s}초` : `${Math.floor(s / 60)}분 ${s % 60}초`;
 const statusLabel = (s: unknown) => LEAD_STATUS_LABEL[s as LeadStatus] ?? String(s ?? '');
-/** 접수 경로 — 웹 leadCodes.RECEIPT_SOURCES와 같은 표기 */
-const SOURCE: Record<string, string> = {
-  SYSTEM: '시스템',
-  HOMEPAGE: '홈페이지',
-  AIBOT: 'AI상담봇',
-  CHATBOT: '홈페이지 챗봇',
-  PHONE: '전화상담',
-  NAVER: '네이버',
-  INSTAGRAM: '인스타그램',
-  PARTNER: '제휴사',
-  WALK_IN: '방문접수',
-  SITE: '현장접수',
-  ETC: '기타',
-};
 const digits = (s: string | null | undefined) => (s ?? '').replace(/\D/g, '');
 
 /**
@@ -187,7 +173,7 @@ export class CustomerHistoryService {
     const partner = (id: unknown) =>
       typeof id === 'string' ? (partners.find((x) => x.id === id)?.name ?? null) : null;
     const sourceName = (s: string | null) =>
-      s ? (sources.find((x) => x.code === s)?.name ?? SOURCE[s] ?? s) : null;
+      s ? (sources.find((x) => x.code === s)?.name ?? LEAD_SOURCE_LABEL[s] ?? s) : null;
     const leadNo = new Map(leads.map((l) => [l.id, l.leadNo]));
     const estNo = new Map(estimates.map((e) => [e.id, e.estimateNo]));
     const conNo = new Map(contracts.map((c) => [c.id, c.contractNo]));

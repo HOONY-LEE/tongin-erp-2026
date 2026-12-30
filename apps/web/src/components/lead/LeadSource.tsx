@@ -8,9 +8,15 @@ import { useAuth } from '../../auth/AuthContext';
 import { Badge, Button, Modal, Select, useToast } from '../ui';
 import styles from './LeadCancel.module.css';
 
-/** 접수경로 이름 — 옛 CS에서 온 접수는 우리 경로가 비어 있어 그때 경로 이름을 보여 준다 */
-export const sourceText = (source?: string | null, legacyPath?: string | null) =>
-  source ? codeLabel(RECEIPT_SOURCES, source) : legacyPath || '-';
+/** 접수경로 이름 — 옛 CS에서 온 접수는 원래 경로 이름을 뒤에 붙인다(제휴사 · 신한카드) */
+export const sourceText = (source?: string | null, legacyPath?: string | null) => {
+  if (!source) return legacyPath || '-';
+  const label = codeLabel(RECEIPT_SOURCES, source);
+  const name = (legacyPath ?? '').replace(/^[[(]?(전속|제휴)[\])/]?\s*/, '').trim();
+  return !name || name.replace(/\s/g, '') === label.replace(/\s/g, '')
+    ? label
+    : `${label} · ${name}`;
+};
 
 interface SourceInfo {
   source: string | null;
