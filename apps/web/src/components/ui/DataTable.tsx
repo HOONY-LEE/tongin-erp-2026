@@ -1,3 +1,4 @@
+import { Button } from '@sunghoon_lee/akron-ui';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { fmtDateTime } from '../../lib/dateFormat';
 import { useTranslation } from 'react-i18next';
@@ -132,6 +133,15 @@ interface Props {
    * (서버가 이미 거른 행을 보낸다. 받아 온 행만 검색하는 기본 동작 대신)
    */
   onSearch?: (query: string) => void;
+  /** 검색칸 글자를 화면이 갖고 있을 때(다른 화면에 다녀와도 남게) — onSearch와 함께 */
+  searchValue?: string;
+  /**
+   * 조회 버튼 — 주면 검색칸 옆에 '조회'를 두고, 버튼이나 검색칸 Enter로만 이 함수를 부른다.
+   * onSearch는 글자를 기억하는 데만 쓴다.
+   */
+  onSubmitSearch?: (query: string) => void;
+  /** 아직 조회하지 않은 조건이 있다 — 조회 버튼을 눈에 띄게 */
+  searchPending?: boolean;
 }
 
 /** 서버 검색일 때 표 검색 범위로 쓰는 가짜 칸 — 모든 행에 지금 검색어를 넣어 늘 맞게 한다 */
@@ -230,6 +240,9 @@ export function DataTable({
   tabs,
   viewSwitch,
   onSearch,
+  searchValue,
+  onSubmitSearch,
+  searchPending,
 }: Props) {
   const { t, i18n } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -393,15 +406,33 @@ export function DataTable({
   });
 
   const search = table.getSearch();
+  /** 화면과 주고받은 마지막 검색어 */
+  const lastQuery = useRef('');
+  /** 표가 마지막으로 갖고 있던 검색어 — 처음 그릴 때의 빈 글자를 '지웠다'로 읽지 않게 */
+  const seenQuery = useRef('');
   const query = search.query;
   useEffect(() => {
     if (!onSearch) return;
     if (!Array.isArray(search.scope) || search.scope[0] !== SRV_KEY)
-      table.setSearch({ query, scope: [SRV_KEY] });
+      table.setSearch({ query: searchValue ?? query, scope: [SRV_KEY] });
     setSrvQ(query);
+    // 화면이 넣어 준 글자가 그대로 돌아온 것이면 알리지 않는다
+    const changed = query !== seenQuery.current;
+    seenQuery.current = query;
+    if (searchValue !== undefined && (!changed || query === lastQuery.current)) return;
+    lastQuery.current = query;
     onSearch(query);
     // onSearch는 렌더마다 새 함수일 수 있다 — 검색어가 바뀔 때만
   }, [query, !!onSearch]);
+  useEffect(() => {
+    if (searchValue === undefined || searchValue === lastQuery.current) return;
+    lastQuery.current = searchValue;
+    table.setSearch({ query: searchValue, scope: [SRV_KEY] });
+  }, [searchValue]);
+  const submitSearch = () =>
+    onSubmitSearch?.(
+      containerRef.current?.querySelector<HTMLInputElement>('.sft-toolbar__search')?.value ?? query,
+    );
 
   // softium 표는 칸 폭을 처음 그릴 때 상태로 저장한다 — 데이터가 들어와 다시 잰 폭을 상태에 넣는다
   useLayoutEffect(() => {
@@ -542,6 +573,17 @@ export function DataTable({
       ref={containerRef}
       onClick={handleClick}
       onContextMenu={handleContext}
+      onKeyDown={
+        onSubmitSearch
+          ? (e) => {
+              if (
+                e.key === 'Enter' &&
+                (e.target as HTMLElement).classList.contains('sft-toolbar__search')
+              )
+                submitSearch();
+            }
+          : undefined
+      }
       className={[
         'dt-wrap',
         onRowClick && !showSkeleton ? 'dt-row-clickable' : '',
@@ -567,7 +609,20 @@ export function DataTable({
           //   검색 · 필터 ……… 보기 바꾸기
           //   세그먼트 탭 ……… 내보내기 · 생성 버튼
           <>
-            {filters && <div className="dt-toolbar-filters">{filters}</div>}
+            {(filters || onSubmitSearch) && (
+              <div className="dt-toolbar-filters">
+                {onSubmitSearch && (
+                  <Button
+                    variant={searchPending ? 'primary' : 'outline'}
+                    size="sm"
+                    onClick={submitSearch}
+                  >
+                    {t('filter.run')}
+                  </Button>
+                )}
+                {filters}
+              </div>
+            )}
             {/* 탭이 없으면 셋째 줄을 만들지 않고 내보내기·생성 버튼을 검색 줄 오른쪽 끝에 둔다 */}
             {(viewSwitch || (!row3 && hasActions)) && (
               <div className="dt-toolbar-view">

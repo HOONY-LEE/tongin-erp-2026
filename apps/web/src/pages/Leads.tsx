@@ -4,7 +4,8 @@ import { fmtDateTime } from '../lib/dateFormat';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api';
-import { useUrlFilter } from '../lib/useUrlFilter';
+import { parseUrlFilter } from '../lib/useUrlFilter';
+import { useStoredState } from '../lib/useStoredState';
 import { useOrgUnits } from '../lib/orgUnits';
 import { usePageHub } from '../lib/pageHub';
 import { useUpdatedAt } from '../lib/useUpdatedAt';
@@ -91,6 +92,20 @@ const searchParams = (flt: FilterValues, q: string) => {
   for (const k of ['contract', 'dup', 'missing']) if (flt[k]) p.set(k, flt[k] as string);
   return p.toString();
 };
+/** 접수 조회 조건 — flt·q는 지금 고르는 중인 것, done은 '조회'를 눌러 목록에 적용된 것 */
+type Cond = {
+  flt: FilterValues;
+  q: string;
+  done: { flt: FilterValues; q: string };
+  /** 한 고객의 중복 접수만 보는 중 — 다른 필터·검색은 잠시 접어 두고 그 건들만 */
+  dupOf: { id: string; name: string } | null;
+};
+const NO_COND: Cond = { flt: {}, q: '', done: { flt: {}, q: '' }, dupOf: null };
+const urlCond = (f: string | null): Cond | null => {
+  if (!f) return null;
+  const flt = parseUrlFilter(f);
+  return { ...NO_COND, flt, done: { flt, q: '' } };
+};
 type LeadSearchResult = {
   rows: Row[];
   limited: boolean;
@@ -119,21 +134,35 @@ export default function Leads({ b2b = false }: { b2b?: boolean }) {
   useEffect(() => {
     if (fromCall) setCreateOpen(true);
   }, [fromCall]);
-  /** 검색 옆 필터 — 기간·상태·경로·상품·지역·담당·계약서 */
-  const [flt, setFlt] = useUrlFilter();
+  /** 검색·필터 — 조회를 눌러야 반영하고, 다른 화면·상세에 다녀와도 남는다. 대시보드에서 온 조건(?f=)이 먼저 */
+  const urlF = params.get('f');
+  const [cond, setCond] = useStoredState<Cond>(
+    `tongin_cond:${b2b ? 'b2b-leads' : 'leads'}`,
+    NO_COND,
+    urlCond(urlF),
+  );
+  const { flt, q, done, dupOf } = cond;
+  useEffect(() => {
+    const next = urlCond(urlF);
+    if (!next) return;
+    setCond(next);
+    setParams(
+      (p) => {
+        const n = new URLSearchParams(p);
+        n.delete('f');
+        return n;
+      },
+      { replace: true },
+    );
+  }, [urlF, setCond, setParams]);
+  const setDupOf = (d: Cond['dupOf']) => setCond((c) => ({ ...c, dupOf: d }));
   // 담당 지점 필터 — 조직 목록을 볼 수 있는 계정만(못 보면 칸을 숨긴다)
   const { units } = useOrgUnits();
   const branches = units.filter((u) => u.type === 'BRANCH' && u.isActive);
-  /** 표 검색칸 — 서버에서 찾는다(접수번호·옛 번호·고객명·전화·출발지) */
-  const [q, setQ] = useState('');
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [regions, setRegions] = useState<string[]>([]);
   const [staff, setStaff] = useState<LeadSearchResult['staff']>({ owners: [], planners: [] });
-  /** 조건에 맞는 접수가 한 번에 보낼 수(1,000건)보다 많다 */
-  const [limited, setLimited] = useState(false);
-  /** 한 고객의 중복 접수만 보는 중 — 다른 필터·검색은 잠시 접어 두고 그 건들만 */
-  const [dupOf, setDupOf] = useState<{ id: string; name: string } | null>(null);
-  const query = [b2b && 'b2b=yes', dupOf ? `dupOf=${dupOf.id}` : searchParams(flt, q)]
+  const query = [b2b && 'b2b=yes', dupOf ? `dupOf=${dupOf.id}` : searchParams(done.flt, done.q)]
     .filter(Boolean)
     .join('&');
   /** 접수 취소 — 고객관리부만 */
@@ -163,7 +192,6 @@ export default function Leads({ b2b = false }: { b2b?: boolean }) {
       setCounts(res.counts);
       setRegions(res.regions);
       setStaff(res.staff);
-      setLimited(res.limited);
       // 접수번호 칸 검색값에 옛 번호(이전 전산·시연 번호)도
       setRows(
         res.rows.map((r) => ({
@@ -183,11 +211,17 @@ export default function Leads({ b2b = false }: { b2b?: boolean }) {
     }
   }, [toast, t, query]);
 
-  // 조건이 바뀌면 잠깐 기다렸다가(검색칸 타자 중엔 한 번만) 다시 받는다
+  // 조회한 조건이 바뀌면 다시 받는다
   useEffect(() => {
-    const id = window.setTimeout(() => void load(), 250);
-    return () => window.clearTimeout(id);
+    void load();
   }, [load]);
+
+  /** 조회 — 고른 조건을 목록에 적용한다. 조건이 그대로면 다시 불러온다 */
+  const submit = (text = q) => {
+    if (!dupOf && searchParams(flt, text) === searchParams(done.flt, done.q)) void load();
+    setCond((c) => ({ ...c, q: text, done: { flt: c.flt, q: text }, dupOf: null }));
+  };
+  const pending = searchParams(flt, q) !== searchParams(done.flt, done.q);
 
   const createInitial: Record<string, string> = {
     ...defaults,
@@ -618,11 +652,8 @@ export default function Leads({ b2b = false }: { b2b?: boolean }) {
             <FilterButton
               fields={filterFields}
               value={flt}
-              onChange={(v) => {
-                setDupOf(null);
-                setFlt(v);
-              }}
-              limited={limited}
+              onChange={(v) => setCond((c) => ({ ...c, flt: v }))}
+              onSubmit={() => submit()}
               saveAs={b2b ? 'b2b-leads' : 'leads'}
             />
             {dupOf && (
@@ -640,10 +671,10 @@ export default function Leads({ b2b = false }: { b2b?: boolean }) {
             )}
           </>
         }
-        onSearch={(v) => {
-          if (v !== q) setDupOf(null);
-          setQ(v);
-        }}
+        searchValue={q}
+        onSearch={(v) => setCond((c) => ({ ...c, q: v }))}
+        onSubmitSearch={submit}
+        searchPending={pending}
         fit
         pageSize={20}
         columns={columns}

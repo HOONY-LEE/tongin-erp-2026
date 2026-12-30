@@ -6,6 +6,7 @@ import { ChoiceChips, CheckChips, type ChoiceOption } from './ChoiceChips';
 import { CheckDropdown } from './CheckDropdown';
 import { DatePicker } from './DatePicker';
 import { SavedFilters } from './SavedFilters';
+import { Button } from '@sunghoon_lee/akron-ui';
 import styles from './FilterButton.module.css';
 
 /**
@@ -175,6 +176,7 @@ export function FilterButton({
   limited,
   variant = 'compact',
   saveAs,
+  onSubmit,
 }: {
   fields: FilterField[];
   value: FilterValues;
@@ -185,6 +187,8 @@ export function FilterButton({
   variant?: 'compact' | 'full';
   /** 화면 이름 — 주면 고른 조건을 '내 필터'로 저장해 다시 쓸 수 있다(사용자마다 따로) */
   saveAs?: string;
+  /** 주면 고르는 즉시가 아니라 창의 '조회'(또는 Enter)를 눌러야 반영한다는 뜻 — 창 아래에 조회 버튼 */
+  onSubmit?: () => void;
 }) {
   const { t } = useTranslation();
   const btn = useRef<HTMLButtonElement>(null);
@@ -232,6 +236,10 @@ export function FilterButton({
     return () => document.removeEventListener('mousedown', down);
   }, [open]);
 
+  const submit = () => {
+    close();
+    onSubmit?.();
+  };
   const set = (key: string, v: FilterValues[string]) => onChange({ ...value, [key]: v });
 
   return (
@@ -263,6 +271,18 @@ export function FilterButton({
               if (e.key === 'Escape') {
                 e.preventDefault();
                 close();
+              }
+              // 칩을 고른 뒤 바로 Enter — 이름 입력칸·달력·드롭다운의 Enter는 그대로 둔다
+              const el = e.target as HTMLElement;
+              if (
+                onSubmit &&
+                e.key === 'Enter' &&
+                !el.closest('[data-floating]') &&
+                (el === pop.current ||
+                  ['radio', 'checkbox'].includes(el.getAttribute('role') ?? ''))
+              ) {
+                e.preventDefault();
+                submit();
               }
             }}
             style={pos ? { top: pos.top, left: pos.left } : { visibility: 'hidden' }}
@@ -310,6 +330,13 @@ export function FilterButton({
                 </div>
               ))}
             </div>
+            {onSubmit && (
+              <div className={styles.foot}>
+                <Button variant="primary" size="sm" onClick={submit}>
+                  {t('filter.run')}
+                </Button>
+              </div>
+            )}
           </div>,
           document.body,
         )}
