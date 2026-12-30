@@ -758,8 +758,8 @@ export class LeadService {
   }
 
   /**
-   * 전속이사(전속 계약사 임직원 이사)는 본사에서만 배정한다 — 지점(가맹·직영)에는 걸 수 없다.
-   * 제휴이사는 가맹점에도 배정할 수 있다.
+   * 전속이사(전속 계약사 임직원 이사) 견적은 본사에서만 한다 — 접수를 지점에 바로 걸 수 없다(계약 뒤 작업 토스는 가능).
+   * 제휴이사는 견적도 가맹점에 줄 수 있다.
    */
   private async assertPartnerAssignable(partnerId: string | null | undefined, orgUnitId: string) {
     if (!partnerId) return;
@@ -813,7 +813,9 @@ export class LeadService {
 
   async update(id: string, dto: UpdateLeadDto, principal?: AuthPrincipal) {
     const before = await this.findOne(id, principal);
-    if (dto.partnerId) await this.assertPartnerAssignable(dto.partnerId, before.orgUnitId);
+    // 이미 전속인 접수를 작업 토스로 지점이 맡은 뒤 다른 칸을 고치는 것은 막지 않는다
+    if (dto.partnerId && dto.partnerId !== before.partnerId)
+      await this.assertPartnerAssignable(dto.partnerId, before.orgUnitId);
     await this.scope.assertCustomer(dto.customerId, principal);
     // 접수경로는 권한을 확인하고 기록을 남기는 길로만 바꾼다
     if (dto.source !== undefined && dto.source !== before.source)

@@ -54,10 +54,13 @@ export function TossRankEditor({
   }, [open, kind, toast]);
 
   const inList = useMemo(() => new Set((list ?? []).map((x) => x.id)), [list]);
+  // 지점은 이름으로만(sub는 주소), 직원은 이름·직책·소속으로 찾는다
+  const plain = (v: string) => v.replace(/\s/g, '').toLowerCase();
+  const term = plain(q);
   const shown = cands.filter(
     (c) =>
       !inList.has(c.id) &&
-      (!q.trim() || c.name.includes(q.trim()) || (c.sub ?? '').includes(q.trim())),
+      plain(kind === 'BRANCH' ? c.name : `${c.name} ${c.sub ?? ''}`).includes(term),
   );
 
   const move = (i: number, d: -1 | 1) =>
