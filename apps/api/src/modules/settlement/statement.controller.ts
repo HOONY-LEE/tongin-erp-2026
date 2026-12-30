@@ -1,14 +1,33 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
-import { IsArray, IsOptional, IsString, IsUUID, Matches, MaxLength } from 'class-validator';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
+import {
+  IsArray,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 import type { AuthPrincipal } from '@tongin/shared';
 import { RequirePermissions } from '../../auth/decorators/require-permissions.decorator';
 import { CurrentUser } from '../../auth/decorators/current-user.decorator';
 import { StatementService } from './statement.service';
 
 class IssueStatementDto {
-  @IsOptional()
-  @Matches(/^\d{4}-\d{2}-\d{2}$/)
-  cutoff?: string;
+  @Matches(/^\d{4}-\d{2}$/)
+  month!: string;
 
   @IsOptional()
   @IsArray()
@@ -18,6 +37,29 @@ class IssueStatementDto {
   @IsOptional()
   @IsString()
   @MaxLength(500)
+  memo?: string;
+}
+
+class LedgerEntryDto {
+  @IsUUID('loose')
+  orgUnitId!: string;
+
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  date!: string;
+
+  @IsString()
+  @MaxLength(30)
+  category!: string;
+
+  /** 원(부가세 포함). 조정이면 음수도 된다 */
+  @IsInt()
+  @Min(-1_000_000_000)
+  @Max(1_000_000_000)
+  amount!: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
   memo?: string;
 }
 
@@ -39,20 +81,35 @@ export class StatementController {
     return this.service.saveSetting(body, user);
   }
 
-  @Get('pending')
+  /** 한 달의 지점별 정산(발행한 것 + 아직 계산만) */
+  @Get('statement-month')
   @RequirePermissions('SETTLEMENT.READ')
-  pending(@CurrentUser() user: AuthPrincipal, @Query('cutoff') cutoff?: string) {
-    return this.service.pending(cutoff, user);
+  monthly(@CurrentUser() user: AuthPrincipal, @Query('month') month: string) {
+    return this.service.monthly(month ?? '', user);
   }
 
-  @Get('pending/:orgUnitId')
+  /** 발행 전 미리 보기 */
+  @Get('statement-month/:orgUnitId')
   @RequirePermissions('SETTLEMENT.READ')
-  pendingOf(
+  preview(
     @CurrentUser() user: AuthPrincipal,
     @Param('orgUnitId', ParseUUIDPipe) orgUnitId: string,
-    @Query('cutoff') cutoff?: string,
+    @Query('month') month: string,
   ) {
-    return this.service.pendingOf(orgUnitId, cutoff, user);
+    return this.service.preview(orgUnitId, month ?? '', user);
+  }
+
+  /** 입금·지급·가맹비·보증금·기타·조정 넣기 */
+  @Post('ledger')
+  @RequirePermissions('SETTLEMENT.CREATE')
+  addEntry(@CurrentUser() user: AuthPrincipal, @Body() dto: LedgerEntryDto) {
+    return this.service.addEntry(dto, user);
+  }
+
+  @Delete('ledger/:id')
+  @RequirePermissions('SETTLEMENT.CREATE')
+  removeEntry(@CurrentUser() user: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.service.removeEntry(id, user);
   }
 
   @Get('statements')
@@ -71,18 +128,6 @@ export class StatementController {
   @RequirePermissions('SETTLEMENT.READ')
   get(@CurrentUser() user: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
     return this.service.get(id, user);
-  }
-
-  @Post('statements/:id/paid')
-  @RequirePermissions('SETTLEMENT.UPDATE')
-  paid(@CurrentUser() user: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
-    return this.service.setPaid(id, true, user);
-  }
-
-  @Post('statements/:id/unpaid')
-  @RequirePermissions('SETTLEMENT.UPDATE')
-  unpaid(@CurrentUser() user: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
-    return this.service.setPaid(id, false, user);
   }
 
   @Post('statements/:id/cancel')
