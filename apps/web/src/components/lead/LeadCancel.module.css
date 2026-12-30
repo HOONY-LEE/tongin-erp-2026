@@ -1,0 +1,93 @@
+.ask {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--ark-color-bg-muted);
+  font-size: 13px;
+}
+.info div {
+  display: flex;
+  gap: 10px;
+}
+.info dt {
+  flex: none;
+  width: 72px;
+  color: var(--ark-color-text-secondary);
+}
+.info dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.warn {
+  margin: 0 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ark-color-danger, #d70015);
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ark-color-text-secondary);
+}
+/* 접수 목록 — 중복 접수만 보는 중 표시 */
+.dupBar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 6px 0 12px;
+  border-radius: 999px;
+  background: var(--ark-color-bg-muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dupBar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  width: 22px;
+  min-width: 0;
+  height: 22px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.dupBtn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+/* 취소 기록 창 — 날짜·접수ID·메모가 안 잘리게 넓게 */
+:global([role='dialog']:has(.lead-cancel-log)) {
+  width: min(1000px, calc(100vw - 32px));
+  max-width: none;
+}

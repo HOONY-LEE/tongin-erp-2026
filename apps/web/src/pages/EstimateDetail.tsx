@@ -20,6 +20,7 @@ import {
 import { EstimateFiles } from '../components/estimate/EstimateFiles';
 import { SendEstimateModal } from '../components/estimate/SendEstimate';
 import { BranchTossModal } from '../components/estimate/BranchTossModal';
+import { LeadCancelModal } from '../components/lead/LeadCancelModal';
 import { LegacyRecord } from '../components/lead/LegacyRecord';
 import { ResultLinkModal } from '../components/estimate/ResultLinkModal';
 import { LEAD_STATUS } from '../lib/leadCodes';
@@ -28,7 +29,6 @@ import { fs } from '../lib/fontScale';
 
 /** 지점 반려 사유·접수 취소 형태 — 서버(dto/reject-lead.dto.ts)와 같은 목록 */
 const REJECT_KINDS = ['지점 마감', '지점 견적 거부', '서비스 지역 아님', '일정 불가', '기타'];
-const CANCEL_KINDS = ['중복 접수', '고객 취소', '이사일 마감', '타사 계약', '연락 불가', '기타'];
 import { moveKindOf } from '@tongin/shared';
 import estStyles from '../components/estimate/estimate.module.css';
 import { StepTabs, type StepDef } from '../components/estimate/parts';
@@ -199,27 +199,6 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
 
   const leadStatus = data.meta.leadStatus;
   const closed = ['DONE', 'CANCELED', 'UNCLOSED'].includes(leadStatus ?? '');
-  /** 접수 취소 — 형태·사유를 남긴다 */
-  const cancelLead = async (values: Record<string, unknown>) => {
-    if (!data.lead) return;
-    try {
-      const r = await api<{ refundDue?: number }>(`/leads/${data.lead.id}/cancel`, {
-        method: 'POST',
-        body: JSON.stringify(values),
-      });
-      // 이미 받은 돈이 있으면 환불을 챙기라고 알린다(계약·입금 대기·작업은 같이 취소된다)
-      toast({
-        type: r.refundDue ? 'warning' : 'success',
-        title: r.refundDue
-          ? `${t('est.canceled')} — ${t('est.canceledRefund', { v0: r.refundDue.toLocaleString() })}`
-          : t('est.canceled'),
-      });
-      await load();
-    } catch (e) {
-      toast({ type: 'error', title: e instanceof ApiError ? e.message : t('common.saveFailed') });
-      throw e;
-    }
-  };
   /** 지점 반려 — 본사로 되돌린다(형태·사유) */
   const rejectLead = async (values: Record<string, unknown>) => {
     if (!data.lead) return;
@@ -618,29 +597,21 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
         ]}
         onSubmit={rejectLead}
       />
-      <FormModal
-        open={cancelOpen}
-        onOpenChange={setCancelOpen}
-        title={t('est.cancelLead')}
-        size="sm"
-        fields={[
-          {
-            name: 'kind',
-            label: t('est.cancelKind'),
-            type: 'select',
-            required: true,
-            alwaysShow: true,
-            options: CANCEL_KINDS.map((k) => ({ value: k, label: codeLabel('reason', k) })),
-          },
-          {
-            name: 'reason',
-            label: t('est.cancelReason'),
-            type: 'textarea',
-            required: true,
-            alwaysShow: true,
-          },
-        ]}
-        onSubmit={cancelLead}
+      <LeadCancelModal
+        target={
+          cancelOpen && data.lead
+            ? {
+                id: data.lead.id,
+                leadNo: data.lead.leadNo,
+                customerName: data.meta.customerName,
+                phone: data.meta.customerPhone,
+                fromAddr: data.fromAddr,
+                contracted: ['CONTRACTED', 'WORK_TOSS'].includes(leadStatus ?? ''),
+              }
+            : null
+        }
+        onClose={() => setCancelOpen(false)}
+        onDone={load}
       />
       <FormModal
         open={woOpen}
