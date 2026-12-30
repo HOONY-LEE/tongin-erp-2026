@@ -47,7 +47,7 @@ export class ScopeService {
   /**
    * 팀마다 볼 수 있는 접수 — 소속 조직의 org_unit.lead_view를 따른다. null = 좁히지 않음(고객관리부·경영관리 등).
    * B2B(기업이전) · MOVEJE(무브제) · PARTNER(제휴·전속) = 그 갈래의 접수 + 자기 팀이 맡은 접수,
-   * PLANNER(홈플래너) = 자기가 플래너·담당자·견적 담당인 접수만.
+   * PLANNER(홈플래너) = 자기가 플래너나 담당자인 접수만.
    * 조직 범위(orgScopeIds)와는 따로 걸린다 — 둘 다 맞아야 보인다. 견적·계약·고객 정산도 같은 조건을 쓴다.
    */
   async leadView(principal?: AuthPrincipal | null): Promise<Prisma.LeadWhereInput | null> {
@@ -58,13 +58,7 @@ export class ScopeService {
     if (team.view === 'PLANNER') {
       const me = principal.employeeId;
       if (!me) return { id: { in: [] } };
-      return {
-        OR: [
-          { plannerEmpId: me },
-          { ownerEmpId: me },
-          { estimates: { some: { estimatorEmpId: me } } },
-        ],
-      };
+      return { OR: [{ plannerEmpId: me }, { ownerEmpId: me }] };
     }
     return {
       OR: [
@@ -74,6 +68,14 @@ export class ScopeService {
         { plannerEmpId: { in: team.emps } },
       ],
     };
+  }
+
+  /** 홈플래너는 자기 접수의 고객만 — 고객 목록·상세. null = 좁히지 않음 */
+  async customerView(principal?: AuthPrincipal | null): Promise<Prisma.CustomerWhereInput | null> {
+    if (!principal?.employeeOrgUnitId) return null;
+    const view = await this.leadView(principal);
+    const team = view && (await this.leadTeams()).get(principal.employeeOrgUnitId);
+    return team?.view === 'PLANNER' ? { leads: { some: view! } } : null;
   }
 
   /** 이 접수가 내 팀이 볼 수 있는 접수인지 — 견적·계약·입금 확인처럼 한 건을 여는 자리 */
