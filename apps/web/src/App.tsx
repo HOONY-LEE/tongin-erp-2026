@@ -60,7 +60,7 @@ const ProductMgmt = lazy(() => import('./pages/ProductMgmt'));
 const OrgMgmt = lazy(() => import('./pages/OrgMgmt'));
 const Profile = lazy(() => import('./pages/Profile'));
 const Duties = lazy(() => import('./pages/Duties'));
-const Crm = lazy(() => import('./pages/Crm'));
+const B2bMove = lazy(() => import('./pages/B2bMove'));
 const Knowledge = lazy(() => import('./pages/Knowledge'));
 const BusinessFlow = lazy(() => import('./pages/BusinessFlow'));
 const CeoApprovals = lazy(() => import('./pages/CeoApprovals'));
@@ -73,7 +73,6 @@ const Leave = lazy(() => import('./pages/Leave'));
 const Attendance = lazy(() => import('./pages/Attendance'));
 const Accounts = lazy(() => import('./pages/Accounts'));
 const ProductDetail = lazy(() => import('./pages/ProductDetail'));
-const PartnerMgmt = lazy(() => import('./pages/PartnerMgmt'));
 const CsSettings = lazy(() => import('./pages/CsSettings'));
 const AssignRules = lazy(() => import('./pages/AssignRules'));
 const Alliances = lazy(() => import('./pages/Alliances'));
@@ -207,14 +206,11 @@ function Shell() {
         <Route path="/knowledge" element={page(<Knowledge />)} />
         <Route path="/business-flow" element={page(<BusinessFlow />)} />
         <Route path="/ceo-approvals" element={page(<CeoApprovals />)} />
-        <Route
-          path="/b2b-crm"
-          element={<ToHubTab path="/partner-mgmt" param="tab" value="b2b" />}
-        />
+        <Route path="/b2b-crm" element={page(<B2bMove />)} />
         <Route path="/org-units" element={page(<OrgUnits />)} />
         {/* 새 메뉴 구조 (CASE: 메뉴 재편) */}
         <Route path="/product-mgmt" element={page(<ProductMgmt />)} />
-        <Route path="/partner-mgmt" element={page(<PartnerMgmt />)} />
+        <Route path="/partner-mgmt" element={<Navigate to="/b2b-crm" replace />} />
         <Route path="/alliances" element={page(<Alliances />)} />
         <Route path="/callcenter" element={page(<CallCenter />)} />
         <Route path="/cs-settings" element={page(<CsSettings />)} />

@@ -101,11 +101,13 @@ export class LeadService {
 
   async findAll(filter: LeadFilter, principal?: AuthPrincipal) {
     const ids = await this.scope.orgScopeIds(principal);
+    const view = await this.scope.leadView(principal);
     const rows = await this.prisma.lead.findMany({
       where: {
         status: filter.status ?? { not: 'UNCLOSED' },
         source: filter.source,
         orgUnitId: ids === null ? filter.orgUnitId : { in: ids },
+        ...(view && { AND: [view] }),
         ...(await this.dataAccess.where(principal, null)),
       },
       // 옛 CS 기록은 상세에서만 — 목록에 실으면 무겁다
@@ -176,6 +178,9 @@ export class LeadService {
       and.push({ id: { in: same } });
     } else if (f.dup) and.push({ id: { in: [...dups.keys()] } });
     if (ids !== null) and.push({ orgUnitId: { in: ids } });
+    // 제휴·전속 쪽 팀은 제휴·전속·기업이전·무브제 접수만
+    const view = await this.scope.leadView(principal);
+    if (view) and.push(view);
     const q = f.q?.trim();
     // 1년 지난 접수는 대표 승인 뒤에(전화번호·접수번호로 한 건 찾기는 그대로)
     const access = await this.dataAccess.where(principal, q);
@@ -292,8 +297,8 @@ export class LeadService {
       this.prisma.lead.groupBy({ by: ['status'], where: base, _count: { _all: true } }),
       this.prisma.lead.count({ where: { AND: [...and, this.stageWhere('REJECTED')] } }),
       // 출발지 지역 고르기 목록 — 볼 수 있는 접수 전체 기준
-      this.regions(ids),
-      this.staff(ids, access),
+      this.regions(ids, view),
+      this.staff(ids, access, view),
     ]);
     const counts: Record<string, number> = { ALL: 0, REJECTED: rejected };
     for (const g of byStatus) {
@@ -408,12 +413,20 @@ export class LeadService {
   }
 
   /** 담당자·플래너 고르기 목록 — 볼 수 있는 접수를 맡은 적 있는 직원(재직 먼저, 소속·이름 순) */
-  private staff(ids: string[] | null, access: Prisma.LeadWhereInput) {
+  private staff(
+    ids: string[] | null,
+    access: Prisma.LeadWhereInput,
+    view: Prisma.LeadWhereInput | null,
+  ) {
     // 볼 수 없는 옛 접수(1년 지남)만 맡았던 직원은 골라도 0건이라 뺀다
-    const key = `${'createdAt' in access ? 'recent' : 'all'}:${ids === null ? '*' : [...ids].sort().join()}`;
+    const key = `${view ? 'partner:' : ''}${'createdAt' in access ? 'recent' : 'all'}:${ids === null ? '*' : [...ids].sort().join()}`;
     const hit = this.staffCache.get(key);
     if (hit && Date.now() - hit.at < REGION_CACHE_MS) return hit.value;
-    const where = { ...access, ...(ids !== null && { orgUnitId: { in: ids } }) };
+    const where: Prisma.LeadWhereInput = {
+      ...access,
+      ...(ids !== null && { orgUnitId: { in: ids } }),
+      ...(view && { AND: [view] }),
+    };
     const value = (async () => {
       const [owners, planners] = await Promise.all([
         this.prisma.lead.groupBy({
@@ -455,14 +468,18 @@ export class LeadService {
     return value;
   }
 
-  private regions(ids: string[] | null) {
-    const key = ids === null ? '*' : [...ids].sort().join();
+  private regions(ids: string[] | null, view: Prisma.LeadWhereInput | null) {
+    const key = `${view ? 'partner:' : ''}${ids === null ? '*' : [...ids].sort().join()}`;
     const hit = this.regionCache.get(key);
     if (hit && Date.now() - hit.at < REGION_CACHE_MS) return hit.value;
     const value = this.prisma.lead
       .groupBy({
         by: ['fromSido'],
-        where: { ...(ids === null ? {} : { orgUnitId: { in: ids } }), fromSido: { not: null } },
+        where: {
+          ...(ids === null ? {} : { orgUnitId: { in: ids } }),
+          ...(view && { AND: [view] }),
+          fromSido: { not: null },
+        },
         orderBy: { fromSido: 'asc' },
       })
       .then((r) => r.map((x) => x.fromSido as string));
@@ -479,6 +496,9 @@ export class LeadService {
     if (ids !== null && !ids.includes(lead.orgUnitId)) {
       throw new ForbiddenException('소속 조직의 리드만 조회할 수 있습니다.');
     }
+    const view = await this.scope.leadView(principal);
+    if (view && !(await this.prisma.lead.count({ where: { AND: [{ id }, view] } })))
+      throw new ForbiddenException('제휴·전속·기업이전·무브제 접수만 볼 수 있습니다.');
     return lead;
   }
 
@@ -1133,8 +1153,12 @@ export class LeadService {
       take: 2000,
       select: { id: true, aggregateId: true, occurredAt: true, payload: true },
     });
+    const view = await this.scope.leadView(principal);
     const leads = await this.prisma.lead.findMany({
-      where: { id: { in: [...new Set(events.map((e) => e.aggregateId))] } },
+      where: {
+        id: { in: [...new Set(events.map((e) => e.aggregateId))] },
+        ...(view && { AND: [view] }),
+      },
       select: {
         id: true,
         leadNo: true,
@@ -1176,6 +1200,7 @@ export class LeadService {
         };
       })
       .filter((r) => ids === null || (!!r.orgUnitId && ids.includes(r.orgUnitId)))
+      .filter((r) => !view || !!r.leadId)
       .filter(
         (r) =>
           !needle ||

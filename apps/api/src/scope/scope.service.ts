@@ -1,4 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PERMISSION_WILDCARD, type AuthPrincipal } from '@tongin/shared';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -11,6 +12,8 @@ const ORG_TREE_TTL_MS = 60_000;
  */
 @Injectable()
 export class ScopeService {
+  private leadTeam: { at: number; value: Promise<{ orgs: Set<string>; emps: string[] }> } | null =
+    null;
   private tree: { at: number; value: Promise<Map<string, string[]>> } | null = null;
 
   constructor(private readonly prisma: PrismaService) {}
@@ -27,6 +30,55 @@ export class ScopeService {
     if (!base.length) return [];
 
     return this.withDescendants(base);
+  }
+
+  /**
+   * 접수를 갈래로 좁혀 보는 팀(무브제·전속제휴 — org_unit.lead_view = PARTNER)의 접수 조건.
+   * 제휴·전속·기업이전·무브제 접수와 자기 팀이 맡은 접수만. null = 좁히지 않음.
+   * 조직 범위(orgScopeIds)와는 따로 걸린다 — 둘 다 맞아야 보인다.
+   */
+  async leadView(principal?: AuthPrincipal | null): Promise<Prisma.LeadWhereInput | null> {
+    if (!principal?.employeeOrgUnitId) return null;
+    if (principal.permissions.includes(PERMISSION_WILDCARD)) return null;
+    const { orgs, emps } = await this.partnerLeadTeam();
+    if (!orgs.has(principal.employeeOrgUnitId)) return null;
+    return {
+      OR: [
+        { source: { in: ['PARTNER', 'EXCLUSIVE'] } },
+        { partnerId: { not: null } },
+        { serviceLine: 'B2B_MOVING' },
+        { deskKind: { not: null } },
+        { orgUnitId: { in: [...orgs] } },
+        { ownerEmpId: { in: emps } },
+        { plannerEmpId: { in: emps } },
+      ],
+    };
+  }
+
+  /** lead_view = PARTNER 조직(하위 포함)과 그 직원 — 60초 기억 */
+  private partnerLeadTeam() {
+    const now = Date.now();
+    if (this.leadTeam && now - this.leadTeam.at < ORG_TREE_TTL_MS) return this.leadTeam.value;
+    const value = (async () => {
+      const roots = await this.prisma.orgUnit.findMany({
+        where: { leadView: 'PARTNER' },
+        select: { id: true },
+      });
+      const ids = roots.length ? await this.withDescendants(roots.map((r) => r.id)) : [];
+      const emps = ids.length
+        ? await this.prisma.employee.findMany({
+            where: { orgUnitId: { in: ids } },
+            select: { id: true },
+          })
+        : [];
+      return { orgs: new Set(ids), emps: emps.map((e) => e.id) };
+    })();
+    const entry = { at: now, value };
+    this.leadTeam = entry;
+    value.catch(() => {
+      if (this.leadTeam === entry) this.leadTeam = null;
+    });
+    return value;
   }
 
   /**

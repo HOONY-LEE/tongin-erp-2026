@@ -25,7 +25,6 @@ import arule from './arule';
 import fmgmt from './fmgmt';
 import csettle from './csettle';
 import stmt from './stmt';
-import pmgmt from './pmgmt';
 import dacc from './dacc';
 import studio from './studio';
 import employees from './employees';
@@ -84,7 +83,6 @@ export const NAMESPACES = {
   fmgmt,
   csettle,
   stmt,
-  pmgmt,
   dacc,
   terr,
   studio,

@@ -147,10 +147,12 @@ export class PaymentConfirmationService {
   /** 견적서가 전달된(QUOTED) 건들의 입금 현황 목록. */
   async list(principal?: AuthPrincipal, f?: string, q?: string): Promise<PayConfirmRow[]> {
     const ids = await this.scope.orgScopeIds(principal);
+    const view = await this.scope.leadView(principal);
     const estimates = await this.prisma.estimate.findMany({
       where: {
         status: 'QUOTED',
         ...(ids === null ? {} : { orgUnitId: { in: ids } }),
+        ...(view && { lead: view }),
         // 1년 지난 데이터는 대표 승인 뒤에(전화번호·문서번호로 한 건 찾기는 그대로)
         ...(await this.dataAccess.where(principal, q)),
         AND: listWhere(

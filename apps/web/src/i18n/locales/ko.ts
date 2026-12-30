@@ -41,7 +41,7 @@ export default {
     orgUnits: '조직',
     customerSettlement: '고객 정산',
     productMgmt: '상품관리',
-    partnerMgmt: '거래처 관리',
+    b2bMove: '기업이전',
     orgMgmt: '조직관리',
     branches: '가맹점 관리',
     accounts: '계정·권한',

@@ -411,17 +411,15 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     desc: '상품·이사물품·공통코드',
   },
   {
-    key: 'partner-mgmt',
-    path: '/partner-mgmt',
-    label: '거래처 관리',
-    i18n: 'partnerMgmt',
-    icon: 'Handshake',
-    perm: 'PARTNER.READ',
-    // 탭마다 권한이 달라 그중 하나만 있어도 보인다(거래처·가격 조건·기업 영업)
-    anyPerm: ['PARTNER.READ', 'PRICE_CONDITION.READ', 'B2B_CRM.READ'],
-    owns: ['/b2b-crm'],
-    category: '기준정보',
-    desc: '거래처(외주·기업 고객 등)·가격 조건·기업 영업(기업 이사 고객관리)',
+    key: 'partner-mgmt', // 예전 '거래처 관리' — 저장된 메뉴 구성이 이어지게 key는 그대로
+    path: '/b2b-crm',
+    label: '기업이전',
+    i18n: 'b2bMove',
+    icon: 'Building2',
+    perm: 'B2B_CRM.READ',
+    owns: ['/partner-mgmt'],
+    category: '운영',
+    desc: '기업이전 영업 — 업체별 상담·견적·수주 진행',
   },
   {
     key: 'org-mgmt',

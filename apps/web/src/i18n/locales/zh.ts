@@ -41,7 +41,7 @@ export default {
     orgUnits: '组织',
     customerSettlement: '客户结算',
     productMgmt: '商品管理',
-    partnerMgmt: '往来单位管理',
+    b2bMove: '企业搬迁',
     orgMgmt: '组织管理',
     branches: '加盟店管理',
     accounts: '账户与权限',

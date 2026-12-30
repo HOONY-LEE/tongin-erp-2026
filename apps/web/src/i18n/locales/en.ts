@@ -41,7 +41,7 @@ export default {
     orgUnits: 'Organizations',
     customerSettlement: 'Customer settlement',
     productMgmt: 'Products',
-    partnerMgmt: 'Partners',
+    b2bMove: 'Office moves',
     orgMgmt: 'Organization',
     branches: 'Franchise Mgmt',
     accounts: 'Accounts & Access',
