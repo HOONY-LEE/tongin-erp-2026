@@ -56,6 +56,8 @@ export interface LeadSearch {
   ownerIds?: string[];
   plannerIds?: string[];
   contract?: 'yes' | 'no';
+  /** 기업이전 접수만 — 상품이 기업이전이거나 옛 CS에서 기업이전팀이 맡은 접수 */
+  b2b?: boolean;
   /** 중복 접수만 */
   dup?: boolean;
   /** 주소·이사일을 다시 확인해야 하는 접수만 */
@@ -247,6 +249,7 @@ export class LeadService {
         });
       }
     }
+    if (f.b2b) and.push({ OR: [{ serviceLine: 'B2B_MOVING' }, { deskKind: 'B2B' }] });
     if (f.source?.length) and.push({ source: { in: f.source } });
     if (f.serviceLine?.length) and.push({ serviceLine: { in: f.serviceLine } });
     if (f.fromSido?.length) and.push({ fromSido: { in: f.fromSido } });
@@ -265,7 +268,8 @@ export class LeadService {
     if (f.contract === 'no') and.push({ contracts: { none: {} } });
 
     // 옛 미종결(옛 CS에서 안 닫힌 지난 접수)은 그 상태를 고르거나 검색했을 때만 — 평소 목록에 섞지 않는다
-    const hideOld = !q && (!f.stage || f.stage === 'ALL');
+    // (기업이전 메뉴는 옛 접수를 보려고 여는 곳이라 섞는다)
+    const hideOld = !q && !f.b2b && (!f.stage || f.stage === 'ALL');
     const base: Prisma.LeadWhereInput = { AND: and };
     const where: Prisma.LeadWhereInput = {
       AND: [
@@ -302,7 +306,7 @@ export class LeadService {
     ]);
     const counts: Record<string, number> = { ALL: 0, REJECTED: rejected };
     for (const g of byStatus) {
-      if (q || g.status !== 'UNCLOSED') counts.ALL += g._count._all;
+      if (q || f.b2b || g.status !== 'UNCLOSED') counts.ALL += g._count._all;
       const k = g.status === 'QUOTED' ? 'CONTRACT_PENDING' : g.status;
       counts[k] = (counts[k] ?? 0) + g._count._all;
     }

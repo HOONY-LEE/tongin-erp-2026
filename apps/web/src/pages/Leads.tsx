@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api';
 import { useUrlFilter } from '../lib/useUrlFilter';
 import { useOrgUnits } from '../lib/orgUnits';
+import { usePageHub } from '../lib/pageHub';
 import { useUpdatedAt } from '../lib/useUpdatedAt';
 import { useLeadCreateForm } from '../components/lead/useLeadCreateForm';
 import { useLeadDuplicateGate } from '../components/lead/LeadDuplicateGate';
@@ -100,8 +101,10 @@ type LeadSearchResult = {
 /** 담당자·플래너 필터에서 고를 직원 */
 type Staff = { id: string; name: string; team: string | null; resigned: boolean };
 
-export default function Leads() {
+/** b2b — 기업이전 메뉴의 접수 탭: 기업이전 접수만 보고, 새 접수도 기업이전 상품으로 연다 */
+export default function Leads({ b2b = false }: { b2b?: boolean }) {
   const { t } = useTranslation();
+  const hub = usePageHub();
   const toast = useToast();
   const navigate = useNavigate();
   const [rows, setRows] = useState<Row[]>([]);
@@ -130,7 +133,9 @@ export default function Leads() {
   const [limited, setLimited] = useState(false);
   /** 한 고객의 중복 접수만 보는 중 — 다른 필터·검색은 잠시 접어 두고 그 건들만 */
   const [dupOf, setDupOf] = useState<{ id: string; name: string } | null>(null);
-  const query = dupOf ? `dupOf=${dupOf.id}` : searchParams(flt, q);
+  const query = [b2b && 'b2b=yes', dupOf ? `dupOf=${dupOf.id}` : searchParams(flt, q)]
+    .filter(Boolean)
+    .join('&');
   /** 접수 취소 — 고객관리부만 */
   const { can } = useAuth();
   const canCancel = can('LEAD.CANCEL');
@@ -184,7 +189,10 @@ export default function Leads() {
     return () => window.clearTimeout(id);
   }, [load]);
 
-  const createInitial: Record<string, string> = { ...defaults };
+  const createInitial: Record<string, string> = {
+    ...defaults,
+    ...(b2b && { serviceLine: 'B2B_MOVING' }),
+  };
   if (fromCall) {
     const phone = params.get('phone');
     const name = params.get('name');
@@ -596,7 +604,13 @@ export default function Leads() {
 
   return (
     // 화면 높이에 맞춘다 — 기본 20개씩 보기, 화면에 다 안 들어가는 행은 표 안에서 스크롤(풋터는 늘 보임)
-    <ListPage fit title={t('nav.leads')} onRefresh={load} updatedAt={updatedAt}>
+    <ListPage
+      fit
+      title={hub?.title ?? t('nav.leads')}
+      footer={hub?.tabs}
+      onRefresh={load}
+      updatedAt={updatedAt}
+    >
       <DataTable
         filters={
           <>
@@ -608,7 +622,7 @@ export default function Leads() {
                 setFlt(v);
               }}
               limited={limited}
-              saveAs="leads"
+              saveAs={b2b ? 'b2b-leads' : 'leads'}
             />
             {dupOf && (
               <span className={cancelStyles.dupBar}>
@@ -647,8 +661,8 @@ export default function Leads() {
         }
         exportable
         exportCompact
-        exportFileName="leads"
-        customerExport={{ title: t('nav.leads'), date: 'createdAt' }}
+        exportFileName={b2b ? 'b2b-leads' : 'leads'}
+        customerExport={{ title: hub?.title ?? t('nav.leads'), date: 'createdAt' }}
       />
 
       <FormModal

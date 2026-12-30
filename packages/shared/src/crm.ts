@@ -264,6 +264,7 @@ export const LEAD_SOURCE_LABEL: Record<string, string> = {
   BLOG: '블로그',
   PARTNER: '제휴사',
   EXCLUSIVE: '전속',
+  MOVEJE: '무브제',
   PLANNER: '홈플래너',
   REFERRAL: '소개',
   REUSE: '재이용 고객',

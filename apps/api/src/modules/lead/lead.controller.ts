@@ -85,6 +85,7 @@ export class LeadController {
         ownerIds: people(q.ownerIds),
         plannerIds: people(q.plannerIds),
         contract: yn(q.contract),
+        b2b: q.b2b === 'yes',
         dup: q.dup === 'yes',
         missing: q.missing === 'yes',
         dupOf: /^[0-9a-f-]{36}$/i.test(q.dupOf ?? '') ? q.dupOf : undefined,

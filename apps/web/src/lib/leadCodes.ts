@@ -52,6 +52,7 @@ export const RECEIPT_SOURCES = [
   { value: 'BLOG', label: i18n.t('leads.src.BLOG') },
   { value: 'PARTNER', label: i18n.t('leads.src.PARTNER') },
   { value: 'EXCLUSIVE', label: i18n.t('leads.src.EXCLUSIVE') },
+  { value: 'MOVEJE', label: i18n.t('leads.src.MOVEJE') },
   { value: 'PLANNER', label: i18n.t('leads.src.PLANNER') },
   { value: 'REFERRAL', label: i18n.t('leads.src.REFERRAL') },
   { value: 'REUSE', label: i18n.t('leads.src.REUSE') },

@@ -44,7 +44,7 @@ export class ScopeService {
     if (!orgs.has(principal.employeeOrgUnitId)) return null;
     return {
       OR: [
-        { source: { in: ['PARTNER', 'EXCLUSIVE'] } },
+        { source: { in: ['PARTNER', 'EXCLUSIVE', 'MOVEJE'] } },
         { partnerId: { not: null } },
         { serviceLine: 'B2B_MOVING' },
         { deskKind: { not: null } },
