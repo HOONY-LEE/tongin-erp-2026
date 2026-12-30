@@ -465,6 +465,13 @@ const TEAM_ROLES = [
     ],
   },
   {
+    code: 'TEAM_CS',
+    name: '고객관리부 업무',
+    description: '접수 취소',
+    orgs: ['고객관리부'],
+    perms: ['LEAD.CANCEL'],
+  },
+  {
     code: 'TEAM_B2B',
     name: '기업영업팀 업무',
     description: '기업영업 CRM(리드·실사·견적·수주)',

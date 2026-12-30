@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal } from '@sunghoon_lee/akron-ui';
 import { formatPhone } from '@tongin/shared';
+import { useAuth } from '../../auth/AuthContext';
 import { api } from '../../lib/api';
 import { fmtDateTime } from '../../lib/dateFormat';
 import { LEAD_STATUS, LEAD_STATUS_COLOR, LEAD_STATUS_SOLID } from '../../lib/leadCodes';
@@ -50,6 +51,8 @@ const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
  */
 export function useLeadDuplicateGate() {
   const { t } = useTranslation();
+  // 새로 접수하며 먼저 건을 취소하는 것은 접수 취소 권한(고객관리부)이 있어야 한다
+  const canReplace = useAuth().can('LEAD.CANCEL');
   const [dups, setDups] = useState<DupLead[] | null>(null);
   const [sel, setSel] = useState(0);
   const resolver = useRef<((p: DupPick | null) => void) | null>(null);
@@ -101,13 +104,15 @@ export function useLeadDuplicateGate() {
           <Button variant="ghost" onClick={() => done({ kind: 'separate' })}>
             {t('leadDup.separate')}
           </Button>
-          <Button
-            variant="outline"
-            disabled={!target?.replaceable}
-            onClick={() => target && done({ kind: 'replace', lead: target })}
-          >
-            {t('leadDup.replace')}
-          </Button>
+          {canReplace && (
+            <Button
+              variant="outline"
+              disabled={!target?.replaceable}
+              onClick={() => target && done({ kind: 'replace', lead: target })}
+            >
+              {t('leadDup.replace')}
+            </Button>
+          )}
           <Button
             variant="primary"
             onClick={() => target && done({ kind: 'existing', lead: target })}

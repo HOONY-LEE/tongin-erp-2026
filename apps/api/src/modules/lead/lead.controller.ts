@@ -209,9 +209,9 @@ export class LeadController {
     return this.toss.assignPlanner(id, dto.employeeId, user);
   }
 
-  /** 접수 취소 — 형태·사유 */
+  /** 접수 취소 — 형태·사유. 고객관리부만 */
   @Post(':id/cancel')
-  @RequirePermissions('LEAD.UPDATE')
+  @RequirePermissions('LEAD.CANCEL')
   cancel(
     @CurrentUser() user: AuthPrincipal,
     @Param('id', ParseUUIDPipe) id: string,
@@ -220,8 +220,9 @@ export class LeadController {
     return this.leadService.cancel(id, dto, user);
   }
 
+  // 지우기로 취소 기록을 피해 가지 못하게 취소 권한도 함께 본다
   @Delete(':id')
-  @RequirePermissions('LEAD.DELETE')
+  @RequirePermissions('LEAD.DELETE', 'LEAD.CANCEL')
   @HttpCode(204)
   remove(@CurrentUser() user: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
     return this.leadService.remove(id, user);

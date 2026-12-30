@@ -275,7 +275,7 @@ export default function EstimateDetail({ estimateId }: { estimateId?: string } =
 
   const flowActions = (
     <>
-      {canEdit && !closed && data.lead && (
+      {can('LEAD.CANCEL') && !closed && data.lead && (
         <Button variant="ghost" size="sm" onClick={() => setCancelOpen(true)}>
           {t('est.cancelLead')}
         </Button>

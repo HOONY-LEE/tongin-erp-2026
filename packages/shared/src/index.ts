@@ -737,6 +737,7 @@ export const PERMISSION_CATALOG: readonly PermissionResource[] = [
     actions: ALL_CRUD,
     specials: [
       { action: 'CLOSURE', label: '이사일 마감 걸기·풀기(지점은 자기 지점만)' },
+      { action: 'CANCEL', label: '접수 취소' },
       { action: 'TOSS', label: '지점에 넘기기 — 본사 접수·반려 건을 가맹점에 배정' },
       { action: 'TOSS_GRANT', label: '토스 권한 주기 — 누가 지점에 넘길 수 있는지 정함(대표)' },
       {
@@ -966,6 +967,8 @@ export const PERMISSION_WILDCARD = '*';
 export const PERM_CS_ALL = 'CS_CALL.ALL';
 /** 이사일 마감 걸기·풀기 — 본부장·지점장 */
 export const PERM_CLOSURE = 'LEAD.CLOSURE';
+/** 접수 취소(중복 접수 대체 포함) — 고객관리부 */
+export const PERM_LEAD_CANCEL = 'LEAD.CANCEL';
 /** 본사 접수를 지점(가맹점)에 넘기기 */
 export const PERM_TOSS = 'LEAD.TOSS';
 /** 토스 권한(누가 LEAD.TOSS를 갖는지) 정하기 — 대표 */
