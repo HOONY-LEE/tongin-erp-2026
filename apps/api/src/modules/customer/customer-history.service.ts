@@ -1,6 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import { LEAD_SOURCE_LABEL, LEAD_STATUS_LABEL, formatPhone, type LeadStatus } from '@tongin/shared';
+import {
+  LEAD_SOURCE_LABEL,
+  LEAD_STATUS_LABEL,
+  formatPhone,
+  type AuthPrincipal,
+  type LeadStatus,
+} from '@tongin/shared';
 import { PrismaService } from '../../prisma/prisma.service';
+import { ScopeService } from '../../scope/scope.service';
 
 /** 이력 한 줄 — 화면은 kind로 아이콘·색을, link로 이동할 화면을 정한다 */
 export interface HistoryItem {
@@ -42,9 +49,15 @@ const digits = (s: string | null | undefined) => (s ?? '').replace(/\D/g, '');
  */
 @Injectable()
 export class CustomerHistoryService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly scope: ScopeService,
+  ) {}
 
-  async history(customerId: string) {
+  async history(customerId: string, principal?: AuthPrincipal) {
+    // 팀마다 볼 수 있는 접수의 기록만
+    const view = await this.scope.leadView(principal);
+    const mine = view ? { lead: view } : {};
     const customer = await this.prisma.customer.findUniqueOrThrow({ where: { id: customerId } });
     const phone = digits(customer.phonePrimary);
 
@@ -63,7 +76,7 @@ export class CustomerHistoryService {
         take: 300,
       }),
       this.prisma.lead.findMany({
-        where: { customerId },
+        where: { customerId, ...(view && { AND: [view] }) },
         include: {
           orgUnit: { select: { name: true } },
           ownerEmp: { select: { name: true } },
@@ -72,11 +85,11 @@ export class CustomerHistoryService {
         orderBy: { createdAt: 'asc' },
       }),
       this.prisma.estimate.findMany({
-        where: { customerId },
+        where: { customerId, ...mine },
         select: { id: true, estimateNo: true, leadId: true, totalAmount: true, createdAt: true },
       }),
       this.prisma.contract.findMany({
-        where: { customerId },
+        where: { customerId, ...mine },
         select: {
           id: true,
           contractNo: true,

@@ -156,8 +156,9 @@ export class CustomerService {
   /** 고객의 계약서(취소 제외, 최근 순 20건) */
   async contracts(id: string, principal?: AuthPrincipal) {
     await this.findOne(id, principal);
+    const view = await this.scope.leadView(principal);
     const rows = await this.prisma.contract.findMany({
-      where: { customerId: id, status: { not: 'CANCELED' } },
+      where: { customerId: id, status: { not: 'CANCELED' }, ...(view && { lead: view }) },
       orderBy: { createdAt: 'desc' },
       take: 20,
       select: {

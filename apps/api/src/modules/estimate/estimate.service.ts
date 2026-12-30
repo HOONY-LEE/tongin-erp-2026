@@ -94,8 +94,10 @@ export class EstimateService implements OnModuleInit {
 
   async findAll(leadId?: string, principal?: AuthPrincipal, f?: string, q?: string) {
     const ids = await this.scope.orgScopeIds(principal);
+    const view = await this.scope.leadView(principal);
     return this.prisma.estimate.findMany({
       where: {
+        ...(view && { lead: view }),
         ...(leadId ? { leadId } : {}),
         ...(ids === null ? {} : { orgUnitId: { in: ids } }),
         // 1년 지난 데이터는 대표 승인 뒤에(전화번호·문서번호로 한 건 찾기는 그대로)
@@ -122,6 +124,7 @@ export class EstimateService implements OnModuleInit {
     if (ids !== null && !ids.includes(estimate.orgUnitId)) {
       throw new ForbiddenException('소속 조직의 견적만 조회할 수 있습니다.');
     }
+    await this.scope.assertLeadView(estimate.leadId, principal);
     return estimate;
   }
 
@@ -328,6 +331,7 @@ export class EstimateService implements OnModuleInit {
     if (ids !== null && !ids.includes(lead.orgUnitId)) {
       throw new ForbiddenException('소속 조직의 접수만 볼 수 있습니다.');
     }
+    await this.scope.assertLeadView(leadId, principal);
     const existing = await this.prisma.estimate.findFirst({
       where: { leadId },
       orderBy: { createdAt: 'desc' },
@@ -397,6 +401,7 @@ export class EstimateService implements OnModuleInit {
     if (ids !== null && !ids.includes(dto.orgUnitId)) {
       throw new ForbiddenException('소속 조직으로만 견적을 만들 수 있습니다.');
     }
+    await this.scope.assertLeadView(dto.leadId, principal);
     // 접수·고객도 내 범위의 것이고 서로 짝이 맞아야 한다 — 다른 지점 접수에 견적을 붙여
     // 그 고객 정보를 읽거나(견적서) 접수 주소·상태를 덮어쓰지 못하게
     if (ids !== null) {

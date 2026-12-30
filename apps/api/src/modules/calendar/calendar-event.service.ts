@@ -187,7 +187,7 @@ export class CalendarEventService {
       refId: null,
     }));
 
-    // 제휴·전속 쪽 팀은 볼 수 있는 접수의 일정만
+    // 팀마다 볼 수 있는 접수의 일정만
     const view = await this.scope.leadView(principal);
 
     // ── 작업오더(이사 일정) — 조직 뷰에서만, 읽기전용 ──

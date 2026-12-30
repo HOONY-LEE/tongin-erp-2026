@@ -69,10 +69,13 @@ export class SettlementService {
     principal?: AuthPrincipal,
   ): Promise<CustomerReceivable[]> {
     const ids = await this.scope.orgScopeIds(principal);
+    const view = await this.scope.leadView(principal);
     const contracts = await this.prisma.contract.findMany({
       where: {
         status: 'SIGNED',
         ...NOT_OLD_CLOSED,
+        // 팀마다 볼 수 있는 접수의 고객만(홈플래너는 자기 고객만)
+        ...(view && { AND: [{ lead: view }] }),
         ...(ids === null ? {} : { orgUnitId: { in: ids } }),
         // 1년 지난 계약은 대표 승인 뒤에
         ...(await this.dataAccess.where(principal, null)),
@@ -124,7 +127,12 @@ export class SettlementService {
   async monthlyInflow(year?: number, principal?: AuthPrincipal): Promise<MonthlyInflow[]> {
     const ids = await this.scope.orgScopeIds(principal);
     const where: Prisma.PaymentWhereInput = { status: 'PAID', paidAt: { not: null } };
-    if (ids !== null) where.contract = { orgUnitId: { in: ids } };
+    const view = await this.scope.leadView(principal);
+    if (ids !== null || view)
+      where.contract = {
+        ...(ids !== null && { orgUnitId: { in: ids } }),
+        ...(view && { lead: view }),
+      };
     if (year) {
       where.paidAt = { gte: new Date(`${year}-01-01`), lt: new Date(`${year + 1}-01-01`) };
     }

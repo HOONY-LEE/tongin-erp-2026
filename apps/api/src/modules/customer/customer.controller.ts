@@ -58,7 +58,7 @@ export class CustomerController {
   @RequirePermissions('CUSTOMER.READ')
   async history(@CurrentUser() user: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
     await this.customerService.findOne(id, user);
-    return this.historyService.history(id);
+    return this.historyService.history(id, user);
   }
 
   /** 고객의 계약서 목록(취소 제외, 최근 순) — 상담 화면에서 계약서를 바로 연다 */

@@ -137,11 +137,15 @@ export class PaymentConfirmationService {
   ) {}
 
   /** 소속 조직의 견적인지 검증. */
-  private async assertScope(orgUnitId: string, principal?: AuthPrincipal) {
+  private async assertScope(
+    { orgUnitId, leadId }: { orgUnitId: string; leadId: string },
+    principal?: AuthPrincipal,
+  ) {
     const ids = await this.scope.orgScopeIds(principal);
     if (ids !== null && !ids.includes(orgUnitId)) {
       throw new ForbiddenException('소속 조직의 견적만 조회할 수 있습니다.');
     }
+    await this.scope.assertLeadView(leadId, principal);
   }
 
   /** 견적서가 전달된(QUOTED) 건들의 입금 현황 목록. */
@@ -260,7 +264,7 @@ export class PaymentConfirmationService {
   async confirmDeposit(estimateId: string, totalAmount?: number, principal?: AuthPrincipal) {
     const estimate = await this.prisma.estimate.findUnique({ where: { id: estimateId } });
     if (!estimate) throw new NotFoundException('견적을 찾을 수 없습니다.');
-    await this.assertScope(estimate.orgUnitId, principal);
+    await this.assertScope(estimate, principal);
 
     let contract = await this.prisma.contract.findUnique({ where: { estimateId } });
     if (!contract) {
@@ -285,7 +289,7 @@ export class PaymentConfirmationService {
       include: { payments: true },
     });
     if (!contract) throw new BadRequestException('아직 계약(계약금 입금)이 없습니다.');
-    await this.assertScope(contract.orgUnitId, principal);
+    await this.assertScope(contract, principal);
     const org = await this.prisma.orgUnit.findUnique({
       where: { id: contract.orgUnitId },
       select: { type: true },
