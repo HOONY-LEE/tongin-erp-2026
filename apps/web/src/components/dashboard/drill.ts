@@ -128,7 +128,7 @@ export function widgetLink(item: DashItem): string | null {
   const w = item.widget;
   // 가맹 영업·기업영업 CRM 위젯은 그 CRM 화면으로
   if (w.startsWith('crm.fran.')) return '/franchise-leads';
-  if (w.startsWith('b2b.')) return '/b2b-crm';
+  if (w.startsWith('b2b.')) return '/b2b-crm?section=sales';
   return WIDGET[w]?.(ctxOf(item)) ?? null;
 }
 

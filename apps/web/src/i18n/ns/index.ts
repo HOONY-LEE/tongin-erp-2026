@@ -24,6 +24,7 @@ import csset from './csset';
 import arule from './arule';
 import fmgmt from './fmgmt';
 import csettle from './csettle';
+import b2bm from './b2bm';
 import stmt from './stmt';
 import dacc from './dacc';
 import studio from './studio';
@@ -82,6 +83,7 @@ export const NAMESPACES = {
   arule,
   fmgmt,
   csettle,
+  b2bm,
   stmt,
   dacc,
   terr,
