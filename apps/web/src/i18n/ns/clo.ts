@@ -3,6 +3,16 @@ import { defineNs } from './define';
 
 export default defineNs({
   ko: {
+    viewOne: '지점별',
+    viewAll: '전 지점',
+    subAll:
+      '모든 지점의 한 달 마감 현황이에요. 칸을 누르면 마감하거나 풀 수 있고, 지점 이름을 누르면 그 지점 달력으로 가요.',
+    branch: '지점',
+    sum: '합계',
+    closedBranches: '마감 지점 수',
+    onlyClosed: '마감 있는 지점만',
+    branchN: '지점 {{v0}}곳',
+    openBranch: '이 지점 달력 보기',
     sub: '지점 이름을 눌러 다른 지점 달력을 볼 수 있어요. 날짜를 누르면 마감하거나 풀 수 있고, 누가 바꿨는지 기록이 남아요.',
     closedN: '이번 달 마감 {{v0}}일',
     allClosed: '전체 마감',
@@ -15,6 +25,16 @@ export default defineNs({
     readOnly: '이 지점 마감은 바꿀 수 없어요(보기만).',
   },
   en: {
+    viewOne: 'By branch',
+    viewAll: 'All branches',
+    subAll:
+      'Closures of every branch for the month. Click a cell to close or reopen it, or a branch name to open its calendar.',
+    branch: 'Branch',
+    sum: 'Total',
+    closedBranches: 'Closed branches',
+    onlyClosed: 'Only branches with closures',
+    branchN: '{{v0}} branches',
+    openBranch: 'Open this branch calendar',
     sub: 'Click the branch name to switch branches. Click a date to close or reopen it; every change is logged.',
     closedN: '{{v0}} closed days this month',
     allClosed: 'All closed',
@@ -27,6 +47,15 @@ export default defineNs({
     readOnly: 'You can only view this branch’s closures.',
   },
   zh: {
+    viewOne: '按门店',
+    viewAll: '全部门店',
+    subAll: '所有门店当月的截止情况。点击格子可截止或解除，点击门店名称可打开该门店日历。',
+    branch: '门店',
+    sum: '合计',
+    closedBranches: '截止门店数',
+    onlyClosed: '仅显示有截止的门店',
+    branchN: '{{v0}}家门店',
+    openBranch: '查看该门店日历',
     sub: '点击门店名称可切换门店日历。点击日期可截止或解除，所有更改都会记录。',
     closedN: '本月截止 {{v0}} 天',
     allClosed: '全部截止',

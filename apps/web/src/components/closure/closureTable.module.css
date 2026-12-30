@@ -1,0 +1,150 @@
+/* 전 지점 마감 현황 표 — 날짜 머리와 지점 이름은 붙박이 */
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.count {
+  margin-left: auto;
+  font-size: 12.5px;
+  color: var(--ark-color-text-secondary);
+}
+.wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--ark-color-border);
+  border-radius: 12px;
+  background: var(--ark-color-bg);
+}
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.table th,
+.table td {
+  min-width: 33px;
+  height: 32px;
+  padding: 0;
+  border-right: 1px solid var(--ark-color-border);
+  border-bottom: 1px solid var(--ark-color-border);
+  text-align: center;
+  white-space: nowrap;
+}
+.table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 42px;
+  background: var(--ark-color-bg-subtle);
+  font-weight: 600;
+}
+.table thead .total th {
+  top: 42px;
+  height: 28px;
+  color: var(--ark-color-text-secondary);
+}
+.table thead small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 400;
+}
+.table .name {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 132px;
+  max-width: 180px;
+  padding: 0 12px;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  background: var(--ark-color-bg);
+}
+.table thead .name {
+  z-index: 3;
+  background: var(--ark-color-bg-subtle);
+}
+.name button {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  color: var(--ark-color-text-primary);
+  cursor: pointer;
+}
+.name button:hover {
+  text-decoration: underline;
+}
+.table td button {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ark-color-text-tertiary);
+  cursor: pointer;
+}
+.table td button:hover {
+  background: var(--ark-color-bg-muted);
+}
+.table td.closed {
+  background: #d9d9de;
+}
+.table td.closed button {
+  font-weight: 700;
+  color: #4a4a50;
+}
+.table td.closed button:hover {
+  background: #cbcbd1;
+}
+.table .sum {
+  min-width: 44px;
+  border-right: 0;
+  font-weight: 600;
+}
+.table tbody tr:hover .name {
+  background: var(--ark-color-bg-muted);
+}
+.table .sun {
+  color: #e5484d;
+}
+.table .sat {
+  color: #2563eb;
+}
+.table .today span {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ark-color-primary-500, #fc753c);
+  color: #fff;
+}
+.table thead .allDay {
+  background: #d9d9de;
+}
+.son {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ark-color-warning-600, #ea580c);
+}
+.empty {
+  margin: 40px 0;
+  text-align: center;
+  color: var(--ark-color-text-tertiary);
+}
