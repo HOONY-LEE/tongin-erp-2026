@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, Lock, Unlock } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import { fmtDateTime } from '../lib/dateFormat';
 import { isSonEomneunNal } from '../lib/sonEomneunNal';
+import { ClosureTable } from '../components/closure/ClosureTable';
 import { BranchPick } from '../components/closure/BranchPick';
 import {
   monthGrid,
@@ -15,12 +16,20 @@ import {
   useClosures,
   type ClosureLog,
 } from '../components/closure/useClosures';
-import { Button, ListPage, Modal, usePageLoading, useToast } from '../components/ui';
+import {
+  Button,
+  ListPage,
+  Modal,
+  SegmentedControl,
+  usePageLoading,
+  useToast,
+} from '../components/ui';
 import { useMenuLabel } from '../lib/menu';
 import styles from './ClosureCalendar.module.css';
 
 /**
- * 마감 캘린더 — 한 화면에 지점 하나. 머리의 지점 이름을 눌러 다른 지점 달력으로 바꾼다.
+ * 마감 캘린더 — 지점별(한 화면에 지점 하나, 머리의 지점 이름을 눌러 바꾼다)과
+ * 전 지점(줄은 지점, 칸은 날짜인 현황표) 두 가지로 본다.
  * 날마다 마감 여부·이사 건수·손 없는 날. 날짜를 누르면 마감/여유를 바꾸고 바꾼 기록을 본다.
  * 마감 걸기·풀기: 본사 직원·본부장은 모든 지점, 지점장은 자기 지점(누가 했는지 기록에 남는다).
  */
@@ -40,36 +49,40 @@ export default function ClosureCalendar() {
   const own = branches.find((b) => b.id === ownOrgId)?.id;
   const org =
     params.get('org') ?? (hq ? (direct ?? own) : (own ?? direct)) ?? branches[0]?.id ?? null;
-  const orgName = branches.find((b) => b.id === org)?.name ?? '';
+  const view = params.get('view') === 'all' ? 'all' : 'one';
+  /** 날짜 창에서 다루는 지점 — 전 지점 표에서는 누른 칸의 지점 */
+  const [cellOrg, setCellOrg] = useState<string | null>(null);
+  const target = view === 'all' ? cellOrg : org;
+  const targetName = branches.find((b) => b.id === target)?.name ?? '';
   const { data, reload } = useClosures(ym, org);
   usePageLoading(!data);
-  const editable = canEdit(org);
+  const editable = canEdit(target);
   const todayKey = today();
   const [y, m] = ym.split('-').map(Number);
 
   /** 이 지점이 그날 마감인가(전체 마감도 마감) */
-  const closureOf = (date: string) =>
-    data?.closures.find((c) => c.date === date && (c.orgUnitId === org || c.orgUnitId === null));
+  const closureOf = (date: string, id: string | null = org) =>
+    data?.closures.find((c) => c.date === date && (c.orgUnitId === id || c.orgUnitId === null));
 
   const loadLogs = async (date: string) => {
-    if (!org) return;
+    if (!target) return;
     try {
-      setLogs(await api<ClosureLog[]>(`/move-closures/logs?date=${date}&orgUnitId=${org}`));
+      setLogs(await api<ClosureLog[]>(`/move-closures/logs?date=${date}&orgUnitId=${target}`));
     } catch {
       setLogs([]);
     }
   };
   useEffect(() => {
     if (day) void loadLogs(day);
-  }, [day, org]);
+  }, [day, target]);
 
   const setStatus = async (status: 'CLOSED' | 'OPEN') => {
-    if (!day || !org) return;
+    if (!day || !target) return;
     setBusy(true);
     try {
       await api('/move-closures/status', {
         method: 'POST',
-        body: JSON.stringify({ date: day, orgUnitId: org, status }),
+        body: JSON.stringify({ date: day, orgUnitId: target, status }),
       });
       await reload();
       await loadLogs(day);
@@ -86,19 +99,25 @@ export default function ClosureCalendar() {
 
   const cells = useMemo(() => monthGrid(ym), [ym]);
   const closedN = cells.filter((c) => c.inMonth && closureOf(c.date)).length;
-  const dayClosure = day ? closureOf(day) : undefined;
+  const dayClosure = day ? closureOf(day, target) : undefined;
 
   return (
-    <ListPage fit title={menuLabel('closures')} subtitle={t('clo.sub')}>
+    <ListPage
+      fit
+      title={menuLabel('closures')}
+      subtitle={t(view === 'all' ? 'clo.subAll' : 'clo.sub')}
+    >
       <div className={styles.bar}>
         <b className={styles.month}>{t('cc.yearMonth', { v0: y, v1: m })}</b>
-        <BranchPick
-          size="lg"
-          value={org}
-          branches={branches}
-          ownOrgId={ownOrgId}
-          onChange={(id) => setParams({ org: id })}
-        />
+        {view === 'one' && (
+          <BranchPick
+            size="lg"
+            value={org}
+            branches={branches}
+            ownOrgId={ownOrgId}
+            onChange={(id) => setParams({ org: id })}
+          />
+        )}
         <span className={styles.nav}>
           <button
             type="button"
@@ -118,6 +137,19 @@ export default function ClosureCalendar() {
         <Button size="sm" variant="outline" onClick={() => setYm(thisMonth())}>
           {t('picker.today')}
         </Button>
+        <SegmentedControl
+          value={view}
+          onChange={(v) =>
+            setParams({
+              ...(params.get('org') && { org: params.get('org')! }),
+              ...(v === 'all' && { view: 'all' }),
+            })
+          }
+          options={[
+            { value: 'one', label: t('clo.viewOne') },
+            { value: 'all', label: t('clo.viewAll') },
+          ]}
+        />
         <span className={styles.keys}>
           <span>
             <i className={styles.keyClosed} /> {t('cc.cal.CLOSED')}
@@ -125,64 +157,77 @@ export default function ClosureCalendar() {
           <span>
             <i className={styles.keySon} /> {t('picker.son')}
           </span>
-          <b>{t('clo.closedN', { v0: closedN })}</b>
+          {view === 'one' && <b>{t('clo.closedN', { v0: closedN })}</b>}
         </span>
       </div>
-      <div className={styles.grid}>
-        {[0, 1, 2, 3, 4, 5, 6].map((i) => (
-          <span
-            key={i}
-            className={`${styles.dow} ${i === 0 ? styles.sun : i === 6 ? styles.sat : ''}`}
-          >
-            {t(`cc.dow.${i}` as 'cc.dow.0')}
-          </span>
-        ))}
-        {cells.map((c) => {
-          const cl = closureOf(c.date);
-          const leads = data?.counts.find((x) => x.date === c.date)?.leads ?? 0;
-          const [yy, mm, dd] = c.date.split('-').map(Number);
-          const son = isSonEomneunNal(new Date(yy, mm - 1, dd));
-          return (
-            <button
-              key={c.date}
-              type="button"
-              className={[
-                styles.cell,
-                !c.inMonth && styles.out,
-                cl && styles.closed,
-                c.date === day && styles.sel,
-              ]
-                .filter(Boolean)
-                .join(' ')}
-              onClick={() => setDay(c.date)}
+      {view === 'all' ? (
+        <ClosureTable
+          ym={ym}
+          branches={branches}
+          closures={data?.closures ?? []}
+          onPick={(id, date) => {
+            setCellOrg(id);
+            setDay(date);
+          }}
+          onBranch={(id) => setParams({ org: id })}
+        />
+      ) : (
+        <div className={styles.grid}>
+          {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+            <span
+              key={i}
+              className={`${styles.dow} ${i === 0 ? styles.sun : i === 6 ? styles.sat : ''}`}
             >
-              <span className={styles.top}>
-                <span
-                  className={[
-                    styles.num,
-                    c.dow === 0 && styles.sun,
-                    c.dow === 6 && styles.sat,
-                    c.date === todayKey && styles.today,
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                >
-                  {dd}
+              {t(`cc.dow.${i}` as 'cc.dow.0')}
+            </span>
+          ))}
+          {cells.map((c) => {
+            const cl = closureOf(c.date);
+            const leads = data?.counts.find((x) => x.date === c.date)?.leads ?? 0;
+            const [yy, mm, dd] = c.date.split('-').map(Number);
+            const son = isSonEomneunNal(new Date(yy, mm - 1, dd));
+            return (
+              <button
+                key={c.date}
+                type="button"
+                className={[
+                  styles.cell,
+                  !c.inMonth && styles.out,
+                  cl && styles.closed,
+                  c.date === day && styles.sel,
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                onClick={() => setDay(c.date)}
+              >
+                <span className={styles.top}>
+                  <span
+                    className={[
+                      styles.num,
+                      c.dow === 0 && styles.sun,
+                      c.dow === 6 && styles.sat,
+                      c.date === todayKey && styles.today,
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                  >
+                    {dd}
+                  </span>
+                  {son && <i className={styles.son} title={t('picker.son')} />}
                 </span>
-                {son && <i className={styles.son} title={t('picker.son')} />}
-              </span>
-              {cl && (
-                <span className={styles.closedTag}>
-                  <Lock size={11} />{' '}
-                  {cl.orgUnitId === null ? t('clo.allClosed') : t('cc.cal.CLOSED')}
-                </span>
-              )}
-              {cl?.byName && <span className={styles.who}>{cl.byName}</span>}
-              {leads > 0 && <span className={styles.leads}>{t('cc.movesN', { v0: leads })}</span>}
-            </button>
-          );
-        })}
-      </div>
+                {cl && (
+                  <span className={styles.closedTag}>
+                    <Lock size={11} />{' '}
+                    {cl.orgUnitId === null ? t('clo.allClosed') : t('cc.cal.CLOSED')}
+                  </span>
+                )}
+                {cl?.byName && <span className={styles.who}>{cl.byName}</span>}
+                {leads > 0 && <span className={styles.leads}>{t('cc.movesN', { v0: leads })}</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <Modal
         open={!!day}
@@ -193,7 +238,7 @@ export default function ClosureCalendar() {
             ? t('clo.dayTitle', {
                 v0: Number(day.slice(5, 7)),
                 v1: Number(day.slice(8)),
-                v2: orgName,
+                v2: targetName,
               })
             : ''
         }
