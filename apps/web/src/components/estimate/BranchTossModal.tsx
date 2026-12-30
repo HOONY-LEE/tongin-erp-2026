@@ -28,12 +28,6 @@ interface Planner {
   position: string | null;
   /** 프로필 칩에 쓰는 직원 요약 */
   employee: EmployeeBrief;
-  /** 담당 지역 — 지역별 순위표에 들어 있는 시·군·구(많이 맡은 순) */
-  areas: string[];
-  /** 전체 순위표 순위(지역 순위표에만 있으면 null) */
-  rank: number | null;
-  /** 출발지 지역 순위표에서의 순위 */
-  areaRank: number | null;
 }
 interface Suggestions {
   /** 탭 순서(배정 관리) */
@@ -44,13 +38,6 @@ interface Suggestions {
   hasOrigin: boolean;
   from: { lat: number; lng: number } | null;
   allClosed: boolean;
-  /** 출발지에 맞은 지역 순위표 — 동 기준 / 구 전체 / 동을 몰라 합친 것 */
-  area: {
-    sido: string;
-    sigungu: string;
-    dong: string | null;
-    level: 'dong' | 'gu' | 'mixed';
-  } | null;
   branches: Suggestion[];
   plannerEmpId: string | null;
   planners: Planner[];
@@ -72,7 +59,7 @@ const COLOR = {
 
 /**
  * 견적 토스하기 / 작업 토스하기 — 본사 접수(새 접수·반려 건)를 사람이 골라 본사 플래너나 가맹점에 넘긴다.
- * 탭(상담): 본사 플래너 → 가맹점 순위 → 가까운 순. 작업 토스는 플래너 탭 없이 가맹점 순위부터. 지점 탭은 오른쪽 지도에 출발지와 지점을 찍는다.
+ * 탭(상담): 본사 플래너 → 가맹점(전체) → 거리순. 작업 토스는 플래너 탭 없이 가맹점부터. 지점 탭은 오른쪽 지도에 출발지와 지점을 찍는다.
  * 이사 날짜에 마감한 지점은 고를 수 없다.
  */
 export function BranchTossModal({
@@ -93,7 +80,7 @@ export function BranchTossModal({
   const toast = useToast();
   const [data, setData] = useState<Suggestions | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // 견적 토스: 본사 플래너 → 가맹점 순위 → 가까운 순 / 작업 토스: 가맹점 순위 → 가까운 순
+  // 견적 토스: 본사 플래너 → 가맹점 → 거리순 / 작업 토스: 가맹점 → 거리순
   const [tab, setTab] = useState<Tab>(mode === 'consult' ? 'planner' : 'rank');
   const [q, setQ] = useState('');
   const [picked, setPicked] = useState<string | null>(null);
@@ -144,27 +131,19 @@ export function BranchTossModal({
   const ordered = useMemo(() => {
     const list = data?.branches ?? [];
     if (tab !== 'rank') return list;
-    // 그 지역 순위표의 가맹점이 먼저(지역 순위대로), 그 뒤에 전체 순위표
-    const ranked = list
-      .filter((b) => b.areaRank != null || b.rank != null)
-      .sort(
-        (a, b) => (a.areaRank ?? 1e9) - (b.areaRank ?? 1e9) || (a.rank ?? 1e9) - (b.rank ?? 1e9),
-      );
-    if (mode !== 'estimate') return ranked;
-    // 작업 토스는 1순위 본사 직영팀(순위표에 없어도 맨 위), 그다음 가맹점 순위 — 본부장 답(2026-12-18)
-    const direct = list.filter(isDirect);
-    return [...direct, ...ranked.filter((b) => !isDirect(b))];
+    // 가맹점 전체 — 이름순(순위는 표시로만). 작업 토스는 본사 직영팀이 맨 위 — 본부장 답(2026-12-18)
+    return [...list].sort(
+      (a, b) =>
+        (mode === 'estimate' ? Number(isDirect(b)) - Number(isDirect(a)) : 0) ||
+        a.name.localeCompare(b.name, 'ko', { numeric: true }),
+    );
   }, [data, tab, mode]);
   const term = q.trim();
-  // 지점은 이름으로만 찾는다(띄어쓰기·대소문자 무시). 순위 탭에서도 순위표에 없는 지점까지 뒤에 이어 찾는다
+  // 지점은 이름으로만 찾는다(띄어쓰기·대소문자 무시)
   const plain = (v: string) => v.replace(/\s/g, '').toLowerCase();
   const nameHit = (b: Suggestion) => plain(b.name).includes(plain(term));
-  const shown = term
-    ? [...ordered, ...(data?.branches ?? []).filter((b) => !ordered.includes(b))].filter(nameHit)
-    : ordered;
-  const plannersShown = (data?.planners ?? []).filter(
-    (p) => !term || p.name.includes(term) || p.areas.some((a) => a.includes(term)),
-  );
+  const shown = term ? ordered.filter(nameHit) : ordered;
+  const plannersShown = (data?.planners ?? []).filter((p) => !term || p.name.includes(term));
   const target = data?.branches.find((b) => b.orgUnitId === picked);
   const targetPlanner = data?.planners.find((p) => p.employeeId === planner);
   const isPlanner = tab === 'planner';
@@ -196,16 +175,10 @@ export function BranchTossModal({
     }
   };
 
-  const areaName = data?.area ? [data.area.sigungu, data.area.dong].filter(Boolean).join(' ') : '';
-  const areaHint = !data?.area
-    ? ''
-    : data.area.level === 'mixed'
-      ? t('toss.areaMixed', { v0: areaName })
-      : t('toss.areaOf', { v0: areaName });
   const hint = isPlanner
-    ? `${areaHint} ${t('toss.hintPlanner')}`.trim()
+    ? t('toss.hintPlanner')
     : tab === 'rank'
-      ? `${areaHint} ${t('toss.hintRank')}`.trim()
+      ? t('toss.hintRank')
       : data?.moveDate
         ? t('toss.hintDate', { v0: data.moveDate })
         : t('toss.hintNoDate');
@@ -234,12 +207,8 @@ export function BranchTossModal({
               })),
             ]}
           />
-          {tab !== 'near' && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setEditKind(isPlanner ? 'PLANNER' : 'BRANCH')}
-            >
+          {isPlanner && (
+            <Button variant="outline" size="sm" onClick={() => setEditKind('PLANNER')}>
               {t('toss.editRank')}
             </Button>
           )}
@@ -275,7 +244,6 @@ export function BranchTossModal({
                   plannersShown.map((p) => {
                     const off = data.plannerEmpId === p.employeeId;
                     const pick = () => !off && setPlanner(p.employeeId);
-                    const no = p.areaRank ?? p.rank;
                     return (
                       // 안에 프로필 칩(버튼)이 있어 줄은 div로 — 칩을 누르면 프로필만 열린다
                       <div
@@ -290,32 +258,15 @@ export function BranchTossModal({
                         }
                       >
                         <span className={styles.main}>
-                          {no != null && (
-                            <i className={p.areaRank != null ? styles.tagPick : styles.rankNo}>
-                              {t('toss.areaRankN', { v0: no })}
-                            </i>
-                          )}
                           <EmployeeChip emp={p.employee} />
                           {off && <i className={styles.tagArea}>{t('toss.current')}</i>}
-                        </span>
-                        <span className={styles.km} title={p.areas.join(', ')}>
-                          {p.areas.length
-                            ? p.areas.length > 3
-                              ? t('toss.areasMore', {
-                                  v0: p.areas.slice(0, 3).join(' · '),
-                                  v1: p.areas.length - 3,
-                                })
-                              : p.areas.join(' · ')
-                            : t('toss.noAreas')}
                         </span>
                       </div>
                     );
                   })
                 )
               ) : !shown.length ? (
-                <p className={styles.center}>
-                  {tab === 'rank' && !ordered.length ? t('toss.noBranchRank') : t('ui.noMatch')}
-                </p>
+                <p className={styles.center}>{t('ui.noMatch')}</p>
               ) : (
                 shown.map((b) => (
                   <button
@@ -328,7 +279,7 @@ export function BranchTossModal({
                     <span className={styles.main}>
                       {mode === 'estimate' && tab === 'rank' && isDirect(b) ? (
                         <i className={styles.tagPick}>{t('toss.directFirst')}</i>
-                      ) : b.areaRank != null ? (
+                      ) : tab === 'rank' ? null : b.areaRank != null ? (
                         <i className={styles.tagPick}>{t('toss.areaRankN', { v0: b.areaRank })}</i>
                       ) : (
                         b.rank != null && (
@@ -506,9 +457,10 @@ function TossMap({
     const key = `${from?.lat},${from?.lng}|${branches.map((b) => b.orgUnitId).join(',')}`;
     if (fitted.current === key) return;
     fitted.current = key;
-    // 출발지와 가까운(목록 위쪽) 지점 5곳이 보이게 — 출발지를 모르면 전체
+    // 출발지와 가까운 지점 5곳이 보이게 — 출발지를 모르면 전체
     const near = branches
       .filter((b) => b.lat != null && b.lng != null)
+      .sort((a, b) => (a.distanceKm ?? 1e9) - (b.distanceKm ?? 1e9))
       .slice(0, from ? 5 : undefined)
       .map((b) => [b.lat!, b.lng!] as L.LatLngExpression);
     const focus: L.LatLngExpression[] = from ? [[from.lat, from.lng], ...near] : near;
