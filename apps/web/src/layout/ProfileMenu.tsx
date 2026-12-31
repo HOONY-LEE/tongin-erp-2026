@@ -9,7 +9,6 @@ import {
   LogOut,
   Monitor,
   Moon,
-  SlidersHorizontal,
   Sun,
   Type,
   UserRound,
@@ -27,10 +26,10 @@ const THEMES: { value: ThemeMode; icon: LucideIcon }[] = [
 ];
 
 /**
- * 머리글 오른쪽 끝 프로필 — 누르면 내 계정·언어·테마·내 메뉴 편집·로그아웃.
+ * 머리글 오른쪽 끝 프로필 — 누르면 내 계정·언어·테마·로그아웃.
  * 사이드바에는 메뉴만 남긴다.
  */
-export function ProfileMenu({ onEditMenu }: { onEditMenu: () => void }) {
+export function ProfileMenu() {
   const { t, i18n } = useTranslation();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -110,10 +109,6 @@ export function ProfileMenu({ onEditMenu }: { onEditMenu: () => void }) {
             >
               <UserRound size={15} aria-hidden />
               {t('shell.profile')}
-            </button>
-            <button type="button" role="menuitem" className={styles.item} onClick={run(onEditMenu)}>
-              <SlidersHorizontal size={15} aria-hidden />
-              {t('shell.editMenu')}
             </button>
 
             <div className={styles.group}>

@@ -3,8 +3,8 @@ import { defineNs } from './define';
 
 export default defineNs({
   ko: {
-    viewOne: '지점별',
-    viewAll: '전 지점',
+    viewOne: '가맹점별',
+    viewAll: '전 가맹점',
     subAll:
       '모든 지점의 한 달 마감 현황이에요. 칸을 누르면 마감하거나 풀 수 있고, 지점 이름을 누르면 그 지점 달력으로 가요.',
     branch: '지점',

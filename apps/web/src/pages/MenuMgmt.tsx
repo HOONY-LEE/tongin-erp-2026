@@ -5,8 +5,8 @@ import { Check, Eye, Trash2, X } from 'lucide-react';
 import {
   filterLayout,
   menuDef,
-  normalizeLayout,
-  type MenuGroup,
+  fixedLayout,
+  layoutKeys,
   type MenuLayout,
   type MenuTargetKind,
 } from '@tongin/shared';
@@ -28,7 +28,7 @@ import {
 import type { Column, FormField, Row } from '../components/ui';
 import { useDetailParam } from '../lib/useDetailParam';
 import { menuIcon, notifyMenuChanged, useMenuLabel } from '../lib/menu';
-import { MenuLayoutEditor } from '../components/menu/MenuLayoutEditor';
+import { MenuPicker } from '../components/menu/MenuPicker';
 import styles from './menuMgmt.module.css';
 import { MENU_TARGET_LABEL } from '../i18n/codes';
 
@@ -43,7 +43,6 @@ interface Profile {
   description: string | null;
   layout: MenuLayout;
   menuCount: number;
-  priority: number;
   isDefault: boolean;
   isActive: boolean;
   updatedAt: string;
@@ -60,7 +59,7 @@ const KIND_HINT: Record<MenuTargetKind, string> = {
   USER: i18n.t('menu.target.USER'),
 };
 
-/** 메뉴 관리 — 팀(소속)·권한 그룹·직책·개인별 사이드바 메뉴 구성 */
+/** 메뉴 관리 — 팀(소속)·권한 그룹·직책·개인별로 사이드바에 보일 메뉴 고르기(묶음·순서는 모두 같다) */
 export default function MenuMgmt() {
   const { t } = useTranslation();
   const { can } = useAuth();
@@ -120,8 +119,6 @@ export default function MenuMgmt() {
       numeric: true,
       render: (r) => t('menu.countN', { v0: String(r.menuCount) }),
     },
-    { title: t('menu.groups'), dataIndex: 'groupText', minWidth: 220, flex: 1 },
-    { title: t('menu.priority'), dataIndex: 'priority', width: 90, numeric: true },
     {
       title: t('menu.status'),
       width: 80,
@@ -145,7 +142,6 @@ export default function MenuMgmt() {
         ? t('menu.unmatched')
         : p.targets.map((tg) => `${MENU_TARGET_LABEL[tg.kind]}: ${tg.name}`).join(', ') ||
           t('menu.noTargets'),
-    groupText: p.layout.groups.map((g) => g.label).join(' · '),
   }));
 
   const createFields: FormField[] = [
@@ -158,7 +154,7 @@ export default function MenuMgmt() {
       body: JSON.stringify({
         name: v.name,
         description: v.description || null,
-        layout: { groups: [{ label: t('menu.home'), items: ['dashboard', 'notices', 'tasks'] }] },
+        layout: fixedLayout(['dashboard', 'notices', 'approvals']),
       }),
     });
     setCreateOpen(false);
@@ -198,7 +194,7 @@ function ProfileDetail({ id, onBack }: { id: string; onBack: () => void }) {
   const toast = useToast();
   const label = useMenuLabel();
   const [p, setP] = useState<Profile | null>(null);
-  const [groups, setGroups] = useState<MenuGroup[]>([]);
+  const [keys, setKeys] = useState<string[]>([]);
   const [targets, setTargets] = useState<Target[]>([]);
   const [opts, setOpts] = useState<Record<MenuTargetKind, Option[]>>({
     ORG: [],
@@ -221,7 +217,7 @@ function ProfileDetail({ id, onBack }: { id: string; onBack: () => void }) {
       try {
         const row = await api<Profile>(`/menus/profiles/${id}`);
         setP(row);
-        setGroups(normalizeLayout(row.layout).groups);
+        setKeys(layoutKeys(row.layout));
         setTargets(row.targets);
       } catch (e) {
         toast({ type: 'error', title: e instanceof ApiError ? e.message : t('menu.loadFailed') });
@@ -283,10 +279,9 @@ function ProfileDetail({ id, onBack }: { id: string; onBack: () => void }) {
         body: JSON.stringify({
           name: p.name,
           description: p.description,
-          priority: p.priority,
           isDefault: p.isDefault,
           isActive: p.isActive,
-          layout: { groups },
+          layout: fixedLayout(keys),
           targets: targets.map(({ kind, targetId }) => ({ kind, targetId })),
         }),
       });
@@ -381,7 +376,7 @@ function ProfileDetail({ id, onBack }: { id: string; onBack: () => void }) {
           <section className={styles.card}>
             <h3 className={styles.cardTitle}>{t('menu.basic')}</h3>
             <div className={styles.formGrid}>
-              <label className={styles.field}>
+              <label className={`${styles.field} ${styles.wide}`}>
                 <span>
                   {t('menu.name')} <b className={styles.req}>*</b>
                 </span>
@@ -390,17 +385,6 @@ function ProfileDetail({ id, onBack }: { id: string; onBack: () => void }) {
                   maxLength={40}
                   disabled={!editable}
                   onChange={(e) => patch((x) => ({ ...x, name: e.target.value }))}
-                />
-              </label>
-              <label className={styles.field}>
-                <span>{t('menu.priority')}</span>
-                <Input
-                  type="number"
-                  min={0}
-                  max={9999}
-                  value={p.priority}
-                  disabled={!editable}
-                  onChange={(e) => patch((x) => ({ ...x, priority: Number(e.target.value) || 0 }))}
                 />
               </label>
               <label className={`${styles.field} ${styles.wide}`}>
@@ -413,10 +397,6 @@ function ProfileDetail({ id, onBack }: { id: string; onBack: () => void }) {
                 />
               </label>
             </div>
-            <p className={styles.hint}>
-              {t('menu.priorityHelp1')}
-              {t('menu.priorityHelp2')}
-            </p>
             <div className={styles.checks}>
               <Checkbox
                 checked={p.isActive}
@@ -508,18 +488,14 @@ function ProfileDetail({ id, onBack }: { id: string; onBack: () => void }) {
               {t('menu.layout')}
               <span className={styles.meta}>{t('menu.layoutHint')}</span>
             </h3>
-            {editable ? (
-              <MenuLayoutEditor
-                mode="admin"
-                groups={groups}
-                onChange={(g) => {
-                  setGroups(g);
-                  setDirty(true);
-                }}
-              />
-            ) : (
-              <SidebarPreview layout={{ groups }} label={label} />
-            )}
+            <MenuPicker
+              value={keys}
+              disabled={!editable}
+              onChange={(v) => {
+                setKeys(v);
+                setDirty(true);
+              }}
+            />
           </section>
         </div>
 
@@ -563,7 +539,9 @@ function SidebarPreview({ layout, label }: { layout: MenuLayout; label: (k: stri
     <div className={styles.sidebar}>
       {layout.groups.map((g, i) => (
         <div key={i} className={styles.sbGroup}>
-          <div className={styles.sbLabel}>{g.label}</div>
+          <div className={styles.sbLabel}>
+            {t(`menuGroup.${g.label}`, { defaultValue: g.label })}
+          </div>
           {g.items.map((k) => {
             const Icon = menuIcon(menuDef(k));
             return (

@@ -9,7 +9,7 @@ import {
 } from '@tongin/shared';
 import { useAuth } from '../auth/AuthContext';
 import { api, ApiError } from '../lib/api';
-import { useDetailParam, useTabParam } from '../lib/useDetailParam';
+import { useDetailParam } from '../lib/useDetailParam';
 import { useUpdatedAt } from '../lib/useUpdatedAt';
 import { formatPhone } from '../lib/phone';
 import { fmtDateTime } from '../lib/dateFormat';
@@ -23,7 +23,6 @@ import {
   ListPage,
   Modal,
   RecordDetail,
-  SegmentedControl,
   Textarea,
   useToast,
   type Column,
@@ -34,7 +33,7 @@ import {
 } from '../components/ui';
 import styles from './franchise.module.css';
 import { LEAD_STATUS_LABEL, PARTNER_CONTRACT_STATUS_LABEL } from '../i18n/codes';
-import { usePageHub } from '../lib/pageHub';
+import { useMenuLabel } from '../lib/menu';
 
 type Kind = 'AFFILIATE' | 'EXCLUSIVE';
 interface Partner {
@@ -78,6 +77,7 @@ const KIND: Record<Kind, { label: string; move: string; scope: string; desc: str
     desc: i18n.t('ally.desc.EXCLUSIVE'),
   },
 };
+const MENU: Record<Kind, string> = { AFFILIATE: 'alliances', EXCLUSIVE: 'exclusives' };
 const STATUS_COLOR: Record<PartnerContractStatus, 'success' | 'info' | 'primary' | 'neutral'> = {
   ACTIVE: 'success',
   AUTO_RENEW: 'info',
@@ -96,16 +96,16 @@ function StatusBadge({ s }: { s: PartnerContractStatus | null }) {
 }
 
 /**
- * 제휴·전속 — 제휴사(회원 이사, 본사·가맹점 배정)와 전속 계약사(임직원 이사, 본사만 배정) 목록.
+ * 제휴관리(/alliances)·전속관리(/exclusives) — 같은 화면을 업체 종류(kind)만 바꿔 쓴다.
+ * 제휴사(회원 이사, 본사·가맹점 배정)와 전속 계약사(임직원 이사, 본사만 배정) 목록.
  * 접수에 업체를 걸면 제휴이사·전속이사로 구분되고, 전속이사는 지점으로 배정되지 않는다.
  * 작업을 맡기는 외주 용역업체(거래처관리의 '외주(작업)')와는 다르다.
  */
-export default function Alliances() {
-  const hub = usePageHub();
+export default function Alliances({ kind }: { kind: Kind }) {
   const { t } = useTranslation();
   const toast = useToast();
   const { can } = useAuth();
-  const { tab: kind, setTab: setKind } = useTabParam<Kind>('AFFILIATE', 'kind');
+  const title = useMenuLabel()(MENU[kind]);
   const detail = useDetailParam();
   const { updatedAt, touch } = useUpdatedAt();
   const [rows, setRows] = useState<Partner[]>([]);
@@ -225,6 +225,7 @@ export default function Alliances() {
       <>
         <PartnerDetailView
           id={detail.id}
+          title={title}
           onBack={detail.close}
           onEdit={(p) => setEditing(p)}
           onChanged={load}
@@ -344,24 +345,7 @@ export default function Alliances() {
   ) : undefined;
 
   return (
-    <ListPage
-      fit
-      title={hub?.title ?? t('ally.title')}
-      footer={hub?.tabs}
-      subtitle={t('ally.subtitle', { v0: KIND.AFFILIATE.desc, v1: KIND.EXCLUSIVE.desc })}
-      onRefresh={load}
-      updatedAt={updatedAt}
-      actions={
-        <SegmentedControl
-          value={kind}
-          onChange={(v) => setKind(v as Kind)}
-          options={[
-            { value: 'AFFILIATE', label: t('ally.kind.AFFILIATE') },
-            { value: 'EXCLUSIVE', label: t('ally.kind.EXCLUSIVE') },
-          ]}
-        />
-      }
-    >
+    <ListPage fit title={title} subtitle={k.desc} onRefresh={load} updatedAt={updatedAt}>
       <div className={styles.kpis}>
         <div className={styles.kpi}>
           <span>
@@ -417,11 +401,14 @@ export default function Alliances() {
 
 function PartnerDetailView({
   id,
+  title,
   onBack,
   onEdit,
   onChanged,
 }: {
   id: string;
+  /** 돌아갈 목록 이름(제휴관리·전속관리) */
+  title: string;
   onBack: () => void;
   onEdit: (p: Partner) => void;
   onChanged: () => Promise<void> | void;
@@ -454,7 +441,7 @@ function PartnerDetailView({
     <RecordDetail
       loading={!d}
       title={d?.name ?? ''}
-      backLabel={t('ally.title')}
+      backLabel={title}
       onBack={onBack}
       actions={
         d ? (

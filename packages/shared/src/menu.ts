@@ -1,9 +1,9 @@
 // 사이드바 메뉴 카탈로그 + 메뉴 구성(레이아웃) — 화면·서버 공용.
 //
 // 메뉴가 보이는 조건은 두 겹이다.
-//  1) 메뉴 구성에 들어 있어야 한다 — 관리자가 팀(조직)·권한 그룹·직책별로 '메뉴 구성'을 정의하고,
-//     개인은 그 안에서 순서·묶음·숨김만 바꾼다.
+//  1) 메뉴 구성에 들어 있어야 한다 — 관리자가 팀(조직)·권한 그룹·직책별로 '보일 메뉴'를 고른다.
 //  2) 권한이 있어야 한다 — 구성에 있어도 권한이 없으면 안 보인다(구성은 '보여줄 것'이지 권한이 아니다).
+// 묶음과 순서는 모두에게 똑같다(DEFAULT_MENU_LAYOUT) — 팀·개인마다 바꾸지 않는다.
 
 /** 메뉴 한 개. key는 경로에서 앞 '/'를 뗀 것 */
 export interface MenuDef {
@@ -22,8 +22,6 @@ export interface MenuDef {
   selfService?: boolean;
   /** 자체 메뉴가 없는 하위 화면 경로 — 이 메뉴의 탭·선택표시를 유지한다 */
   owns?: string[];
-  /** 메뉴 고르기 화면에서 묶어 보여 줄 분류 */
-  category: string;
   /** 한 줄 설명(메뉴 관리 화면) */
   desc?: string;
 }
@@ -37,7 +35,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'dashboard',
     icon: 'LayoutDashboard',
     perm: 'STATS.READ',
-    category: '공통',
     desc: '권한 그룹에 지정된 대시보드',
   },
   {
@@ -47,7 +44,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'ai',
     icon: 'Bot',
     perm: 'AI.USE',
-    category: '공통',
     desc: 'AI에게 조회·작업 맡기기',
   },
   {
@@ -58,7 +54,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     icon: 'Megaphone',
     perm: 'NOTICE.READ',
     selfService: true,
-    category: '공통',
     desc: '전사·팀 공지',
   },
   {
@@ -69,7 +64,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     icon: 'ListTodo',
     perm: 'TASK.READ',
     selfService: true,
-    category: '공통',
     desc: '담당자별 업무·요청·진행 상황',
   },
   {
@@ -79,7 +73,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'approvals',
     icon: 'FileSignature',
     selfService: true,
-    category: '공통',
     desc: '전자결재',
   },
   {
@@ -89,7 +82,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'duties',
     icon: 'ClipboardList',
     selfService: true,
-    category: '공통',
     desc: '조직·직원별 역할과 맡은 업무 범위',
   },
   {
@@ -99,7 +91,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'knowledge',
     icon: 'Network',
     selfService: true,
-    category: '공통',
     desc: '회사 문서·지침·원칙 — AI가 일할 때 근거로 읽는다',
   },
   {
@@ -109,7 +100,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'toss',
     icon: 'Route',
     perm: 'LEAD.TOSS',
-    category: '운영',
     desc: '본사에 있는 상담 전 접수를 본사 플래너·가맹점에 넘기기',
   },
   {
@@ -119,7 +109,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'workToss',
     icon: 'Truck',
     perm: 'LEAD.TOSS',
-    category: '운영',
     desc: '본사가 상담해 계약금까지 들어온 건을 가맹점에 넘기기',
   },
   {
@@ -129,7 +118,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'assignRules',
     icon: 'SlidersHorizontal',
     perm: 'LEAD.ASSIGN_RULE',
-    category: '운영',
     desc: '자동 배정 시간·순서(평일·주말, 수도권·지방), 견적·작업 토스 규칙',
   },
   {
@@ -139,7 +127,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'territory',
     icon: 'MapPinned',
     perm: 'ORG_UNIT.READ',
-    category: '운영',
     desc: '시·군·구마다 담당 가맹점·본사 플래너를 지도에 보고 정하기',
   },
   {
@@ -149,7 +136,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'ceoApprovals',
     icon: 'ShieldCheck',
     perm: 'DATA_ACCESS.APPROVE',
-    category: '관리',
     desc: '1년 지난 데이터 열람·내보내기 요청 승인 · 토스 권한 줄 사람 정하기',
   },
   {
@@ -159,7 +145,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'businessFlow',
     icon: 'Route',
     selfService: true,
-    category: '공통',
     desc: '이사 접수부터 정산까지 회사 업무 흐름도',
   },
   {
@@ -169,7 +154,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'spaces',
     icon: 'DoorOpen',
     selfService: true,
-    category: '공통',
     desc: '회의실·파티룸 등 공간 예약·대여',
   },
   {
@@ -179,7 +163,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'drive',
     icon: 'HardDrive',
     selfService: true,
-    category: '공통',
     desc: '내 드라이브·조직 드라이브·공유 드라이브, 구글 드라이브 연동',
   },
   {
@@ -190,7 +173,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     icon: 'Plane',
     perm: 'LEAVE.READ',
     selfService: true,
-    category: '공통',
   },
   {
     key: 'attendance',
@@ -200,7 +182,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     icon: 'CalendarClock',
     perm: 'ATTENDANCE.READ',
     selfService: true,
-    category: '공통',
   },
   // 이사·고객 운영
   {
@@ -211,7 +192,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     icon: 'Headphones',
     perm: 'LEAD.CREATE',
     owns: ['/cs-settings'],
-    category: '운영',
     desc: '고객관리부 콜 상담 — 자동 배분·아웃콜 콜백·바로 접수',
   },
   {
@@ -221,7 +201,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'smsHistory',
     icon: 'MessageSquareText',
     perm: 'LEAD.CREATE',
-    category: '운영',
     desc: '콜센터 접수에서 내가 보낸 문자(권한이 있으면 모든 상담원)',
   },
   {
@@ -231,7 +210,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'extensions',
     icon: 'PhoneForwarded',
     perm: 'CS_CALL.EXTENSIONS',
-    category: '운영',
     desc: '사무실 직원·부서 내선 — 상담 중 한 번에 돌려주기',
   },
   {
@@ -242,7 +220,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     icon: 'Inbox',
     perm: 'LEAD.READ',
     owns: ['/estimates', '/contracts', '/work-orders'],
-    category: '운영',
     desc: '접수 → 견적 → 계약 → 작업',
   },
   {
@@ -252,7 +229,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'closures',
     icon: 'CalendarX2',
     perm: 'LEAD.READ',
-    category: '운영',
     desc: '지점별 이사일 마감 보기·걸기 · 누가 바꿨는지 기록',
   },
   {
@@ -262,7 +238,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'chatbot',
     icon: 'Bot',
     perm: 'LEAD.READ',
-    category: '운영',
     desc: '홈페이지 챗봇 대화 내역 · 연락처·접수 연결',
   },
   {
@@ -272,7 +247,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'calendar',
     icon: 'CalendarDays',
     perm: 'WORK_ORDER.READ',
-    category: '운영',
     desc: '이사·작업 일정',
   },
   {
@@ -285,7 +259,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     // 입금확인은 입금 권한, 미수금·월별 입금은 정산 권한 — 하나만 있어도 메뉴가 보인다
     anyPerm: ['PAYMENT.READ', 'SETTLEMENT.READ'],
     owns: ['/payments-confirm', '/settlements'],
-    category: '운영',
     desc: '고객 계약금·잔금 입금확인, 미수금, 월별 입금',
   },
   {
@@ -295,7 +268,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'support',
     icon: 'LifeBuoy',
     perm: 'SUPPORT.READ',
-    category: '운영',
     desc: 'CS상담·클레임·A/S',
   },
   {
@@ -305,17 +277,24 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'customers',
     icon: 'UserRound',
     perm: 'CUSTOMER.READ',
-    category: '운영',
   },
   {
     key: 'alliances',
     path: '/alliances',
-    label: '제휴·전속',
+    label: '제휴관리',
     i18n: 'alliances',
     icon: 'Handshake',
     perm: 'PARTNER.READ',
-    category: '운영',
-    desc: '제휴사(회원 이사·가맹점 배정)·전속 계약사(임직원 이사·본사 배정) 목록과 혜택',
+    desc: '제휴사(회원 이사 · 본사·가맹점 배정) 목록과 혜택',
+  },
+  {
+    key: 'exclusives',
+    path: '/exclusives',
+    label: '전속관리',
+    i18n: 'exclusives',
+    icon: 'BadgeCheck',
+    perm: 'PARTNER.READ',
+    desc: '전속 계약사(임직원 이사 · 본사 배정) 목록과 조건',
   },
   {
     key: 'campaigns',
@@ -324,7 +303,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'campaigns',
     icon: 'Send',
     perm: 'MARKETING.READ',
-    category: '운영',
     desc: '문자·알림톡 캠페인',
   },
   // 지점·가맹
@@ -338,7 +316,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     // 탭마다 권한이 달라 그중 하나만 있어도 보인다(목록·계약·관리 기록·발주·가맹 상담)
     anyPerm: ['ORG_UNIT.READ', 'FRANCHISE.READ', 'BRANCH_CASE.READ', 'MATERIAL_ORDER.READ'],
     owns: ['/franchise', '/franchise-leads', '/branch-cases', '/material-orders'],
-    category: '지점·가맹',
     desc: '가맹점(지점) 목록·계약·가맹비·관리 기록·발주·가맹 상담',
   },
   {
@@ -348,7 +325,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'branchSettlement',
     icon: 'ReceiptText',
     perm: 'SETTLEMENT.READ',
-    category: '지점·가맹',
     desc: '가맹점과 주고받은 돈 넣기 · 정산서 발행·보내기',
   },
   {
@@ -358,7 +334,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'materials',
     icon: 'Package',
     perm: 'MATERIAL.READ',
-    category: '지점·가맹',
   },
   // 정산·경영
   {
@@ -368,7 +343,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'billing',
     icon: 'Receipt',
     perm: 'BILLING.READ',
-    category: '정산·경영',
   },
   {
     key: 'hr',
@@ -377,7 +351,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'hr',
     icon: 'Award',
     perm: 'HR.READ',
-    category: '정산·경영',
   },
   {
     key: 'performance',
@@ -386,7 +359,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'performance',
     icon: 'Hexagon',
     perm: 'HR.READ',
-    category: '정산·경영',
   },
   {
     key: 'assets',
@@ -395,7 +367,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'assets',
     icon: 'Landmark',
     perm: 'ASSET.READ',
-    category: '정산·경영',
     desc: '임대차·상표권·보험 등 만료일 관리',
   },
   // 기준정보·시스템
@@ -407,7 +378,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     icon: 'Tag',
     perm: 'PRODUCT.READ',
     owns: ['/products', '/cbm-items'],
-    category: '기준정보',
     desc: '상품·이사물품·공통코드',
   },
   {
@@ -418,7 +388,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     icon: 'Building2',
     perm: 'B2B_CRM.READ',
     owns: ['/partner-mgmt'],
-    category: '운영',
     desc: '기업이전 영업 — 업체별 상담·견적·수주 진행',
   },
   {
@@ -429,7 +398,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     icon: 'Building2',
     perm: 'ORG_UNIT.READ',
     owns: ['/org-units'],
-    category: '시스템',
   },
   {
     key: 'accounts',
@@ -438,7 +406,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'accounts',
     icon: 'ShieldCheck',
     perm: 'USER.READ',
-    category: '시스템',
   },
   {
     key: 'menu-mgmt',
@@ -447,7 +414,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'menuMgmt',
     icon: 'PanelsTopLeft',
     perm: 'MENU.READ',
-    category: '시스템',
     desc: '팀·권한 그룹별 사이드바 메뉴 구성',
   },
   {
@@ -457,7 +423,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'aiAgents',
     icon: 'Workflow',
     perm: 'AI.MANAGE',
-    category: '시스템',
   },
   {
     key: 'ai-admin',
@@ -466,7 +431,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'aiAdmin',
     icon: 'Gauge',
     perm: 'AI.ADMIN',
-    category: '시스템',
     desc: 'AI 모델·사용자별 권한·사용량·사용 기록',
   },
   {
@@ -476,7 +440,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'devTools',
     icon: 'Code2',
     perm: 'AI.DEV',
-    category: '시스템',
     desc: 'AI가 쓸 수 있는 도구 전부 — 설명·입력값·권한·시험 실행',
   },
   {
@@ -486,7 +449,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'systemLogs',
     icon: 'ScrollText',
     perm: 'SYSTEM_LOG.READ',
-    category: '시스템',
     desc: '오류·경고 기록(오류 번호로 찾기)',
   },
   {
@@ -496,7 +458,6 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'accessLogs',
     icon: 'ShieldCheck',
     perm: 'AUDIT.READ',
-    category: '시스템',
     desc: '누가 어떤 고객 정보를 열람·내려받았는지',
   },
   {
@@ -506,18 +467,8 @@ export const MENU_CATALOG: readonly MenuDef[] = [
     i18n: 'dashboardAdmin',
     icon: 'LayoutTemplate',
     perm: 'DASHBOARD.READ',
-    category: '시스템',
   },
 ];
-
-export const MENU_CATEGORIES = [
-  '공통',
-  '운영',
-  '지점·가맹',
-  '정산·경영',
-  '기준정보',
-  '시스템',
-] as const;
 
 const BY_KEY = new Map(MENU_CATALOG.map((m) => [m.key, m]));
 export const menuDef = (key: string): MenuDef | undefined => BY_KEY.get(key);
@@ -526,82 +477,67 @@ export const menuDef = (key: string): MenuDef | undefined => BY_KEY.get(key);
 export interface MenuGroup {
   label: string;
   items: string[];
-  /** 처음엔 접어 둔다(그 묶음 화면에 있으면 펼친다) */
-  collapsed?: boolean;
 }
 export interface MenuLayout {
   groups: MenuGroup[];
 }
-/** 개인 설정 — 구성 + 숨긴 메뉴 */
-export interface PersonalMenuLayout extends MenuLayout {
-  hidden: string[];
-}
 
-/** 아무 구성도 걸리지 않을 때(그리고 슈퍼관리자) 쓰는 전체 메뉴 */
+/**
+ * 사이드바의 고정 묶음과 순서 — 모든 사람이 같다(2026-12-31 결정).
+ * 새 메뉴는 카탈로그에 넣고 여기 알맞은 자리에 한 번만 적는다.
+ */
 export const DEFAULT_MENU_LAYOUT: MenuLayout = {
   groups: [
     {
-      label: '운영',
+      label: '영업관리',
       items: [
-        'dashboard',
-        'ai',
         'callcenter',
-        'smsHistory',
-        'chatbot',
-        'extensions',
         'leads',
         'toss',
-        'work-toss',
-        'assign-rules',
-        'closures',
-        'territory',
-        'calendar',
-        'customer-settlement',
-        'support',
+        'partner-mgmt',
+        'alliances',
+        'exclusives',
+        'branches',
+        'chatbot',
         'campaigns',
       ],
     },
     {
-      label: '내 업무',
+      label: '작업관리',
+      items: ['work-toss', 'closures', 'calendar', 'territory', 'tasks'],
+    },
+    { label: '고객관리', items: ['customers', 'support', 'smsHistory'] },
+    { label: '정산관리', items: ['customer-settlement', 'branch-settlement', 'billing'] },
+    { label: '자재관리', items: ['materials'] },
+    { label: '통계관리', items: ['dashboard', 'hr', 'performance'] },
+    { label: '상품관리', items: ['product-mgmt'] },
+    {
+      label: '환경설정',
       items: [
         'notices',
-        'tasks',
+        'approvals',
+        'ceo-approvals',
+        'ai',
         'duties',
         'knowledge',
         'business-flow',
-        'approvals',
         'drive',
         'spaces',
         'leave',
         'attendance',
-      ],
-    },
-    {
-      label: '관리',
-      items: [
-        'customers',
-        'alliances',
-        'product-mgmt',
-        'partner-mgmt',
+        'assets',
+        'assign-rules',
+        'extensions',
         'org-mgmt',
         'accounts',
         'menu-mgmt',
+        'dashboard-admin',
         'agent-builder',
         'ai-admin',
         'dev-tools',
-        'dashboard-admin',
         'system-logs',
         'access-logs',
-        'ceo-approvals',
       ],
-    },
-    {
-      label: '가맹',
-      items: ['branches', 'branch-settlement', 'materials'],
-    },
-    {
-      label: '정산',
-      items: ['billing', 'hr', 'performance', 'assets'],
     },
   ],
 };
@@ -629,61 +565,26 @@ export function normalizeLayout(layout: MenuLayout | null | undefined): MenuLayo
       String(g.label ?? '')
         .trim()
         .slice(0, 30) || '메뉴';
-    groups.push({ label, items, ...(g.collapsed ? { collapsed: true } : {}) });
+    groups.push({ label, items });
   }
   return { groups };
 }
 
 export const layoutKeys = (l: MenuLayout): string[] => l.groups.flatMap((g) => g.items);
 
-/**
- * 여러 구성을 하나로 — 앞(우선순위 높은) 구성의 묶음·순서를 따르고, 뒤 구성에만 있는 메뉴는
- * 같은 이름의 묶음 끝에(없으면 새 묶음으로) 붙인다.
- */
-export function mergeLayouts(layouts: MenuLayout[]): MenuLayout {
-  const out: MenuGroup[] = [];
-  const seen = new Set<string>();
-  for (const l of layouts) {
-    for (const g of l.groups) {
-      const fresh = g.items.filter((k) => !seen.has(k));
-      if (!fresh.length) continue;
-      fresh.forEach((k) => seen.add(k));
-      const same = out.find((x) => x.label === g.label);
-      if (same) same.items.push(...fresh);
-      else out.push({ ...g, items: fresh });
-    }
-  }
-  return { groups: out };
-}
-
-/**
- * 개인 설정을 기준 구성 위에 얹는다.
- * - 기준에 없는 메뉴는 개인 설정에 있어도 버린다(관리자가 뺀 메뉴).
- * - 개인이 숨긴 메뉴는 뺀다.
- * - 기준에 새로 생긴 메뉴(개인 설정 이후 관리자가 추가)는 기준 묶음 이름의 끝에 붙인다.
- */
-export function applyPersonal(
-  base: MenuLayout,
-  personal: PersonalMenuLayout | null | undefined,
-  /** 개인이 꺼내 쓸 수 있는 메뉴(기본 = 기준 구성의 메뉴). 슈퍼관리자는 카탈로그 전체 */
-  allowedKeys?: string[],
-): MenuLayout {
-  if (!personal) return base;
-  const allowed = new Set(allowedKeys ?? layoutKeys(base));
-  const hidden = new Set(personal.hidden ?? []);
-  const own = normalizeLayout({
-    groups: personal.groups.map((g) => ({
-      ...g,
-      items: g.items.filter((k) => allowed.has(k) && !hidden.has(k)),
-    })),
-  });
-  const placed = new Set([...layoutKeys(own), ...hidden]);
-  const rest: MenuLayout = {
-    groups: base.groups.map((g) => ({ ...g, items: g.items.filter((k) => !placed.has(k)) })),
-  };
-  // 개인 묶음은 비어 있어도 남긴다(사용자가 만든 빈 묶음) — 화면에서 빈 묶음은 그리지 않는다
+/** 고른 메뉴를 고정 묶음·순서로 놓는다(빈 묶음은 뺀다). 자리를 안 정한 메뉴는 마지막 묶음 끝에 */
+export function fixedLayout(keys: Iterable<string>): MenuLayout {
+  const want = new Set(keys);
+  const placed = new Set(layoutKeys(DEFAULT_MENU_LAYOUT));
+  const rest = MENU_CATALOG.map((m) => m.key).filter((k) => !placed.has(k));
+  const last = DEFAULT_MENU_LAYOUT.groups.length - 1;
   return {
-    groups: mergeLayouts([own, rest]).groups.concat(own.groups.filter((g) => !g.items.length)),
+    groups: DEFAULT_MENU_LAYOUT.groups
+      .map((g, i) => ({
+        ...g,
+        items: (i === last ? [...g.items, ...rest] : g.items).filter((k) => want.has(k)),
+      }))
+      .filter((g) => g.items.length > 0),
   };
 }
 

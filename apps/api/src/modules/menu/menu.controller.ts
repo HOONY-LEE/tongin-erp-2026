@@ -1,14 +1,4 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  ParseUUIDPipe,
-  Patch,
-  Post,
-  Put,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -25,22 +15,10 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import type { AuthPrincipal, MenuLayout, MenuTargetKind, PersonalMenuLayout } from '@tongin/shared';
+import type { AuthPrincipal, MenuLayout, MenuTargetKind } from '@tongin/shared';
 import { CurrentUser } from '../../auth/decorators/current-user.decorator';
 import { RequirePermissions } from '../../auth/decorators/require-permissions.decorator';
 import { MenuService } from './menu.service';
-
-class PersonalDto {
-  @IsArray()
-  @ArrayMaxSize(20)
-  groups!: PersonalMenuLayout['groups'];
-
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(100)
-  @IsString({ each: true })
-  hidden?: string[];
-}
 
 class TargetDto {
   @IsIn(['ORG', 'ROLE', 'POSITION', 'USER'])
@@ -94,17 +72,7 @@ export class MenuController {
 
   @Get('me')
   me(@CurrentUser() user: AuthPrincipal) {
-    return this.menus.me(user);
-  }
-
-  @Put('me')
-  saveMine(@CurrentUser() user: AuthPrincipal, @Body() dto: PersonalDto) {
-    return this.menus.saveMine(user, { groups: dto.groups, hidden: dto.hidden ?? [] });
-  }
-
-  @Delete('me')
-  resetMine(@CurrentUser() user: AuthPrincipal) {
-    return this.menus.resetMine(user);
+    return this.menus.layoutFor(user);
   }
 
   @Get('profiles')

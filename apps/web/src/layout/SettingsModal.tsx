@@ -13,7 +13,6 @@ import {
   ListChecks,
   ListOrdered,
   Palette,
-  SlidersHorizontal,
   UserRound,
   X,
   type LucideIcon,
@@ -58,16 +57,10 @@ const SHORTCUT_KEYS = [
 
 /**
  * 설정 — 옵시디언 설정 창처럼 왼쪽 목록 + 오른쪽 내용.
- * 개인 설정(언어·테마·글자 크기·내 계정·내 메뉴)과, 권한이 있으면 배분 순위·인사·결재 설정을 창 안에서 바로 고친다.
+ * 개인 설정(언어·테마·글자 크기·내 계정)과, 권한이 있으면 배분 순위·인사·결재 설정을 창 안에서 바로 고친다.
  * 큰 관리 화면(계정·권한, 메뉴 관리 …)은 '관리 화면'에서 열기 버튼으로 그 화면에 간다.
  */
-export default function SettingsModal({
-  onClose,
-  onEditMenu,
-}: {
-  onClose: () => void;
-  onEditMenu: () => void;
-}) {
+export default function SettingsModal({ onClose }: { onClose: () => void }) {
   const { can } = useAuth();
   const navigate = useNavigate();
   const menuLabel = useMenuLabel();
@@ -94,27 +87,6 @@ export default function SettingsModal({
       group: 'personal',
       desc: t('settings.s.accountDesc'),
       render: () => <AccountSettings />,
-    },
-    {
-      id: 'menu',
-      label: t('settings.s.menu'),
-      icon: SlidersHorizontal,
-      group: 'personal',
-      desc: t('settings.s.menuDesc'),
-      render: () => (
-        <Row title={t('settings.s.menuEdit')} desc={t('settings.s.menuEditDesc')}>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              onClose();
-              onEditMenu();
-            }}
-          >
-            {t('settings.open')}
-          </Button>
-        </Row>
-      ),
     },
     ...(can('LEAD.TOSS')
       ? ([
