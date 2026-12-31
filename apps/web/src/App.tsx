@@ -211,7 +211,8 @@ function Shell() {
         {/* 새 메뉴 구조 (CASE: 메뉴 재편) */}
         <Route path="/product-mgmt" element={page(<ProductMgmt />)} />
         <Route path="/partner-mgmt" element={<Navigate to="/b2b-crm" replace />} />
-        <Route path="/alliances" element={page(<Alliances />)} />
+        <Route path="/alliances" element={page(<Alliances key="AFFILIATE" kind="AFFILIATE" />)} />
+        <Route path="/exclusives" element={page(<Alliances key="EXCLUSIVE" kind="EXCLUSIVE" />)} />
         <Route path="/callcenter" element={page(<CallCenter />)} />
         <Route path="/cs-settings" element={page(<CsSettings />)} />
         <Route path="/assign-rules" element={page(<AssignRules />)} />

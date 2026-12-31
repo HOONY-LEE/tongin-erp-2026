@@ -28,8 +28,8 @@ import { useMenuLabel } from '../lib/menu';
 import styles from './ClosureCalendar.module.css';
 
 /**
- * 마감 캘린더 — 지점별(한 화면에 지점 하나, 머리의 지점 이름을 눌러 바꾼다)과
- * 전 지점(줄은 지점, 칸은 날짜인 현황표) 두 가지로 본다.
+ * 마감 캘린더 — 전 가맹점(줄은 지점, 칸은 날짜인 현황표, 처음 여는 화면)과
+ * 가맹점별(한 화면에 지점 하나, 머리의 지점 이름을 눌러 바꾼다) 두 가지로 본다.
  * 날마다 마감 여부·이사 건수·손 없는 날. 날짜를 누르면 마감/여유를 바꾸고 바꾼 기록을 본다.
  * 마감 걸기·풀기: 본사 직원·본부장은 모든 지점, 지점장은 자기 지점(누가 했는지 기록에 남는다).
  */
@@ -49,7 +49,9 @@ export default function ClosureCalendar() {
   const own = branches.find((b) => b.id === ownOrgId)?.id;
   const org =
     params.get('org') ?? (hq ? (direct ?? own) : (own ?? direct)) ?? branches[0]?.id ?? null;
-  const view = params.get('view') === 'all' ? 'all' : 'one';
+  // 처음엔 전 가맹점 현황표 — 지점을 골라 들어온 주소(?org=)는 그 지점 달력
+  const view =
+    (params.get('view') ?? (params.get('org') ? 'one' : 'all')) === 'all' ? 'all' : 'one';
   /** 날짜 창에서 다루는 지점 — 전 지점 표에서는 누른 칸의 지점 */
   const [cellOrg, setCellOrg] = useState<string | null>(null);
   const target = view === 'all' ? cellOrg : org;
@@ -142,12 +144,12 @@ export default function ClosureCalendar() {
           onChange={(v) =>
             setParams({
               ...(params.get('org') && { org: params.get('org')! }),
-              ...(v === 'all' && { view: 'all' }),
+              view: v,
             })
           }
           options={[
-            { value: 'one', label: t('clo.viewOne') },
             { value: 'all', label: t('clo.viewAll') },
+            { value: 'one', label: t('clo.viewOne') },
           ]}
         />
         <span className={styles.keys}>

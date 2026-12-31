@@ -1,17 +1,14 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
-  DEFAULT_MENU_LAYOUT,
   MENU_CATALOG,
   PERMISSION_WILDCARD,
-  applyPersonal,
+  fixedLayout,
   layoutKeys,
-  mergeLayouts,
   normalizeLayout,
   type AuthPrincipal,
   type MenuLayout,
   type MenuTargetKind,
-  type PersonalMenuLayout,
 } from '@tongin/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -29,36 +26,15 @@ export interface MenuProfileInput {
   targets?: MenuTargetInput[];
 }
 
-/** 슈퍼관리자는 전체 메뉴를 기준으로 쓴다(메뉴 관리 화면을 잃지 않게) */
-const FULL_LAYOUT: MenuLayout = mergeLayouts([
-  DEFAULT_MENU_LAYOUT,
-  { groups: [{ label: '기타', items: MENU_CATALOG.map((m) => m.key) }] },
-]);
-
 /**
  * 사람에게 따로 준 권한으로 정해지는 메뉴 — 메뉴 구성에 없어도 붙인다(사이드바는 권한 없는 메뉴를 안 보여 준다).
- * 챗봇·마감·담당 영역처럼 본사 직원 모두가 권한을 가진 메뉴는 넣지 않는다 — 팀 구성에 넣은 팀만 본다. [메뉴, 뒤에 붙일 메뉴]
+ * 챗봇·마감·담당 영역처럼 본사 직원 모두가 권한을 가진 메뉴는 넣지 않는다 — 팀 구성에 넣은 팀만 본다.
  */
-const PERM_MENUS: [string, string][] = [
-  ['toss', 'leads'],
-  ['work-toss', 'toss'],
-  ['assign-rules', 'work-toss'],
-  ['ceo-approvals', 'access-logs'],
-];
-function withPermMenus(layout: MenuLayout): MenuLayout {
-  const have = new Set(layoutKeys(layout));
-  const missing = PERM_MENUS.filter(([k]) => !have.has(k));
-  if (!missing.length || !layout.groups.length) return layout;
-  const groups = layout.groups.map((g) => ({ ...g, items: [...g.items] }));
-  for (const [key, after] of missing) {
-    const g = groups.find((x) => x.items.includes(after));
-    if (g) g.items.splice(g.items.indexOf(after) + 1, 0, key);
-    else groups[0].items.push(key);
-  }
-  return { ...layout, groups };
-}
+const PERM_MENUS = ['toss', 'work-toss', 'assign-rules', 'ceo-approvals'];
 
 const asLayout = (v: Prisma.JsonValue): MenuLayout => normalizeLayout(v as unknown as MenuLayout);
+/** 저장은 고른 메뉴를 고정 묶음·순서로 */
+const tidy = (l?: MenuLayout) => fixedLayout(layoutKeys(normalizeLayout(l)));
 
 @Injectable()
 export class MenuService {
@@ -122,89 +98,26 @@ export class MenuService {
     return chain;
   }
 
-  /** 관리자 구성만으로 정한 기준 메뉴(개인 설정 전) */
   /**
-   * 관리자 구성만으로 정한 기준 메뉴(개인 설정 전) + 개인이 꺼내 쓸 수 있는 메뉴(pool).
-   * 슈퍼관리자도 걸린 구성(예: 대표님)을 따르되, 구성이 없으면 전체 메뉴이고 pool은 늘 카탈로그 전체다
-   * (메뉴 관리 화면을 잃지 않게).
+   * 이 사람의 사이드바 — 걸린 구성(팀·권한 그룹·직책)에서 고른 메뉴를 모아 고정 묶음·순서로 놓는다.
+   * 구성이 없으면 슈퍼관리자는 전체, 그 밖은 기본 구성. 권한 거르기는 화면에서(권한은 /auth/me에 있다).
+   * 예전 개인 메뉴 설정(user_menu_pref)은 남겨 두되 쓰지 않는다.
    */
-  async baseLayout(principal: Pick<AuthPrincipal, 'userId' | 'permissions'>) {
-    const wildcard = principal.permissions.includes(PERMISSION_WILDCARD);
-    const matched = await this.matchedProfiles(principal.userId);
-    let layout: MenuLayout;
-    let profiles: { id: string; name: string }[];
-    if (matched.length) {
-      layout = mergeLayouts(matched.map((p) => asLayout(p.layout)));
-      profiles = matched.map((p) => ({ id: p.id, name: p.name }));
-    } else if (wildcard) {
-      layout = FULL_LAYOUT;
-      profiles = [];
-    } else {
-      const def = await this.prisma.menuProfile.findFirst({
+  async layoutFor(principal: Pick<AuthPrincipal, 'userId' | 'permissions'>) {
+    let matched = await this.matchedProfiles(principal.userId);
+    const all = !matched.length && principal.permissions.includes(PERMISSION_WILDCARD);
+    if (!matched.length && !all)
+      matched = await this.prisma.menuProfile.findMany({
         where: { isDefault: true, isActive: true },
+        take: 1,
       });
-      layout = def ? asLayout(def.layout) : DEFAULT_MENU_LAYOUT;
-      profiles = def ? [{ id: def.id, name: def.name }] : [];
-    }
-    layout = withPermMenus(layout);
-    const pool = wildcard ? MENU_CATALOG.map((m) => m.key) : layoutKeys(layout);
-    return { layout, profiles, pool };
-  }
-
-  /** 사이드바가 쓰는 내 메뉴 = 기준 메뉴 + 개인 설정(권한 거르기는 화면에서 — 권한은 /auth/me에 있다) */
-  async me(principal: AuthPrincipal) {
-    const base = await this.baseLayout(principal);
-    const pref = await this.prisma.userMenuPref.findUnique({ where: { userId: principal.userId } });
-    const personal = pref ? (pref.layout as unknown as PersonalMenuLayout) : null;
-    const layout = applyPersonal(base.layout, personal, base.pool);
-    const shown = new Set(layoutKeys(layout));
-    // 편집 화면의 '숨긴 메뉴' = 꺼내 쓸 수 있는데 지금 안 보이는 메뉴
-    const hidden = base.pool.filter((k) => !shown.has(k));
-    // 편집용 배치 — 숨긴 메뉴도 제자리에 둔다(화면에서 흐리게). 자리가 없는 메뉴는 끝 묶음에
-    // 복사본으로 — 개인 설정이 없으면 applyPersonal이 기준 구성을 그대로 돌려줘서, 아래 push가 사이드바까지 바꾼다
-    const picked = applyPersonal(
-      base.layout,
-      personal ? { ...personal, hidden: [] } : null,
-      base.pool,
-    );
-    const editor = { groups: picked.groups.map((g) => ({ ...g, items: [...g.items] })) };
-    const placed = new Set(layoutKeys(editor));
-    const extra = hidden.filter((k) => !placed.has(k));
-    if (extra.length) editor.groups.push({ label: '그 밖의 메뉴', items: extra });
+    const keys = matched.length
+      ? [...matched.flatMap((p) => layoutKeys(asLayout(p.layout))), ...PERM_MENUS]
+      : MENU_CATALOG.map((m) => m.key);
     return {
-      layout,
-      editor,
-      base: base.layout,
-      hidden,
-      personalized: !!pref,
-      profiles: base.profiles,
+      layout: fixedLayout(keys),
+      profiles: matched.map((p) => ({ id: p.id, name: p.name })),
     };
-  }
-
-  async saveMine(principal: AuthPrincipal, input: PersonalMenuLayout) {
-    const base = await this.baseLayout(principal);
-    const allowed = new Set(base.pool);
-    const layout = normalizeLayout({
-      groups: (input.groups ?? []).map((g) => ({
-        ...g,
-        items: (g.items ?? []).filter((k) => allowed.has(k)),
-      })),
-    });
-    const hidden = [...new Set((input.hidden ?? []).filter((k) => allowed.has(k)))];
-    if (layout.groups.length > 20)
-      throw new BadRequestException('묶음은 20개까지 만들 수 있습니다');
-    const value = { ...layout, hidden } as unknown as Prisma.InputJsonValue;
-    await this.prisma.userMenuPref.upsert({
-      where: { userId: principal.userId },
-      create: { userId: principal.userId, layout: value },
-      update: { layout: value },
-    });
-    return this.me(principal);
-  }
-
-  async resetMine(principal: AuthPrincipal) {
-    await this.prisma.userMenuPref.deleteMany({ where: { userId: principal.userId } });
-    return this.me(principal);
   }
 
   // ── 관리자: 메뉴 구성 ──
@@ -236,7 +149,7 @@ export class MenuService {
         data: {
           name: input.name!.trim(),
           description: input.description?.trim() || null,
-          layout: normalizeLayout(input.layout) as unknown as Prisma.InputJsonValue,
+          layout: tidy(input.layout) as unknown as Prisma.InputJsonValue,
           priority: input.priority ?? 100,
           isDefault: !!input.isDefault,
           isActive: input.isActive ?? true,
@@ -261,7 +174,7 @@ export class MenuService {
             ? { description: input.description?.trim() || null }
             : {}),
           ...(input.layout
-            ? { layout: normalizeLayout(input.layout) as unknown as Prisma.InputJsonValue }
+            ? { layout: tidy(input.layout) as unknown as Prisma.InputJsonValue }
             : {}),
           ...(input.priority !== undefined ? { priority: input.priority } : {}),
           ...(input.isDefault !== undefined ? { isDefault: input.isDefault } : {}),
@@ -289,7 +202,7 @@ export class MenuService {
     return { ok: true };
   }
 
-  /** 관리자 미리보기 — 이 사람에게 보일 메뉴(개인 설정 포함) */
+  /** 관리자 미리보기 — 이 사람에게 보일 메뉴 */
   async previewFor(userId: string) {
     const user = await this.prisma.appUser.findUnique({
       where: { id: userId },
@@ -307,17 +220,10 @@ export class MenuService {
     const permissions = [
       ...new Set(user.userRoles.flatMap((r) => r.role.rolePerms.map((p) => p.permission.code))),
     ];
-    const base = await this.baseLayout({ userId: user.id, permissions });
-    const pref = await this.prisma.userMenuPref.findUnique({ where: { userId } });
     return {
       loginId: user.loginId,
       permissions,
-      layout: applyPersonal(
-        base.layout,
-        pref ? (pref.layout as unknown as PersonalMenuLayout) : null,
-        base.pool,
-      ),
-      profiles: base.profiles,
+      ...(await this.layoutFor({ userId: user.id, permissions })),
     };
   }
 

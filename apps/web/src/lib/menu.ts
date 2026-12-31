@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
   Award,
+  BadgeCheck,
   Banknote,
   Bot,
   Building2,
@@ -50,19 +51,14 @@ import {
   ReceiptText,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import {
-  DEFAULT_MENU_LAYOUT,
-  menuDef,
-  type MenuDef,
-  type MenuLayout,
-  type PersonalMenuLayout,
-} from '@tongin/shared';
+import { DEFAULT_MENU_LAYOUT, menuDef, type MenuDef, type MenuLayout } from '@tongin/shared';
 import { api } from './api';
 
 /** 카탈로그의 아이콘 이름 → 컴포넌트(카탈로그에 새 아이콘을 쓰면 여기 한 줄 추가) */
 const ICONS: Record<string, LucideIcon> = {
   Code2,
   Award,
+  BadgeCheck,
   Banknote,
   Bot,
   Building2,
@@ -125,14 +121,8 @@ export function useMenuLabel() {
 }
 
 export interface MyMenu {
+  /** 팀에 보일 메뉴 — 묶음·순서는 모두 같다 */
   layout: MenuLayout;
-  /** 편집용 배치 — 숨긴 메뉴도 제자리에 있다(예전 캐시엔 없을 수 있음) */
-  editor?: MenuLayout;
-  /** 관리자 구성(개인 설정 전) — 개인 편집에서 고를 수 있는 메뉴 */
-  base: MenuLayout;
-  hidden: string[];
-  personalized: boolean;
-  profiles: { id: string; name: string }[];
 }
 
 const CACHE_KEY = 'tongin_menu';
@@ -156,13 +146,7 @@ function writeCache(userId: string | undefined, menu: MyMenu) {
   }
 }
 
-const FALLBACK: MyMenu = {
-  layout: DEFAULT_MENU_LAYOUT,
-  base: DEFAULT_MENU_LAYOUT,
-  hidden: [],
-  personalized: false,
-  profiles: [],
-};
+const FALLBACK: MyMenu = { layout: DEFAULT_MENU_LAYOUT };
 
 /**
  * 내 사이드바 메뉴. 지난번 받은 것을 먼저 그리고(깜빡임 없이) 서버 값으로 바꾼다.
@@ -190,16 +174,5 @@ export function useMyMenu(userId?: string) {
   return menu;
 }
 
-/** 메뉴 구성이 바뀌었다고 사이드바에 알린다(내 메뉴 저장·관리자 구성 저장 후) */
+/** 메뉴 구성이 바뀌었다고 사이드바에 알린다(관리자가 메뉴 구성을 저장한 뒤) */
 export const notifyMenuChanged = () => window.dispatchEvent(new Event(EVENT));
-
-export async function saveMyMenu(layout: PersonalMenuLayout) {
-  const m = await api<MyMenu>('/menus/me', { method: 'PUT', body: JSON.stringify(layout) });
-  notifyMenuChanged();
-  return m;
-}
-export async function resetMyMenu() {
-  const m = await api<MyMenu>('/menus/me', { method: 'DELETE' });
-  notifyMenuChanged();
-  return m;
-}

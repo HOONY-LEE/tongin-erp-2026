@@ -19,10 +19,9 @@ import { usePendingApprovals } from '../lib/approvals';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { SoftphoneBar } from '../components/SoftphoneBar';
 import { PopoutButton } from '../components/ui/PopoutButton';
-import { MyMenuModal } from '../components/menu/MyMenuModal';
 import { menuIcon, useMenuLabel, useMyMenu } from '../lib/menu';
 import { useInbox } from '../lib/inbox';
-import { MENU_CATALOG, PRODUCT_NAME, filterLayout, menuDef } from '@tongin/shared';
+import { MENU_CATALOG, PRODUCT_NAME, filterLayout, fixedLayout, menuDef } from '@tongin/shared';
 import styles from './AppLayout.module.css';
 import { SidebarSearch, type SearchMenu } from './SidebarSearch';
 import { HeaderTabs } from './HeaderTabs';
@@ -141,10 +140,9 @@ export default function AppLayout() {
   // 내 결재 차례 건수 — 결재함 메뉴 배지
   const pendingApprovals = usePendingApprovals(!!user?.employeeId);
 
-  // 사이드바 = 관리자 메뉴 구성(팀·권한 그룹·직책) + 내 메뉴 설정, 그다음 권한으로 거른다
+  // 사이드바 = 팀(소속·권한 그룹·직책)에 보일 메뉴를 권한으로 거른 것 — 묶음과 순서는 모두 같다
   const myMenu = useMyMenu(user?.userId);
   const menuLabel = useMenuLabel();
-  const [menuEditOpen, setMenuEditOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [downloadOpen, setDownloadOpen] = useState(false);
   const canSeeMenu = (key: string) =>
@@ -152,7 +150,6 @@ export default function AppLayout() {
     0;
   const visibleGroups: NavGroup[] = filterLayout(myMenu.layout, can, !!user?.employeeId).groups.map(
     (g) => ({
-      // 기본·시드 묶음 이름은 번역, 직접 만든 이름은 그대로
       label: t(`menuGroup.${g.label}`, { defaultValue: g.label }),
       items: g.items.map((key) => {
         const m = menuDef(key)!;
@@ -179,11 +176,15 @@ export default function AppLayout() {
   ];
 
   // 메뉴 검색 — 권한 있는 전체 메뉴(사이드바에서 숨긴 것도). 설명·묶음 이름으로도 찾는다
+  const groupOf = (key: string) => {
+    const g = fixedLayout([key]).groups[0]?.label ?? '';
+    return t(`menuGroup.${g}`, { defaultValue: g });
+  };
   const searchItems: SearchMenu[] = MENU_CATALOG.filter((m) => canSeeMenu(m.key)).map((m) => ({
     to: m.path,
     label: menuLabel(m.key),
     desc: m.desc,
-    group: m.category,
+    group: groupOf(m.key),
     icon: menuIcon(m),
   }));
 
@@ -360,7 +361,7 @@ export default function AppLayout() {
             onMarkAllRead={() => void inbox.markRead()}
             onClear={() => void inbox.clearRead()}
           />
-          <ProfileMenu onEditMenu={() => setMenuEditOpen(true)} />
+          <ProfileMenu />
         </div>
       </header>
 
@@ -526,18 +527,9 @@ export default function AppLayout() {
           )}
           {settingsOpen && (
             <Suspense fallback={null}>
-              <SettingsModal
-                onClose={() => setSettingsOpen(false)}
-                onEditMenu={() => setMenuEditOpen(true)}
-              />
+              <SettingsModal onClose={() => setSettingsOpen(false)} />
             </Suspense>
           )}
-          <MyMenuModal
-            open={menuEditOpen}
-            onOpenChange={setMenuEditOpen}
-            menu={myMenu}
-            visible={canSeeMenu}
-          />
         </aside>
 
         <main className={styles.contentArea}>

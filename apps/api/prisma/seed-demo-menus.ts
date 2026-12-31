@@ -61,7 +61,6 @@ const SPECS: Spec[] = [
         {
           label: '내 업무',
           items: ['tasks', 'duties', 'drive', 'spaces', 'knowledge', 'business-flow'],
-          collapsed: true,
         },
       ],
     },
@@ -93,7 +92,6 @@ const SPECS: Spec[] = [
             'territory',
             'branches',
           ],
-          collapsed: true,
         },
         {
           label: '기준정보·관리',
@@ -105,12 +103,10 @@ const SPECS: Spec[] = [
             'menu-mgmt',
             'dashboard-admin',
           ],
-          collapsed: true,
         },
         {
           label: '내 업무',
           items: ['duties', 'drive', 'knowledge'],
-          collapsed: true,
         },
       ],
     },
@@ -131,16 +127,17 @@ const SPECS: Spec[] = [
           label: '배정·일정',
           items: ['toss', 'work-toss', 'assign-rules', 'closures', 'territory', 'calendar'],
         },
-        { label: '입금·안내', items: ['customer-settlement', 'alliances', 'campaigns'] },
+        {
+          label: '입금·안내',
+          items: ['customer-settlement', 'alliances', 'exclusives', 'campaigns'],
+        },
         {
           label: '기준정보',
           items: ['branches', 'extensions', 'product-mgmt', 'partner-mgmt'],
-          collapsed: true,
         },
         {
           label: '내 업무',
           items: ['duties', 'approvals', 'leave', 'attendance', 'drive', 'spaces', 'knowledge'],
-          collapsed: true,
         },
       ],
     },
@@ -159,12 +156,19 @@ const SPECS: Spec[] = [
         },
         {
           label: '배정·제휴',
-          items: ['toss', 'work-toss', 'assign-rules', 'closures', 'alliances', 'branches'],
+          items: [
+            'toss',
+            'work-toss',
+            'assign-rules',
+            'closures',
+            'alliances',
+            'exclusives',
+            'branches',
+          ],
         },
         {
           label: '내 업무',
           items: ['duties', 'approvals', 'leave', 'attendance', 'drive', 'spaces', 'knowledge'],
-          collapsed: true,
         },
       ],
     },
@@ -191,13 +195,11 @@ const SPECS: Spec[] = [
         },
         {
           label: '참고',
-          items: ['alliances', 'branches', 'closures', 'product-mgmt'],
-          collapsed: true,
+          items: ['alliances', 'exclusives', 'branches', 'closures', 'product-mgmt'],
         },
         {
           label: '내 업무',
           items: ['duties', 'approvals', 'leave', 'attendance', 'drive', 'spaces', 'knowledge'],
-          collapsed: true,
         },
       ],
     },
@@ -214,6 +216,7 @@ const SPECS: Spec[] = [
           label: '제휴·전속',
           items: [
             'alliances',
+            'exclusives',
             'partner-mgmt',
             'leads',
             'calendar',
@@ -226,7 +229,6 @@ const SPECS: Spec[] = [
         {
           label: '내 업무',
           items: ['duties', 'approvals', 'leave', 'attendance', 'drive', 'spaces', 'knowledge'],
-          collapsed: true,
         },
       ],
     },
@@ -258,7 +260,6 @@ const SPECS: Spec[] = [
         {
           label: '내 업무',
           items: ['duties', 'approvals', 'leave', 'attendance', 'drive', 'spaces', 'knowledge'],
-          collapsed: true,
         },
       ],
     },
@@ -271,11 +272,10 @@ const SPECS: Spec[] = [
     layout: {
       groups: [
         { label: '홈', items: ['dashboard', 'notices', 'tasks', 'ai'] },
-        { label: '마케팅·홍보', items: ['campaigns', 'alliances', 'branches'] },
+        { label: '마케팅·홍보', items: ['campaigns', 'alliances', 'exclusives', 'branches'] },
         {
           label: '내 업무',
           items: ['duties', 'approvals', 'leave', 'attendance', 'drive', 'spaces', 'knowledge'],
-          collapsed: true,
         },
       ],
     },
@@ -292,7 +292,6 @@ const SPECS: Spec[] = [
         {
           label: '내 업무',
           items: ['duties', 'approvals', 'leave', 'attendance', 'drive', 'spaces', 'knowledge'],
-          collapsed: true,
         },
       ],
     },
@@ -309,7 +308,6 @@ const SPECS: Spec[] = [
         {
           label: '내 업무',
           items: ['duties', 'approvals', 'leave', 'attendance', 'drive', 'spaces', 'knowledge'],
-          collapsed: true,
         },
       ],
     },
@@ -329,7 +327,6 @@ const SPECS: Spec[] = [
         {
           label: '내 업무',
           items: ['duties', 'approvals', 'leave', 'attendance', 'drive', 'spaces', 'knowledge'],
-          collapsed: true,
         },
       ],
     },
