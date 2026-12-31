@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api';
 import { useAuth } from '../auth/AuthContext';
 import { useUpdatedAt } from '../lib/useUpdatedAt';
+import { usePageHub } from '../lib/pageHub';
 import { useDetailParam } from '../lib/useDetailParam';
 import {
   Badge,
@@ -34,6 +35,8 @@ interface MaterialRow extends Row {
   safetyStock: number;
   stock: number;
   lowStock: boolean;
+  /** 우리가 등록한 자재 — 지점이 본사에서 받은 자재는 false(입출고만) */
+  mine?: boolean;
 }
 
 const STOCK_STATUS: StatusMap = {
@@ -43,6 +46,7 @@ const STOCK_STATUS: StatusMap = {
 
 export default function Materials() {
   const { t } = useTranslation();
+  const hub = usePageHub();
   const toast = useToast();
   const [rows, setRows] = useState<MaterialRow[]>([]);
   /** 검색 옆 필터 — 분류·재고 */
@@ -196,19 +200,21 @@ export default function Materials() {
           actions={
             detail ? (
               <>
-                {can('MATERIAL.DELETE') && (
+                {can('MATERIAL.DELETE') && detail.mine !== false && (
                   <Button variant="outline" size="sm" onClick={() => setRemoveRow(detail)}>
                     {t('common.delete')}
                   </Button>
                 )}
-                {can('MATERIAL.UPDATE') && (
+                {can('MATERIAL.UPDATE') && detail.mine !== false && (
                   <Button variant="outline" size="sm" onClick={() => setEditRow(detail)}>
                     {t('common.edit')}
                   </Button>
                 )}
-                <Button variant="primary" size="sm" onClick={() => setMoveRow(detail)}>
-                  {t('material.move')}
-                </Button>
+                {can('MATERIAL.UPDATE') && (
+                  <Button variant="primary" size="sm" onClick={() => setMoveRow(detail)}>
+                    {t('material.move')}
+                  </Button>
+                )}
               </>
             ) : undefined
           }
@@ -307,7 +313,12 @@ export default function Materials() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <PageHeader title={t('nav.materials')} onRefresh={load} updatedAt={updatedAt} />
+      <PageHeader
+        title={hub?.title ?? t('nav.materials')}
+        footer={hub?.tabs}
+        onRefresh={load}
+        updatedAt={updatedAt}
+      />
       <DataTable
         filters={<FilterButton fields={filterFields} value={flt} onChange={setFlt} />}
         columns={columns}
@@ -315,9 +326,11 @@ export default function Materials() {
         loading={loading}
         onRowClick={(r) => openDetail(String(r.id))}
         toolbarActions={
-          <Button variant="primary" size="sm" onClick={() => setCreateOpen(true)}>
-            + {t('material.register')}
-          </Button>
+          can('MATERIAL.CREATE') ? (
+            <Button variant="primary" size="sm" onClick={() => setCreateOpen(true)}>
+              + {t('material.register')}
+            </Button>
+          ) : undefined
         }
       />
 

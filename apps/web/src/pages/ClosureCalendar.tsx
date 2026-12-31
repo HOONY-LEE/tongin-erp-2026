@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Lock, Unlock } from 'lucide-react';
+import { isBranchAccount } from '@tongin/shared';
 import { api, ApiError } from '../lib/api';
 import { fmtDateTime } from '../lib/dateFormat';
 import { isSonEomneunNal } from '../lib/sonEomneunNal';
@@ -25,13 +26,14 @@ import {
   useToast,
 } from '../components/ui';
 import { useMenuLabel } from '../lib/menu';
+import { useAuth } from '../auth/AuthContext';
 import styles from './ClosureCalendar.module.css';
 
 /**
  * 마감 캘린더 — 전 가맹점(줄은 지점, 칸은 날짜인 현황표, 처음 여는 화면)과
  * 가맹점별(한 화면에 지점 하나, 머리의 지점 이름을 눌러 바꾼다) 두 가지로 본다.
  * 날마다 마감 여부·이사 건수·손 없는 날. 날짜를 누르면 마감/여유를 바꾸고 바꾼 기록을 본다.
- * 마감 걸기·풀기: 본사 직원·본부장은 모든 지점, 지점장은 자기 지점(누가 했는지 기록에 남는다).
+ * 마감 걸기·풀기는 본사만(누가 했는지 기록에 남는다). 가맹점 계정은 자기 지점 달력만 본다.
  */
 export default function ClosureCalendar() {
   const { t } = useTranslation();
@@ -39,6 +41,7 @@ export default function ClosureCalendar() {
   const menuLabel = useMenuLabel();
   const [params, setParams] = useSearchParams();
   const { hq, ownOrgId, branches, canEdit } = useClosureRights();
+  const branch = isBranchAccount(useAuth().user);
   const [ym, setYm] = useState(thisMonth);
   const [day, setDay] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -47,11 +50,14 @@ export default function ClosureCalendar() {
   // 볼 지점 — 주소의 ?org=, 없으면 본사 직영점(이름에 '직영') · 지점 직원은 자기 지점 · 첫 지점
   const direct = branches.find((b) => b.name.includes('직영'))?.id;
   const own = branches.find((b) => b.id === ownOrgId)?.id;
-  const org =
-    params.get('org') ?? (hq ? (direct ?? own) : (own ?? direct)) ?? branches[0]?.id ?? null;
+  const org = branch
+    ? (ownOrgId ?? null)
+    : (params.get('org') ?? (hq ? (direct ?? own) : (own ?? direct)) ?? branches[0]?.id ?? null);
   // 처음엔 전 가맹점 현황표 — 지점을 골라 들어온 주소(?org=)는 그 지점 달력
   const view =
-    (params.get('view') ?? (params.get('org') ? 'one' : 'all')) === 'all' ? 'all' : 'one';
+    !branch && (params.get('view') ?? (params.get('org') ? 'one' : 'all')) === 'all'
+      ? 'all'
+      : 'one';
   /** 날짜 창에서 다루는 지점 — 전 지점 표에서는 누른 칸의 지점 */
   const [cellOrg, setCellOrg] = useState<string | null>(null);
   const target = view === 'all' ? cellOrg : org;
@@ -107,11 +113,11 @@ export default function ClosureCalendar() {
     <ListPage
       fit
       title={menuLabel('closures')}
-      subtitle={t(view === 'all' ? 'clo.subAll' : 'clo.sub')}
+      subtitle={t(branch ? 'clo.subBranch' : view === 'all' ? 'clo.subAll' : 'clo.sub')}
     >
       <div className={styles.bar}>
         <b className={styles.month}>{t('cc.yearMonth', { v0: y, v1: m })}</b>
-        {view === 'one' && (
+        {view === 'one' && !branch && (
           <BranchPick
             size="lg"
             value={org}
@@ -139,19 +145,21 @@ export default function ClosureCalendar() {
         <Button size="sm" variant="outline" onClick={() => setYm(thisMonth())}>
           {t('picker.today')}
         </Button>
-        <SegmentedControl
-          value={view}
-          onChange={(v) =>
-            setParams({
-              ...(params.get('org') && { org: params.get('org')! }),
-              view: v,
-            })
-          }
-          options={[
-            { value: 'all', label: t('clo.viewAll') },
-            { value: 'one', label: t('clo.viewOne') },
-          ]}
-        />
+        {!branch && (
+          <SegmentedControl
+            value={view}
+            onChange={(v) =>
+              setParams({
+                ...(params.get('org') && { org: params.get('org')! }),
+                view: v,
+              })
+            }
+            options={[
+              { value: 'all', label: t('clo.viewAll') },
+              { value: 'one', label: t('clo.viewOne') },
+            ]}
+          />
+        )}
         <span className={styles.keys}>
           <span>
             <i className={styles.keyClosed} /> {t('cc.cal.CLOSED')}
@@ -280,7 +288,9 @@ export default function ClosureCalendar() {
                   <Lock size={14} /> {t('clo.doClose')}
                 </Button>
               ))}
-            {!editable && <p className={styles.muted}>{t('clo.readOnly')}</p>}
+            {!editable && (
+              <p className={styles.muted}>{t(branch ? 'clo.readOnlyBranch' : 'clo.readOnly')}</p>
+            )}
             <h4>{t('misc2.closureLog')}</h4>
             {logs.length ? (
               <ul className={styles.log}>

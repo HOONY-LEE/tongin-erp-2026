@@ -607,7 +607,7 @@ export class EstimateService implements OnModuleInit {
       required.set(l.materialId, (required.get(l.materialId) ?? 0) + l.qty);
     for (const [materialId, need] of required) {
       const agg = await this.prisma.stockMovement.aggregate({
-        where: { materialId },
+        where: { materialId, orgUnitId: null },
         _sum: { qtyDelta: true },
       });
       const stock = agg._sum.qtyDelta ?? 0;

@@ -21,7 +21,7 @@ const LIST_RULES: ListFilterRules = {
 
 /**
  * MM-02: 가맹점 발주. 지점이 본사에 자재(박스·포장지·유니폼)를 발주 →
- * 승인 → 출고(SHIPPED) 시 본사 재고를 전표(OUT)로 차감. EST-03 차감 패턴 재사용.
+ * 승인 → 출고(SHIPPED) 시 본사 재고를 전표(OUT)로 차감하고 그 지점 재고에 입고(IN)로 넣는다. EST-03 차감 패턴 재사용.
  */
 @Injectable()
 export class MaterialOrderService {
@@ -73,9 +73,11 @@ export class MaterialOrderService {
     const org = await this.prisma.orgUnit.findUnique({ where: { id: dto.orgUnitId } });
     if (!org) throw new BadRequestException('존재하지 않는 발주 지점(orgUnitId)입니다.');
     const materialIds = [...new Set(dto.lines.map((l) => l.materialId))];
-    const found = await this.prisma.material.count({ where: { id: { in: materialIds } } });
+    const found = await this.prisma.material.count({
+      where: { id: { in: materialIds }, orgUnitId: null },
+    });
     if (found !== materialIds.length)
-      throw new BadRequestException('존재하지 않는 자재가 포함되어 있습니다.');
+      throw new BadRequestException('본사에 발주할 수 없는 자재가 들어 있습니다.');
 
     return this.prisma.materialOrder.create({
       data: {
@@ -135,7 +137,7 @@ export class MaterialOrderService {
       required.set(l.materialId, (required.get(l.materialId) ?? 0) + l.qty);
     for (const [materialId, need] of required) {
       const agg = await this.prisma.stockMovement.aggregate({
-        where: { materialId },
+        where: { materialId, orgUnitId: null },
         _sum: { qtyDelta: true },
       });
       const stock = agg._sum.qtyDelta ?? 0;
@@ -156,6 +158,18 @@ export class MaterialOrderService {
             type: 'OUT',
             qtyDelta: -l.qty,
             reason: `가맹점 발주 ${order.orderNo} 출고`,
+            refType: 'MATERIAL_ORDER',
+            refId: id,
+          },
+        });
+        // 받는 지점 재고에 입고
+        await tx.stockMovement.create({
+          data: {
+            materialId: l.materialId,
+            orgUnitId: order.orgUnitId,
+            type: 'IN',
+            qtyDelta: l.qty,
+            reason: `본사 발주 ${order.orderNo} 입고`,
             refType: 'MATERIAL_ORDER',
             refId: id,
           },

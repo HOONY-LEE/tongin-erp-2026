@@ -51,8 +51,15 @@ import {
   ReceiptText,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { DEFAULT_MENU_LAYOUT, menuDef, type MenuDef, type MenuLayout } from '@tongin/shared';
+import {
+  DEFAULT_MENU_LAYOUT,
+  isBranchAccount,
+  menuDef,
+  type MenuDef,
+  type MenuLayout,
+} from '@tongin/shared';
 import { api } from './api';
+import { useAuth } from '../auth/AuthContext';
 
 /** 카탈로그의 아이콘 이름 → 컴포넌트(카탈로그에 새 아이콘을 쓰면 여기 한 줄 추가) */
 const ICONS: Record<string, LucideIcon> = {
@@ -107,16 +114,24 @@ const ICONS: Record<string, LucideIcon> = {
 };
 export const menuIcon = (m?: MenuDef): LucideIcon => (m && ICONS[m.icon]) || LayoutDashboard;
 
+/** 가맹점 계정에서만 달리 부르는 메뉴 이름 */
+const BRANCH_LABEL: Record<string, 'nav.branchLeads' | 'nav.branchStatements'> = {
+  leads: 'nav.branchLeads',
+  'branch-settlement': 'nav.branchStatements',
+};
+
 /** 메뉴 이름 — i18n에 있으면 그 언어로, 없으면 카탈로그 기본 이름 */
 export function useMenuLabel() {
   const { t } = useTranslation();
+  const branch = isBranchAccount(useAuth().user);
   return useCallback(
     (key: string) => {
       const m = menuDef(key);
       if (!m) return key;
+      if (branch && BRANCH_LABEL[key]) return t(BRANCH_LABEL[key]);
       return m.i18n ? t(`nav.${m.i18n}`, { defaultValue: m.label }) : m.label;
     },
-    [t],
+    [t, branch],
   );
 }
 

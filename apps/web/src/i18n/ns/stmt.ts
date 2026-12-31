@@ -81,18 +81,21 @@ export default defineNs({
     prevMissing: '앞 정산서가 아직 없어요. 전월미수가 0원으로 계산됐어요.',
     notStarted: '아직 시작하지 않은 달이라 미리 보기만 할 수 있어요.',
     helpLegacy:
-      '옛 CS에서 옮긴 지난 정산이에요. 보기와 인쇄만 할 수 있고, 견적토스료는 건별 기록이 없어 합계만 나와요.',
+      '옛 CS에서 옮긴 지난 정산이에요. 보기와 인쇄만 할 수 있어요. 견적토스는 건별로 나오고, 옛 CS에 건별 기록이 없는 건은 한 줄로 묶여 있어요.',
     issueAllEarlyQ:
       '아직 이번 달이 끝나지 않았어요. 발행한 뒤 이번 달에 생기는 건은 다음 달 정산서에 들어가요. 그래도 {{v0}}곳을 발행할까요?',
-    workShare: '전속·B2B 작업비',
-    workShareHint: '작업비 = (이사매출 + 옵션매출) − 본사 몫. 부가세는 정산서에서 따로 더해요.',
+    workShare: '전속·기업이전 작업비',
+    workShareHint:
+      '작업비 = (이사매출 + 옵션매출) − 본사 몫. 기업이전은 금액과 상관없이 늘 아래 본사 몫이고, 작은 매출 기준은 전속에만 써요. 부가세는 정산서에서 따로 더해요.',
     workShareRate: '본사 몫(%)',
-    workShareSmallLimit: '작은 매출 기준 — 매출이 이 금액(원) 이하면',
-    workShareSmallRate: '작은 매출 본사 몫(%)',
+    workShareSmallLimit: '전속 작은 매출 기준 — 매출이 이 금액(원) 이하면',
+    workShareSmallRate: '전속 작은 매출 본사 몫(%)',
     docTitle: '{{v0}}년도 {{v1}}월 {{v2}} 정산서',
     previewDesc: '아직 발행하지 않은 정산서예요. 지금까지 쌓인 것으로 계산했어요.',
     issueAllQ: '아직 발행하지 않은 {{v0}}곳의 정산서를 한꺼번에 발행할까요?',
     help: '지점마다 보통 한 달에 한 장이에요. 지점을 누르면 정산서를 보고 발행·인쇄할 수 있어요. 음수면 본사가 지점에 줄 돈이에요.',
+    helpBranch:
+      '본사와 우리 지점의 정산이에요. 달을 누르면 토스·이사 건별 내역과 주고받은 돈을 보고 인쇄할 수 있어요. 음수면 본사가 우리 지점에 줄 돈이에요.',
     royaltyDiff:
       '앞달 상호사용료는 {{v0}}원인데 이번 달은 {{v1}}원이에요. 가맹점 관리의 계약·가맹비에서 금액을 확인해 주세요.',
     royaltyDiffN: '상호사용료가 앞달과 다른 지점이 {{v0}}곳 있어요.',
@@ -243,18 +246,21 @@ export default defineNs({
     prevMissing: 'There is no earlier statement, so the previous balance is 0.',
     notStarted: 'This month has not started, so you can only preview.',
     helpLegacy:
-      'Past settlements copied from the old CS. View and print only; toss fees show totals because the old CS kept no per-item record.',
+      'Past settlements copied from the old CS. View and print only. Toss fees are listed one by one; items the old CS kept no record of are grouped in one line.',
     issueAllEarlyQ:
       'This month is not over yet. Items added after issuing go to next month. Issue {{v0}} statements anyway?',
-    workShare: 'Exclusive / B2B work cost',
-    workShareHint: 'Work cost = (move + option sales) − HQ share. VAT is added on the statement.',
+    workShare: 'Exclusive / office-move work cost',
+    workShareHint:
+      'Work cost = (move + option sales) − HQ share. Office moves always use the HQ share below; the small-sales rule is for exclusive jobs only. VAT is added on the statement.',
     workShareRate: 'HQ share (%)',
-    workShareSmallLimit: 'Small sales — up to (₩)',
-    workShareSmallRate: 'HQ share for small sales (%)',
+    workShareSmallLimit: 'Exclusive small sales — up to (₩)',
+    workShareSmallRate: 'HQ share for exclusive small sales (%)',
     docTitle: '{{v2}} statement {{v0}}-{{v1}}',
     previewDesc: 'Not issued yet. Calculated from what has accrued so far.',
     issueAllQ: 'Issue statements for all {{v0}} remaining branches?',
     help: 'Usually one statement per branch per month. Click a branch to view, issue or print. A negative balance is owed by HQ.',
+    helpBranch:
+      'Settlements between HQ and your branch. Click a month for item details, payments and printing. A negative balance is owed to you by HQ.',
     royaltyDiff:
       'Last month the brand fee was {{v0}}, this month it is {{v1}}. Check the amount in Franchise > Contracts.',
     royaltyDiffN: '{{v0}} branches have a brand fee different from last month.',
@@ -402,17 +408,20 @@ export default defineNs({
       '录入不会自动汇总的款项：银行收付款、加盟费、保证金、其他。需要调整自动项目时，在该项目录入正数或负数金额。',
     prevMissing: '尚无之前的结算单，上期余额按 0 计算。',
     notStarted: '该月份尚未开始，只能预览。',
-    helpLegacy: '从旧CS转入的历史结算，仅可查看和打印；报价转单费没有逐条记录，只显示合计。',
+    helpLegacy:
+      '从旧CS转入的历史结算，仅可查看和打印；报价转单费逐条列出，旧CS没有逐条记录的合并为一行。',
     issueAllEarlyQ: '本月尚未结束，开具后新增的项目会计入下个月。仍要开具{{v0}}家的结算单吗？',
-    workShare: '专属·B2B作业费',
-    workShareHint: '作业费 =（搬家 + 选项销售额）− 总部分成，增值税在结算单上另加。',
+    workShare: '专属·企业搬迁作业费',
+    workShareHint:
+      '作业费 =（搬家 + 选项销售额）− 总部分成。企业搬迁一律按下方总部分成，小额标准仅用于专属。增值税在结算单上另加。',
     workShareRate: '总部分成（%）',
-    workShareSmallLimit: '小额标准 — 销售额不超过（韩元）',
-    workShareSmallRate: '小额总部分成（%）',
+    workShareSmallLimit: '专属小额标准 — 销售额不超过（韩元）',
+    workShareSmallRate: '专属小额总部分成（%）',
     docTitle: '{{v0}}年{{v1}}月 {{v2}} 结算单',
     previewDesc: '尚未开具，按目前累计计算。',
     issueAllQ: '要一次性开具其余{{v0}}家的结算单吗？',
     help: '每家门店通常每月一张。点击门店可查看、开具和打印。负数表示总部应付给门店。',
+    helpBranch: '总部与本店的结算。点击月份可查看逐条明细、收付款并打印。负数表示总部应付给本店。',
     royaltyDiff: '上月商号使用费为{{v0}}，本月为{{v1}}。请在加盟店管理的合同·加盟费中确认金额。',
     royaltyDiffN: '有{{v0}}家门店的商号使用费与上月不同。',
     cat: {

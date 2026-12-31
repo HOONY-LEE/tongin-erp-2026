@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   ATTENDANCE_STATUS_LABEL,
+  BRANCH_DASH_WIDGETS,
   DASH_WIDGET_MAP,
   CLOSED_LEAD_STATUS,
   LEAD_STATUS,
@@ -9,6 +10,7 @@ import {
   SERVICE_LINE_LABEL,
   addDaysYmd,
   canUseWidget,
+  isBranchAccount,
   type AuthPrincipal,
   type DashData,
   type DashDataResult,
@@ -145,7 +147,11 @@ export class DashboardDataService {
           out[it.id] = { ok: false, error: '없는 위젯입니다' };
           return;
         }
-        if (!canUseWidget(def, p.permissions)) {
+        // 가맹점 계정은 자기 지점 위젯만 — 지점끼리 견주는 위젯은 다른 지점 숫자가 나온다
+        if (
+          !canUseWidget(def, p.permissions) ||
+          (isBranchAccount(p) && !BRANCH_DASH_WIDGETS.includes(it.widget))
+        ) {
           out[it.id] = { ok: false, error: '이 데이터를 볼 권한이 없습니다' };
           return;
         }

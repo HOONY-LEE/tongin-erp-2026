@@ -7,6 +7,7 @@ import { api, ApiError } from '../lib/api';
 import { parseUrlFilter } from '../lib/useUrlFilter';
 import { useStoredState } from '../lib/useStoredState';
 import { useOrgUnits } from '../lib/orgUnits';
+import { useMenuLabel } from '../lib/menu';
 import { usePageHub } from '../lib/pageHub';
 import { useUpdatedAt } from '../lib/useUpdatedAt';
 import { useLeadCreateForm } from '../components/lead/useLeadCreateForm';
@@ -119,6 +120,7 @@ type Staff = { id: string; name: string; team: string | null; resigned: boolean 
 export default function Leads({ b2b = false }: { b2b?: boolean }) {
   const { t } = useTranslation();
   const hub = usePageHub();
+  const menuLabel = useMenuLabel();
   const toast = useToast();
   const navigate = useNavigate();
   const [rows, setRows] = useState<Row[]>([]);
@@ -642,7 +644,7 @@ export default function Leads({ b2b = false }: { b2b?: boolean }) {
     // 화면 높이에 맞춘다 — 기본 20개씩 보기, 화면에 다 안 들어가는 행은 표 안에서 스크롤(풋터는 늘 보임)
     <ListPage
       fit
-      title={hub?.title ?? t('nav.leads')}
+      title={hub?.title ?? menuLabel('leads')}
       footer={hub?.tabs}
       onRefresh={load}
       updatedAt={updatedAt}
@@ -697,7 +699,7 @@ export default function Leads({ b2b = false }: { b2b?: boolean }) {
         exportable
         exportCompact
         exportFileName={b2b ? 'b2b-leads' : 'leads'}
-        customerExport={{ title: hub?.title ?? t('nav.leads'), date: 'createdAt' }}
+        customerExport={{ title: hub?.title ?? menuLabel('leads'), date: 'createdAt' }}
       />
 
       <FormModal

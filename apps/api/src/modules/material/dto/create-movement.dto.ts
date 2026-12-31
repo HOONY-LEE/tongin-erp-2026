@@ -1,4 +1,4 @@
-import { IsIn, IsInt, IsOptional, IsString, IsUUID, MaxLength, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, MaxLength, Min } from 'class-validator';
 
 export class CreateMovementDto {
   @IsIn(['IN', 'OUT', 'ADJUST'])
@@ -12,10 +12,6 @@ export class CreateMovementDto {
   /** ADJUST일 때만 사용: 감소 조정이면 false. 기본 true(증가). */
   @IsOptional()
   adjustIncrease?: boolean;
-
-  @IsOptional()
-  @IsUUID('loose')
-  orgUnitId?: string; // 창고/지점
 
   @IsOptional()
   @IsString()

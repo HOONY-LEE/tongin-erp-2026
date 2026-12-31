@@ -5,6 +5,7 @@ import { Button, Input, Modal, Switch, useToast } from '@sunghoon_lee/akron-ui';
 import { Select } from '../components/ui/Select';
 import {
   STATEMENT_START_MONTH,
+  isBranchAccount,
   monthEnd,
   type MoveTier,
   type SettlementSettingData,
@@ -356,8 +357,10 @@ function SettingModal({ onClose, readOnly }: { onClose: () => void; readOnly: bo
 export default function BranchStatements() {
   const { t } = useTranslation();
   const toast = useToast();
-  const { can } = useAuth();
+  const { can, user } = useAuth();
   const hub = usePageHub();
+  /** 가맹점 계정 — 우리 지점 정산서만 */
+  const branch = isBranchAccount(user);
   const canIssue = can('SETTLEMENT.CREATE');
   const canSetting = can('SETTLEMENT.SETTING');
   const thisMonth = today().slice(0, 7);
@@ -473,8 +476,10 @@ export default function BranchStatements() {
     render: (r) => t('stmt.countN', { v0: Number(r[k]) }),
   });
   const columns: Column[] = [
-    ...(canIssue ? [] : [{ title: t('stmt.month'), dataIndex: 'month', width: 90 } as Column]),
-    { title: t('stmt.branch'), dataIndex: 'orgUnitName', flex: 1, minWidth: 130 },
+    ...(canIssue ? [] : [{ title: t('stmt.month'), dataIndex: 'month', width: 110 } as Column]),
+    ...(branch
+      ? []
+      : [{ title: t('stmt.branch'), dataIndex: 'orgUnitName', flex: 1, minWidth: 130 } as Column]),
     {
       title: t('stmt.periodCol'),
       dataIndex: 'from',
@@ -529,7 +534,9 @@ export default function BranchStatements() {
       updatedAt={updatedAt}
     >
       <p className={styles.help}>
-        {canIssue && month < STATEMENT_START_MONTH ? t('stmt.helpLegacy') : t('stmt.help')}
+        {canIssue && month < STATEMENT_START_MONTH
+          ? t('stmt.helpLegacy')
+          : t(branch ? 'stmt.helpBranch' : 'stmt.help')}
       </p>
       <DataTable
         key={month}

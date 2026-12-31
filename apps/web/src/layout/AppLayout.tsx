@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { DataAccessPill } from '../components/dataAccess/DataAccessPill';
-import { useLocation, useNavigate, useOutlet } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useOutlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { LucideIcon } from 'lucide-react';
 import { Download, Loader2, Settings, ChevronLeft, ChevronRight, UserRound } from 'lucide-react';
@@ -21,7 +21,15 @@ import { SoftphoneBar } from '../components/SoftphoneBar';
 import { PopoutButton } from '../components/ui/PopoutButton';
 import { menuIcon, useMenuLabel, useMyMenu } from '../lib/menu';
 import { useInbox } from '../lib/inbox';
-import { MENU_CATALOG, PRODUCT_NAME, filterLayout, fixedLayout, menuDef } from '@tongin/shared';
+import {
+  BRANCH_MENU_KEYS,
+  MENU_CATALOG,
+  PRODUCT_NAME,
+  isBranchAccount,
+  filterLayout,
+  fixedLayout,
+  menuDef,
+} from '@tongin/shared';
 import styles from './AppLayout.module.css';
 import { SidebarSearch, type SearchMenu } from './SidebarSearch';
 import { HeaderTabs } from './HeaderTabs';
@@ -137,8 +145,11 @@ export default function AppLayout() {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
+  // 가맹점 계정 — 정해진 메뉴만, 묶음 없이. 다른 화면은 주소로 들어와도 대시보드로 돌린다
+  const branch = isBranchAccount(user);
+
   // 내 결재 차례 건수 — 결재함 메뉴 배지
-  const pendingApprovals = usePendingApprovals(!!user?.employeeId);
+  const pendingApprovals = usePendingApprovals(!!user?.employeeId && !branch);
 
   // 사이드바 = 팀(소속·권한 그룹·직책)에 보일 메뉴를 권한으로 거른 것 — 묶음과 순서는 모두 같다
   const myMenu = useMyMenu(user?.userId);
@@ -146,23 +157,26 @@ export default function AppLayout() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [downloadOpen, setDownloadOpen] = useState(false);
   const canSeeMenu = (key: string) =>
+    (!branch || BRANCH_MENU_KEYS.includes(key)) &&
     filterLayout({ groups: [{ label: '', items: [key] }] }, can, !!user?.employeeId).groups.length >
-    0;
-  const visibleGroups: NavGroup[] = filterLayout(myMenu.layout, can, !!user?.employeeId).groups.map(
-    (g) => ({
-      label: t(`menuGroup.${g.label}`, { defaultValue: g.label }),
-      items: g.items.map((key) => {
-        const m = menuDef(key)!;
-        return {
-          to: m.path,
-          label: menuLabel(key),
-          icon: menuIcon(m),
-          owns: m.owns,
-          badge: key === 'approvals' ? pendingApprovals : undefined,
-        };
-      }),
+      0;
+  const visibleGroups: NavGroup[] = filterLayout(
+    branch ? { groups: [{ label: '', items: [...BRANCH_MENU_KEYS] }] } : myMenu.layout,
+    can,
+    !!user?.employeeId,
+  ).groups.map((g) => ({
+    label: g.label && t(`menuGroup.${g.label}`, { defaultValue: g.label }),
+    items: g.items.map((key) => {
+      const m = menuDef(key)!;
+      return {
+        to: m.path,
+        label: menuLabel(key),
+        icon: menuIcon(m),
+        owns: m.owns,
+        badge: key === 'approvals' ? pendingApprovals : undefined,
+      };
     }),
-  );
+  }));
   // 탭·선택 표시는 사이드바에서 숨긴 메뉴도 알아야 한다(링크로 들어간 화면) — 권한 있는 전체 메뉴 기준
   const allItems: NavItem[] = [
     ...MENU_CATALOG.filter((m) => canSeeMenu(m.key)).map((m) => ({
@@ -184,7 +198,7 @@ export default function AppLayout() {
     to: m.path,
     label: menuLabel(m.key),
     desc: m.desc,
-    group: groupOf(m.key),
+    group: branch ? '' : groupOf(m.key),
     icon: menuIcon(m),
   }));
 
@@ -287,6 +301,8 @@ export default function AppLayout() {
     pathname.startsWith('/agent-builder/') ||
     // 위젯 스튜디오 — 왼쪽 설정·가운데 미리보기·오른쪽 AI, 콘텐츠 영역을 다 쓴다
     /^\/dashboard-admin\/widgets\/[^/]+/.test(pathname);
+
+  if (branch && !matched && pathname !== '/') return <Navigate to="/dashboard" replace />;
 
   // 새 창으로 띄운 작업 화면 — 사이드바·헤더 없이 화면만
   if (isPopoutWindow())
@@ -488,7 +504,7 @@ export default function AppLayout() {
                       // 메뉴마다 다르던 아이콘은 잠시 숨기고 'ㄴ' 모양 하나로 통일한다. 이름이 안 보이는
                       // 좁은 사이드바는 구분할 수 있게 원래 아이콘 그대로 — 되살리려면 !collapsed 갈래를 뺀다
                       icon={
-                        !collapsed ? (
+                        !collapsed && name ? (
                           <SubItemMark />
                         ) : it.to === '/ai' && aiBusy ? (
                           <span className={styles.aiIcon}>

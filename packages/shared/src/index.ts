@@ -1185,6 +1185,7 @@ export * from './franchise';
 export * from './crm';
 export * from './knowledge';
 export * from './menu';
+export * from './branch-account';
 export * from './pii-text';
 
 // ── 공통 업무: 공지사항 · 작업관리 · 계약·자산 · 지점 관리 기록 ──
