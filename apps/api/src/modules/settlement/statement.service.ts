@@ -365,7 +365,7 @@ export class StatementService {
       };
       if (div !== 'GENERAL') {
         // 고객사 돈은 본사가 받는다 — 지점에는 작업비를 준다
-        const { rate, cost } = workCostOf(set, move + option);
+        const { rate, cost } = workCostOf(set, div, move + option);
         push({
           ...common,
           kind: 'WORK_COST',
@@ -836,7 +836,10 @@ export class StatementService {
     const ids = await this.scope.orgScopeIds(p);
     if (ids !== null && (!ids.includes(doc.orgUnitId) || doc.status === 'CANCELED'))
       throw new ForbiddenException('소속 지점의 정산서만 볼 수 있습니다.');
-    return doc;
+    // 결제정보(어느 통장으로 받았는지 등)는 본사만 본다
+    return ids === null
+      ? doc
+      : { ...doc, entries: doc.entries.map((e) => ({ ...e, paymentInfo: null })) };
   }
 
   private async load(id: string): Promise<StatementDoc> {

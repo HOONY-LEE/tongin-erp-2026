@@ -8,7 +8,9 @@ import {
   DASH_DEFAULT_COLOR,
   DASH_WIDGET_MAP,
   canUseWidget,
+  branchDashLayout,
   defaultDashLayout,
+  isBranchAccount,
   normalizeDashLayout,
   CUSTOM_WIDGET_PREFIX,
   isCustomWidgetKey,
@@ -100,6 +102,21 @@ export class DashboardService {
   }
 
   async mine(p: AuthPrincipal) {
+    // 가맹점 계정은 자기 지점 숫자만 있는 정해진 대시보드 — 지정된 템플릿·개인 대시보드를 따르지 않는다
+    if (isBranchAccount(p)) {
+      const layout = branchDashLayout(p.permissions);
+      return {
+        source: 'BRANCH',
+        name: '우리 지점 대시보드',
+        templateName: null,
+        canCustomize: false,
+        hasPersonal: false,
+        layout,
+        color: DASH_DEFAULT_COLOR,
+        baseLayout: layout,
+        updatedAt: null,
+      };
+    }
     const [assigned, personal, custom] = await Promise.all([
       this.assignedTemplate(p),
       this.prisma.dashboard.findUnique({ where: { ownerUserId: p.userId } }),

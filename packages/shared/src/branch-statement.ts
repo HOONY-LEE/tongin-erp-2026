@@ -30,7 +30,7 @@ export interface SettlementSettingData {
   moveVatExcluded: boolean;
   /** 전속·B2B — 매출(이사+옵션)에서 본사 몫(0~1). 나머지가 지점 작업비 */
   workShareRate: number;
-  /** 매출이 이 금액 이하면 workShareSmallRate */
+  /** 전속만 — 매출이 이 금액 이하면 workShareSmallRate(기업이전은 늘 workShareRate) */
   workShareSmallLimit: number;
   workShareSmallRate: number;
 }
@@ -227,12 +227,17 @@ export function monthEnd(month: string): string {
   return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
 }
 
-/** 전속·B2B 작업비 — 매출(이사+옵션)에서 본사 몫을 뺀 금액(부가세 전) */
+/**
+ * 전속·기업이전 작업비 — 매출(이사+옵션)에서 본사 몫을 뺀 금액(부가세 전).
+ * 기업이전은 금액과 상관없이 늘 15%, 전속은 100만 원까지 10%·넘으면 15%(값은 정산 설정).
+ */
 export function workCostOf(
   s: Pick<SettlementSettingData, 'workShareRate' | 'workShareSmallLimit' | 'workShareSmallRate'>,
+  div: 'EXCLUSIVE' | 'B2B',
   sales: number,
 ): { rate: number; cost: number } {
-  const rate = sales <= s.workShareSmallLimit ? s.workShareSmallRate : s.workShareRate;
+  const small = div === 'EXCLUSIVE' && sales <= s.workShareSmallLimit;
+  const rate = small ? s.workShareSmallRate : s.workShareRate;
   return { rate, cost: Math.round(sales * (1 - rate)) };
 }
 

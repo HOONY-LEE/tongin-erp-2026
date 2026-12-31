@@ -46,7 +46,7 @@ const Products = lazy(() => import('./pages/Products'));
 const CbmItems = lazy(() => import('./pages/CbmItems'));
 const Campaigns = lazy(() => import('./pages/Campaigns'));
 const HrPolicies = lazy(() => import('./pages/HrPolicies'));
-const Materials = lazy(() => import('./pages/Materials'));
+const MaterialsHub = lazy(() => import('./pages/MaterialsHub'));
 const CustomerSettlement = lazy(() => import('./pages/CustomerSettlement'));
 const Billing = lazy(() => import('./pages/Billing'));
 const Support = lazy(() => import('./pages/Support'));
@@ -175,7 +175,7 @@ function Shell() {
         <Route path="/products" element={page(<Products />)} />
         <Route path="/products/:id" element={page(<ProductDetail />)} />
         <Route path="/cbm-items" element={page(<CbmItems />)} />
-        <Route path="/materials" element={page(<Materials />)} />
+        <Route path="/materials" element={page(<MaterialsHub />)} />
         <Route path="/customer-settlement" element={page(<CustomerSettlement />)} />
         {/* 예전 정산·미수금 주소 */}
         <Route

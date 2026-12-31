@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { AuthPrincipal } from '@tongin/shared';
+import { isBranchAccount, type AuthPrincipal } from '@tongin/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ScopeService } from '../../scope/scope.service';
 import { leadName } from '../../common/lead-name';
@@ -67,10 +67,21 @@ export class CsOpsService {
     });
   }
 
+  /** 가맹점 계정은 자기 지점과 전체 마감만 본다 — 본사는 좁히지 않음(null) */
+  private async closureView(p: AuthPrincipal) {
+    const ids = isBranchAccount(p) ? await this.scope.orgScopeIds(p) : null;
+    return ids && { OR: [{ orgUnitId: { in: ids } }, { orgUnitId: null }] };
+  }
+
   /** 마감 기록 — 날짜·지점으로 거르거나 최근 것부터 */
-  async closureLogs(q: { date?: string; orgUnitId?: string; from?: string; to?: string }) {
+  async closureLogs(
+    p: AuthPrincipal,
+    q: { date?: string; orgUnitId?: string; from?: string; to?: string },
+  ) {
+    const mine = await this.closureView(p);
     const rows = await this.prisma.moveClosureLog.findMany({
       where: {
+        ...(mine && { AND: [mine] }),
         ...(q.date && { date: asDate(q.date) }),
         ...(!q.date &&
           (q.from || q.to) && {
@@ -93,7 +104,7 @@ export class CsOpsService {
   }
   /** 기간 안의 마감과 날짜별 이사 건수(취소 제외) */
   async closures(p: AuthPrincipal, from: string, to: string, orgUnitId?: string) {
-    const scopeIds = await this.scope.orgScopeIds(p);
+    const [scopeIds, mine] = await Promise.all([this.scope.orgScopeIds(p), this.closureView(p)]);
     // 지점을 고르면 그 지점 건수만(범위 밖이면 빈 값)
     const ids = orgUnitId
       ? scopeIds === null || scopeIds.includes(orgUnitId)
@@ -102,7 +113,7 @@ export class CsOpsService {
       : scopeIds;
     const [rows, counts] = await Promise.all([
       this.prisma.moveClosure.findMany({
-        where: { date: { gte: asDate(from), lte: asDate(to) } },
+        where: { date: { gte: asDate(from), lte: asDate(to) }, ...mine },
         orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
       }),
       this.prisma.lead.groupBy({

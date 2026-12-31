@@ -25,6 +25,7 @@ import {
 } from '../components/ui';
 import { fs } from '../lib/fontScale';
 import { usePageHub } from '../lib/pageHub';
+import { useOrgScope } from '../lib/useOrgScope';
 
 const ORDER_STATUS: StatusMap = {
   REQUESTED: { label: i18n.t('misc.so.REQUESTED'), color: 'warning' },
@@ -57,7 +58,9 @@ export default function MaterialOrders() {
   const { t } = useTranslation();
   const toast = useToast();
   const orgs = useOptions('/org-units', 'name');
-  const materials = useOptions('/materials', 'name');
+  const materials = useOptions('/materials/catalog', 'name');
+  /** 승인·출고는 본사만, 지점은 자기 지점으로만 발주한다 */
+  const { unrestricted: hq, ownOrgId } = useOrgScope();
 
   const [rows, setRows] = useState<Order[]>([]);
   /** 검색 옆 필터 — 요청일·상태·지점 */
@@ -110,7 +113,7 @@ export default function MaterialOrders() {
   }, [load]);
 
   const resetForm = () => {
-    setOrgId('');
+    setOrgId(hq ? '' : ownOrgId);
     setNote('');
     setLines([{ materialId: '', qty: '1' }]);
   };
@@ -164,7 +167,9 @@ export default function MaterialOrders() {
 
   const columns: Column[] = [
     { title: t('order.orderNo'), dataIndex: 'orderNo' },
-    { title: t('order.org'), render: (r) => String((r as Order).orgUnit?.name ?? '-') },
+    ...(hq
+      ? [{ title: t('order.org'), render: (r: Row) => String((r as Order).orgUnit?.name ?? '-') }]
+      : []),
     {
       title: t('order.items'),
       render: (r) =>
@@ -183,7 +188,7 @@ export default function MaterialOrders() {
       <RecordDetail
         loading={!o && loading}
         title={o ? o.orderNo : t('misc.orderNotFound')}
-        backLabel={t('nav.materialOrders')}
+        backLabel={hub?.title ?? t('nav.materialOrders')}
         onBack={closeDetail}
         actions={
           o && o.status !== 'SHIPPED' && o.status !== 'CANCELED' ? (
@@ -200,7 +205,7 @@ export default function MaterialOrders() {
               >
                 {t('order.cancel')}
               </Button>
-              {o.status === 'REQUESTED' && (
+              {hq && o.status === 'REQUESTED' && (
                 <Button
                   variant="outline"
                   size="sm"
@@ -214,7 +219,7 @@ export default function MaterialOrders() {
                   {t('order.approve')}
                 </Button>
               )}
-              {o.status === 'APPROVED' && (
+              {hq && o.status === 'APPROVED' && (
                 <Button
                   variant="primary"
                   size="sm"
@@ -343,13 +348,15 @@ export default function MaterialOrders() {
         }
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <Select
-            label={`${t('order.org')} *`}
-            value={orgId}
-            onValueChange={setOrgId}
-            options={orgs}
-            placeholder={t('order.pickOrg')}
-          />
+          {hq && (
+            <Select
+              label={`${t('order.org')} *`}
+              value={orgId}
+              onValueChange={setOrgId}
+              options={orgs}
+              placeholder={t('order.pickOrg')}
+            />
+          )}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <span style={{ fontSize: fs(13), color: 'var(--ark-color-text-secondary)' }}>
               {t('order.lines')}

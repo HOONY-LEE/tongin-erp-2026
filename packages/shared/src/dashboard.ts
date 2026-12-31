@@ -1103,35 +1103,60 @@ export function placeDashItem(
   return flowDashLayout(others);
 }
 
+/** 가맹점 계정의 대시보드 — 모두 자기 지점 숫자만 세는 위젯이다(다른 지점과 견주는 것은 없다) */
+export const BRANCH_DASH_WIDGETS: readonly string[] = [
+  'kpi.leads',
+  'kpi.contracts',
+  'kpi.revenue',
+  'kpi.conversion',
+  'kpi.workToday',
+  'kpi.workDone',
+  'kpi.avgContract',
+  'kpi.unassigned',
+  'work.upcoming',
+  'lead.recent',
+  'lead.trend',
+  'revenue.trend',
+  'lead.funnel',
+  'inbox.recent',
+];
+export const branchDashLayout = (permissions: string[]) =>
+  layoutOf(BRANCH_DASH_WIDGETS, permissions);
+
 /** 권한에 맞는 기본 대시보드 — 관리자가 정한 것이 없을 때 */
-export function defaultDashLayout(permissions: string[]): DashLayout {
-  const want: { key: string; viz?: DashViz }[] = [
-    { key: 'approval.pending' },
-    { key: 'inbox.recent' },
-    { key: 'kpi.leads' },
-    { key: 'kpi.contracts' },
-    { key: 'kpi.revenue' },
-    { key: 'kpi.conversion' },
-    { key: 'kpi.collected' },
-    { key: 'kpi.outstanding' },
-    { key: 'kpi.workToday' },
-    { key: 'kpi.unassigned' },
-    { key: 'lead.trend' },
-    { key: 'lead.funnel' },
-    { key: 'revenue.trend' },
-    { key: 'lead.bySource' },
-    { key: 'branch.map' },
-    { key: 'branch.ranking' },
-    { key: 'lead.weekHour' },
-    { key: 'work.upcoming' },
-    { key: 'lead.recent' },
-  ];
+export const defaultDashLayout = (permissions: string[]) =>
+  layoutOf(DEFAULT_DASH_WIDGETS, permissions);
+
+const DEFAULT_DASH_WIDGETS = [
+  { key: 'approval.pending' },
+  { key: 'inbox.recent' },
+  { key: 'kpi.leads' },
+  { key: 'kpi.contracts' },
+  { key: 'kpi.revenue' },
+  { key: 'kpi.conversion' },
+  { key: 'kpi.collected' },
+  { key: 'kpi.outstanding' },
+  { key: 'kpi.workToday' },
+  { key: 'kpi.unassigned' },
+  { key: 'lead.trend' },
+  { key: 'lead.funnel' },
+  { key: 'revenue.trend' },
+  { key: 'lead.bySource' },
+  { key: 'branch.map' },
+  { key: 'branch.ranking' },
+  { key: 'lead.weekHour' },
+  { key: 'work.upcoming' },
+  { key: 'lead.recent' },
+].map((w) => w.key);
+
+/** 위젯을 순서대로 놓은 구성(권한 밖은 뺀다) */
+function layoutOf(want: readonly string[], permissions: string[]): DashLayout {
   const items: DashItem[] = [];
   let x = 0;
   let y = 0;
   let rowH = 0;
   for (const w of want) {
-    const def = DASH_WIDGET_MAP.get(w.key);
+    const def = DASH_WIDGET_MAP.get(w);
     if (!def || !canUseWidget(def, permissions)) continue;
     const it = makeDashItem(def);
     if (x + it.w > DASH_COLS) {

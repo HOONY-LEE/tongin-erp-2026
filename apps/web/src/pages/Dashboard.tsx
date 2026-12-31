@@ -15,7 +15,7 @@ import { DashboardView } from '../components/dashboard/builder/DashboardView';
 import { DashColorScope } from '../components/dashboard/DashColorScope';
 
 export interface MyDashboard {
-  source: 'PERSONAL' | 'USER' | 'ROLE' | 'DEFAULT' | 'BUILTIN';
+  source: 'PERSONAL' | 'USER' | 'ROLE' | 'DEFAULT' | 'BUILTIN' | 'BRANCH';
   name: string;
   templateName: string | null;
   canCustomize: boolean;
@@ -32,6 +32,7 @@ const SOURCE_LABEL: Record<MyDashboard['source'], string> = {
   ROLE: i18n.t('dash.src.role'),
   DEFAULT: i18n.t('dash.src.default'),
   BUILTIN: i18n.t('dash.src.preset'),
+  BRANCH: i18n.t('dash.src.branch'),
 };
 
 /**
@@ -118,47 +119,50 @@ export default function Dashboard() {
               >
                 <Download size={14} className={pdfBusy ? 'ark-spin' : undefined} />
               </button>
-              <Menu
-                placement="bottom-end"
-                items={[
-                  ...(can('DASHBOARD.READ')
-                    ? [
-                        {
-                          label: t('dash.manage'),
-                          icon: <LayoutTemplate size={15} />,
-                          onClick: () => navigate('/dashboard-admin'),
-                        },
-                      ]
-                    : []),
-                  {
-                    label: me.canCustomize ? t('dash.edit') : t('dash.editLocked'),
-                    icon: <Pencil size={15} />,
-                    disabled: !me.canCustomize,
-                    onClick: () =>
-                      openDashboardEditor('/dashboard/edit', 'mine') || navigate('/dashboard/edit'),
-                  },
-                  ...(me.hasPersonal && me.canCustomize
-                    ? [
-                        { type: 'separator' as const },
-                        {
-                          label: t('dash.reset'),
-                          icon: <RotateCcw size={15} />,
-                          onClick: () => void reset(),
-                        },
-                      ]
-                    : []),
-                ]}
-                trigger={
-                  <button
-                    type="button"
-                    className="header-icon-btn"
-                    aria-label={t('dash.settings')}
-                    title={t('dash.settings')}
-                  >
-                    <Settings size={14} />
-                  </button>
-                }
-              />
+              {me.source !== 'BRANCH' && (
+                <Menu
+                  placement="bottom-end"
+                  items={[
+                    ...(can('DASHBOARD.READ')
+                      ? [
+                          {
+                            label: t('dash.manage'),
+                            icon: <LayoutTemplate size={15} />,
+                            onClick: () => navigate('/dashboard-admin'),
+                          },
+                        ]
+                      : []),
+                    {
+                      label: me.canCustomize ? t('dash.edit') : t('dash.editLocked'),
+                      icon: <Pencil size={15} />,
+                      disabled: !me.canCustomize,
+                      onClick: () =>
+                        openDashboardEditor('/dashboard/edit', 'mine') ||
+                        navigate('/dashboard/edit'),
+                    },
+                    ...(me.hasPersonal && me.canCustomize
+                      ? [
+                          { type: 'separator' as const },
+                          {
+                            label: t('dash.reset'),
+                            icon: <RotateCcw size={15} />,
+                            onClick: () => void reset(),
+                          },
+                        ]
+                      : []),
+                  ]}
+                  trigger={
+                    <button
+                      type="button"
+                      className="header-icon-btn"
+                      aria-label={t('dash.settings')}
+                      title={t('dash.settings')}
+                    >
+                      <Settings size={14} />
+                    </button>
+                  }
+                />
+              )}
             </span>
           )
         }

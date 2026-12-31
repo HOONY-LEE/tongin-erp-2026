@@ -63,7 +63,7 @@ export class AuthSeederService implements OnModuleInit {
 
   /** APP-02: 가맹점(지점) 역할. 멱등. */
   private async seedFranchiseRole(): Promise<void> {
-    const description = '본인 소속 조직(+하위)의 접수·견적 작성, 계약·작업·발주 조회/발주';
+    const description = '본인 지점의 접수·견적, 마감 보기, 정산서, 자재·재고와 본사 발주';
     const existed = await this.prisma.role.findUnique({ where: { code: ROLE_FRANCHISE } });
     const role = await this.prisma.role.upsert({
       where: { code: ROLE_FRANCHISE },
@@ -76,34 +76,29 @@ export class AuthSeederService implements OnModuleInit {
         sortOrder: 10,
       },
     });
+    // 가맹점 메뉴는 대시보드·작업관리·마감 캘린더(보기)·접수·정산 관리·자재/재고뿐이다 — 그 화면에 쓰는 권한만.
+    // 이 밖의 기능은 권한을 줘도 열리지 않는다(shared/branch-account.ts)
     const grant = [
       'ORG_UNIT.READ',
       'CUSTOMER.READ',
       'PRODUCT.READ',
       'CBM_ITEM.READ',
-      'MATERIAL.READ',
       'LEAD.READ',
       // 지점장이 자기 지점 접수·견적을 직접 등록·작성한다(현장 견적사원 업무).
       // 쓰기도 서비스에서 소속 조직(+하위)만 허용하므로 다른 지점 건은 건드릴 수 없다.
       ...crud('LEAD'),
-      // 지점장은 자기 지점 이사일 마감을 건다
-      'LEAD.CLOSURE',
       'ESTIMATE.READ',
       ...crud('ESTIMATE'),
       'CONTRACT.READ',
       'PAYMENT.READ',
       'WORK_ORDER.READ',
+      // 본사가 발행한 우리 지점 정산서
+      'SETTLEMENT.READ',
+      // 우리 지점 자재·재고와 본사 발주
+      'MATERIAL.READ',
+      ...crud('MATERIAL'),
       'MATERIAL_ORDER.READ',
       ...crud('MATERIAL_ORDER'),
-      'SERVICE_ORDER.READ',
-      ...crud('SERVICE_ORDER'),
-      'SUPPORT.READ',
-      ...crud('SUPPORT'),
-      // AI 비서로 자기 지점 고객 조회·후속 문자 발송
-      'AI.USE',
-      'NOTIFICATION.SEND',
-      'CALENDAR.READ',
-      ...crud('CALENDAR'),
       // 대시보드 — 로그인 후 첫 화면이다. 통계는 조직 스코프로 집계되므로
       // 지점장은 자기 지점 수치만 본다(stats.service 참고).
       'STATS.READ',

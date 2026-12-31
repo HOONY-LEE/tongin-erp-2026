@@ -64,8 +64,8 @@ export class MoveClosureController {
   /** 마감 기록 — 누가 언제 마감/여유로 바꿨는지 */
   @Get('logs')
   @RequirePermissions('LEAD.READ')
-  logs(@Query() q: ClosureLogQuery) {
-    return this.ops.closureLogs(q);
+  logs(@CurrentUser() user: AuthPrincipal, @Query() q: ClosureLogQuery) {
+    return this.ops.closureLogs(user, q);
   }
 
   @Post()

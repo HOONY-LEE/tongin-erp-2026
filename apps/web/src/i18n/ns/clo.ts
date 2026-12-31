@@ -23,6 +23,8 @@ export default defineNs({
     closedDone: '마감했어요',
     openDone: '마감을 풀었어요',
     readOnly: '이 지점 마감은 바꿀 수 없어요(보기만).',
+    readOnlyBranch: '마감은 본사에서 걸고 풀어요.',
+    subBranch: '우리 지점의 이사일 마감 현황이에요.',
   },
   en: {
     viewOne: 'By branch',
@@ -46,6 +48,8 @@ export default defineNs({
     closedDone: 'Closed',
     openDone: 'Reopened',
     readOnly: 'You can only view this branch’s closures.',
+    readOnlyBranch: 'Closures are set and lifted by HQ.',
+    subBranch: 'Move-date closures of your branch.',
   },
   zh: {
     viewOne: '按门店',
@@ -67,5 +71,7 @@ export default defineNs({
     closedDone: '已截止',
     openDone: '已解除截止',
     readOnly: '只能查看此门店的截止。',
+    readOnlyBranch: '截止由总部设置和解除。',
+    subBranch: '本店的搬家日截止情况。',
   },
 });
