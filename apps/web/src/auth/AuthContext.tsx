@@ -60,6 +60,12 @@ export function isFieldUser(user: Principal | null): boolean {
   return user.scopes.length > 0 && user.scopes.every(isField);
 }
 
+/**
+ * 로그인 뒤 비밀번호 변경·내 정보 확인(온보딩) 화면을 띄울지 — 2026-12-31 요청으로 잠깐 꺼 둔다(웹·데스크톱·현장앱 모두).
+ * 누가 아직 안 했는지는 서버에 그대로 남아 있어, true로 바꾸면 그 사람들에게 다시 뜬다.
+ */
+const SIGNIN_STEPS_ON: boolean = false;
+
 interface AuthCtx {
   user: Principal | null;
   loading: boolean;
@@ -250,7 +256,7 @@ export function AuthProvider({
 
   return (
     <Ctx.Provider value={{ user, loading, login, verifyLogin, logout, can }}>
-      {user?.mustChangePassword && !pwLater ? (
+      {SIGNIN_STEPS_ON && user?.mustChangePassword && !pwLater ? (
         // 임시 비밀번호 — 자기 비밀번호로 바꾸거나 '다음에 변경하기'로 넘긴다
         <ForcePasswordChange
           onDone={loadMe}
@@ -263,7 +269,7 @@ export function AuthProvider({
             setPwLater(true);
           }}
         />
-      ) : user?.needsProfile && user.employeeId && !setupLater ? (
+      ) : SIGNIN_STEPS_ON && user?.needsProfile && user.employeeId && !setupLater ? (
         // 계정을 처음 받은 직원 — 자기 연락처 등을 확인·입력하고 시작한다
         <ProfileSetup
           employeeId={user.employeeId}

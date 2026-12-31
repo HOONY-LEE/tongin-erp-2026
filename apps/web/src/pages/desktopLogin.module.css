@@ -1,6 +1,8 @@
 /* 데스크톱 앱 로그인 — 작은 창(600×860), 맥 '계정으로 로그인' 느낌 */
 .page {
   --login-lock: #111111;
+  /* 입력칸·데모 계정 찾기·목록이 함께 쓰는 너비 */
+  --login-w: 340px;
   height: 100vh;
   overflow: hidden;
   display: flex;
@@ -55,7 +57,7 @@
   flex-direction: column;
   gap: 10px;
   width: 100%;
-  max-width: 340px;
+  max-width: var(--login-w);
   flex-shrink: 0;
 }
 .input {
@@ -122,8 +124,7 @@
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
-  max-width: 420px;
-  margin-top: 20px;
+  max-width: var(--login-w);
   display: flex;
 }
 .list {
@@ -209,7 +210,7 @@
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  width: 320px;
+  width: var(--login-w);
   animation: scaleIn 0.3s ease;
 }
 .name {

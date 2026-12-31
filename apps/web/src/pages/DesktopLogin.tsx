@@ -318,7 +318,7 @@ export default function DesktopLogin() {
               value={demoQ}
               onChange={setDemoQ}
               placeholder={t('signin.demoSearch')}
-              style={{ width: '100%', marginBottom: 8 }}
+              style={{ width: '100%', maxWidth: 'var(--login-w)', margin: '20px 0 10px' }}
             />
             <div className={styles.listWrap}>
               <div className={styles.list} role="list" aria-label={t('signin.demo')}>
