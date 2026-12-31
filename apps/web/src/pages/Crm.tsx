@@ -19,7 +19,7 @@ import {
   type CrmPipelineKey,
 } from '@tongin/shared';
 import { useAuth } from '../auth/AuthContext';
-import { SearchInput } from '../components/ui/SearchInput';
+import { SearchBox } from '../components/ui/SearchBox';
 import { api, ApiError } from '../lib/api';
 import { filterQuery } from '../lib/serverFilter';
 import { useDirectory } from '../lib/approvals';
@@ -475,9 +475,9 @@ export default function Crm({ pipeline }: { pipeline: CrmPipelineKey }) {
     </>
   );
   const search = (
-    <SearchInput
+    <SearchBox
       value={q}
-      onChange={setQ}
+      onSubmit={setQ}
       placeholder={t('crm.searchPh')}
       ariaLabel={t('crm.search')}
     />

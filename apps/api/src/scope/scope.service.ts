@@ -70,6 +70,16 @@ export class ScopeService {
     };
   }
 
+  /**
+   * 내가 볼 수 있는 접수 — 조직 범위(orgScopeIds)와 팀 갈래(leadView)를 함께. null = 좁히지 않음.
+   * 접수에 딸린 기록(고객 이력·챗봇 대화)을 거를 때 쓴다.
+   */
+  async leadLimit(principal?: AuthPrincipal | null): Promise<Prisma.LeadWhereInput | null> {
+    const [ids, view] = await Promise.all([this.orgScopeIds(principal), this.leadView(principal)]);
+    if (ids === null) return view;
+    return { AND: [{ orgUnitId: { in: ids } }, ...(view ? [view] : [])] };
+  }
+
   /** 홈플래너는 자기 접수의 고객만 — 고객 목록·상세. null = 좁히지 않음 */
   async customerView(principal?: AuthPrincipal | null): Promise<Prisma.CustomerWhereInput | null> {
     if (!principal?.employeeOrgUnitId) return null;
@@ -116,7 +126,7 @@ export class ScopeService {
 
   /**
    * 본문으로 받은 고객 id가 내 범위인지 — 접수·A/S·주문에 다른 지점 고객을 잇고 목록에서 이름·번호를 읽지 못하게.
-   * 고객관리와 같은 기준: 담당 지점이 범위 안이거나 아직 담당 지점이 없는 고객(null)만.
+   * 담당 지점이 범위 안이거나 아직 담당 지점이 없는 고객(null)만.
    */
   async assertCustomer(customerId: string | null | undefined, principal?: AuthPrincipal) {
     if (!customerId) return;

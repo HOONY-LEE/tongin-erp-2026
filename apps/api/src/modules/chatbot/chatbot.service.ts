@@ -8,6 +8,8 @@ import { timingSafeEqual } from 'crypto';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { LeadService } from '../lead/lead.service';
+import { ScopeService } from '../../scope/scope.service';
+import type { AuthPrincipal } from '@tongin/shared';
 
 /** 콜백 목록에 남길 때의 경로 이름 — 상담 콘솔이 '챗봇' 칩으로 보여 준다 */
 export const CHATBOT_CHANNEL = '챗봇 접수(홈페이지)';
@@ -100,6 +102,7 @@ export class ChatbotService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly leads: LeadService,
+    private readonly scope: ScopeService,
   ) {}
 
   // ── 비밀 열쇠 ──
@@ -347,12 +350,36 @@ export class ChatbotService {
 
   // ── 우리 화면 ──
   /** 챗봇 상담 목록 — 연락처 있음/없음·검색(번호·이름) */
-  async list(q: { q?: string; stage?: ChatStage; page?: number; limit?: number }) {
+  /**
+   * 지점 계정·접수를 좁혀 보는 팀은 볼 수 있는 접수로 이어진 대화만(접수 전 대화의 연락처는 본사만).
+   * null = 좁히지 않음
+   */
+  private async limitTo(p: AuthPrincipal): Promise<Prisma.ChatSessionWhereInput | null> {
+    const view = await this.scope.leadLimit(p);
+    if (!view) return null;
+    const linked = await this.prisma.chatSession.findMany({
+      where: { leadId: { not: null } },
+      distinct: ['leadId'],
+      select: { leadId: true },
+    });
+    const leads = await this.prisma.lead.findMany({
+      where: { AND: [{ id: { in: linked.map((s) => s.leadId as string) } }, view] },
+      select: { id: true },
+    });
+    return { leadId: { in: leads.map((l) => l.id) } };
+  }
+
+  async list(
+    q: { q?: string; stage?: ChatStage; page?: number; limit?: number },
+    p: AuthPrincipal,
+  ) {
+    const mine = await this.limitTo(p);
     const limit = Math.min(Math.max(q.limit ?? 50, 1), 200);
     const page = Math.max(q.page ?? 1, 1);
     const kw = q.q?.trim();
     const d = digits(kw);
     const where: Prisma.ChatSessionWhereInput = {
+      ...(mine && { AND: [mine] }),
       ...(q.stage === 'chat' && { phone: null, leadId: null }),
       ...(q.stage === 'pending' && { phone: { not: null }, leadId: null }),
       ...(q.stage === 'done' && { leadId: { not: null } }),
@@ -402,9 +429,10 @@ export class ChatbotService {
     };
   }
 
-  async detail(id: string) {
-    const s = await this.prisma.chatSession.findUnique({
-      where: { id },
+  async detail(id: string, p: AuthPrincipal) {
+    const mine = await this.limitTo(p);
+    const s = await this.prisma.chatSession.findFirst({
+      where: { id, ...(mine && { AND: [mine] }) },
       include: { messages: { orderBy: { at: 'asc' }, take: 1000 } },
     });
     if (!s) throw new NotFoundException('대화를 찾을 수 없습니다.');
@@ -419,11 +447,12 @@ export class ChatbotService {
   }
 
   /** 전화 온 번호의 챗봇 대화(상담 콘솔) — 최근 것부터 */
-  async byPhone(phone: string) {
+  async byPhone(phone: string, p: AuthPrincipal) {
     const d = digits(phone);
     if (!validPhone(d)) return [];
+    const mine = await this.limitTo(p);
     const rows = await this.prisma.chatSession.findMany({
-      where: { phone: d },
+      where: { phone: d, ...(mine && { AND: [mine] }) },
       orderBy: { createdAt: 'desc' },
       take: 10,
       select: {

@@ -15,7 +15,7 @@ import {
   type KnowledgeGraph,
 } from '@tongin/shared';
 import { useAuth } from '../auth/AuthContext';
-import { SearchInput } from '../components/ui/SearchInput';
+import { SearchBox } from '../components/ui/SearchBox';
 import { api, ApiError } from '../lib/api';
 import { useDetailParam, useTabParam } from '../lib/useDetailParam';
 import { useUpdatedAt } from '../lib/useUpdatedAt';
@@ -231,9 +231,9 @@ export default function Knowledge() {
     />
   );
   const search = (
-    <SearchInput
+    <SearchBox
       value={q}
-      onChange={setQ}
+      onSubmit={setQ}
       placeholder={view === 'graph' ? t('know.searchGraph') : t('know.searchList')}
       ariaLabel={t('know.search')}
     />

@@ -25,7 +25,7 @@ import {
   type FilterValues,
   type Row,
   type StatusMap,
-  SearchInput,
+  SearchBox,
 } from '../components/ui';
 import { VISIBILITY_ICON } from '../components/agent/SharePicker';
 import { HabitSuggestions } from '../components/agent/HabitSuggestions';
@@ -362,7 +362,7 @@ export default function AgentBlueprints() {
           <div className="dt-wrap">
             <ListToolbar
               search={
-                <SearchInput value={query} onChange={setQuery} ariaLabel={t('ai.searchAgents')} />
+                <SearchBox value={query} onSubmit={setQuery} ariaLabel={t('ai.searchAgents')} />
               }
               filters={filterButton}
               viewSwitch={viewSwitch}

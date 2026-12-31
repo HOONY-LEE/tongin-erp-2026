@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isSonEomneunNal } from '../../lib/sonEomneunNal';
-import { Checkbox, SearchInput } from '../ui';
+import { Checkbox, SearchBox } from '../ui';
 import { monthGrid, today, type Closure } from './useClosures';
 import styles from './closureTable.module.css';
 
@@ -72,7 +72,7 @@ export function ClosureTable({
   return (
     <>
       <div className={styles.tools}>
-        <SearchInput value={q} onChange={setQ} placeholder={t('toss.find')} width={260} />
+        <SearchBox value={q} onSubmit={setQ} placeholder={t('toss.find')} width={320} />
         <Checkbox
           checked={onlyClosed}
           onCheckedChange={(v) => setOnlyClosed(v === true)}

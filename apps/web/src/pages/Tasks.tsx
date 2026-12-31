@@ -43,7 +43,7 @@ import {
   type FilterValues,
   type FormField,
   type Row,
-  SearchInput,
+  SearchBox,
   usePageLoading,
 } from '../components/ui';
 import { TaskComments } from '../components/work/TaskComments';
@@ -879,7 +879,7 @@ function Board({
   return (
     <>
       <ListToolbar
-        search={<SearchInput value={q} onChange={setQ} placeholder={t('task.search')} />}
+        search={<SearchBox value={q} onSubmit={setQ} placeholder={t('task.search')} />}
         viewSwitch={viewSwitch}
         tabs={tabs}
         actions={addButton}

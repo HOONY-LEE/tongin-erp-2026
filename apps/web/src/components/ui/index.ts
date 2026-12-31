@@ -72,6 +72,7 @@ export {
 } from '@sunghoon_lee/akron-ui';
 export { ConfirmModal } from './ConfirmModal';
 export { SearchInput } from './SearchInput';
+export { SearchBox } from './SearchBox';
 export { ChoiceChips, CheckChips, type ChoiceOption } from './ChoiceChips';
 export {
   FilterButton,

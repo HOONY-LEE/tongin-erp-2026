@@ -33,6 +33,8 @@ import {
 } from 'class-validator';
 import { Public } from '../../auth/decorators/public.decorator';
 import { RequirePermissions } from '../../auth/decorators/require-permissions.decorator';
+import { CurrentUser } from '../../auth/decorators/current-user.decorator';
+import type { AuthPrincipal } from '@tongin/shared';
 import { ChatbotService } from './chatbot.service';
 import { CHATBOT_DOCS_HTML, CHATBOT_OPENAPI } from './chatbot.openapi';
 
@@ -157,19 +159,19 @@ export class ChatSessionController {
 
   @Get()
   @RequirePermissions('LEAD.READ')
-  list(@Query() q: ListQuery) {
-    return this.service.list(q);
+  list(@CurrentUser() user: AuthPrincipal, @Query() q: ListQuery) {
+    return this.service.list(q, user);
   }
 
   @Get('by-phone/:phone')
   @RequirePermissions('LEAD.READ')
-  byPhone(@Param('phone') phone: string) {
-    return this.service.byPhone(phone);
+  byPhone(@CurrentUser() user: AuthPrincipal, @Param('phone') phone: string) {
+    return this.service.byPhone(phone, user);
   }
 
   @Get(':id')
   @RequirePermissions('LEAD.READ')
-  detail(@Param('id', ParseUUIDPipe) id: string) {
-    return this.service.detail(id);
+  detail(@CurrentUser() user: AuthPrincipal, @Param('id', ParseUUIDPipe) id: string) {
+    return this.service.detail(id, user);
   }
 }
