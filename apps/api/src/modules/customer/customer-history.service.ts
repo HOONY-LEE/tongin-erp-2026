@@ -55,8 +55,8 @@ export class CustomerHistoryService {
   ) {}
 
   async history(customerId: string, principal?: AuthPrincipal) {
-    // 팀마다 볼 수 있는 접수의 기록만
-    const view = await this.scope.leadView(principal);
+    // 지점·팀마다 볼 수 있는 접수의 기록만
+    const view = await this.scope.leadLimit(principal);
     const mine = view ? { lead: view } : {};
     const customer = await this.prisma.customer.findUniqueOrThrow({ where: { id: customerId } });
     const phone = digits(customer.phonePrimary);

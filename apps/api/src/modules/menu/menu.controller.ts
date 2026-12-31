@@ -15,8 +15,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import type { AuthPrincipal, MenuLayout, MenuTargetKind } from '@tongin/shared';
-import { CurrentUser } from '../../auth/decorators/current-user.decorator';
+import type { MenuLayout, MenuTargetKind } from '@tongin/shared';
 import { RequirePermissions } from '../../auth/decorators/require-permissions.decorator';
 import { MenuService } from './menu.service';
 
@@ -71,8 +70,8 @@ export class MenuController {
   constructor(private readonly menus: MenuService) {}
 
   @Get('me')
-  me(@CurrentUser() user: AuthPrincipal) {
-    return this.menus.layoutFor(user);
+  me() {
+    return this.menus.layoutFor();
   }
 
   @Get('profiles')

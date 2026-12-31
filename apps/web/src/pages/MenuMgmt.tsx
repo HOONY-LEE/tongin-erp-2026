@@ -208,7 +208,6 @@ function ProfileDetail({ id, onBack }: { id: string; onBack: () => void }) {
   const [preview, setPreview] = useState<{
     layout: MenuLayout;
     permissions: string[];
-    profiles: { name: string }[];
   } | null>(null);
   const editable = can('MENU.UPDATE');
 
@@ -291,7 +290,7 @@ function ProfileDetail({ id, onBack }: { id: string; onBack: () => void }) {
       notifyMenuChanged();
       toast({
         type: 'success',
-        title: t('menu.saved', { v0: row.userCount ?? 0 }),
+        title: t('menu.saved'),
       });
       if (previewUser) void loadPreview(previewUser);
     } catch (e) {
@@ -512,12 +511,7 @@ function ProfileDetail({ id, onBack }: { id: string; onBack: () => void }) {
             />
             {previewLayout ? (
               <>
-                <p className={styles.meta}>
-                  {preview?.profiles.length
-                    ? t('menu.receives', { v0: preview.profiles.map((x) => x.name).join(' + ') })
-                    : t('menu.superAll')}
-                  {dirty && t('menu.saveToApply')}
-                </p>
+                <p className={styles.meta}>{t('menu.byPerm')}</p>
                 <SidebarPreview layout={previewLayout} label={label} />
               </>
             ) : (

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { SearchInput } from '../components/ui/SearchInput';
+import { SearchBox } from '../components/ui/SearchBox';
 import { useSearchParams } from 'react-router-dom';
 import { ExternalLink, Pencil, Trash2 } from 'lucide-react';
 import { DUTY_CYCLES, type DutyCycle, type DutyView } from '@tongin/shared';
@@ -314,7 +314,7 @@ export default function Duties() {
           <div className="dt-wrap">
             <ListToolbar
               search={
-                <SearchInput value={query} onChange={setQuery} placeholder={t('duty.search')} />
+                <SearchBox value={query} onSubmit={setQuery} placeholder={t('duty.search')} />
               }
               filters={orgSelect}
               actions={addButton}

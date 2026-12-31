@@ -92,15 +92,14 @@ const searchParams = (flt: FilterValues, q: string) => {
   for (const k of ['contract', 'dup', 'missing']) if (flt[k]) p.set(k, flt[k] as string);
   return p.toString();
 };
-/** 접수 조회 조건 — flt·q는 지금 고르는 중인 것, done은 '조회'를 눌러 목록에 적용된 것 */
+/** 접수 조회 조건 — flt는 지금 고르는 중인 필터, done은 '조회'를 눌러 목록에 적용된 것 */
 type Cond = {
   flt: FilterValues;
-  q: string;
   done: { flt: FilterValues; q: string };
   /** 한 고객의 중복 접수만 보는 중 — 다른 필터·검색은 잠시 접어 두고 그 건들만 */
   dupOf: { id: string; name: string } | null;
 };
-const NO_COND: Cond = { flt: {}, q: '', done: { flt: {}, q: '' }, dupOf: null };
+const NO_COND: Cond = { flt: {}, done: { flt: {}, q: '' }, dupOf: null };
 const urlCond = (f: string | null): Cond | null => {
   if (!f) return null;
   const flt = parseUrlFilter(f);
@@ -141,7 +140,9 @@ export default function Leads({ b2b = false }: { b2b?: boolean }) {
     NO_COND,
     urlCond(urlF),
   );
-  const { flt, q, done, dupOf } = cond;
+  const { flt, done, dupOf } = cond;
+  /** 검색칸에 치는 중인 글자 — 필터 창의 조회도 함께 적용한다. 글자마다 목록을 다시 그리지 않게 ref로 */
+  const typed = useRef(done.q);
   useEffect(() => {
     const next = urlCond(urlF);
     if (!next) return;
@@ -217,11 +218,11 @@ export default function Leads({ b2b = false }: { b2b?: boolean }) {
   }, [load]);
 
   /** 조회 — 고른 조건을 목록에 적용한다. 조건이 그대로면 다시 불러온다 */
-  const submit = (text = q) => {
+  const submit = (text = typed.current) => {
     if (!dupOf && searchParams(flt, text) === searchParams(done.flt, done.q)) void load();
-    setCond((c) => ({ ...c, q: text, done: { flt: c.flt, q: text }, dupOf: null }));
+    setCond((c) => ({ ...c, done: { flt: c.flt, q: text }, dupOf: null }));
   };
-  const pending = searchParams(flt, q) !== searchParams(done.flt, done.q);
+  const pending = searchParams(flt, done.q) !== searchParams(done.flt, done.q);
 
   const createInitial: Record<string, string> = {
     ...defaults,
@@ -671,9 +672,11 @@ export default function Leads({ b2b = false }: { b2b?: boolean }) {
             )}
           </>
         }
-        searchValue={q}
-        onSearch={(v) => setCond((c) => ({ ...c, q: v }))}
-        onSubmitSearch={submit}
+        searchValue={done.q}
+        onSearch={submit}
+        onSearchDraft={(v) => {
+          typed.current = v;
+        }}
         searchPending={pending}
         fit
         pageSize={20}

@@ -174,10 +174,29 @@ html[data-font-size='xl'] {
 .list-toolbar.no-row3 {
   grid-template-areas: 'search filters view';
 }
-.dt-wrap .sft-toolbar__left,
+/* 라이브러리 기본 검색칸 — 공용 SearchBox(.dt-toolbar-search)로 대신한다 */
+.dt-wrap .sft-toolbar__left {
+  display: none;
+}
+.dt-wrap .dt-toolbar-search,
 .list-toolbar .lt-search {
   grid-area: search;
   min-width: 0;
+}
+/* 검색칸 + 조회 버튼 */
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.search-box .sft-toolbar__search-wrap {
+  flex: 1;
+  min-width: 0;
+}
+.search-box > button {
+  flex: none;
+  height: 38px;
 }
 .dt-wrap .sft-toolbar__right {
   display: contents;
@@ -231,8 +250,8 @@ html[data-font-size='xl'] {
   .list-toolbar.no-row3 {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      'search view'
-      'filters filters'
+      'search search'
+      'filters view'
       'tabs actions';
   }
 }

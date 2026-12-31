@@ -14,6 +14,7 @@ import type { AuthPrincipal } from '@tongin/shared';
 import { LIST_LIMIT, listWhere, type ListFilterRules } from '../../common/list-filter';
 import { PrismaService } from '../../prisma/prisma.service';
 import { DataAccessService } from '../data-access/data-access.service';
+import { ScopeService } from '../../scope/scope.service';
 import { EMPLOYEE_BRIEF_SELECT } from '../../common/employee-brief';
 import { afterHoursAgentId, CtiRoutingService } from './cti-routing.service';
 import { StubNotificationProvider } from '../../notifications/notification.provider';
@@ -29,6 +30,8 @@ const MISSED_SMS_BODY =
 
 /** 상담원이 들고 있는(통화 중) 콜 상태 */
 const ACTIVE = ['ASSIGNED', 'CALLBACK'];
+/** 직원과 이어지지 않은 계정 — 아무 전화에도 걸리지 않는 담당자 번호 */
+const NOBODY = '00000000-0000-0000-0000-000000000000';
 /** 배분 순서가 겹치지 않게 — 두 콜이 동시에 들어와도 한 상담원에게 둘이 가지 않는다 */
 const DISPATCH_LOCK = 7_202_611;
 const digits = (s: string) => s.replace(/\D/g, '');
@@ -115,6 +118,7 @@ export class CsCallService {
     private readonly routing: CtiRoutingService,
     private readonly sms: StubNotificationProvider,
     private readonly dataAccess: DataAccessService,
+    private readonly scope: ScopeService,
   ) {}
 
   /**
@@ -841,7 +845,7 @@ export class CsCallService {
     const q = opts.q?.trim() ?? '';
     const d = digits(q);
     const where: Prisma.CsCallWhereInput = {
-      ...(opts.scope === 'mine' && { agentEmpId: me ?? '00000000-0000-0000-0000-000000000000' }),
+      ...(opts.scope === 'mine' && { agentEmpId: me ?? NOBODY }),
       // 1년 지난 콜은 대표 승인 뒤에(전화번호로 찾기는 그대로)
       AND: [
         ...(listWhere(LIST_RULES, opts.f) as Prisma.CsCallWhereInput[]),
@@ -1206,6 +1210,8 @@ export class CsCallService {
   async console(p: AuthPrincipal) {
     const me = p.employeeId ?? null;
     const today = startOfToday();
+    // 지점 계정·접수를 좁혀 보는 팀은 자기가 맡은 전화만 — 회사 전체 콜백 대기의 번호·이름은 고객관리부 몫
+    const own = (await this.scope.leadLimit(p)) ? { agentEmpId: me ?? NOBODY } : {};
     const [agentRows, csTeam, active, outcalls, todayCounts] = await Promise.all([
       this.prisma.csAgent.findMany(),
       // 고객관리부(하위 조직 포함) 직원은 늘 상담원 목록에 — 상태를 켠 적 없으면 '꺼짐'
@@ -1216,9 +1222,9 @@ export class CsCallService {
         },
         select: { id: true, name: true, position: { select: { name: true } } },
       }),
-      this.prisma.csCall.findMany({ where: { status: { in: ACTIVE } } }),
+      this.prisma.csCall.findMany({ where: { status: { in: ACTIVE }, ...own } }),
       this.prisma.csCall.findMany({
-        where: { status: 'OUTCALL' },
+        where: { status: 'OUTCALL', ...own },
         orderBy: { receivedAt: 'asc' },
         take: 200,
       }),

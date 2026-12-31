@@ -1,4 +1,3 @@
-import { Button } from '@sunghoon_lee/akron-ui';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { fmtDateTime } from '../../lib/dateFormat';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +7,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { CellCopyMenu, type CellCopyTarget } from './CellCopyMenu';
 import { Skeleton } from './Skeleton';
+import { SearchBox } from './SearchBox';
 import { Select } from './Select';
 import type { MouseEvent, ReactNode } from 'react';
 import { Table, useTable, type ReactColumnDef } from 'softium-ui/table';
@@ -129,23 +129,17 @@ interface Props {
   /** 보기 바꾸기(목록/칸반/카드 등) — 둘째 줄 오른쪽 끝(검색 · 필터 ……… 보기) */
   viewSwitch?: ReactNode;
   /**
-   * 서버 검색 — 주면 검색칸 글자를 이 함수로 넘기고 표 안에서는 다시 거르지 않는다
-   * (서버가 이미 거른 행을 보낸다. 받아 온 행만 검색하는 기본 동작 대신)
+   * 서버 검색 — 조회 버튼(또는 검색칸 Enter)을 누르면 이 함수로 넘기고 표 안에서는 다시 거르지 않는다
+   * (서버가 이미 거른 행을 보낸다). 없으면 조회를 눌렀을 때 받아 온 행 안에서 찾는다.
    */
   onSearch?: (query: string) => void;
-  /** 검색칸 글자를 화면이 갖고 있을 때(다른 화면에 다녀와도 남게) — onSearch와 함께 */
+  /** 적용된 검색어를 화면이 갖고 있을 때(다른 화면에 다녀와도 남게) — onSearch와 함께 */
   searchValue?: string;
-  /**
-   * 조회 버튼 — 주면 검색칸 옆에 '조회'를 두고, 버튼이나 검색칸 Enter로만 이 함수를 부른다.
-   * onSearch는 글자를 기억하는 데만 쓴다.
-   */
-  onSubmitSearch?: (query: string) => void;
-  /** 아직 조회하지 않은 조건이 있다 — 조회 버튼을 눈에 띄게 */
+  /** 치는 중인 글자를 알아야 할 때 — 화면을 다시 그리지 않게 ref에만 담을 것 */
+  onSearchDraft?: (text: string) => void;
+  /** 검색어 말고도 아직 조회하지 않은 조건이 있다 — 조회 버튼을 눈에 띄게 */
   searchPending?: boolean;
 }
-
-/** 서버 검색일 때 표 검색 범위로 쓰는 가짜 칸 — 모든 행에 지금 검색어를 넣어 늘 맞게 한다 */
-const SRV_KEY = '__srvq';
 
 /** 처음 불러오는 동안 표 안에 깔아 둘 자리표시 행 수 */
 const SKELETON_ROWS = 8;
@@ -241,7 +235,7 @@ export function DataTable({
   viewSwitch,
   onSearch,
   searchValue,
-  onSubmitSearch,
+  onSearchDraft,
   searchPending,
 }: Props) {
   const { t, i18n } = useTranslation();
@@ -390,14 +384,8 @@ export function DataTable({
     [rowKey],
   );
 
-  // 서버 검색: 표가 기억하는 검색어(srvQ)를 모든 행의 가짜 칸에 넣어 표 안 검색은 늘 통과
-  const [srvQ, setSrvQ] = useState('');
-  const srvRows = useMemo(
-    () => (onSearch ? rows.map((r) => ({ ...r, [SRV_KEY]: srvQ })) : rows),
-    [rows, onSearch, srvQ],
-  );
   const table = useTable<Row>({
-    data: showSkeleton ? skeletonRows : srvRows,
+    data: showSkeleton ? skeletonRows : rows,
     columns: softiumColumns,
     getRowId: (r) => String(r[rowKey]),
     // 넘기지 않으면 softium Table이 페이지네이션을 끄고(전체 렌더) 푸터의
@@ -405,34 +393,15 @@ export function DataTable({
     pageSize: pageSize ?? (fit ? FIT_PAGE_SIZE : DEFAULT_PAGE_SIZE),
   });
 
-  const search = table.getSearch();
-  /** 화면과 주고받은 마지막 검색어 */
-  const lastQuery = useRef('');
-  /** 표가 마지막으로 갖고 있던 검색어 — 처음 그릴 때의 빈 글자를 '지웠다'로 읽지 않게 */
-  const seenQuery = useRef('');
-  const query = search.query;
-  useEffect(() => {
-    if (!onSearch) return;
-    if (!Array.isArray(search.scope) || search.scope[0] !== SRV_KEY)
-      table.setSearch({ query: searchValue ?? query, scope: [SRV_KEY] });
-    setSrvQ(query);
-    // 화면이 넣어 준 글자가 그대로 돌아온 것이면 알리지 않는다
-    const changed = query !== seenQuery.current;
-    seenQuery.current = query;
-    if (searchValue !== undefined && (!changed || query === lastQuery.current)) return;
-    lastQuery.current = query;
-    onSearch(query);
-    // onSearch는 렌더마다 새 함수일 수 있다 — 검색어가 바뀔 때만
-  }, [query, !!onSearch]);
-  useEffect(() => {
-    if (searchValue === undefined || searchValue === lastQuery.current) return;
-    lastQuery.current = searchValue;
-    table.setSearch({ query: searchValue, scope: [SRV_KEY] });
-  }, [searchValue]);
-  const submitSearch = () =>
-    onSubmitSearch?.(
-      containerRef.current?.querySelector<HTMLInputElement>('.sft-toolbar__search')?.value ?? query,
-    );
+  // 검색 — 치는 동안은 표를 건드리지 않고(SearchBox가 글자를 갖는다) 조회를 눌러야 적용한다
+  const [applied, setApplied] = useState('');
+  const submitSearch = (text: string) => {
+    setApplied(text);
+    if (onSearch) {
+      onSearch(text);
+      table.setPage(1);
+    } else table.setSearchQuery(text);
+  };
 
   // softium 표는 칸 폭을 처음 그릴 때 상태로 저장한다 — 데이터가 들어와 다시 잰 폭을 상태에 넣는다
   useLayoutEffect(() => {
@@ -573,17 +542,6 @@ export function DataTable({
       ref={containerRef}
       onClick={handleClick}
       onContextMenu={handleContext}
-      onKeyDown={
-        onSubmitSearch
-          ? (e) => {
-              if (
-                e.key === 'Enter' &&
-                (e.target as HTMLElement).classList.contains('sft-toolbar__search')
-              )
-                submitSearch();
-            }
-          : undefined
-      }
       className={[
         'dt-wrap',
         onRowClick && !showSkeleton ? 'dt-row-clickable' : '',
@@ -609,20 +567,16 @@ export function DataTable({
           //   검색 · 필터 ……… 보기 바꾸기
           //   세그먼트 탭 ……… 내보내기 · 생성 버튼
           <>
-            {(filters || onSubmitSearch) && (
-              <div className="dt-toolbar-filters">
-                {onSubmitSearch && (
-                  <Button
-                    variant={searchPending ? 'primary' : 'outline'}
-                    size="sm"
-                    onClick={submitSearch}
-                  >
-                    {t('filter.run')}
-                  </Button>
-                )}
-                {filters}
-              </div>
-            )}
+            {/* 라이브러리 검색칸은 글자마다 표를 거른다 — 숨기고(base.css) 조회 버튼 있는 칸을 쓴다 */}
+            <div className="dt-toolbar-search">
+              <SearchBox
+                value={searchValue ?? applied}
+                onSubmit={submitSearch}
+                onDraft={onSearchDraft}
+                pending={searchPending}
+              />
+            </div>
+            {filters && <div className="dt-toolbar-filters">{filters}</div>}
             {/* 탭이 없으면 셋째 줄을 만들지 않고 내보내기·생성 버튼을 검색 줄 오른쪽 끝에 둔다 */}
             {(viewSwitch || (!row3 && hasActions)) && (
               <div className="dt-toolbar-view">

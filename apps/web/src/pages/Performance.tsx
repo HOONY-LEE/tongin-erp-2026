@@ -1,6 +1,7 @@
 import i18n from '../i18n';
 import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { SearchBox } from '../components/ui/SearchBox';
 import { SearchInput } from '../components/ui/SearchInput';
 import { useSearchParams } from 'react-router-dom';
 import { Settings2, Users } from 'lucide-react';
@@ -305,7 +306,7 @@ export default function Performance() {
           <div className="dt-wrap">
             <ListToolbar
               search={
-                <SearchInput value={query} onChange={setQuery} placeholder={t('perf.findOrg')} />
+                <SearchBox value={query} onSubmit={setQuery} placeholder={t('perf.findOrg')} />
               }
               filters={groupSwitch}
               tabs={tabs}
